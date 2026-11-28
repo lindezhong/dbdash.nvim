@@ -52,9 +52,10 @@ Rules that keep it so:
 - Hooks the entry module wires for lower layers: the trust prompt's View float
   (`trust.viewer`), the report of a failing event listener (`util/emitter.on_error` →
   `view/notifier`) and the dashboard keys' actions (the `action` event → `commands`).
-  Two a higher layer sets itself: `template/filters` gives the dialects its JSON of
-  template values (`db/dialect.json`), and `render/registry` adds each chart type's style
-  to the UA sheet (`css.add_ua`).
+  Others a higher layer sets itself: `template/filters` gives the dialects its JSON of
+  template values (`db/dialect.json`), and `render/registry` gives css each chart type's
+  style, highlight groups and properties (`css.add_ua`, `css.add_highlights`,
+  `css.register_property`: [Styles](#styles)).
 - `plugin/dbdash.lua` forwards Neovim's events to the view: reading a dbdash:// buffer
   (`on_read`), visibility (`update_visibility`), closed windows, resizes and exiting
   (`on_exit`); a new colorscheme only makes the highlight groups again (`css/hl.lua`).
@@ -87,7 +88,9 @@ Rules that keep it so:
       │   │                                            refresh_hidden, the args_show line
       │   │                                            (after db, args)
       │   │       [chart]      render/validate.lua     show.type, renderer, canvas, palette
-      │   │                                            names, thresholds (after css, dashboard)
+      │   │                                            names, thresholds, the values of
+      │   │                                            registered properties in every sheet
+      │   │                                            (after css, dashboard)
       │   │       [grid]       layout/validate.lua     the panels can be placed (after css,
       │   │                                            chart, dashboard)
       │   │       [db <name>]  db/drivers/<name>/validate.lua    its databases: the URL's
@@ -334,6 +337,41 @@ view/dashboard.request_render  one frame for every request within 20 ms; none wh
                                     overlay at the line's start
 ```
 
+## Styles
+
+css and dom are a browser's style engine and document, and like a browser's they come
+with the standard: the base properties and the UA sheet. What they do not know is an
+extension's: a chart type brings its own.
+
+| css and dom: the engine and the standard | a chart type (`render/charts/<type>/init.lua`): its own |
+|---|---|
+| nodes of any tag, events, dirty marks; selectors, specificity, the origins (UA, user, dashboard, panel), inheritance, computed styles (shared, dirty subtrees only), damage (repaint, relayout, rebuild), highlight groups made from computed styles | — |
+| the base properties, as CSS's own: color and font, text, the box, display, content, grid layout; and those of every chart: renderer, canvas, palette | `properties`: its custom properties (pie: `--hole`, `--angle`; line: `--curve`, `--fill`; heatmap: `--color-scale`, `--color-steps`; bar and histogram: `--gap`, `--position`), registered; types that share one take it from `render/charts/lib/` (one definition, registered by each) |
+| the UA sheet (`css/ua.lua`), the defaults as a browser's html.css: the dashboard (header, panel, arguments, errors, countdowns), the sidebar, the parts charts share (plot, axis, legend, grid, mark, value, the threshold classes) | `style`: the default style of its own parts (added to the UA sheet: `css.add_ua`) |
+| the base highlight groups (`css/hl.lua`): DbDashTitle, DbDashAxis, DbDashSeries1..8, DbDashSidebar*, ... | `highlights`: its own groups (stat: DbDashStatValue, DbDashUp, DbDashDown), default=true so `:hi` wins (`css.add_highlights`) |
+| — | `parts`: its groups of elements |
+
+Custom properties are as in CSS. A name starting with `--` is one: any sheet may set it and
+read it as another property's whole value with `var(--name)` or `var(--name, fallback)`
+(resolved with the computed style, `css/style.lua`). Unregistered, it inherits and its
+value is kept as written. Its owner may register it (`css.register_property`, CSS's
+`@property`; `css/properties.lua`): `parse` (its syntax: `properties.syntax` has the usual
+ones), `inherited`, `initial`, `damage` (what a change of it damages). Two types may register the same name only with the same definition. A name
+css does not know and without `--` is an error.
+
+A sheet parses with css's properties ([css]); the value of a registered property is
+checked, with its line, once the chart types are found: [chart] for a config; setup,
+:DbDashStyle and a chart drawn alone for their sheets. A value that does not parse at its computed style (a `var()` to a wrong
+value) is unset, as in CSS: the parent's value for an inherited property, else its
+initial one.
+
+A chart type's parts are built by `render/content/chart.lua`: groups of items, each kept
+while its signature stays (as a framework's keys). A type gives its own groups; the ones
+charts share (series, legend, marks) are in `render/charts/lib/`.
+
+So a chart type changes nothing in css or dom: its parts are elements of its own tags,
+their look its style, its settings its properties, its colors its groups.
+
 ## User messages
 
 Everything the plugin tells the user goes through `view/notifier` (`error`, `warn`,
@@ -391,23 +429,66 @@ under `~/.config/nvim/lua/dbdash/...` (`example/extend/` has one of each).
 
 A chart type: `render/charts/<type>/`
 
+```
+render/charts/gauge/
+  init.lua        the type: what it is made of (the fields below)
+  arc.lua         a renderer (one file each; any number)
+  common.lua      code its renderers share (any name but init, validate)
+  validate.lua    its checks (optional)
+```
+
 | File | Needed | What it is |
 |---|---|---|
-| `init.lua` | yes | `renderers` (names, the first the default; a canvas chart's `canvas`), `parts` (`{ key, build }`: its content as DOM, `render/content/chart.lua`'s `parts(model)` for the usual items), `style` (the default style of its parts) |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines and highlights (`dbdash.render.Output`) |
+| `init.lua` | yes | the type, a table of the fields below |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines and highlights (`dbdash.render.Output`): the chart in its box; reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
+| other files | no | its own code (shared by its renderers) |
+
+`init.lua`'s fields:
+
+| Field | Needed | What it is |
+|---|---|---|
+| `renderers` | yes | the names of its renderers (files next to it), the first the default; a style's `renderer` picks another |
+| `canvas` | no | the default canvas of a canvas renderer (braille, block, ...) |
+| `parts` | yes | `{ key, build }`: its content as DOM, the elements sheets style (`render/content/chart.lua`'s `parts(model, groups)`: a model of the result, its groups of items) |
+| `style` | no | the default style of its parts (`selector → properties`), added to the UA sheet |
+| `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered with css |
+| `highlights` | no | its own highlight groups (`name → attributes`, usually a link), default=true so `:hi` wins |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
-`doc/dbdash.txt` (the type, its parts), `example/charts/<type>.yaml`, its tests and goldens.
-Shared code is in `render/charts/lib/` (no init.lua: not a type).
+`doc/dbdash.txt` (the type, its parts, properties and groups), `example/charts/<type>.yaml`,
+its tests and goldens. What several types share is in `render/charts/lib/` (no init.lua:
+not a type): helpers, groups of items (series, legend, marks) and property definitions.
 
 A driver: `db/drivers/<name>/`
 
+```
+db/drivers/sqlite/
+  init.lua        the driver: what it is and does (the fields below)
+  validate.lua    its checks
+  thread.lua      its own code (any name but init, validate): a worker thread, a protocol
+```
+
 | File | Needed | What it is |
 |---|---|---|
-| `init.lua` | yes | `name`, `schemes`, `capabilities`, `dialect` (`db/dialect.lua`'s `make`; standard SQL without one), `options` (the database.options it reads), `connect` or `produce`, `cancel` (`db/types.lua`) |
-| `validate.lua` | yes | `[db <name>]`: its databases: the URL's form, database.options, rules of its own (`db/checks.lua`) |
-| other files | no | its own (a protocol, a worker thread) |
+| `init.lua` | yes | the driver (`dbdash.db.Driver`, `db/types.lua`), a table of the fields below |
+| `validate.lua` | yes | `[db <name>]` (after db): the databases of its type in a config: the URL's form and database.options (`db/checks.lua`'s `validator(name)` does both), and rules of its own (`checks.databases`, `url`, `options` to write them) |
+| other files | no | its own code (sqlite's worker thread); what is not its own it requires: sockets and TLS (`net/`), cryptography (`crypto/`), results (`db/resultset.lua`) |
+
+`init.lua`'s fields:
+
+| Field | Needed | What it is |
+|---|---|---|
+| `name` | yes | its name: `database.type`, the directory's name |
+| `schemes` | no | the URL schemes it takes (default `{ name }`; aliases: `postgresql`, `sqlite3`) |
+| `capabilities` | no | `{ tls, sql, query_language }`: what docs and checks say of it |
+| `dialect` | no | how template values are written in its queries (`db/dialect.lua`'s `make(name, { quote_string, quote_ident, boolean_literal, null, ... })`); standard SQL without one |
+| `options` | no | the database.options it reads (`name → type or check`); `[db <name>]` reports the others |
+| `query_optional` | no | a config may leave query.sql out (exec, webhook) |
+| `parse_url` | no | completes the parsed URL (`dbdash.db.ConnInfo`): defaults, its own parts |
+| `connect` | one of | a database: `connect(info)` → a `Connection` (`execute(query, opts)` → a result set, `close`, `server_version`); `db/driver.lua`'s producer queries it on every tick |
+| `produce` | the two | a source that sends: `produce(info, query, ctx)` sends results through `ctx` (`StreamCtx`: `emit`, `writer`, `fail`, `wait_tick`) until it returns |
+| `cancel` | no | `cancel(conn, info)`: stops the query running on the server (a database) |
 
 Outside it, checked by tests: the schema (database.type: the schemes), `doc/dbdash.txt`
 (the scheme), an example (`example/databases/`, `example/push/`), its tests; optionally
@@ -422,9 +503,10 @@ by that path).
 |---|---|---|
 | a driver (`dbdash.db.Driver`), `Connection`, `StreamCtx` | `db/types.lua` (base: `db/driver.lua`) | `db/drivers/<name>/init.lua`, found on the runtimepath |
 | a validator (name, checks, after, validate(cfg, ctx)) | `config/types.lua` | every `validate.lua` on the runtimepath: css, db, args, dashboard, render, layout, each driver, each chart type |
-| a chart type (renderers, parts, style) | `render/registry.lua` (it finds them) | `render/charts/<type>/init.lua`, found on the runtimepath |
+| a chart type (renderers, parts, style, properties, highlights) | `render/registry.lua` (it finds them) | `render/charts/<type>/init.lua`, found on the runtimepath |
 | chart renderers, canvases, ticks, palettes, frames | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
 | `dbdash.render.Output` (lines and highlights): the chart only, never its title | `render/types.lua` | every renderer |
+| a registered property (parse, inherited, initial, damage) | `css/properties.lua` (`css.register_property`) | each chart type's `properties` |
 | a chart's content (DOM) | `render/content` (`build` by commit with the type's `parts`, `root` for renderers) | each chart type's `parts`; read by table and text renderers |
 | `dbdash.Error` | `util/error.lua` | every error shown to the user |
 | a run of `db.run` (`dbdash.db.RunHandle`) | `db/init.lua` | used by `dashboard/panel.lua` |
@@ -447,7 +529,9 @@ lua/dbdash/
   render/, compositor/     chart types (charts/<type>/: the type, its checks, its
                            renderers), their content, the registry, the interfaces; layers
                            into lines
-  css/, dom/               style system; documents and nodes
+  css/, dom/               the style engine and the standard (base properties, the UA
+                           sheet, base highlight groups, custom and registered
+                           properties); documents and nodes
   db/                      db.run, the drivers' interface and base (types, driver, how
                            dialects are made, the checks they share), drivers
                            (drivers/<name>/: the driver, its checks, its files), results,

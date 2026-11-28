@@ -200,6 +200,10 @@ panels:
       chart: { canvas: quadrant }
 ```
 
+Properties starting with `--` are custom properties, as in CSS: a chart type's own
+(`chart { --hole: 0.6 }` for a doughnut, `series { --curve: step }`) or your own, read with
+`var(--name)` (`chart: { --accent: "#c678dd" }`, `series: { color: var(--accent) }`).
+
 The grid is CSS Grid: tracks (`30`, `"25%"`, `"2fr"`, `auto`, `"minmax(10, 1fr)"`), named
 areas, and panels placed by `grid-area`, `grid-row` / `grid-column` or into the next free
 cells. Rows get at least each chart's smallest readable plot (`plot { min-height }`) and
@@ -403,7 +407,8 @@ Origin checks, limits on bodies and connections. Examples are in
 How the code is put together (layers, data sources, scheduling, drawing, events) is in
 [ARCHITECTURE.md](ARCHITECTURE.md). A chart type is a directory `render/charts/<type>/`
 and a driver a directory `db/drivers/<name>/`, each with its own checks (`validate.lua`),
-found on the runtimepath: adding one is adding the directory, then its schema, help,
+found on the runtimepath; a chart type also brings its parts' style, its custom properties
+and its highlight groups, so css knows none of it. Adding one is adding the directory, then its schema, help,
 example and tests (ARCHITECTURE.md#extending). Yours can live in your own config
 directory the same way (`:help dbdash-extend`).
 

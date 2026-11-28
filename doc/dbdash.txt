@@ -677,30 +677,33 @@ are errors, reported with the line of the rule at fault. A rule added with
 Chart fields:                                                  *dbdash-charts*
 
 `show` holds what to show; the style rules that matter most for each type
-follow the ";" (all of them: |dbdash-css-elements|).
+follow the ";" (all of them: |dbdash-css-elements|; the properties starting
+with -- are the type's own: |dbdash-css-custom|).
 
   line       x_column, y_columns [{column, label}] (or y_column, or
              series_column for long data), span_gaps, axes.{x_axis,
              y_axis}.{title, min_value, max_value, format, scale, ticks},
-             mark_lines, mark_points, trend_line; series { color, curve,
-             fill }, point { display, content }, grid.x / grid.y, legend
+             mark_lines, mark_points, trend_line; series { color, --curve,
+             --fill }, point { display, content }, grid.x / grid.y, legend
+             { --position }
   area       the line fields, stacked (true or percent)
   bar        x_column, y_column (or y_columns, series_column), stacked,
              sort, top, axes.y_axis.{min_value, max_value, format},
-             mark_lines; series { color }, bar { width, gap }, value
-             { display, position }
+             mark_lines; series { color }, bar { width, --gap }, value
+             { display, --position }
   histogram  value_column, bins, bin_width, bin_range, cumulative,
              normalize, mark_lines; series, value
   boxplot    category_column, value_column, whiskers; series, outlier,
              mean, value
   heatmap    x_column, y_column, value_column, scale_min, scale_max; chart
-             { color-scale, color-steps }, value, legend
+             { --color-scale, --color-steps }, value, legend
   scatter    x_column, y_column, color_column, trend_line, axes,
              mark_lines; series, point { content }
   bubble     x_column, y_column, size_column, color_column, label_column,
              size_range, trend_line; series, point
   pie        label_column, value_column, format, sort, top, other_label;
-             series, chart { hole, angle }, legend, label, value, percent
+             series, chart { --hole, --angle }, legend { --position },
+             label, value, percent
   stat       value_column (default: the first numeric column; first row),
              reduce, format (Python format), prefix, unit, label,
              thresholds, delta_mode, sparkline_length, value_columns;
@@ -907,15 +910,31 @@ Grid: grid-template-columns, grid-template-rows, grid-auto-rows,
 Charts:
   renderer, canvas              how the chart is drawn (|dbdash-styles|)
   palette                       theme (the colorscheme) or tableau
-  curve                         linear, step, step-before, step-after,
-                                step-middle (series)
-  fill                          true: fill under a line (series)
-  hole                          pie circle: the hole, a share of the radius
-  angle                         pie circle: 360 or 180 (a half)
-  gap                           bar: columns or lines between categories
-  position                      legend: right, bottom; value: end, inside
-  color-scale                   heatmap: "#rrggbb" stops, low to high
-  color-steps                   heatmap: [{ value, color }] (piecewise)
+
+                                                       *dbdash-css-custom*
+Custom properties: any other property starts with -- (CSS's custom
+properties). A sheet may set one and read it in any property with
+`var(--name)` or `var(--name, fallback)`, the whole value: >yaml
+  style:
+    chart: { --accent: DiagnosticWarn }       # inherited by its parts
+    legend: { color: var(--accent) }
+    series: { color: "var(--series-color, DbDashSeries2)" }
+<A custom property nobody registers is inherited and kept as written. A chart
+type registers its own (CSS's @property): how its value is written, whether
+it inherits, its initial value; a value that does not parse is an error with
+its line, and a var() that gives one is as if unset. The built-in types':
+  --curve                       line, area: series: linear, step,
+                                step-before, step-after, step-middle
+  --fill                        line, area: series: true fills under a line
+  --hole                        pie circle: the hole, a share of the radius
+  --angle                       pie circle: 360 or 180 (a half)
+  --gap                         bar, histogram: bar: columns or lines
+                                between categories
+  --position                    legend: right, bottom; bar value: end,
+                                inside
+  --color-scale                 heatmap: "#rrggbb" stops, low to high
+  --color-steps                 heatmap: [{ value, color }] (piecewise)
+A property that is none of these and does not start with -- is an error.
 
 The default sheet hides what is optional: countdowns, grid lines, point
 markers on lines, the values of heat maps and box plots, box plot means,
@@ -2257,9 +2276,12 @@ All groups link to standard groups by default:
   DbDashTitle DbDashBorder DbDashHeader DbDashNull DbDashMuted DbDashNumber
   DbDashAxis DbDashLabel DbDashError DbDashWarn DbDashCountdown
   DbDashArgName DbDashArgValue DbDashArgLocal DbDashDescIcon
+  DbDashLegend DbDashGrid DbDashMark DbDashText
   DbDashSeries1 ... DbDashSeries8   chart series colors (palette "theme")
-  DbDashStatValue (Number), DbDashUp (DiagnosticOk), DbDashDown
-  (DiagnosticError)                 stat value and its change
+
+A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
+DbDashStatValue (Number), DbDashUp (DiagnosticOk), DbDashDown
+(DiagnosticError), its value and its change.
 
 Sidebar: `DbDashSidebarDir` (directory names and their ▸/▾, links to
 `Directory`), the marks `DbDashSidebarActive` (● every panel fetches,
@@ -2349,10 +2371,19 @@ A chart type: lua/dbdash/render/charts/{type}/ >
 init.lua returns a table with `renderers` (names of the files next to it,
 the first the default; `canvas`: the default canvas of a canvas chart),
 `parts` (its content as elements, styled by sheets:
-`require("dbdash.render.content.chart").parts(model)` where `model(rs,
-show)` gives its series, bars, legend items ...) and `style` (the default
-style of its parts, |dbdash-css-elements|). A renderer is `{ render = fn }`
-(|dbdash-styles|). The types are in lua/dbdash/render/registry.lua.
+`require("dbdash.render.content.chart").parts(model, groups)` where
+`model(rs, show)` gives its items by kind and `groups` builds them as
+elements; `require("dbdash.render.charts.lib.groups")` has series, legend,
+marks and bars), `style` (the default style of its parts,
+|dbdash-css-elements|), `properties` (its custom properties,
+|dbdash-css-custom|: `["--name"] = { parse = fn, inherited = false,
+initial = value, damage = "repaint" | "relayout" | "rebuild" }`,
+`require("dbdash.css.properties").syntax` has the usual parses) and
+`highlights` (its highlight groups, `name = { link = ... }`: the user's
+:highlight wins). A renderer is `{ render = fn }` (|dbdash-styles|); it reads
+its parts' computed styles, custom properties too
+(`ctx.css:get("chart")["--name"]`). The types are in
+lua/dbdash/render/registry.lua.
 
 validate.lua is a validator: a table with `name` (in its errors: "db
 numbers", "chart progress"), `checks` (what it checks), `after` (the

@@ -1382,6 +1382,10 @@ configs (|dbdash-examples|). Every field has a tag:
       additionalProperties:
         type: object
         additionalProperties: false
+        # custom properties (--name): a chart type's own (below: the
+        # built-in ones) or the sheet's, read with var(--name)
+        patternProperties:
+          "^--[A-Za-z0-9_-]+$": {}
         properties:
 <
                                              *dbdash-schema-style.color* >yaml
@@ -1626,55 +1630,41 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               chart: the pixel canvas: braille (default), quadrant, block,
               halfblock, ascii.
-<
-                                             *dbdash-schema-style.curve* >yaml
-          curve:
+          "--curve":
             enum: [linear, step, step-before, step-after, step-middle]
             description: >-
-              series: steps instead of slopes (Chart.js stepped).
-<
-                                              *dbdash-schema-style.fill* >yaml
-          fill:
+              line, area: series: steps instead of slopes (Chart.js stepped).
+          "--fill":
             type: boolean
-            description: "series: fill down to zero (lines)."
-<
-                                              *dbdash-schema-style.hole* >yaml
-          hole:
+            description: "line, area: series: fill down to zero."
+          "--hole":
             type: number
             minimum: 0
             maximum: 0.9
             description: >-
               chart (pie circle): the hole, a fraction of the radius; 0.5+
               shows the total.
-<
-                                             *dbdash-schema-style.angle* >yaml
-          angle:
+          "--angle":
             enum: [180, 360]
             description: "chart (pie circle): 180 draws the upper half."
-<
-                                               *dbdash-schema-style.gap* >yaml
-          gap:
+          "--gap":
             type: integer
             minimum: 0
-            description: "bar: columns or lines between categories."
-<
-                                          *dbdash-schema-style.position* >yaml
-          position:
+            description: >-
+              bar, histogram: bar: columns or lines between categories.
+          "--position":
             enum: [right, bottom, end, inside]
             description: >-
-              legend: right or bottom; value: end or inside the bar.
-<
-                                       *dbdash-schema-style.color-scale* >yaml
-          color-scale:
+              Charts with a legend: legend: right or bottom; bar, histogram:
+              value: end or inside the bar.
+          "--color-scale":
             type: array
             minItems: 1
             items: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
             description: >-
               chart (heatmap): the colors from low to high, "#rrggbb"
               (ECharts visualMap inRange.color).
-<
-                                       *dbdash-schema-style.color-steps* >yaml
-          color-steps:
+          "--color-steps":
             type: array
             description: >-
               chart (heatmap): piecewise colors; a value takes the color of
@@ -1684,10 +1674,10 @@ configs (|dbdash-examples|). Every field has a tag:
               required: [value, color]
               properties:
 <
-                                 *dbdash-schema-style.color-steps.value* >yaml
+                                      *dbdash-schema-style.canvas.value* >yaml
                 value: { type: number }
 <
-                                 *dbdash-schema-style.color-steps.color* >yaml
+                                      *dbdash-schema-style.canvas.color* >yaml
                 color: { $ref: "#/definitions/color" }
 <
 
