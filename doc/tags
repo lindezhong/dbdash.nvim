@@ -121,6 +121,7 @@ dbdash-schema-query.max_rows	dbdash-schema.txt	/*dbdash-schema-query.max_rows*
 dbdash-schema-query.sql	dbdash-schema.txt	/*dbdash-schema-query.sql*
 dbdash-schema-query.timeout	dbdash-schema.txt	/*dbdash-schema-query.timeout*
 dbdash-schema-query.transform	dbdash-schema.txt	/*dbdash-schema-query.transform*
+dbdash-schema-runtimepath	dbdash-schema.txt	/*dbdash-schema-runtimepath*
 dbdash-schema-series.column	dbdash-schema.txt	/*dbdash-schema-series.column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
 dbdash-schema-show	dbdash-schema.txt	/*dbdash-schema-show*

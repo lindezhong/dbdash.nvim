@@ -402,7 +402,9 @@ Sidebar (`sidebar.keys`: select, stop, refresh, close):
 <
 Top-level fields: `database`, `query`, `show` (one chart) or `panels`
 (several charts, |dbdash-panels|), `args` (shared arguments), `interval`
-(|dbdash-interval|), `style` (|dbdash-css|), `title` and `description`.
+(|dbdash-interval|), `style` (|dbdash-css|), `title`, `description` and
+`runtimepath` (this config's own drivers, chart types and Lua modules,
+|dbdash-extend|).
 Durations are numbers of seconds or strings with a unit: "500ms", "30s",
 "5m", "1h".
 
@@ -415,7 +417,7 @@ an appearance field (`layout`, `show.span`, `show.height`, `show.canvas`,
 Where a field is written says what it applies to, with one chart or many:
 
   dashboard-wide       top-level bare fields: `interval`, `args`, `style`,
-                       `panels`, `title`, `description`
+                       `panels`, `title`, `description`, `runtimepath`
   per panel, with a    the top-level `database`, `query` and `show`
   top-level default    sections: `database`; `query.timeout`, `max_rows`,
                        `autoescape`; `show.interval`, `args_show`,
@@ -1864,20 +1866,24 @@ script still running at the query timeout, or when its refresh is cancelled
 then). Blocking calls such as `vim.fn.system()` freeze
 the editor: use `dbdash.system()`.
 
-Trust: Lua runs with your permissions, so a config that runs Lua (or a
-script: `exec://`) is trusted before it starts. The unit is the config: one
-question covers all the Lua it runs, its own (`lua://`, `luastream://`,
-`exec://`, `transform`, `{% lua %}` blocks) and the files it
-imports, includes or extends (`.lua` modules and templates with `{% lua %}`
-blocks, found through imports, includes and extends whose target is a
-quoted name). The question lists those files:
-Allow, View, Deny or Not now. View shows them in one floating window: the
-config (named in the title), then each imported file after a separator line
-with its path; `a` allows (and starts it), `d` denies, `q` closes without
-deciding. Decisions are kept in
-`stdpath("state")/dbdash/trust.json` for that config and those contents: when
-the config or any of the files changes, it is asked about again, and two
-configs sharing a `.lua` file are asked about separately. A file with Lua
+Trust: Lua runs with your permissions, so a config that runs Lua (or a script:
+`exec://`) is trusted before it starts. The unit is the config: one question
+covers all the Lua it runs, its own (`lua://`, `luastream://`, `exec://`,
+`transform`, `{% lua %}` blocks) and the files it imports, includes or extends
+(`.lua` modules and templates with `{% lua %}` blocks, found through imports,
+includes and extends whose target is a quoted name), and every `lua/**/*.lua`
+of its `runtimepath` directories (|dbdash-extend|), found before any of its
+code runs. The question lists what is not trusted yet: the config's files,
+each directory with how many files it has and how many are new or changed.
+Allow, View, Deny or Not now. View shows them in one floating window: the list
+of the files first (new, changed), then the config (named in the title), then
+each other file after a separator line with its path; `a` allows (and starts
+it), `d` denies, `q` closes without deciding. Decisions are kept in
+`stdpath("state")/dbdash/trust.json`: a config's for it and those contents
+(two configs sharing a `.lua` file are asked about separately), a directory's
+on its own for every config that has it. When a file changes, or a directory's
+files are not the same any more, it is asked about again; a directory's file
+changed after it was allowed is refused when it is loaded. A file with Lua
 loaded while rendering that the decision does not cover (an import with a
 computed path, or a file changed since the dashboard started) asks again right
 away, listing all the files; until it is allowed that refresh fails, and
@@ -2280,7 +2286,7 @@ All groups link to standard groups by default:
   DbDashSeries1 ... DbDashSeries8   chart series colors (palette "theme")
 
 A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
-DbDashStatValue (Number), DbDashUp (DiagnosticOk), DbDashDown
+DbDashStatValue (Number), DbDashStatUp (DiagnosticOk), DbDashStatDown
 (DiagnosticError), its value and its change.
 
 Sidebar: `DbDashSidebarDir` (directory names and their ▸/▾, links to
@@ -2333,12 +2339,29 @@ file: >lua
 
 Drivers and chart types of your own                           *dbdash-extend*
 
-A driver and a chart type are directories under lua/dbdash/ on the
-'runtimepath', found as the built-in ones are: nothing to register. Put them
-in your config directory (~/.config/nvim/lua/dbdash/...), or in a plugin of
-your own. `example/extend/` has one of each (numbers:// and the progress
-chart) with extend.yaml: `:set runtimepath+=example/extend` from the
-plugin's directory, then `:DbDashStart example/extend/extend.yaml`.
+A driver and a chart type are directories under lua/dbdash/ on a runtimepath,
+found as the built-in ones are: nothing to register. Two places have them:
+
+- Neovim's 'runtimepath': your config directory (~/.config/nvim/lua/dbdash/
+  ...) or a plugin of your own. Every dashboard has them.
+- A config's own `runtimepath`: directories that are runtimepath entries for
+  that config only, as `set runtimepath+=` would be, relative to the config
+  file (`~` too); `dir/*` is every directory in dir that has a lua/: >yaml
+  runtimepath: [., ./plugins/*, ~/dashboards/shared]
+<  Its drivers and chart types, its validators, and the modules its Lua code
+  requires (`require("helpers")`: lua/helpers.lua) are found there first,
+  then on Neovim's 'runtimepath'. One of the same name as a built-in hides it
+  for that config. Another config has none of them, even of the same name.
+  Only lua/ is read: the directories are not added to 'runtimepath', so
+  nothing in their plugin/ or ftplugin/ runs. Starting the config asks about
+  their files (|dbdash-lua|: trust).
+
+`example/extend/` has one of each (numbers:// and the progress chart) and a
+module (lua/helpers.lua), with extend.yaml (`runtimepath: [.]`):
+`:DbDashStart example/extend/extend.yaml`.
+
+Highlight groups are Neovim's, one set for all: a chart type's are named after
+it (`DbDash<Type>...`, e.g. DbDashProgressBar); the first to define one wins.
 
 A driver: lua/dbdash/db/drivers/{name}/ >
   init.lua       the driver (required)
@@ -2368,31 +2391,32 @@ A chart type: lua/dbdash/render/charts/{type}/ >
   {renderer}.lua its renderers (one at least)
   validate.lua   its checks (optional)
 <
-init.lua returns a table with `renderers` (names of the files next to it,
-the first the default; `canvas`: the default canvas of a canvas chart),
-`parts` (its content as elements, styled by sheets:
-`require("dbdash.render.content.chart").parts(model, groups)` where
-`model(rs, show)` gives its items by kind and `groups` builds them as
-elements; `require("dbdash.render.charts.lib.groups")` has series, legend,
-marks and bars), `style` (the default style of its parts,
-|dbdash-css-elements|), `properties` (its custom properties,
-|dbdash-css-custom|: `["--name"] = { parse = fn, inherited = false,
-initial = value, damage = "repaint" | "relayout" | "rebuild" }`,
-`require("dbdash.css.properties").syntax` has the usual parses) and
-`highlights` (its highlight groups, `name = { link = ... }`: the user's
-:highlight wins). A renderer is `{ render = fn }` (|dbdash-styles|); it reads
-its parts' computed styles, custom properties too
+init.lua returns a table with `renderers` (names of the files next to it, the
+first the default; `canvas`: the default canvas of a canvas chart), `parts`
+(its content as elements, styled by sheets:
+`require("dbdash.render.content.chart").parts(model, groups)` where `model(rs,
+show)` gives its items by kind and `groups` builds them as elements;
+`require("dbdash.render.charts.lib.groups")` has series, legend, marks and
+bars), `style` (the default style of its parts, |dbdash-css-elements|),
+`properties` (its custom properties, |dbdash-css-custom|: `["--name"] = {
+parse = fn, inherited = false, initial = value, damage = "repaint" |
+"relayout" | "rebuild" }`, `require("dbdash.css.properties").syntax` has the
+usual parses) and `highlights` (its highlight groups, `DbDash<Type>... = {
+link = ... }`: the user's :highlight wins). A renderer is `{ render = fn }`
+(|dbdash-styles|); it reads its parts' computed styles, custom properties too
 (`ctx.css:get("chart")["--name"]`). The types are in
 lua/dbdash/render/registry.lua.
 
-validate.lua is a validator: a table with `name` (in its errors: "db
-numbers", "chart progress"), `checks` (what it checks), `after` (the
-validators that run before it: { "db" } for a driver, { "chart" } for a
-chart type) and `validate(cfg, ctx)`. It gets the whole config and checks
-its part: the databases of its driver (`require("dbdash.db.checks")`:
+validate.lua is a validator: a table with `name` (in its errors: "db numbers",
+"chart progress"), `checks` (what it checks), `after` (the validators that run
+before it: { "db" } for a driver, { "chart" } for a chart type) and
+`validate(cfg, ctx)`; `ctx.realm` is the config's realm
+(`require("dbdash.db").driver(name, ctx.realm)`). It gets the whole config and
+checks its part: the databases of its driver (`require("dbdash.db.checks")`:
 `databases(cfg, name)`, `url`, `options`, or `validator(name)` for just
 those), the panels of its chart type (`cfg.panels[i].show`). `ctx:fail(path,
-msg, ...)` reports a problem at the line of `path`, `ctx:expect(path,
-value, kind, optional)` checks a type.
+msg, ...)` reports a problem at the line of `path`, `ctx:expect(path, value,
+kind, optional)` checks a type.
+
 
  vim:tw=78:ts=8:ft=help:norl:
