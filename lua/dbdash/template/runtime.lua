@@ -723,6 +723,8 @@ function M.lua_env(env, extra)
     meta = g.meta or require("dbdash.util.readonly").proxy({}, "meta"),
     store = g.store or {},
     dbdash = g.helpers or require("dbdash.util.sandbox").helpers,
+    -- the dashboard's realm: its config's directories first (ARCHITECTURE.md#realms)
+    require = g.require or require,
   }, { __index = _G })
   for k, v in pairs(extra or {}) do
     t[k] = v

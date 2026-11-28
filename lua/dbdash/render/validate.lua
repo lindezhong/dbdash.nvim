@@ -11,7 +11,7 @@ local function names(ctx, rules, path)
   for _, rule in ipairs(rules or {}) do
     for _, kind in ipairs({ "renderer", "canvas", "palette" }) do
       local name = rule.decls[kind]
-      local known = registry.known(kind)
+      local known = registry.known(kind, ctx.realm)
       if type(name) == "string" and not vim.tbl_contains(known, name) then
         table.sort(known)
         ctx:fail(
@@ -26,9 +26,11 @@ local function names(ctx, rules, path)
   end
 end
 
----The values of the custom properties chart types register (css/properties.lua) parse.
+---The values of the custom properties the config's chart types register parse (those of
+---its realm: css/properties.lua, render/registry's css).
 local function registered(ctx, rules, path)
-  local err = require("dbdash.css.properties").check(rules)
+  local props = require("dbdash.render.registry").css(ctx.realm).properties
+  local err = require("dbdash.css.properties").check(rules, props)
   if err then
     ctx:fail(("%s.%s.%s"):format(path, err.key, err.property), "%s", err.message)
   end
@@ -58,13 +60,22 @@ local M = {
   checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, thresholds",
   after = { "css", "dashboard" },
   validate = function(cfg, ctx)
-    require("dbdash.render.registry").types() -- their properties registered
     names(ctx, cfg.style_rules, "style")
     registered(ctx, cfg.style_rules, "style")
+    -- setup's sheet applies to this dashboard too: its values in this realm
+    local user = require("dbdash.css").user_rules()
+    local err = user
+      and require("dbdash.css.properties").check(
+        user,
+        require("dbdash.render.registry").css(ctx.realm).properties
+      )
+    if err then
+      ctx:fail("style", "setup's style: %s: %s", err.key, err.message)
+    end
     for _, p in ipairs(cfg.panels) do
       local path = p.prefix .. "show"
       p.show.type = ctx:expect(path .. ".type", p.show.type, "string", true) or "table"
-      if not require("dbdash.render.registry").type(p.show.type) then
+      if not require("dbdash.render.registry").type(p.show.type, ctx.realm) then
         ctx:fail(path .. ".type", "unknown chart type '%s'", p.show.type)
       end
       thresholds(ctx, p.show, path)

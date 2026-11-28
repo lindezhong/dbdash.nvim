@@ -52,6 +52,10 @@ end
 -- Loading the engine installs the filters, tests and globals.
 require("dbdash.template")
 local R = require("dbdash.template.runtime")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 
 T["every template filter"] = function()
   -- `| name`, or by name: map('name'), select('name').
@@ -203,7 +207,7 @@ T["every chart type's example shows all of its renderers (and canvases)"] = func
   local registry = require("dbdash.render.registry")
   local config = require("dbdash.config")
   local absent = {}
-  for t, def in pairs(registry.types()) do
+  for t, def in pairs(registry.types(realm())) do
     local renderers = def.renderers
     local f = "example/charts/" .. t .. ".yaml"
     local cfg = config.load(f)
@@ -214,7 +218,7 @@ T["every chart type's example shows all of its renderers (and canvases)"] = func
       local d = require("dbdash.dashboard.document").from_config(cfg)
       for _, p in ipairs(d.panels) do
         local r, canvas =
-          registry.resolve(p.cfg.show.type, require("dbdash.css.style").get(p.chart_node))
+          registry.resolve(p.cfg.show.type, require("dbdash.css.style").get(p.chart_node), d.realm)
         seen[r] = true
         if r == "canvas" then
           seen["canvas/" .. canvas] = true
@@ -248,9 +252,9 @@ T["the schema lists the chart types and the drivers' schemes found"] = function(
     table.sort(out)
     return out
   end
-  eq(sorted(defs.show.properties.type.enum), require("dbdash.render.registry").type_names())
+  eq(sorted(defs.show.properties.type.enum), require("dbdash.render.registry").type_names(realm()))
   local schemes = {}
-  for _, d in ipairs(require("dbdash.db").drivers()) do
+  for _, d in ipairs(require("dbdash.db").drivers(realm())) do
     for _, sc in ipairs(d.schemes) do
       if sc:match("^[%w]+$") then -- (mongodb+srv is a form of mongodb's URL, not a type)
         schemes[#schemes + 1] = sc
@@ -262,7 +266,7 @@ end
 
 T["every chart type has its example"] = function()
   local absent = {}
-  for _, t in ipairs(require("dbdash.render.registry").type_names()) do
+  for _, t in ipairs(require("dbdash.render.registry").type_names(realm())) do
     if vim.fn.filereadable("example/charts/" .. t .. ".yaml") == 0 then
       absent[#absent + 1] = t
     end

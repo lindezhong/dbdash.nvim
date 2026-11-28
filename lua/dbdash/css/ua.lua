@@ -1,8 +1,8 @@
 -- The UA (user agent) style sheet: how everything looks before any user, dashboard or
 -- panel rule; each chart type adds the style of its own parts (its `style`,
--- render/charts/<type>/init.lua; render/registry adds it with css.add_ua). Colors are the
--- DbDash* highlight groups, which link to standard groups and so follow the colorscheme
--- (:help dbdash-highlights).
+-- render/charts/<type>/init.lua; a document has those of its realm, render/registry css).
+-- Colors are the DbDash* highlight groups, which link to standard groups and so follow the
+-- colorscheme (:help dbdash-highlights).
 local M = {
   -- the dashboard view
   ["header-title"] = { color = "DbDashTitle" },

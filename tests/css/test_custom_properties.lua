@@ -1,6 +1,6 @@
 -- Custom properties (ARCHITECTURE.md#styles): --name, read with var(); registered by their
 -- owners (a chart type's `properties`) with a parse, inheritance, an initial value and a
--- damage.
+-- damage, in the documents of their realm (doc.properties).
 local dom = require("dbdash.dom.node")
 local document = require("dbdash.dom.document")
 local parser = require("dbdash.css.parser")
@@ -8,18 +8,12 @@ local style = require("dbdash.css.style")
 local properties = require("dbdash.css.properties")
 local D = properties.DAMAGE
 local eq = MiniTest.expect.equality
-local T = MiniTest.new_set({
-  hooks = {
-    post_case = function()
-      properties.registered["--test-width"] = nil
-      properties.registered["--test-mode"] = nil
-    end,
-  },
-})
+local T = MiniTest.new_set()
 
----dashboard > chart > series
-local function tree(rules)
+---dashboard > chart > series, with the registered properties `props`
+local function tree(rules, props)
   local doc = document.new()
+  doc.properties = props or {}
   local chart = doc.root:append(dom.new("chart"))
   local series = chart:append(dom.new("series"))
   doc:set_sheet("author", assert(parser.sheet(rules, vim.tbl_keys(rules))))
@@ -82,51 +76,58 @@ T["a var() that gives a value that does not parse is unset"] = function()
 end
 
 T["a registered property: its parse, initial value and inheritance"] = function()
-  properties.register("--test-width", WIDTH)
-  local _, chart, series = tree({ chart = { ["--test-width"] = 5 } })
+  local props = properties.define({ ["--test-width"] = WIDTH })
+  local _, chart, series = tree({ chart = { ["--test-width"] = 5 } }, props)
   eq(style.get(chart)["--test-width"], 5)
   eq(style.get(series)["--test-width"], 2) -- not inherited: initial
-  properties.register("--test-mode", {
-    inherited = true,
-    initial = "a",
-    parse = properties.syntax.enum("a", "b"),
-    damage = "repaint",
-  })
-  local _, c2, s2 = tree({ chart = { ["--test-mode"] = "b" } })
+  properties.define({
+    ["--test-mode"] = {
+      inherited = true,
+      initial = "a",
+      parse = properties.syntax.enum("a", "b"),
+      damage = "repaint",
+    },
+  }, props)
+  local _, c2, s2 = tree({ chart = { ["--test-mode"] = "b" } }, props)
   eq(style.get(c2)["--test-mode"], "b")
   eq(style.get(s2)["--test-mode"], "b") -- inherited
   -- a value that does not parse: checked with its rule, and unset when computed
   local rules = assert(parser.sheet({ chart = { ["--test-width"] = "x" } }))
-  local err = properties.check(rules)
+  local err = properties.check(rules, props)
   assert(err)
   eq({ err.key, err.property }, { "chart", "--test-width" })
   eq(err.message:find("expected an integer") ~= nil, true)
-  local _, c3 = tree({ chart = { ["--test-width"] = "x" } })
+  local _, c3 = tree({ chart = { ["--test-width"] = "x" } }, props)
   eq(style.get(c3)["--test-width"], 2)
-  eq(vim.tbl_contains(properties.names(), "--test-width"), true)
+  eq(vim.tbl_contains(properties.names(props), "--test-width"), true)
+  -- another document (another realm) has none of them
+  local _, c4 = tree({ chart = { ["--test-width"] = 5 } })
+  eq(style.get(c4)["--test-width"], 5) -- unregistered: kept as written
 end
 
 T["registering a name twice: the same definition, else an error"] = function()
-  properties.register("--test-width", WIDTH)
-  properties.register("--test-width", WIDTH)
-  properties.register("--test-width", vim.tbl_extend("force", {}, WIDTH))
-  local ok, err =
-    pcall(properties.register, "--test-width", vim.tbl_extend("force", WIDTH, { initial = 9 }))
+  local props = properties.define({ ["--test-width"] = WIDTH })
+  properties.define({ ["--test-width"] = WIDTH }, props)
+  properties.define({ ["--test-width"] = vim.tbl_extend("force", {}, WIDTH) }, props)
+  local other = { ["--test-width"] = vim.tbl_extend("force", WIDTH, { initial = 9 }) }
+  local ok, err = pcall(properties.define, other, props)
   eq(ok, false)
   eq(tostring(err):find("registered twice") ~= nil, true)
-  eq((pcall(properties.register, "test-width", WIDTH)), false)
+  eq((pcall(properties.define, { ["test-width"] = WIDTH })), false)
 end
 
 T["damage: a registered property's own, an unregistered one rebuilds"] = function()
-  properties.register("--test-mode", {
-    inherited = false,
-    initial = "a",
-    parse = properties.syntax.enum("a", "b"),
-    damage = "repaint",
+  local props = properties.define({
+    ["--test-mode"] = {
+      inherited = false,
+      initial = "a",
+      parse = properties.syntax.enum("a", "b"),
+      damage = "repaint",
+    },
   })
-  eq(style.damage({ ["--test-mode"] = "a" }, { ["--test-mode"] = "b" }), D.repaint)
-  eq(style.damage({ ["--free"] = 1 }, {}), D.rebuild)
-  eq(style.damage({ ["--test-mode"] = "a" }, { ["--test-mode"] = "a" }), D.none)
+  eq(style.damage({ ["--test-mode"] = "a" }, { ["--test-mode"] = "b" }, props), D.repaint)
+  eq(style.damage({ ["--free"] = 1 }, {}, props), D.rebuild)
+  eq(style.damage({ ["--test-mode"] = "a" }, { ["--test-mode"] = "a" }, props), D.none)
 end
 
 return T

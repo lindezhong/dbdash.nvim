@@ -1,11 +1,15 @@
 -- SQL filters/globals: their outputs, and how they differ between dialects.
 local template = require("dbdash.template")
 local yaml = require("dbdash.yaml")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
 local function render(src, vars, db, autoescape)
-  local env = template.env(require("dbdash.db").driver(db or "sqlite").dialect, autoescape)
+  local env = template.env(require("dbdash.db").driver(db or "sqlite", realm()).dialect, autoescape)
   local out, err = template.render(src, vars or {}, { env = env })
   if err then
     return "ERR " .. err.kind .. ": " .. err.message

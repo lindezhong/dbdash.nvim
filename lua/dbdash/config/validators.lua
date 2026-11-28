@@ -1,10 +1,8 @@
 -- The validators of configs (ARCHITECTURE.md#startup-and-configuration): found, not listed.
--- Every lua/dbdash/**/validate.lua on the runtimepath is one (config/types.lua): a module's
--- own, built-in or the user's. They run in the order their `after` asks, each given the
--- whole config; config.lua knows none of them.
+-- Every lua/dbdash/**/validate.lua on a config's realm is one (config/types.lua): a module's
+-- own, built-in, the user's or the config's. They run in the order their `after` asks,
+-- each given the whole config; config.lua knows none of them.
 local M = {}
-
-local found -- the validators in the order they run, once found
 
 ---The module of a validate.lua file: lua/dbdash/db/drivers/pg/validate.lua ->
 ---dbdash.db.drivers.pg.validate.
@@ -63,38 +61,43 @@ local function order(list)
   return out
 end
 
----The validators, in the order they run (found once).
+-- what each realm has found: the validators in the order they run
+---@type table<dbdash.Realm, dbdash.config.Validator[]>
+local found = setmetatable({}, { __mode = "k" })
+
+---The validators of `realm`, in the order they run: every lua/dbdash/**/validate.lua on its
+---path (its config's directories first: of two of one module, the first is the one).
+---@param realm dbdash.Realm
 ---@return dbdash.config.Validator[]
-function M.list()
-  if not found then
-    local list, seen = {}, {}
-    for _, f in ipairs(vim.api.nvim_get_runtime_file("lua/dbdash/**/validate.lua", true)) do
-      local mod = module_of(f)
-      if mod and not seen[mod] then
-        seen[mod] = true
-        local v = require(mod)
-        if type(v) ~= "table" or type(v.name) ~= "string" or type(v.validate) ~= "function" then
-          error(("%s is not a validator (name, checks, after, validate)"):format(mod), 0)
-        end
-        v.module = mod
-        list[#list + 1] = v
-      end
-    end
-    found = order(list)
+function M.list(realm)
+  local have = found[realm]
+  if have then
+    return have
   end
-  return found
+  local list, seen = {}, {}
+  for _, f in ipairs(realm:get_runtime_file("lua/dbdash/**/validate.lua", true)) do
+    local mod = module_of(f)
+    if mod and not seen[mod] then
+      seen[mod] = true
+      local v = realm:require(mod)
+      if type(v) ~= "table" or type(v.name) ~= "string" or type(v.validate) ~= "function" then
+        error(("%s is not a validator (name, checks, after, validate)"):format(mod), 0)
+      end
+      v.module = mod
+      list[#list + 1] = v
+    end
+  end
+  have = order(list)
+  found[realm] = have
+  return have
 end
 
----Find the validators again (the runtimepath changed: a plugin added, a test's directory).
-function M.forget()
-  found = nil
-end
-
----Run every validator on the whole config `cfg` (each checks, and completes, its part).
+---Run every validator of the config's realm (cfg.realm) on the whole config `cfg` (each
+---checks, and completes, its part).
 ---@param cfg dbdash.Config
 ---@param ctx dbdash.config.Ctx
 function M.run(cfg, ctx)
-  for _, v in ipairs(M.list()) do
+  for _, v in ipairs(M.list(cfg.realm)) do
     ctx.validator = v.name
     v.validate(cfg, ctx)
   end

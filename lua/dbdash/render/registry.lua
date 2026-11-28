@@ -2,7 +2,8 @@
 --   chart/<type>/<renderer>, canvas/<name>, ticks/<name>, frame/<name>, palette/<name>
 -- Built-ins load on demand; setup({ register = {...} }) adds or replaces entries (a
 -- renderer of a chart type, a canvas, ...). Chart types themselves are directories, found
--- (M.types).
+-- in a realm (util/realm.lua: a config's own, then Neovim's runtimepath), with their
+-- renderers; what a realm has found is kept for it (M.types).
 local M = {}
 
 local items = {}
@@ -19,9 +20,28 @@ local MODULES = {
 }
 
 -- Chart types are directories (ARCHITECTURE.md#extending): render/charts/<type>/init.lua
--- on the runtimepath, built-in or the user's, found by their path.
+-- on a realm's path, built-in, the user's or a config's, found by their path.
 local TYPE_DIR = "lua/dbdash/render/charts/%s/init.lua"
-local types -- name -> chart type, once found
+
+---@class dbdash.render.Found
+---@field types table<string, dbdash.render.ChartType>? every chart type, once found
+---@field added table<string, dbdash.render.ChartType> stand-ins of tests (M.add)
+---@field renderers table<string, table> chart/<type>/<renderer> loaded in the realm
+---@field css dbdash.css.Extra? what its documents have of its types
+
+local found = setmetatable({}, { __mode = "k" }) ---@type table<dbdash.Realm, dbdash.render.Found>
+
+---@param realm dbdash.Realm
+---@return dbdash.render.Found
+local function of(realm)
+  assert(realm, "registry: no realm")
+  local f = found[realm]
+  if not f then
+    f = { added = {}, renderers = {} }
+    found[realm] = f
+  end
+  return f
+end
 
 ---@class dbdash.render.ChartType
 ---@field renderers string[] its renderers (charts/<type>/<name>.lua), the first the default
@@ -55,61 +75,106 @@ local function check_type(name, t)
   end
 end
 
----Give css what a chart type brings (ARCHITECTURE.md#styles): its parts' style, its custom
----properties, its highlight groups.
-local function install(name, t)
-  local css = require("dbdash.css")
-  for prop, def in pairs(t.properties or {}) do
-    local ok, err = pcall(css.register_property, prop, def)
-    if not ok then
-      error(("chart type %s: %s"):format(name, err), 0)
+---Highlight groups of chart type `name` are named after it (DbDash<Type>...): Neovim's
+---groups are global, one set for every realm.
+local function check_groups(name, t)
+  local prefix = "DbDash" .. name:sub(1, 1):upper() .. name:sub(2):gsub("[_-](%w)", string.upper)
+  for group in pairs(t.highlights or {}) do
+    if not vim.startswith(group, prefix) then
+      error(
+        ("chart type %s: highlight group %s must be named %s..."):format(name, group, prefix),
+        0
+      )
     end
   end
-  css.add_ua("chart/" .. name, t.style)
-  css.add_highlights("chart/" .. name, t.highlights)
 end
 
----Every chart type (found once; what they bring goes to css: install).
+---Every chart type of `realm` (found once for it): the directories on its path, its config's
+---first (a type of its own hides one of the same name), and stand-ins of tests.
+---@param realm dbdash.Realm
 ---@return table<string, dbdash.render.ChartType>
-function M.types()
-  if not types then
-    types = {}
-    for _, f in ipairs(vim.api.nvim_get_runtime_file(TYPE_DIR:format("*"), true)) do
-      local name = vim.fs.basename(vim.fs.dirname(vim.fs.normalize(f)))
+function M.types(realm)
+  local f = of(realm)
+  if not f.types then
+    local types = {}
+    for _, file in ipairs(realm:get_runtime_file(TYPE_DIR:format("*"), true)) do
+      local name = vim.fs.basename(vim.fs.dirname(file))
       if not types[name] then
-        local t = require("dbdash.render.charts." .. name)
+        local t = realm:require("dbdash.render.charts." .. name)
         check_type(name, t)
+        check_groups(name, t)
         types[name] = t
-        install(name, t)
       end
     end
+    for name, t in pairs(f.added) do
+      types[name] = t
+    end
+    f.types = types
   end
-  return types
+  return f.types
 end
 
----Find the chart types again (the runtimepath changed: a plugin added, a test's directory).
-function M.forget()
-  local css = require("dbdash.css")
-  for name in pairs(types or {}) do
-    css.add_ua("chart/" .. name, nil)
-    css.add_highlights("chart/" .. name, nil)
-  end
-  require("dbdash.css.properties").forget()
-  types = nil
+---Add a chart type to `realm` (a stand-in of a test), as if found in it.
+---@param name string
+---@param t dbdash.render.ChartType
+---@param realm dbdash.Realm
+function M.add(name, t, realm)
+  check_type(name, t)
+  local f = of(realm)
+  f.added[name] = t
+  f.types, f.css = nil, nil
 end
 
----A chart type by name; nil when there is none.
+---A chart type of `realm` by name; nil when there is none.
+---@param realm dbdash.Realm
 ---@return dbdash.render.ChartType?
-function M.type(name)
-  return M.types()[name]
+function M.type(name, realm)
+  return M.types(realm)[name]
 end
 
----The names of the chart types, sorted.
+---The names of the chart types of `realm`, sorted.
+---@param realm dbdash.Realm
 ---@return string[]
-function M.type_names()
-  local out = vim.tbl_keys(M.types())
+function M.type_names(realm)
+  local out = vim.tbl_keys(M.types(realm))
   table.sort(out)
   return out
+end
+
+---What the documents of `realm` have of its chart types (ARCHITECTURE.md#styles): the UA
+---sheet (css/ua.lua and each type's style), their registered properties; their highlight
+---groups are defined (Neovim's, global).
+---@param realm dbdash.Realm
+---@return dbdash.css.Extra
+function M.css(realm)
+  local f = of(realm)
+  if not f.css then
+    local types = M.types(realm)
+    local names = vim.tbl_keys(types)
+    table.sort(names)
+    local ua = vim.deepcopy(require("dbdash.css.ua"))
+    local props = {}
+    local properties = require("dbdash.css.properties")
+    for _, name in ipairs(names) do
+      local t = types[name]
+      for sel, decls in pairs(t.style or {}) do
+        ua[sel] = decls
+      end
+      local ok, err = pcall(properties.define, t.properties or {}, props)
+      if not ok then
+        error(("chart type %s: %s"):format(name, err), 0)
+      end
+      require("dbdash.css.hl").add("chart/" .. name, t.highlights)
+    end
+    local keys = vim.tbl_keys(ua)
+    table.sort(keys)
+    f.css = {
+      ua = assert(require("dbdash.css.parser").sheet(ua, keys)),
+      properties = props,
+      realm = realm,
+    }
+  end
+  return f.css
 end
 
 -- Built-in names of the other categories, for completion and documentation.
@@ -164,8 +229,11 @@ function M.register(name, impl)
   items[name] = impl
 end
 
----Look up an implementation; nil when unknown.
-function M.get(name)
+---Look up an implementation; nil when unknown. A chart type's renderer is found in `realm`
+---(with its type: a config's own type has its own renderers); the other categories are
+---the plugin's and setup's.
+---@param realm dbdash.Realm?
+function M.get(name, realm)
   local impl = items[name]
   if impl then
     return impl
@@ -176,6 +244,21 @@ function M.get(name)
     return nil
   end
   local mod = prefix .. rest:gsub("/", ".")
+  if kind == "chart" then
+    assert(realm, "registry: a renderer is found in a realm")
+    local f = of(realm)
+    if f.renderers[name] then
+      return f.renderers[name]
+    end
+    local file = "lua/" .. mod:gsub("%.", "/") .. ".lua"
+    if #realm:get_runtime_file(file, false) == 0 then
+      return nil
+    end
+    local res = realm:require(mod)
+    check(name, res)
+    f.renderers[name] = res
+    return res
+  end
   local ok, res = pcall(require, mod)
   if ok then
     check(name, res)
@@ -188,8 +271,10 @@ function M.get(name)
   return nil
 end
 
----Registered and built-in names under a prefix ("chart/line/", "canvas/").
-function M.names(prefix)
+---Registered and built-in names under a prefix ("chart/line/", "canvas/"); the chart
+---types' renderers of `realm`.
+---@param realm dbdash.Realm
+function M.names(prefix, realm)
   local seen, out = {}, {}
   local function add(n)
     if vim.startswith(n, prefix) and not seen[n] then
@@ -200,7 +285,7 @@ function M.names(prefix)
   for n in pairs(items) do
     add(n)
   end
-  for t, def in pairs(M.types()) do
+  for t, def in pairs(M.types(realm)) do
     for _, r in ipairs(def.renderers) do
       add("chart/" .. t .. "/" .. r)
     end
@@ -219,25 +304,27 @@ end
 ---defaults of the type (its first renderer, its canvas).
 ---@param t string chart type
 ---@param computed table? computed style of the chart element
+---@param realm dbdash.Realm where the type is found
 ---@return string renderer, string canvas
-function M.resolve(t, computed)
+function M.resolve(t, computed, realm)
   computed = computed or {}
-  local d = M.type(t) or { renderers = {} }
+  local d = M.type(t, realm) or { renderers = {} }
   return computed.renderer or d.renderers[1] or "canvas", computed.canvas or d.canvas or "braille"
 end
 
----Known names of a kind: "renderer" (of any chart type), "canvas", "ticks", "palette",
----"frame".
+---Known names of a kind: "renderer" (of any chart type of `realm`), "canvas", "ticks",
+---"palette", "frame".
+---@param realm dbdash.Realm
 ---@return string[]
-function M.known(kind)
+function M.known(kind, realm)
   if kind == "renderer" then
     local out = {}
-    for t in pairs(M.types()) do
-      vim.list_extend(out, M.names("chart/" .. t .. "/"))
+    for t in pairs(M.types(realm)) do
+      vim.list_extend(out, M.names("chart/" .. t .. "/", realm))
     end
     return out
   end
-  return M.names(kind .. "/")
+  return M.names(kind .. "/", realm)
 end
 
 return M

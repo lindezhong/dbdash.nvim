@@ -6,10 +6,15 @@ local W = require("dbdash.util.width")
 
 local M = {}
 
----The implementation registered as `name`, or a render error.
+---A realm of no directories (a chart drawn alone, ARCHITECTURE.md#realms).
+local function realm_of()
+  return require("dbdash.util.realm").new({})
+end
+
+---The implementation registered as `name` (a chart renderer: of `realm`), or a render error.
 ---@return table
-local function need(name)
-  local impl = registry.get(name)
+local function need(name, realm)
+  local impl = registry.get(name, realm)
   if impl then
     return impl
   end
@@ -17,7 +22,7 @@ local function need(name)
     "render",
     ("unknown style '%s' (available: %s)"):format(
       name,
-      table.concat(registry.names(name:match("^(.*/)")), ", ")
+      table.concat(registry.names(name:match("^(.*/)"), realm), ", ")
     )
   )
 end
@@ -31,6 +36,7 @@ end
 ---@field css dbdash.css.Scope?
 ---@field type string?
 ---@field frame string? (default "unicodeplots")
+---@field realm dbdash.Realm? (default: a realm of no directories)
 
 ---@param opts dbdash.render.CtxOpts
 ---@return dbdash.render.Ctx
@@ -50,7 +56,8 @@ function M.ctx(opts)
     frame = need("frame/" .. (opts.frame or "unicodeplots")),
     palette = palette.color,
     -- the chart's parts are styled through its element (render() passes the dashboard's)
-    css = opts.css or require("dbdash.css").scope(nil, opts.type),
+    css = opts.css
+      or require("dbdash.css").scope(nil, opts.type, nil, registry.css(opts.realm or realm_of())),
   }
 end
 
@@ -65,6 +72,8 @@ end
 ---@field fill boolean?
 ---@field node dbdash.dom.Node?
 ---@field style table?
+---@field realm dbdash.Realm? a chart of its own: where its type is found (default: a realm of
+---  no directories); a dashboard's chart: its document's
 
 ---Render a result set according to the show config and the chart element's computed
 ---style (renderer, canvas, palette, plot sizes, title placement).
@@ -75,11 +84,12 @@ end
 ---  own with the default sheets and `style` (selector -> properties) as its sheet
 ---@return dbdash.render.Output
 function M.render(rs, show, opts)
-  registry.types() -- the chart types' styles are in the UA sheet before a document has it
-  local css = require("dbdash.css").scope(opts.node, show.type, opts.style)
+  -- the chart types are its document's realm's (a chart of its own: a document of its own)
+  local realm = opts.node and opts.node.document.realm or opts.realm or realm_of()
+  local css = require("dbdash.css").scope(opts.node, show.type, opts.style, registry.css(realm))
   local ok, res = pcall(function()
     local chart = css:get()
-    local renderer, canvas = registry.resolve(show.type, chart)
+    local renderer, canvas = registry.resolve(show.type, chart, realm)
     local ctx = M.ctx({
       width = opts.width,
       height = opts.height,
@@ -98,7 +108,7 @@ function M.render(rs, show, opts)
     ctx.plot_height = h
     ctx.min_plot_height = math.min(plot["min-height"] or 8, h or 15)
     ctx.history = opts.history
-    local style = need("chart/" .. show.type .. "/" .. renderer)
+    local style = need("chart/" .. show.type .. "/" .. renderer, realm)
     -- the chart's content as DOM (render/content): a dashboard's is built by its commit
     -- (dashboard/commit.lua); a chart rendered on its own builds it here (a result the
     -- content cannot use is left to the renderer to report)

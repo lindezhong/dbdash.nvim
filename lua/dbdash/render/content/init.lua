@@ -139,7 +139,9 @@ end
 ---@return dbdash.dom.Node? root the content's root element (nil for types without one)
 function M.build(chart, rs, show)
   -- the chart type's parts (render/charts/<type>/init.lua)
-  local t = require("dbdash.render.registry").type(show.type)
+  -- in the realm of its document (one made without: a realm of no directories)
+  local realm = chart.document and chart.document.realm or require("dbdash.util.realm").new({})
+  local t = require("dbdash.render.registry").type(show.type, realm)
   if not t then
     return nil
   end

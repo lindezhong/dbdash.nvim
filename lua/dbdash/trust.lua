@@ -1,15 +1,20 @@
--- Trust for configs that run Lua code. The unit of trust is a config: one question covers
--- all the Lua it runs - its own (lua:// queries, query.transform, {% lua %} blocks) and the
--- files it imports (.lua modules and templates with {% lua %} blocks). Decisions are stored
--- in stdpath("state")/dbdash/trust.json by the config's real path, with a fingerprint of
--- the config and those files: when any of them changes, the config is asked about again.
--- Configs sharing a .lua file are asked about separately.
+-- Trust for configs that run Lua code. One question covers all the Lua a config would run:
+-- its own (lua:// queries, query.transform, {% lua %} blocks), the files it imports (.lua
+-- modules and templates with {% lua %} blocks), found in its structure before any validator
+-- runs, and its runtimepath's directories (ARCHITECTURE.md#realms: every lua/**/*.lua in
+-- each). Decisions are stored in stdpath("state")/dbdash/trust.json: a config's by its real
+-- path with the hashes of the config and its files (configs sharing a .lua file are asked
+-- about separately); a directory's on its own ("dir:" and its real path), with the hash of
+-- each of its files, for every config that has it. When a file changes, or a directory's
+-- files are not the same any more, the question comes again.
 local M = {}
 
 ---@class dbdash.trust.File
 ---@field path string absolute, normalized
 ---@field kind "config"|"lua"|"template"
 ---@field text string contents
+---@field dir string? the runtimepath directory it is of (its record is the directory's)
+---@field status ("new"|"changed")? against the last decision (the View float marks it)
 
 local function read(path)
   local f = io.open(path, "rb")
@@ -96,22 +101,58 @@ function M.curl_writes(text)
   return text:find("%-%-cookie%-jar") ~= nil or text:find("%f[%S]%-[%a#]*c%f[^%w]") ~= nil
 end
 
+local nn = require("dbdash.util.null").nn
+
+---A panel's database as written: its own, else the top-level one; and its type (written,
+---else the URL's scheme), lower case.
+local function raw_database(cfg, p)
+  local db = nn(p.raw.database) or nn(cfg.raw.database)
+  if type(db) ~= "table" then
+    return nil, nil
+  end
+  local typ = nn(db.type) or (type(nn(db.url)) == "string" and db.url:match("^([%a][%w+.-]*)://"))
+  return db, type(typ) == "string" and typ:lower():gsub("%+.*$", "") or nil
+end
+
+---A field of a panel's query as written (nil when it is not a string).
+local function raw_query(p, key)
+  local q = nn(p.raw.query)
+  local v = type(q) == "table" and nn(q[key]) or nil
+  return type(v) == "string" and v or nil
+end
+
 ---Configs whose http(s):// queries write cookie files (curl -c): they need trust like Lua,
----and only these may write (a -c that only a template produces is refused).
+---and only these may write (a -c that only a template produces is refused). From the
+---config as written (config.read).
 function M.writes(cfg)
   for _, p in ipairs(cfg.panels) do
-    if (p.database.type == "http") and M.curl_writes(p.query.sql) then
+    local _, typ = raw_database(cfg, p)
+    if (typ == "http" or typ == "https") and M.curl_writes(raw_query(p, "sql")) then
       return true
     end
   end
   return false
 end
 
----The files whose Lua a config runs: the config itself (always first, as the unit of
----trust) and the .lua files and {% lua %} templates reachable through literal imports.
----A config that writes files (curl -c) needs trust too.
+---The files of runtimepath directory `dir` a realm may load: every lua/**/*.lua.
+---@return dbdash.trust.File[]
+function M.dir_files(dir)
+  local out = {}
+  local found = vim.fn.globpath(dir, "lua/**/*.lua", false, true)
+  table.sort(found)
+  for _, f in ipairs(found) do
+    local path = real(f)
+    out[#out + 1] = { path = path, kind = "lua", text = read(path) or "", dir = real(dir) }
+  end
+  return out
+end
+
+---The files whose Lua a config runs, from the config as written (config.read: no code has
+---run): the config itself (always first, as the unit of trust), the .lua files and
+---{% lua %} templates reachable through literal imports, and the files of its runtimepath
+---directories. A config that writes files (curl -c) needs trust too.
 ---@param path string config path
----@param cfg table loaded config
+---@param cfg table the config as read (its structure)
 ---@return dbdash.trust.File[] files, boolean has_lua
 function M.collect(path, cfg)
   local cfg_text = read(path) or ""
@@ -127,30 +168,26 @@ function M.collect(path, cfg)
     end
   end
   for _, p in ipairs(cfg.panels) do
-    local q = p.query
+    local _, typ = raw_database(cfg, p)
+    local sql, transform = raw_query(p, "sql") or "", raw_query(p, "transform")
     -- lua://, luastream:// and exec:// run code or commands from the config
-    local runs = p.database.type == "lua"
-      or p.database.type == "luastream"
-      or p.database.type == "exec"
-    if
-      runs
-      or q.transform
-      or M.has_lua_block(q.sql or "")
-      or M.has_lua_block(q.transform or "")
-    then
+    local runs = typ == "lua" or typ == "luastream" or typ == "exec"
+    if runs or transform or M.has_lua_block(sql) or M.has_lua_block(transform or "") then
       has_lua = true
     end
-    visit(q.sql or "")
-    visit(q.transform or "")
-    local desc = p.show.description
-    if desc then
+    visit(sql)
+    visit(transform or "")
+    local show = nn(p.raw.show)
+    local desc = type(show) == "table" and nn(show.description) or nil
+    if type(desc) == "string" then
       has_lua = has_lua or M.has_lua_block(desc)
       visit(desc)
     end
   end
-  if cfg.description then
-    has_lua = has_lua or M.has_lua_block(cfg.description)
-    visit(cfg.description)
+  local desc = nn(cfg.raw.description)
+  if type(desc) == "string" then
+    has_lua = has_lua or M.has_lua_block(desc)
+    visit(desc)
   end
   has_lua = has_lua or M.writes(cfg)
   table.sort(files, function(a, b)
@@ -159,6 +196,12 @@ function M.collect(path, cfg)
     end
     return a.path < b.path
   end)
+  for _, dir in ipairs(cfg.runtimepath or {}) do
+    for _, f in ipairs(M.dir_files(dir)) do
+      has_lua = true
+      files[#files + 1] = f
+    end
+  end
   return files, has_lua
 end
 
@@ -204,38 +247,130 @@ local function file_hashes(files)
   return out
 end
 
----Record a decision for a config: "allow" (for these files) | "deny" | "remove".
+---The files of a config's own (not of a runtimepath directory) and those of each directory.
+---@return dbdash.trust.File[] own, table<string, dbdash.trust.File[]> by_dir, string[] dirs
+local function parts(files)
+  local own, by_dir, dirs = {}, {}, {}
+  for _, f in ipairs(files) do
+    if f.dir then
+      if not by_dir[f.dir] then
+        by_dir[f.dir] = {}
+        dirs[#dirs + 1] = f.dir
+      end
+      table.insert(by_dir[f.dir], f)
+    else
+      own[#own + 1] = f
+    end
+  end
+  return own, by_dir, dirs
+end
+
+local function dir_key(dir)
+  return "dir:" .. dir
+end
+
+---Record a decision for a config: "allow" (for these files) | "deny" | "remove"; its
+---runtimepath directories' files go to each directory's record.
 ---@param config_path string
 ---@param action "allow"|"deny"|"remove"
 ---@param files dbdash.trust.File[]?
 function M.record(config_path, action, files)
   local db = load_db()
-  local key = real(config_path)
-  if action == "remove" then
-    db[key] = nil
-  elseif action == "deny" then
-    db[key] = { denied = true }
-  else
-    db[key] = { hash = M.fingerprint(files), files = file_hashes(files) }
+  local own, by_dir, dirs = parts(files or {})
+  local function set(key, list)
+    if action == "remove" then
+      db[key] = nil
+    elseif action == "deny" then
+      db[key] = { denied = true }
+    else
+      db[key] = { hash = M.fingerprint(list), files = file_hashes(list) }
+    end
+  end
+  -- only the parts given: the config's when its own files are (or nothing is: deny, remove)
+  if #own > 0 or not files then
+    set(real(config_path), own)
+  end
+  for _, dir in ipairs(dirs) do
+    set(dir_key(dir), by_dir[dir])
   end
   save_db(db)
 end
 
----"allowed" | "denied" | "unknown" (never asked, or one of the files is new or changed).
----The decision may cover more files than `files` (ones imported through a computed path).
-function M.state(config_path, files)
-  local e = load_db()[real(config_path)]
+---"allowed" | "denied" | "unknown" of one record against `list`: its files must have the
+---hashes recorded (`exact`: and be all its files, a directory's).
+local function state_of(e, list, exact)
   if not e then
     return "unknown"
   elseif e.denied then
     return "denied"
   end
-  for _, f in ipairs(files) do
+  local n = 0
+  for _, f in ipairs(list) do
+    n = n + 1
     if not e.files or e.files[f.path] ~= vim.fn.sha256(f.text) then
       return "unknown"
     end
   end
+  if exact and vim.tbl_count(e.files or {}) ~= n then
+    return "unknown" -- a file was removed
+  end
   return "allowed"
+end
+
+---Mark each file new or changed against its record (for the question and its View float).
+local function mark(e, list)
+  for _, f in ipairs(list) do
+    local had = e and not e.denied and e.files and e.files[f.path]
+    f.status = (had == nil and "new") or (had ~= vim.fn.sha256(f.text) and "changed") or nil
+  end
+end
+
+---The parts of `files` not trusted yet: the config's own and each directory's, each with
+---its files marked; whether one is denied.
+---@return { label: string, files: dbdash.trust.File[] }[] parts, boolean denied
+function M.untrusted(config_path, files)
+  local db = load_db()
+  local own, by_dir, dirs = parts(files)
+  local out, denied = {}, false
+  local function check(key, label, list, exact)
+    local st = state_of(db[key], list, exact)
+    if st == "denied" then
+      denied = true
+    end
+    if st ~= "allowed" then
+      mark(db[key], list)
+      out[#out + 1] = { label = label, files = list }
+    end
+  end
+  check(real(config_path), vim.fn.fnamemodify(config_path, ":~:."), own, false)
+  for _, dir in ipairs(dirs) do
+    check(dir_key(dir), "runtimepath " .. vim.fn.fnamemodify(dir, ":~:."), by_dir[dir], true)
+  end
+  return out, denied
+end
+
+---"allowed" | "denied" | "unknown" (never asked, or a file is new or changed; a directory's
+---file removed). A config's decision may cover more files than `files` (ones imported
+---through a computed path).
+function M.state(config_path, files)
+  local left, denied = M.untrusted(config_path, files)
+  if denied then
+    return "denied"
+  end
+  return #left == 0 and "allowed" or "unknown"
+end
+
+---The hashes of the runtimepath directories' files of `files` (path -> sha256), for the
+---realm that loads them (util/realm.lua: a file changed after this is refused).
+---@return table<string, string>
+function M.hashes(files)
+  local out = {}
+  for _, f in ipairs(files) do
+    if f.dir then
+      out[f.path] = vim.fn.sha256(f.text)
+    end
+  end
+  return out
 end
 
 ---True when `path` (a .lua module or a template loaded while rendering) is part of the
@@ -247,10 +382,32 @@ end
 
 -- Asking -------------------------------------------------------------------------------------
 
+---What the question names: the config's own files, and each runtimepath directory with how
+---many files it has and how many of them are new or changed.
 local function names(files)
+  local own, by_dir, dirs = parts(files)
   local out = {}
-  for _, f in ipairs(files) do
+  for _, f in ipairs(own) do
     out[#out + 1] = vim.fn.fnamemodify(f.path, ":~:.")
+  end
+  for _, dir in ipairs(dirs) do
+    local list, new, changed = by_dir[dir], 0, 0
+    for _, f in ipairs(list) do
+      new = new + (f.status == "new" and 1 or 0)
+      changed = changed + (f.status == "changed" and 1 or 0)
+    end
+    local what = {}
+    if new > 0 and new < #list then
+      what[#what + 1] = new .. " new"
+    end
+    if changed > 0 then
+      what[#what + 1] = changed .. " changed"
+    end
+    out[#out + 1] = ("runtimepath %s (%d files%s)"):format(
+      vim.fn.fnamemodify(dir, ":~:."),
+      #list,
+      #what > 0 and (": " .. table.concat(what, ", ")) or ""
+    )
   end
   return table.concat(out, ", ")
 end
@@ -294,8 +451,9 @@ function M.required(path)
   return true
 end
 
----True when the config may run with these files. Asks when its trust is unknown and
----records Allow and Deny. Otherwise returns false, a message and its level (viewing or
+---True when the config may run with these files. Asks once about every part not trusted
+---yet (the config's own files, each runtimepath directory) and records Allow and Deny for
+---each. Otherwise returns false, a message and its level (viewing or
 ---"Not now" is not an error; no message while the files are being viewed).
 ---@param config_path string
 ---@param files dbdash.trust.File[]
@@ -304,21 +462,26 @@ end
 function M.check(config_path, files, on_viewed)
   local name = vim.fn.fnamemodify(config_path, ":~:.")
   local hint = (":DbDashTrust allow %s to allow it"):format(vim.fn.fnameescape(name))
-  local state = M.state(config_path, files)
-  if state == "allowed" then
-    return true
-  elseif state == "denied" then
+  local left, denied = M.untrusted(config_path, files)
+  if denied then
     return false, ("%s was denied (%s)"):format(name, hint), vim.log.levels.WARN
+  elseif #left == 0 then
+    return true
   end
-  local answer = M.ask(config_path, files)
+  -- the files of the parts asked about (those trusted already are not)
+  local asked = {}
+  for _, part in ipairs(left) do
+    vim.list_extend(asked, part.files)
+  end
+  local answer = M.ask(config_path, asked)
   if answer == "allow" then
-    M.record(config_path, "allow", files)
+    M.record(config_path, "allow", asked)
     return true
   elseif answer == "deny" then
-    M.record(config_path, "deny")
+    M.record(config_path, "deny", asked)
     return false, ("%s denied; it will not run (%s)"):format(name, hint), vim.log.levels.WARN
   elseif answer == "view" then
-    M.viewer(config_path, files, on_viewed or function() end)
+    M.viewer(config_path, asked, on_viewed or function() end)
     return false
   end
   return false, ("%s not started (not trusted yet)"):format(name), vim.log.levels.INFO

@@ -15,13 +15,35 @@ local M = {}
 M.NULL = resultset.NULL
 M.Error = dberr
 
-local drivers = {} ---@type table<string, dbdash.db.Driver>
-local by_scheme = {} ---@type table<string, dbdash.db.Driver>
+-- Drivers are directories (ARCHITECTURE.md#extending): lua/dbdash/db/drivers/<name>/ on a
+-- realm's path (util/realm.lua: a config's own, then Neovim's runtimepath), found by their
+-- path and loaded when first used; what a realm has found is kept for it.
+local DIR = "lua/dbdash/db/drivers/%s/init.lua"
 
----Add a driver found in a db/drivers/<name>/ directory (and, for tests, a stand-in): its
----init.lua's table, completed here (schemes, dialect, capabilities).
+---@class dbdash.db.Found
+---@field drivers table<string, dbdash.db.Driver> by directory name
+---@field by_scheme table<string, dbdash.db.Driver>
+---@field all boolean every driver of the realm is loaded
+
+local found = setmetatable({}, { __mode = "k" }) ---@type table<dbdash.Realm, dbdash.db.Found>
+
+---@param realm dbdash.Realm
+---@return dbdash.db.Found
+local function of(realm)
+  assert(realm, "db: no realm")
+  local f = found[realm]
+  if not f then
+    f = { drivers = {}, by_scheme = {}, all = false }
+    found[realm] = f
+  end
+  return f
+end
+
+---Add a driver to `realm`: one found in a db/drivers/<name>/ directory (and, for tests, a
+---stand-in), its init.lua's table completed here (schemes, dialect, capabilities).
 ---@param driver table
-function M.add(driver)
+---@param realm dbdash.Realm
+function M.add(driver, realm)
   if type(driver) ~= "table" or type(driver.name) ~= "string" then
     error("a driver is a table with a name", 0)
   end
@@ -37,34 +59,39 @@ function M.add(driver)
   driver.schemes = driver.schemes or { driver.name }
   driver.dialect = driver.dialect or require("dbdash.db.dialect").standard
   driver.capabilities = driver.capabilities or { tls = false, sql = true, query_language = "sql" }
-  drivers[driver.name] = driver
+  local f = of(realm)
+  f.drivers[driver.name] = driver
   for _, s in ipairs(driver.schemes) do
-    by_scheme[s] = driver
+    f.by_scheme[s] = driver
   end
 end
 
--- Drivers are directories (ARCHITECTURE.md#extending): lua/dbdash/db/drivers/<name>/ on the
--- runtimepath, built-in or the user's, found by their path and loaded when first used.
-local DIR = "lua/dbdash/db/drivers/%s/init.lua"
-
----The driver of directory `name` (nil: there is none).
-local function load(name)
-  if drivers[name] then
-    return drivers[name]
+---The driver of directory `name` in `realm` (nil: there is none).
+local function load(name, realm)
+  local f = of(realm)
+  if f.drivers[name] then
+    return f.drivers[name]
   end
-  if #vim.api.nvim_get_runtime_file(DIR:format(name), false) == 0 then
+  if #realm:get_runtime_file(DIR:format(name), false) == 0 then
     return nil
   end
-  M.add(require("dbdash.db.drivers." .. name))
-  return drivers[name]
+  M.add(realm:require("dbdash.db.drivers." .. name), realm)
+  return f.drivers[name]
 end
 
----The names of every driver directory on the runtimepath.
+---The names of every driver directory on `realm`'s path.
+---@param realm dbdash.Realm
 ---@return string[]
-function M.names()
+function M.names(realm)
   local out, seen = {}, {}
-  for _, f in ipairs(vim.api.nvim_get_runtime_file(DIR:format("*"), true)) do
-    local name = vim.fs.basename(vim.fs.dirname(vim.fs.normalize(f)))
+  for _, f in ipairs(realm:get_runtime_file(DIR:format("*"), true)) do
+    local name = vim.fs.basename(vim.fs.dirname(f))
+    if not seen[name] then
+      seen[name] = true
+      out[#out + 1] = name
+    end
+  end
+  for name in pairs(of(realm).drivers) do -- stand-ins of tests
     if not seen[name] then
       seen[name] = true
       out[#out + 1] = name
@@ -74,23 +101,27 @@ function M.names()
   return out
 end
 
----Every driver (all of them loaded).
+---Every driver of `realm` (all of them loaded).
+---@param realm dbdash.Realm
 ---@return dbdash.db.Driver[]
-function M.drivers()
+function M.drivers(realm)
   local out = {}
-  for _, name in ipairs(M.names()) do
-    out[#out + 1] = load(name)
+  for _, name in ipairs(M.names(realm)) do
+    out[#out + 1] = load(name, realm)
   end
+  of(realm).all = true
   return out
 end
 
----Driver by scheme or name: the directory of that name, else the driver that lists the
----scheme (an alias such as postgresql: every driver is loaded once to find it).
+---Driver by scheme or name in `realm`: the directory of that name, else the driver that
+---lists the scheme (an alias such as postgresql: every driver is loaded once to find it).
 ---@param scheme string
+---@param realm dbdash.Realm
 ---@return dbdash.db.Driver
-function M.driver(scheme)
+function M.driver(scheme, realm)
   scheme = scheme:lower():gsub("%+.*$", "")
-  local d = by_scheme[scheme] or drivers[scheme] ---@type dbdash.db.Driver?
+  local f = of(realm)
+  local d = f.by_scheme[scheme] or f.drivers[scheme] ---@type dbdash.db.Driver?
   if d then
     return d
   end
@@ -98,12 +129,14 @@ function M.driver(scheme)
     dberr.raise("config", "Oracle is not supported by dbdash.nvim")
   end
   if scheme:match("^[%w_]+$") then
-    d = load(scheme)
+    d = load(scheme, realm)
     if d then
-      return by_scheme[scheme] or d
+      return f.by_scheme[scheme] or d
     end
-    M.drivers()
-    d = by_scheme[scheme]
+    if not f.all then
+      M.drivers(realm)
+    end
+    d = f.by_scheme[scheme]
     if d then
       return d
     end
@@ -111,15 +144,16 @@ function M.driver(scheme)
   return dberr.raise("config", ("no driver for scheme '%s'"):format(scheme))
 end
 
----Driver for a URL string (used by the template engine to pick a dialect).
+---Driver for a URL string in `realm` (used by the template engine to pick a dialect).
 ---@param raw string
+---@param realm dbdash.Realm
 ---@return dbdash.db.Driver
-function M.driver_for(raw)
+function M.driver_for(raw, realm)
   local scheme = raw:match("^([%a][%w+.-]*)://")
   if not scheme then
     dberr.raise("config", ("invalid database url %q"):format(raw))
   end
-  return M.driver(scheme)
+  return M.driver(scheme, realm)
 end
 
 ---Server-side cancels still being sent: Neovim waits for them briefly when it exits.
@@ -138,6 +172,8 @@ end
 ---@return { cancel: fun(self, reason: string?) }
 function M.query(raw_url, query, opts, callback)
   opts = opts or {}
+  -- the Lua API's: a realm of no directories (a panel's Lua code gives its own)
+  opts.realm = opts.realm or require("dbdash.util.realm").new({})
   local done, run, unlink = false, nil, nil
   local function finish(err, rs)
     if done then
@@ -302,7 +338,7 @@ function M.run(raw_url, query, opts, on_result, on_end)
     if not expanded then
       return dberr.raise("config", env_err or "invalid URL")
     end
-    local d = M.validate(expanded, opts.options)
+    local d = M.validate(expanded, opts.options, opts.realm)
     driver_name = d.name
     local i = url.parse(expanded) --[[@as dbdash.db.ConnInfo]]
     i.options = opts.options or {}
@@ -463,9 +499,10 @@ end
 ---Raises a config error; returns the driver.
 ---@param raw_url string
 ---@param options table?
+---@param realm dbdash.Realm where its driver is found
 ---@return dbdash.db.Driver
-function M.validate(raw_url, options)
-  local d = M.driver_for(raw_url)
+function M.validate(raw_url, options, realm)
+  local d = M.driver_for(raw_url, realm)
   url.parse(raw_url)
   if d.options then
     require("dbdash.db.options").check(d.name, options or {}, d.options, {})

@@ -5,6 +5,10 @@ local cancel = require("dbdash.db.cancel")
 local async = require("dbdash.util.async")
 local resultset = require("dbdash.db.resultset")
 local h = require("tests.helpers")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -36,7 +40,7 @@ local function fake(name, with_cancel)
     cancel = with_cancel and function()
       log[#log + 1] = "cancel"
     end or nil,
-  })
+  }, realm())
 end
 fake("cancelfake", true)
 fake("nocancelfake", false)
@@ -394,7 +398,7 @@ end
 -- servers, which the tests above cannot tell apart).
 local function driver_cancel_ends_query(raw, q)
   local url = require("dbdash.db.url")
-  local drv = db.driver_for(raw)
+  local drv = db.driver_for(raw, realm())
   local info = url.parse(raw) --[[@as dbdash.db.ConnInfo]]
   info.options = {}
   if drv.parse_url then

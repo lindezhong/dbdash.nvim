@@ -3,6 +3,10 @@ local url = require("dbdash.db.url")
 local resultset = require("dbdash.db.resultset")
 local async = require("dbdash.util.async")
 local map = require("dbdash.util.map")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -66,7 +70,9 @@ end
 
 T["dialect: strings and identifiers"] = function()
   local pg, my, ms =
-    db.driver("postgres").dialect, db.driver("mysql").dialect, db.driver("mssql").dialect
+    db.driver("postgres", realm()).dialect,
+    db.driver("mysql", realm()).dialect,
+    db.driver("mssql", realm()).dialect
   eq(pg.quote_string("it's \\ ok"), "'it''s \\ ok'")
   eq(my.quote_string("it's \\ ok\n"), "'it''s \\\\ ok\\n'")
   eq(ms.quote_string("中文"), "N'中文'")
@@ -80,7 +86,9 @@ end
 T["dialect: literals"] = function()
   require("dbdash.template.filters") -- the JSON of template values (mongodb's literals)
   local pg, ms, mongo =
-    db.driver("postgres").dialect, db.driver("mssql").dialect, db.driver("mongodb").dialect
+    db.driver("postgres", realm()).dialect,
+    db.driver("mssql", realm()).dialect,
+    db.driver("mongodb", realm()).dialect
   eq(pg.literal(vim.NIL), "NULL")
   eq(pg.literal(true), "TRUE")
   eq(ms.literal(false), "0")
@@ -140,7 +148,7 @@ db.add({
       end,
     }
   end,
-})
+}, realm())
 
 local function run(raw, q, opts)
   local res

@@ -100,6 +100,15 @@ properties:
       new period and its own count starts again from there (:help
       dbdash-interval). Also the last default of show.interval (after the
       top-level show.interval). At least 1s.
+  runtimepath:
+    type: array
+    items: { type: string }
+    description: >-
+      Directories as Neovim runtimepath entries for this config only (:help
+      dbdash-extend), relative to the config file (~ too); dir/* is every
+      directory in dir with a lua/. Their modules, drivers and chart types
+      come before Neovim's own; another config has none of them. Starting
+      the config asks about their files once (again when one changes).
   title:
     type: string
     description: >-

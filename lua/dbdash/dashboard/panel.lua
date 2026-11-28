@@ -111,7 +111,7 @@ function M.new(d, index, cfg)
     cfg = cfg,
     running = false,
     -- its source sends data (a driver with produce): it runs its query once, until it ends
-    sends = db.driver(cfg.database.type).produce ~= nil,
+    sends = db.driver(cfg.database.type, d.realm).produce ~= nil,
     next_at = now(),
     history = {},
     style = {},
@@ -270,6 +270,7 @@ function Panel:query_opts(run)
     timeout = q.timeout,
     options = self.cfg.database.options,
     base_dir = self.d.cfg.dir,
+    realm = self.d.realm, -- where its driver is found
     password_cmd = self.cfg.database.password_cmd,
     source = vim.fn.fnamemodify(self.d.path, ":~:."),
     line = q.sql_line,

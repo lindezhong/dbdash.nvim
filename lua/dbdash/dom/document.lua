@@ -20,6 +20,9 @@ local M = {}
 ---@field data_changed boolean? an element's data changed (Node:set_data) since the last frame
 ---@field restyled table? what the last restyle did (css/style.lua, for tests and :DbDashInspect)
 ---@field drawn_version integer? the version the last frame showed (Document:drawn)
+---@field properties table<string, table> registered properties of its realm's chart types
+---  (css.document: render/registry's css)
+---@field realm table? the realm its chart types are found in (util/realm.lua)
 local Document = {}
 Document.__index = Document
 

@@ -13,7 +13,7 @@ local function run(url, query, opts, stop_after)
   local h = db.run(
     url,
     query,
-    vim.tbl_extend("force", { raw = true }, opts or {}),
+    vim.tbl_extend("force", { raw = true, realm = require("dbdash.util.realm").new() }, opts or {}),
     function(_, value, vars)
       res.items[#res.items + 1] = { value, vars }
     end,

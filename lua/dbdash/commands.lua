@@ -61,7 +61,8 @@ function M.trust(fargs)
     path = d.path
   end
   path = sched.normalize(path)
-  local cfg, e = require("dbdash.config").load(path)
+  -- what it would run, as read (its runtimepath's directories too): no code runs
+  local cfg, e = require("dbdash.config").read(path)
   if not cfg then
     return err(sched.format_error(e))
   end
@@ -540,7 +541,7 @@ local function apply_runtime(d)
   local parser = require("dbdash.css.parser")
   local function sheet(m)
     local rules, perr = parser.sheet(m.rules, m.order)
-    perr = perr or require("dbdash.css.properties").check(rules)
+    perr = perr or require("dbdash.css.properties").check(rules, d.doc.properties)
     if perr then
       return nil, perr
     end
@@ -624,7 +625,7 @@ function M.style(fargs)
   with_panel(d, function(p)
     if not a then
       local chart = require("dbdash.css.style").get(p.chart_node)
-      local renderer, canvas = registry.resolve(p:show_config().type, chart)
+      local renderer, canvas = registry.resolve(p:show_config().type, chart, d.realm)
       vim.api.nvim_echo(
         { { ("%s: renderer=%s canvas=%s"):format(p:show_config().type, renderer, canvas) } },
         false,
@@ -634,25 +635,25 @@ function M.style(fargs)
     end
     p.runtime_style = p.runtime_style or new_sheet()
     if a == "canvas" then
-      if not b or not registry.get("canvas/" .. b) then
+      if not b or not registry.get("canvas/" .. b, d.realm) then
         return err(
           "unknown canvas '"
             .. tostring(b)
             .. "' (available: "
-            .. table.concat(registry.names("canvas/"), ", ")
+            .. table.concat(registry.names("canvas/", d.realm), ", ")
             .. ")"
         )
       end
       declare(p.runtime_style, "chart", "canvas", b)
     else
-      if not registry.type(a) then
+      if not registry.type(a, d.realm) then
         return err("unknown chart type '" .. a .. "'")
       end
       p.style.type = a ~= p.cfg.show.type and a or nil
       if b then
-        if registry.get("chart/" .. a .. "/" .. b) then
+        if registry.get("chart/" .. a .. "/" .. b, d.realm) then
           declare(p.runtime_style, "chart", "renderer", b)
-        elseif registry.get("canvas/" .. b) then
+        elseif registry.get("canvas/" .. b, d.realm) then
           declare(p.runtime_style, "chart", "renderer", "canvas")
           declare(p.runtime_style, "chart", "canvas", b)
         else
@@ -661,7 +662,10 @@ function M.style(fargs)
               b,
               a,
               table.concat(
-                vim.list_extend(registry.names("chart/" .. a .. "/"), registry.names("canvas/")),
+                vim.list_extend(
+                  registry.names("chart/" .. a .. "/", d.realm),
+                  registry.names("canvas/", d.realm)
+                ),
                 ", "
               )
             )
@@ -695,21 +699,26 @@ end
 
 function M.complete_style(arglead, cmdline)
   local registry = require("dbdash.render.registry")
+  -- the chart types of the current dashboard's realm
+  local d = sched.for_buf(vim.api.nvim_get_current_buf())
+  local realm = d and d.realm or require("dbdash.util.realm").new({})
   local words = vim.split(cmdline:gsub("^%s*%S+%s*", ""), "%s+", { trimempty = true })
   local out
   if #words == 0 or (#words == 1 and arglead ~= "") then
-    out = registry.type_names()
+    out = registry.type_names(realm)
     vim.list_extend(out, { "canvas", "reset", "set" })
   elseif words[1] == "set" then
     out = (#words == 2 and arglead == "" or #words == 3 and arglead ~= "")
-        and require("dbdash.css.properties").names()
+        and require("dbdash.css.properties").names(
+          require("dbdash.render.registry").css(realm).properties
+        )
       or {}
   elseif words[1] == "canvas" then
-    out = registry.names("canvas/")
+    out = registry.names("canvas/", realm)
   else
-    out = registry.names("chart/" .. words[1] .. "/")
-    if (registry.type(words[1]) or {}).canvas then
-      vim.list_extend(out, registry.names("canvas/"))
+    out = registry.names("chart/" .. words[1] .. "/", realm)
+    if (registry.type(words[1], realm) or {}).canvas then
+      vim.list_extend(out, registry.names("canvas/", realm))
     end
   end
   table.sort(out)

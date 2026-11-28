@@ -46,8 +46,11 @@ M.SHEET = {
 ---A document with the UA and M.SHEET, and a chart element of `type` in a panel.
 ---@return dbdash.dom.Document doc, dbdash.dom.Node chart
 function M.chart(type)
-  require("dbdash.render.registry").types() -- the chart types' styles (UA sheet)
-  local doc = css.document("dashboard")
+  -- the chart types' styles: those of a realm of no directories
+  local doc = css.document(
+    "dashboard",
+    require("dbdash.render.registry").css(require("dbdash.util.realm").new())
+  )
   doc:set_sheet("author", assert(parser.sheet(M.SHEET)))
   local panel = doc.root:append(dom.new("panel", { id = "p", classes = { type } }))
   local chart = panel:append(dom.new("chart", { classes = { type }, attrs = { type = type } }))

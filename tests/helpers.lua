@@ -246,15 +246,10 @@ end
 ---without it again.
 function M.with_extend(fn)
   local dir = vim.fn.getcwd() .. "/example/extend"
-  local forget = function()
-    require("dbdash.render.registry").forget()
-    require("dbdash.config.validators").forget()
-  end
+  -- a new 'runtimepath' is a new realm (util/realm.lua): nothing to forget
   vim.opt.runtimepath:prepend(dir)
-  forget()
   local ok, err = pcall(fn)
   vim.opt.runtimepath:remove(dir)
-  forget()
   if not ok then
     error(err, 0)
   end

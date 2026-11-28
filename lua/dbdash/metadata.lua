@@ -95,12 +95,12 @@ end
 
 ---Host, port, database and user of a URL as written in the config (no password, ${NAME}
 ---not expanded); each nil when the URL does not say and the driver has no default.
-local function url_parts(raw, typ)
+local function url_parts(raw, typ, realm)
   local ok, u = pcall(require("dbdash.db.url").parse, raw)
   if not ok then
     return {}
   end
-  local okd, driver = pcall(require("dbdash.db").driver, typ)
+  local okd, driver = pcall(require("dbdash.db").driver, typ, realm)
   if okd and driver.parse_url then
     local info = u --[[@as dbdash.db.ConnInfo]]
     info.options = {}
@@ -145,7 +145,7 @@ end
 ---@param dbcfg table?
 function M.dashboard_values(d, dbcfg)
   dbcfg = dbcfg or d.cfg.database
-  local parts = dbcfg and url_parts(dbcfg.url, dbcfg.type) or {}
+  local parts = dbcfg and url_parts(dbcfg.url, dbcfg.type, d.realm) or {}
   local v = vim.version()
   return {
     cwd = vim.fs.normalize(vim.fn.getcwd()),

@@ -14,9 +14,8 @@ local M = {}
 ---panel p.node and p.chart_node.
 ---@param d table the dashboard
 function M.dashboard(d)
-  -- the chart types (their parts' styles go into the UA sheet the document gets)
-  require("dbdash.render.registry").types()
-  local doc = css.document("dashboard")
+  -- the dashboard's realm: its chart types' style and properties (ARCHITECTURE.md#styles)
+  local doc = css.document("dashboard", require("dbdash.render.registry").css(d.realm))
   d.doc = doc
   d.header_node = doc.root:append(dom.new("header"))
   -- the config's sheets: the dashboard's (author origin), each panel's (inline, scoped)
@@ -42,7 +41,7 @@ end
 ---The document of a config without running it (config checks, tests, tools): a stand-in
 ---dashboard { cfg, doc, header_node, panels = { { cfg, node, chart_node } } }.
 function M.from_config(cfg)
-  local d = { cfg = cfg, panels = {} }
+  local d = { cfg = cfg, realm = cfg.realm, panels = {} }
   for i, pc in ipairs(cfg.panels) do
     d.panels[i] = { cfg = pc }
   end

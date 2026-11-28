@@ -45,6 +45,7 @@
 ---  source that sends data until it returns (:help dbdash-push)
 
 ---@class dbdash.db.QueryOpts
+---@field realm dbdash.Realm? where its driver is found (db.query: a realm of no directories)
 ---@field max_rows integer? (default: dbdash.db.defaults)
 ---@field timeout integer? ms, overrides the url's timeout
 ---@field options table? driver options (database.options)

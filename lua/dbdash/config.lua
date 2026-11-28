@@ -1,7 +1,9 @@
--- Load a dashboard config file (ARCHITECTURE.md#startup-and-configuration): the YAML, then
--- the structure (the panels: a config without `panels:` is its only one; the top-level
--- defaults merged into each), then the validators (config/validators.lua), each given the
--- whole config. This file knows no field's meaning and no validator.
+-- Load a dashboard config file (ARCHITECTURE.md#startup-and-configuration), in two steps
+-- with the trust question between them: read (the YAML, the structure: the panels, a
+-- config without `panels:` being its only one, the top-level defaults merged into each;
+-- its runtimepath's directories; it runs no code), then validate (the validators of its
+-- realm, config/validators.lua, each given the whole config). This file knows no field's
+-- meaning and no validator.
 local yaml = require("dbdash.yaml")
 local map = require("dbdash.util.map")
 
@@ -32,6 +34,8 @@ local nn = require("dbdash.util.null").nn
 ---@field listed boolean the config lists its panels (`panels:`): where its fields are
 ---@field raw table the config as written (its top level)
 ---@field panels dbdash.PanelConfig[] the panels (one when the config has no `panels:`)
+---@field runtimepath string[] its `runtimepath:` directories (absolute, each with a lua/)
+---@field realm dbdash.Realm where its drivers, chart types, validators, modules are found
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase? top-level database: the default of every panel
 ---@field refresh_all integer? ms: the top-level interval, a refresh of every panel
@@ -69,6 +73,7 @@ M.parse_duration = require("dbdash.util.duration").parse
 ---@field file string
 ---@field pos table<string, { line: integer, col: integer }>
 ---@field validator string? the validator running (its name goes into the errors)
+---@field realm dbdash.Realm the config's realm (its drivers, chart types: ARCHITECTURE.md#realms)
 local Ctx = {}
 Ctx.__index = Ctx
 M.Ctx = Ctx
@@ -222,13 +227,52 @@ local function panels(ctx, cfg, data)
   end
 end
 
----Read parsed YAML data: its structure, then every validator (config/validators.lua) on
----the whole config.
+---The directories of `runtimepath:` (ARCHITECTURE.md#realms): relative to the config's
+---directory, ~ expanded, dir/* every directory in dir; each a root with a lua/ (one written
+---without * must have one).
+---@return string[]
+local function runtimepath(ctx, cfg, raw)
+  local list = ctx:expect("runtimepath", raw, "list", true)
+  local out, seen = {}, {}
+  local function add(dir)
+    if not seen[dir] then
+      seen[dir] = true
+      out[#out + 1] = dir
+    end
+  end
+  for i, v in ipairs(list or {}) do
+    local path = ("runtimepath[%d]"):format(i)
+    local s = ctx:expect(path, v, "string")
+    local dir = vim.fn.expand(s)
+    if not (dir:sub(1, 1) == "/" or dir:match("^%a:[/\\]")) then
+      dir = vim.fs.joinpath(cfg.dir, dir)
+    end
+    dir = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p")):gsub("/$", "")
+    local each = dir:match("^(.*)/%*$")
+    if each then
+      for _, sub in ipairs(vim.fn.globpath(each, "*", false, true)) do
+        sub = vim.fs.normalize(sub)
+        if vim.fn.isdirectory(sub .. "/lua") == 1 then
+          add(sub)
+        end
+      end
+    elseif vim.fn.isdirectory(dir) == 0 then
+      ctx:fail(path, "runtimepath: no directory %s", s)
+    elseif vim.fn.isdirectory(dir .. "/lua") == 0 then
+      ctx:fail(path, "runtimepath: %s has no lua/ directory", s)
+    else
+      add(dir)
+    end
+  end
+  return out
+end
+
+---Read parsed YAML data: its structure and its runtimepath, no validator (M.validate).
 ---@param data any
 ---@param file string used in error messages
 ---@param positions table<string, {line: integer, col: integer}>?
 ---@return dbdash.Config
-function M.validate(data, file, positions)
+function M.structure(data, file, positions)
   local ctx = setmetatable({ file = file, pos = positions or {} }, Ctx)
   if not map.is_map(data) then
     ctx:fail("", "config must be a mapping with database, query and show sections")
@@ -241,22 +285,14 @@ function M.validate(data, file, positions)
     raw = data,
     panels = {},
   }
+  cfg.runtimepath = runtimepath(ctx, cfg, data.runtimepath)
   panels(ctx, cfg, data)
-  require("dbdash.config.validators").run(cfg, ctx)
   return cfg
 end
 
----Load a config file.
----@param path string
----@return dbdash.Config? cfg, {phase: string, message: string}? err
-function M.load(path)
-  path = vim.fs.normalize(vim.fn.fnamemodify(path, ":p"))
-  local data, pos = yaml.parse_file(path)
-  if data == nil and pos then
-    local where = pos.line > 0 and (":%d:%d"):format(pos.line, pos.col) or ""
-    return nil, { phase = "config", message = ("%s%s: %s"):format(path, where, pos.message) }
-  end
-  local ok, res = pcall(M.validate, data, path, pos)
+---Errors of the config phase as a return value; anything else is a bug and goes on.
+local function catch(fn, ...)
+  local ok, res = pcall(fn, ...)
   if not ok then
     local e = res ---@type any (the error)
     if type(e) == "table" and e.phase then
@@ -265,6 +301,56 @@ function M.load(path)
     error(res, 0)
   end
   return res
+end
+
+---Read a config file: its YAML, structure and runtimepath (no code runs).
+---@param path string
+---@return dbdash.Config? cfg, {phase: string, message: string}? err
+function M.read(path)
+  path = vim.fs.normalize(vim.fn.fnamemodify(path, ":p"))
+  local data, pos = yaml.parse_file(path)
+  if data == nil and pos then
+    local where = pos.line > 0 and (":%d:%d"):format(pos.line, pos.col) or ""
+    return nil, { phase = "config", message = ("%s%s: %s"):format(path, where, pos.message) }
+  end
+  return catch(M.structure, data, path, pos)
+end
+
+---Validate a config read by M.read in `realm` (cfg.realm): every validator of the realm on
+---the whole config.
+---@param cfg dbdash.Config
+---@param realm dbdash.Realm
+---@return dbdash.Config? cfg, {phase: string, message: string}? err
+function M.validate(cfg, realm)
+  return catch(function()
+    cfg.realm = realm
+    local ctx = setmetatable({ file = cfg.path, pos = cfg.positions, realm = realm }, Ctx)
+    require("dbdash.config.validators").run(cfg, ctx)
+    return cfg
+  end)
+end
+
+---Load a config file without asking (completion, tools, tests): read it, then validate it
+---in its realm; its runtimepath's directories only when they need no trust or are trusted
+---(nothing of theirs runs otherwise: a type or driver of theirs is then unknown).
+---@param path string
+---@return dbdash.Config? cfg, {phase: string, message: string}? err
+function M.load(path)
+  local cfg, err = M.read(path)
+  if not cfg then
+    return nil, err
+  end
+  local dirs, hashes = {}, nil
+  if #cfg.runtimepath > 0 then
+    local trust = require("dbdash.trust")
+    local files = trust.collect(cfg.path, cfg)
+    if not trust.required(cfg.path) then
+      dirs = cfg.runtimepath
+    elseif trust.state(cfg.path, files) == "allowed" then
+      dirs, hashes = cfg.runtimepath, trust.hashes(files)
+    end
+  end
+  return M.validate(cfg, require("dbdash.util.realm").new(dirs, hashes))
 end
 
 return M

@@ -279,43 +279,43 @@ M.syntax = {
 
 -- Custom properties (CSS's --*) --------------------------------------------------------
 
----Custom properties registered by their owners (CSS's @property): name -> definition.
----@type table<string, dbdash.css.Property>
-M.registered = {}
-
 ---Whether `name` is a custom property's (starts with "--").
 function M.is_custom(name)
   return type(name) == "string" and name:sub(1, 2) == "--"
 end
 
----Register custom property `name` (CSS's @property): how its value parses, whether it
----inherits, its initial value, what a change of it damages. Owners that share one register
----the same definition; another definition of a registered name is an error.
----@param name string
----@param def dbdash.css.Property
-function M.register(name, def)
-  if not M.is_custom(name) or not name:match("^%-%-[%w_-]+$") then
-    error(("custom property '%s': its name must be --<name>"):format(tostring(name)), 0)
-  end
-  if type(def) ~= "table" or type(def.parse) ~= "function" or not M.DAMAGE[def.damage] then
-    error(("custom property '%s': expected { inherited, initial, parse, damage }"):format(name), 0)
-  end
-  local had = M.registered[name]
-  if had and had ~= def then
-    local same = had.parse == def.parse
-      and had.inherited == def.inherited
-      and had.damage == def.damage
-      and vim.deep_equal(had.initial, def.initial)
-    if not same then
-      error(("custom property '%s' is registered twice, differently"):format(name), 0)
+---Check custom property definitions (CSS's @property: how a value parses, whether it
+---inherits, its initial value, what a change of it damages) and add them to `into` (a
+---document's properties, render/registry's of a realm). Owners that share one give the
+---same definition; another definition of a name in `into` is an error.
+---@param defs table<string, dbdash.css.Property>
+---@param into table<string, dbdash.css.Property>? (default: a new table)
+---@return table<string, dbdash.css.Property> into
+function M.define(defs, into)
+  into = into or {}
+  for name, def in pairs(defs) do
+    if not M.is_custom(name) or not name:match("^%-%-[%w_-]+$") then
+      error(("custom property '%s': its name must be --<name>"):format(tostring(name)), 0)
     end
+    if type(def) ~= "table" or type(def.parse) ~= "function" or not M.DAMAGE[def.damage] then
+      error(
+        ("custom property '%s': expected { inherited, initial, parse, damage }"):format(name),
+        0
+      )
+    end
+    local had = into[name]
+    if had and had ~= def then
+      local same = had.parse == def.parse
+        and had.inherited == def.inherited
+        and had.damage == def.damage
+        and vim.deep_equal(had.initial, def.initial)
+      if not same then
+        error(("custom property '%s' is registered twice, differently"):format(name), 0)
+      end
+    end
+    into[name] = had or def
   end
-  M.registered[name] = had or def
-end
-
----Forget the registered properties (the chart types are found again).
-function M.forget()
-  M.registered = {}
+  return into
 end
 
 ---A var() reference (CSS's var(--name, fallback)) as a declared value.
@@ -385,18 +385,19 @@ function M.parse(name, v)
   return p.parse(v)
 end
 
----The definition of property `name` (base or registered), nil for an unregistered custom
----property.
+---The definition of property `name`: a base one, else one of `props` (a document's
+---registered properties); nil for an unregistered custom property.
+---@param props table<string, dbdash.css.Property>?
 ---@return dbdash.css.Property?
-function M.get(name)
-  return M.list[name] or M.registered[name]
+function M.get(name, props)
+  return M.list[name] or (props and props[name])
 end
 
----The value of a registered property `name` from a value as written (cached), nil and the
----error when it does not parse.
+---The value of a property of `props` (registered) from a value as written (cached), nil
+---and the error when it does not parse.
 local parsed = setmetatable({}, { __mode = "k" })
-function M.value(name, v)
-  local def = M.get(name)
+function M.value(name, v, props)
+  local def = M.get(name, props)
   if not def then
     return v
   end
@@ -417,15 +418,16 @@ function M.value(name, v)
   return hit[1], hit[2]
 end
 
----The first value of a registered property in `rules` that does not parse, as parser.sheet
----reports one: { key, property, message }.
+---The first value of a property of `props` (registered) in `rules` that does not parse, as
+---parser.sheet reports one: { key, property, message }.
 ---@param rules dbdash.css.Rule[]?
+---@param props table<string, dbdash.css.Property>
 ---@return { key: string, property: string, message: string }?
-function M.check(rules)
+function M.check(rules, props)
   for _, r in ipairs(rules or {}) do
     for name, v in pairs(r.decls) do
-      if M.registered[name] and not M.is_var(v) then
-        local ok, err = M.value(name, v)
+      if props[name] and not M.is_var(v) then
+        local ok, err = M.value(name, v, props)
         if ok == nil and err then
           return { key = r.key, property = name, message = ("%s: %s"):format(name, err) }
         end
@@ -436,16 +438,17 @@ end
 
 ---The damage level (a number of M.DAMAGE) of a change of `name` (an unregistered custom
 ---property's: rebuild, what reads it is not known).
-function M.damage(name)
-  local p = M.get(name)
+function M.damage(name, props)
+  local p = M.get(name, props)
   return p and M.DAMAGE[p.damage] or M.DAMAGE.rebuild
 end
 
----Property names, sorted (for completion and documentation): the base ones and the
----registered ones.
-function M.names()
+---Property names, sorted (for completion and documentation): the base ones and those of
+---`props` (a document's registered ones).
+---@param props table<string, dbdash.css.Property>?
+function M.names(props)
   local out = vim.tbl_keys(M.list)
-  vim.list_extend(out, vim.tbl_keys(M.registered))
+  vim.list_extend(out, vim.tbl_keys(props or {}))
   table.sort(out)
   return out
 end

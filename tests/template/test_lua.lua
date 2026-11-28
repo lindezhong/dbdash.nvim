@@ -1,6 +1,10 @@
 -- Lua in templates: {% lua %} ... {% endlua %} blocks.
 local template = require("dbdash.template")
 local async = require("dbdash.util.async")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -14,7 +18,7 @@ local function render(src, opts)
 end
 
 local function pg_env()
-  return template.env(require("dbdash.db").driver("postgres").dialect, true)
+  return template.env(require("dbdash.db").driver("postgres", realm()).dialect, true)
 end
 
 T["a block outputs what it returns; nil outputs nothing"] = function()

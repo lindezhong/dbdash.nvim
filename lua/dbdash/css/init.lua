@@ -15,36 +15,12 @@ local hl = require("dbdash.css.hl")
 local M = {}
 
 local ua_rules
-local ua_added = {} -- rules added to the UA sheet (M.add_ua), by who added them
 
----Add (or replace) rules of the UA sheet: the default style of a chart type's parts
----(render/registry adds each type's `style` under its name; css knows no chart type).
----@param key string who adds them (a chart type)
----@param rules table<string, table>? selector -> properties (nil: none any more)
-function M.add_ua(key, rules)
-  ua_added[key] = rules
-  ua_rules = nil
-end
-
----Register a custom property (CSS's @property; css/properties.lua's register): a chart
----type's `properties`, by render/registry.
-M.register_property = require("dbdash.css.properties").register
-
----Add (or replace) base highlight groups of `key` (a chart type's `highlights`, by
----render/registry): default=true, so :hi wins.
-M.add_highlights = hl.add
-
----The UA sheet (css/ua.lua and what was added), parsed once.
+---The UA sheet of css's own (css/ua.lua), parsed once. A document of a realm gets its chart
+---types' style with it (`extra.ua`: render/registry's css(realm)).
 function M.ua()
   if not ua_rules then
-    local ua = vim.deepcopy(require("dbdash.css.ua"))
-    local adders = vim.tbl_keys(ua_added)
-    table.sort(adders)
-    for _, key in ipairs(adders) do
-      for sel, props in pairs(ua_added[key]) do
-        ua[sel] = props
-      end
-    end
+    local ua = require("dbdash.css.ua")
     local keys = vim.tbl_keys(ua)
     table.sort(keys)
     ua_rules = assert(parser.sheet(ua, keys))
@@ -52,12 +28,23 @@ function M.ua()
   return ua_rules
 end
 
----A document with the UA sheet (and the user sheet of setup({ style })).
+---What a document has of its realm's chart types (render/registry's css(realm)): css keeps
+---nothing of a chart type itself.
+---@class dbdash.css.Extra
+---@field ua dbdash.css.Rule[] the UA sheet: css/ua.lua and the types' style
+---@field properties table<string, dbdash.css.Property> the types' registered properties
+---@field realm dbdash.Realm the realm they are of (drawing finds the types in it)
+
+---A document with the UA sheet (and the user sheet of setup({ style })); `extra`: its
+---realm's chart types' (ARCHITECTURE.md#styles).
 ---@param root_tag string?
+---@param extra dbdash.css.Extra?
 ---@return dbdash.dom.Document
-function M.document(root_tag)
+function M.document(root_tag, extra)
   local doc = document.new(root_tag)
-  doc:set_sheet("ua", M.ua())
+  doc:set_sheet("ua", extra and extra.ua or M.ua())
+  doc.properties = extra and extra.properties or {}
+  doc.realm = extra and extra.realm
   local user = M.user_rules()
   if user then
     doc:set_sheet("user", user)
@@ -102,9 +89,10 @@ Scope.__index = Scope
 ---@param chart_type string?
 ---@return dbdash.css.Scope
 ---@param sheet table? for a chart of its own: a style sheet (selector -> properties)
-function M.scope(node, chart_type, sheet)
+---@param extra dbdash.css.Extra? for a chart of its own: its realm's chart types'
+function M.scope(node, chart_type, sheet, extra)
   if not node then
-    local doc = M.document()
+    local doc = M.document(nil, extra)
     if sheet then
       local keys = require("dbdash.util.map").keys(sheet)
       if #keys == 0 then
@@ -112,7 +100,7 @@ function M.scope(node, chart_type, sheet)
         table.sort(keys)
       end
       local rules, err = parser.sheet(sheet, keys)
-      err = err or require("dbdash.css.properties").check(rules)
+      err = err or require("dbdash.css.properties").check(rules, doc.properties)
       if err then
         ---@cast err -nil
         require("dbdash.util.error").raise("render", ("style %s: %s"):format(err.key, err.message))

@@ -4,6 +4,10 @@ local fx = require("tests.render.fixtures")
 local helpers = require("tests.helpers")
 local render = require("dbdash.render")
 local resultset = require("dbdash.db.resultset")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -12,7 +16,8 @@ local SIZE = { width = 72, height = 18 }
 ---Golden output of a chart styled by `style` (selector -> properties; chart { renderer,
 ---canvas } picks the renderer).
 local function golden(show, rs, case, style)
-  local renderer, canvas = require("dbdash.render.registry").resolve(show.type, (style or {}).chart)
+  local renderer, canvas =
+    require("dbdash.render.registry").resolve(show.type, (style or {}).chart, realm())
   local dir = show.type .. "/" .. renderer .. (renderer == "canvas" and ("-" .. canvas) or "")
   helpers.golden(
     dir .. "/" .. case,
@@ -232,15 +237,15 @@ T["registry: custom renderers; renderer and canvas from computed styles"] = func
     vim.tbl_extend("force", SIZE, { style = chart("mine") })
   )
   eq(out.lines, { "mine: 4" })
-  eq({ registry.resolve("line", {}) }, { "canvas", "braille" })
-  eq({ registry.resolve("line", { canvas = "quadrant" }) }, { "canvas", "quadrant" })
-  eq({ registry.resolve("pie", {}) }, { "bar", "braille" })
+  eq({ registry.resolve("line", {}, realm()) }, { "canvas", "braille" })
+  eq({ registry.resolve("line", { canvas = "quadrant" }, realm()) }, { "canvas", "quadrant" })
+  eq({ registry.resolve("pie", {}, realm()) }, { "bar", "braille" })
   -- setup({ style }) is the user sheet: below a dashboard's own rules
   require("dbdash").setup({ style = { ["chart.line"] = { canvas = "block" } } })
   out = render.render(fx.hourly_visits(), LINE, SIZE)
   eq(table.concat(out.lines):find("█", 1, true) ~= nil, true)
   require("dbdash").setup({})
-  eq(registry.names("chart/bar/"), { "horizontal", "mine", "vertical" })
+  eq(registry.names("chart/bar/", realm()), { "horizontal", "mine", "vertical" })
 end
 
 T["per-item selectors: one bar, one legend item"] = function()

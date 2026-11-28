@@ -49,16 +49,16 @@ local M = {
     ["chart.stat value.warning"] = { color = "DiagnosticWarn" },
     ["chart.stat value.danger"] = { color = "DiagnosticError" },
     ["unit"] = { color = "DbDashMuted" },
-    ["delta.up"] = { color = "DbDashUp" },
-    ["delta.down"] = { color = "DbDashDown" },
+    ["delta.up"] = { color = "DbDashStatUp" },
+    ["delta.down"] = { color = "DbDashStatDown" },
     ["delta.same"] = { color = "DbDashMuted" },
     ["sparkline"] = { color = "DbDashSeries1" },
   },
   -- its own groups: the value, and its change since the previous refresh
   highlights = {
     DbDashStatValue = { link = "Number" },
-    DbDashUp = { link = "DiagnosticOk" },
-    DbDashDown = { link = "DiagnosticError" },
+    DbDashStatUp = { link = "DiagnosticOk" },
+    DbDashStatDown = { link = "DiagnosticError" },
   },
 }
 

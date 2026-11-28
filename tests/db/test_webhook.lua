@@ -2,6 +2,10 @@
 -- HTTP; items, rejections (problem+json) and the MCP-derived checks.
 local db = require("dbdash.db")
 local map = require("dbdash.util.map")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 
 local streams = {}
@@ -57,6 +61,7 @@ local function start(url, doc, options)
   local st = { items = {} }
   st.handle = db.run(url, doc or DOC, {
     raw = true, -- the items as they come
+    realm = realm(),
     options = options or { tokens = { bearer = "s3cret" } },
     base_dir = vim.fn.getcwd(),
     on_status = function(s)

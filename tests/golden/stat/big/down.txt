@@ -5,5 +5,5 @@
 │█▄█ █▄█
   ^ 0-19 DbDashStatValue
 │↓ 20.0%  █▁
-  ^ 0-9 DbDashDown
+  ^ 0-9 DbDashStatDown
   ^ 11-17 DbDashSeries1

@@ -73,16 +73,17 @@ function M.report(node, box)
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Computed (other than the initial values):"
   local any = false
-  local names = properties.names()
+  local props = node.document and node.document.properties or {} -- its realm's types'
+  local names = properties.names(props)
   for name in pairs(computed) do
-    if properties.is_custom(name) and not properties.registered[name] then
+    if properties.is_custom(name) and not props[name] then
       names[#names + 1] = name -- an unregistered custom property
     end
   end
   table.sort(names)
   for _, name in ipairs(names) do
     local v = computed[name]
-    local def = properties.get(name)
+    local def = properties.get(name, props)
     if v ~= nil and not (def and vim.deep_equal(v, def.initial)) then
       lines[#lines + 1] = ("  %-22s %s"):format(name, value_text(v))
       any = true

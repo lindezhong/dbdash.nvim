@@ -304,12 +304,18 @@ T["View shows every file after a separator naming it; a allows and starts"] = fu
       and lw >= 4
       and math.abs(lw - rw) <= 1
   end
-  -- the config first, without a separator (the title names it); then each imported file
-  eq(vim.list_slice(l, 1, 6), importing("helpers.lua"))
-  eq(l[7], "")
-  eq(separator(l[8], "helpers.lua (Lua) "), true)
-  eq(vim.list_slice(l, 9, 10), { "return {}", "-- helper" })
-  eq(shown.separators, { { 7, "DbDashTrustFile" } })
+  -- the list of the files first (what each is, new since nothing was decided)
+  eq(vim.list_slice(l, 1, 3), {
+    ("-- %s (config, new)"):format(vim.fn.fnamemodify(path, ":~:.")),
+    ("-- %s (Lua, new)"):format(vim.fn.fnamemodify(vim.fs.dirname(path) .. "/helpers.lua", ":~:.")),
+    "",
+  })
+  -- then the config, without a separator (the title names it); then each imported file
+  eq(vim.list_slice(l, 4, 9), importing("helpers.lua"))
+  eq(l[10], "")
+  eq(separator(l[11], "helpers.lua (Lua, new) "), true)
+  eq(vim.list_slice(l, 12, 13), { "return {}", "-- helper" })
+  eq(shown.separators, { { 10, "DbDashTrustFile" } })
   eq(trust.state(path, trust.collect(path, assert(require("dbdash.config").load(path)))), "allowed")
   eq(sched.get(sched.normalize(path)) ~= nil, true) -- started after allowing
   eq(asked, 1)

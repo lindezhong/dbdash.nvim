@@ -42,21 +42,30 @@ function M.normalize(path)
   return vim.fs.normalize(vim.fn.fnamemodify(vim.fn.expand(path), ":p"))
 end
 
----True when the config may run: it has no Lua (lua:// or query.transform), or the user
----trusts it (dbdash.trust: asks once, and again after the file changes) unless setup turns
----the question off. Returns false and the reason otherwise.
+---True when the config may run: it has no Lua (lua://, query.transform, ...) nor
+---runtimepath directories, or the user trusts all of it (dbdash.trust: one question, asked
+---again when a file changes) unless setup turns the question off. Returns false and the
+---reason otherwise; with true, the hashes the realm checks its directories' files against
+---(nil: not checked).
+---@param cfg dbdash.Config the config as read (config.read: no code has run)
 ---@param on_viewed fun(answer: string)? the decision made after viewing the files
+---@return boolean ok, any why_or_hashes, integer? level
 function M.trusted(path, cfg, on_viewed)
   local trust = require("dbdash.trust")
   local files, has_lua = trust.collect(path, cfg)
   if not has_lua or not trust.required(path) then
-    return true
+    return true, nil
   end
-  return trust.check(path, files, on_viewed)
+  local ok, why, level = trust.check(path, files, on_viewed)
+  if not ok then
+    return false, why, level
+  end
+  return true, trust.hashes(files)
 end
 
----Load a config to start: its config and its argument state from the command line.
----Returns nil and an error (or a message and its level) when it cannot start.
+---Load a config to start: read it, ask about the code it would run, make its realm (its
+---runtimepath, ARCHITECTURE.md#realms), validate it, then its argument state from the
+---command line. Returns nil and an error (or a message and its level) when it cannot start.
 ---@param path string normalized config path
 ---@param tokens string[]? command-line name=value arguments
 ---@param on_viewed fun(answer: string)? the decision made in the trust prompt's View float
@@ -69,19 +78,25 @@ function M.prepare(path, tokens, on_viewed)
     })
     return nil, err
   end
-  local cfg, err = require("dbdash.config").load(path)
+  local config = require("dbdash.config")
+  local cfg, err = config.read(path)
   if not cfg then
     return nil, err
   end
-  local trusted, why, level = M.trusted(path, cfg, on_viewed)
+  local trusted, hashes, level = M.trusted(path, cfg, on_viewed)
   if not trusted then
-    return nil, why, level or vim.log.levels.WARN
+    return nil, hashes, level or vim.log.levels.WARN
   end
-  local ok, cli = pcall(args.parse_cli, cfg.args, tokens or {})
+  local valid, verr =
+    config.validate(cfg, require("dbdash.util.realm").new(cfg.runtimepath, hashes))
+  if not valid then
+    return nil, verr
+  end
+  local ok, cli = pcall(args.parse_cli, valid.args, tokens or {})
   if not ok then
     return nil, cli
   end
-  return cfg, args.new_state(cli)
+  return valid, args.new_state(cli)
 end
 
 ---Create, register and start the dashboard of a prepared config (dashboard:started).

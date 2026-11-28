@@ -232,8 +232,12 @@ local SPEC = {
     table.sort(selectors)
     local rules, err = require("dbdash.css.parser").sheet(v, selectors)
     if not err then
-      require("dbdash.render.registry").types() -- the chart types' properties registered
-      err = require("dbdash.css.properties").check(rules)
+      -- the chart types of a realm of no directories (a config's own are checked by [chart])
+      local realm = require("dbdash.util.realm").new({})
+      err = require("dbdash.css.properties").check(
+        rules,
+        require("dbdash.render.registry").css(realm).properties
+      )
     end
     if err then
       -- a declaration's message names its property, a selector's the selector

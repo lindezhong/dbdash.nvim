@@ -121,7 +121,7 @@ end
 ---@return dbdash.ConfigQuery
 local function query(ctx, p)
   local prefix = p.prefix
-  local optional = require("dbdash.db").driver(p.database.type).query_optional
+  local optional = require("dbdash.db").driver(p.database.type, ctx.realm).query_optional
   local q = p.raw.query
   if optional and nn(q) == nil then
     q = map.new()
@@ -278,7 +278,9 @@ local M = {
       p.query = query(ctx, p)
       p.show = show(ctx, p.raw.show, top_interval, p.prefix)
       p.follows_global = cfg.refresh_all ~= nil and p.show.interval >= cfg.refresh_all
-      if p.show.refresh_hidden and require("dbdash.db").driver(p.database.type).produce then
+      if
+        p.show.refresh_hidden and require("dbdash.db").driver(p.database.type, ctx.realm).produce
+      then
         ctx:fail(
           p.prefix .. "show.refresh_hidden",
           "refresh_hidden does not apply to %s:// (push sources keep receiving while hidden)",

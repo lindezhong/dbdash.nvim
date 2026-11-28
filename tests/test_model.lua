@@ -255,6 +255,7 @@ T["a database's loop: failures in a row back off; the first success ends it"] = 
     return now
   end
   handle = require("dbdash.db").run("sqlite:///:memory:", "SELECT 1", {
+    realm = require("dbdash.util.realm").new(),
     interval = 1000,
     backoff = 8,
     wait_tick = function(not_before, failures)

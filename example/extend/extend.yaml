@@ -1,21 +1,27 @@
-# A driver and a chart type of your own (:help dbdash-extend). They are directories on the
-# runtimepath, found as the built-in ones are, nothing to register:
+# A driver and a chart type of your own (:help dbdash-extend), and a Lua module. They are
+# in this config's runtimepath (below): this directory, as a Neovim runtimepath entry is
+#   lua/helpers.lua                     a module its Lua code requires: require("helpers")
 #   lua/dbdash/db/drivers/numbers/      init.lua (the driver), validate.lua (its checks)
 #   lua/dbdash/render/charts/progress/  init.lua (the type: its parts, style, --track,
 #                                       DbDashProgressBar), bar.lua (its renderer),
 #                                       validate.lua (its checks)
-# Put such directories under ~/.config/nvim/ (its lua/ is on the runtimepath), or add this
-# directory to try them:
-#   :set runtimepath+=example/extend   (from the plugin's directory)
+# found as the built-in ones are, nothing to register, and for this config only: another
+# config has none of them (the same directory in ~/.config/nvim/ would give them to all).
+# Only lua/ is read, never added to Neovim's 'runtimepath'. Starting it asks once about the
+# code it would run: these files and the config's own Lua, again when a file changes.
 #   :DbDashStart example/extend/extend.yaml
+# runtimepath: [dir, other/*] lists directories relative to this file (~ too); other/* is
+# every directory in other/ that has a lua/.
 # A config error names the validator that found it, e.g. with step: 0
-#   extend.yaml:21:12: [db numbers] step must be positive, not 0
+#   extend.yaml:28:12: [db numbers] step must be positive, not 0
 # No $schema line here: the schema describes the built-in types and drivers only.
+
+runtimepath: [.]
 
 title: "Extending dbdash"
 description: |
   A driver (`numbers://`: the rows `n = 1..N`) and a chart type (`progress`: a bar per row)
-  written outside the plugin, in directories on the runtimepath. See `:help dbdash-extend`.
+  written outside the plugin, in this config's own runtimepath. See `:help dbdash-extend`.
 
 database:
   url: "numbers://"
@@ -28,7 +34,10 @@ query:
 show:
   type: progress
   title: "n x 7 out of 70"
-  description: "`show.type: progress` (render/charts/progress/), its own `label_column`, `value_column` and `max`."
+  description: |
+    `show.type: progress` (render/charts/progress/), its own `label_column`, `value_column`
+    and `max`. lua/helpers.lua, a module of this config's runtimepath, says how many rows
+    fit under it: {% lua %}return require("helpers").fit(7, 70){% endlua %}.
   label_column: label
   value_column: value
   max: 70

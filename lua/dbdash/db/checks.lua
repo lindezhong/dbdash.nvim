@@ -61,7 +61,7 @@ function M.validator(name)
       if #list == 0 then
         return
       end
-      local driver = require("dbdash.db").driver(name)
+      local driver = require("dbdash.db").driver(name, ctx.realm)
       for _, it in ipairs(list) do
         M.url(it.db, ctx, it.path)
         M.options(it.db, driver, ctx, it.path)

@@ -44,7 +44,7 @@ local function database(ctx, raw, path)
   elseif not name then
     ctx:fail(path .. ".url", "cannot infer database type from url %q; set database.type", out.url)
   end
-  local ok, d = pcall(require("dbdash.db").driver, name)
+  local ok, d = pcall(require("dbdash.db").driver, name, ctx.realm)
   if not ok then
     ctx:fail(path .. (typ and ".type" or ".url"), "unsupported database type '%s'", name)
   end

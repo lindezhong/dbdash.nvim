@@ -5,6 +5,10 @@ local config = require("dbdash.config")
 local render = require("dbdash.render")
 local sched = require("dbdash.dashboard")
 local h = require("tests.helpers")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set({
   hooks = {
@@ -114,8 +118,11 @@ for _, name in ipairs({ "statements", "filters", "tests_functions", "methods", "
       return true
     end, 10)
     local tpl = require("dbdash.template")
-    local env =
-      tpl.env(require("dbdash.db").driver("sqlite").dialect, false, vim.fn.fnamemodify(f, ":h"))
+    local env = tpl.env(
+      require("dbdash.db").driver("sqlite", realm()).dialect,
+      false,
+      vim.fn.fnamemodify(f, ":h")
+    )
     local checked = 0
     for _, p in ipairs(d.panels) do
       eq(p.state.error, nil)
@@ -233,12 +240,13 @@ T["examples cover every chart type and alternative style"] = function()
       local d = require("dbdash.dashboard.document").from_config(assert(config.load(f)))
       for _, p in ipairs(d.panels) do
         local chart = require("dbdash.css.style").get(p.chart_node)
-        local renderer, canvas = require("dbdash.render.registry").resolve(p.cfg.show.type, chart)
+        local renderer, canvas =
+          require("dbdash.render.registry").resolve(p.cfg.show.type, chart, d.realm)
         seen[p.cfg.show.type .. "/" .. renderer] = true
         seen["canvas/" .. canvas] = seen["canvas/" .. canvas] or renderer == "canvas"
       end
     end
-    for t, def in pairs(require("dbdash.render.registry").types()) do
+    for t, def in pairs(require("dbdash.render.registry").types(realm())) do
       for _, r in ipairs(def.renderers) do
         eq({ t .. "/" .. r, seen[t .. "/" .. r] }, { t .. "/" .. r, true })
       end

@@ -37,6 +37,28 @@ M.helpers = vim.tbl_extend("force", {}, sandbox.helpers, {
   end,
 })
 
+local by_realm = setmetatable({}, { __mode = "k" })
+
+---The helpers of a dashboard's Lua code: dbdash.query finds its driver in the dashboard's
+---realm (M.helpers: a realm of no directories).
+---@param realm dbdash.Realm
+function M.helpers_for(realm)
+  local h = by_realm[realm]
+  if not h then
+    h = setmetatable({
+      query = function(url, query, opts)
+        return M.helpers.query(
+          url,
+          query,
+          vim.tbl_extend("force", {}, opts or {}, { realm = realm })
+        )
+      end,
+    }, { __index = M.helpers })
+    by_realm[realm] = h
+  end
+  return h
+end
+
 M.guard, M.current_cancel = sandbox.guard, sandbox.current_cancel
 
 ---Message of an error raised by a script: strings keep their "file:line:" prefix, tables
@@ -77,6 +99,8 @@ function M.run(code, o)
     meta = require("dbdash.util.readonly").proxy(o.meta or {}, "meta"),
     store = g.store or {},
     dbdash = g.helpers or M.helpers,
+    -- the dashboard's realm: its config's directories first (ARCHITECTURE.md#realms)
+    require = g.require or require,
   }, { __index = _G })
   for k, v in pairs(o.vars or {}) do
     env[k] = v

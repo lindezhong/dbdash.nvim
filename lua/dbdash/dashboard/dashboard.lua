@@ -21,6 +21,7 @@ local M = {}
 
 ---@class dbdash.Dashboard
 ---@field path string
+---@field realm dbdash.Realm where its drivers, chart types and Lua modules are found
 ---@field cfg dbdash.Config
 ---@field state dbdash.DashboardState its state (dashboard:state tells it)
 ---@field arg_state dbdash.ArgState its arguments' values
@@ -60,6 +61,8 @@ function M.new(path, cfg, state)
   local d = setmetatable({
     path = path,
     cfg = cfg,
+    -- where its drivers, chart types and Lua modules are found (ARCHITECTURE.md#realms)
+    realm = cfg.realm,
     arg_state = state,
     panels = {},
     events = require("dbdash.util.emitter").new(),

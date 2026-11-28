@@ -1,4 +1,8 @@
 -- doc/dbdash.txt must stay complete: every command, template filter, test, global
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 -- and setup option is documented, help tags build, and lines fit in 78 columns.
 -- doc/dbdash-schema.txt must match example/dbdash.schema.yaml, and doc/tags the help files
 -- (make doc).
@@ -64,8 +68,10 @@ T["every setup option is documented"] = function()
 end
 
 T["every CSS property and element is documented and in the schema"] = function()
-  local types = require("dbdash.render.registry").types() -- their properties registered
-  local props = require("dbdash.css.properties").names()
+  local types = require("dbdash.render.registry").types(realm())
+  local props = require("dbdash.css.properties").names(
+    require("dbdash.render.registry").css(realm()).properties
+  )
   local schema = table.concat(vim.fn.readfile("example/dbdash.schema.yaml"), "\n")
   local not_in_schema = {}
   for _, name in ipairs(props) do
@@ -120,7 +126,7 @@ T["every CSS property and element is documented and in the schema"] = function()
 end
 
 T["every highlight group is documented"] = function()
-  require("dbdash.render.registry").types() -- the chart types' groups added
+  require("dbdash.render.registry").css(realm()) -- the chart types' groups defined
   local section = DOC:match("%*dbdash%-highlights%*(.-)%*dbdash%-api%*")
   local missing_hl = {}
   for name in pairs(require("dbdash.css.hl").base()) do

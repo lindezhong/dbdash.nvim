@@ -77,7 +77,7 @@ function Run:template_opts()
     p.meta = self.meta
   end
   return {
-    dialect = dialect.get(db.driver(p.cfg.database.type).dialect),
+    dialect = dialect.get(db.driver(p.cfg.database.type, p.d.realm).dialect),
     specs = p.cfg.visible_args,
     values = self.args,
     meta = self.meta,
@@ -135,6 +135,7 @@ function M.new(p, values, parent, kind)
   run.lua = {
     store = p.store,
     helpers = run:helpers(),
+    require = p.d.realm:requirer(),
     after = function()
       run:sync_args()
     end,
@@ -266,7 +267,7 @@ function Run:helpers()
       return child.record.result
     end,
   }
-  return setmetatable(own, { __index = require("dbdash.db.lua_env").helpers })
+  return setmetatable(own, { __index = require("dbdash.db.lua_env").helpers_for(p.d.realm) })
 end
 
 ---@class dbdash.dashboard.RenderTextOpts
@@ -292,11 +293,13 @@ function M.dashboard_opts(d)
     error("arguments cannot be assigned in a description", 0)
   end
   return {
-    dialect = cfg.database and dialect.get(db.driver(cfg.database.type).dialect) or nil,
+    dialect = cfg.database and dialect.get(db.driver(cfg.database.type, d.realm).dialect) or nil,
     specs = cfg.shared_args,
     values = values,
     meta = require("dbdash.metadata").dashboard_values(d),
     lua = {
+      helpers = require("dbdash.db.lua_env").helpers_for(d.realm),
+      require = d.realm:requirer(),
       after = function()
         if not vim.deep_equal(values, seen) then
           refuse()
@@ -339,7 +342,8 @@ function M.render_text(d, text, line, o)
     meta = metadata.for_lua(o.meta),
     store = o.lua and o.lua.store,
     -- the helpers of Lua code, dbdash.query included (the template engine knows no data)
-    helpers = o.lua and o.lua.helpers or require("dbdash.db.lua_env").helpers,
+    helpers = o.lua and o.lua.helpers or require("dbdash.db.lua_env").helpers_for(d.realm),
+    require = o.lua and o.lua.require or d.realm:requirer(),
     after = o.lua and o.lua.after,
   }
   env.timeout = o.timeout or require("dbdash.options").default_ms("timeout")

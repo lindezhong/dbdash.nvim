@@ -98,9 +98,9 @@ local function resolve(ref, custom, seen)
 end
 
 ---Parse `v` as property `name`'s (`def`: its definition); nil when it does not.
-local function parse(name, def, v)
-  if properties.registered[name] then
-    return (properties.value(name, v))
+local function parse(name, def, v, props)
+  if props[name] then
+    return (properties.value(name, v, props))
   end
   return (def.parse(v))
 end
@@ -109,14 +109,14 @@ end
 ---property) from `v` as declared (a base property's parsed already, a registered one's
 ---as written); what does not parse is unset (CSS: the parent's value for an inherited
 ---property, else the initial one).
-local function value(name, def, v, custom, parent)
+local function value(name, def, v, custom, parent, props)
   if properties.is_var(v) then
     v = resolve(v, custom, {})
     if v ~= nil and def then
-      v = parse(name, def, v)
+      v = parse(name, def, v, props)
     end
-  elseif def and properties.registered[name] then
-    v = parse(name, def, v)
+  elseif def and props[name] then
+    v = parse(name, def, v, props)
   end
   if v == nil and def then
     if def.inherited and parent then
@@ -132,6 +132,7 @@ end
 ---ones do, else initial), then every property, var() resolved with them.
 ---@return table<string, any> computed, table matched
 function M.compute(doc, n, parent)
+  local props = doc.properties or {} -- its realm's chart types' registered properties
   local matched = M.matching(doc, n)
   local declared = {}
   for _, m in ipairs(matched) do
@@ -144,7 +145,7 @@ function M.compute(doc, n, parent)
   if parent then
     for name, v in pairs(parent) do
       if properties.is_custom(name) then
-        local def = properties.registered[name]
+        local def = props[name]
         if not def or def.inherited then
           custom[name] = v
         end
@@ -157,7 +158,7 @@ function M.compute(doc, n, parent)
     end
   end
   local computed = {}
-  for name, def in pairs(properties.registered) do
+  for name, def in pairs(props) do
     local v = declared[name]
     if v == nil then
       if def.inherited and parent and parent[name] ~= nil then
@@ -166,13 +167,13 @@ function M.compute(doc, n, parent)
         computed[name] = def.initial
       end
     else
-      computed[name] = value(name, def, v, custom, parent)
+      computed[name] = value(name, def, v, custom, parent, props)
     end
   end
   for name, v in pairs(custom) do
-    if not properties.registered[name] then
+    if not props[name] then
       if declared[name] ~= nil then
-        v = value(name, nil, v, custom, parent)
+        v = value(name, nil, v, custom, parent, props)
       end
       computed[name] = v
     end
@@ -186,15 +187,15 @@ function M.compute(doc, n, parent)
         v = p.initial
       end
     else
-      v = value(name, p, v, custom, parent)
+      v = value(name, p, v, custom, parent, props)
     end
     computed[name] = v
   end
   return computed, matched
 end
 
----Damage between two computed styles.
-function M.damage(old, new)
+---Damage between two computed styles (`props`: the document's registered properties).
+function M.damage(old, new, props)
   if not old then
     return D.rebuild
   end
@@ -204,14 +205,14 @@ function M.damage(old, new)
   local worst = D.none
   for name in pairs(properties.list) do
     if not vim.deep_equal(old[name], new[name]) then
-      worst = math.max(worst, properties.damage(name))
+      worst = math.max(worst, properties.damage(name, props))
     end
   end
   -- custom properties: those of either
   for _, t in ipairs({ old, new }) do
     for name in pairs(t) do
       if properties.is_custom(name) and not vim.deep_equal(old[name], new[name]) then
-        worst = math.max(worst, properties.damage(name))
+        worst = math.max(worst, properties.damage(name, props))
       end
     end
   end
@@ -354,7 +355,7 @@ local function restyle_subtree(doc, n, parent_computed, stats)
     share.cache[key] = { computed, matched }
     stats.computed = (stats.computed or 0) + 1
   end
-  local damage = M.damage(old, computed)
+  local damage = M.damage(old, computed, doc.properties)
   n.style_data = { computed = computed, damage = damage, rules = matched }
   if damage > D.none then
     -- what was painted with the old style is stale; what was laid out only when sizes can

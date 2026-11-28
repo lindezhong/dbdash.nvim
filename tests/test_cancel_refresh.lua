@@ -4,6 +4,10 @@ local sched = require("dbdash.dashboard")
 local db = require("dbdash.db")
 local async = require("dbdash.util.async")
 local resultset = require("dbdash.db.resultset")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 
 -- A driver whose queries containing "slow" take 2 s; it logs what happens.
@@ -28,7 +32,7 @@ db.add({
   cancel = function()
     log[#log + 1] = "cancel"
   end,
-})
+}, realm())
 
 -- (config files accept the built-in types only)
 

@@ -1,4 +1,8 @@
 local config = require("dbdash.config")
+---A realm of no directories: Neovim's runtimepath (util/realm.lua).
+local function realm()
+  return require("dbdash.util.realm").new()
+end
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -654,7 +658,7 @@ T["every driver URL scheme is accepted, with drivers not loaded yet"] = function
         end
       end
       local fresh = require("dbdash.db")
-      eq({ scheme, fresh.driver(scheme).name }, { scheme, drv.name })
+      eq({ scheme, fresh.driver(scheme, realm()).name }, { scheme, drv.name })
     end
   end
 end
@@ -682,7 +686,7 @@ T["load-time rules of other modules: renderer names, the URL, driver options"] =
 end
 
 T["validators: found on the runtimepath, ordered by after, each given the whole config"] = function()
-  local list = require("dbdash.config.validators").list()
+  local list = require("dbdash.config.validators").list(realm())
   local names, at = {}, {}
   for i, v in ipairs(list) do
     eq({ v.name, type(v.checks), type(v.validate) }, { v.name, "string", "function" })
