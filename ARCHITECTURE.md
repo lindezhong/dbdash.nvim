@@ -7,23 +7,116 @@ changing the code. Diagrams name modules under `lua/dbdash/`.
 ## Overview
 
 A dashboard is a YAML config. Loading it checks everything that can be known before
-running. Each panel then runs its data source; every result goes through the same
-consumer (`query.transform`, the rows check) into the panel's state, which holds all
-there is to know about the panel (its status and its data) and is sent whole to whoever
-listens. The dashboard sums its panels' states. Commit writes what is shown into the
-dashboard's document (a DOM); a view draws that document the way a browser renders a
-page: style, layout, paint, composite, into a Neovim buffer.
+running; its realm (the config's `runtimepath`: its directories, then Neovim's) is where
+its drivers, chart types, validators and Lua modules are found. Each panel then runs its
+data source; every result goes through the same consumer (`query.transform`, the rows
+check) into the panel's state, which holds all there is to know about the panel (its
+status and its data) and is sent whole to whoever listens. The dashboard sums its panels'
+states. Commit writes what is shown into the dashboard's document (a DOM); a view draws
+that document the way a browser renders a page: style, layout, paint, composite, into a
+Neovim buffer.
+
+Each box is a module; what happens between them is an event, a call or a lookup in the
+dashboard's realm (one per dashboard). The sections below draw each part in detail.
 
 ```
-config file ─► config.load ─► dashboard (model) ─► db.run (producer) ─► results ─► consumer
-                                   │  clock: panel:tick                                │
-                                   │  Panel.state ◄── the panel, its one writer ◄──────┘
-                                   │    panel:state ─► history, thresholds, notifier, commit
-                                   │  Dashboard.state: the sum of its panels' ─► sidebar
-                                   │  commit: the display state into the DOM
-                                   ▼
-buffer ◄─ compositor ◄─ paint ◄─ layout ◄─ css ◄─ document (dirty) ◄─ frame (view)
+══ name ══►  an event          ──►  a call          ┄┄►  a lookup in the dashboard's realm
+
+┌──────────────────┐              ┌──────────────────────────┐          ┌──────────────┐
+│ Neovim           │─── calls ───►│ view/dashboard           │═action══►│ commands     │
+│ plugin/dbdash.lua│ buffer read, │ start · attach · frames  │          │ :DbDash* keys│
+│                  │ visibility,  │ args_ui · trust's float  │          └──────────────┘
+└──────────────────┘ resize, exit │                          │◄─a frame───────┼──────┼─────────┐
+ │                                └──────────────────────────┘                │      │         │
+ │ ColorScheme                        │       ▲     ║   │                     │      │         │
+ │                             start, │       ║     ║   │                     │      │         │
+ │                              stop  │stopped║     ╚═══┼══════dashboard:error┼══════┼═════════┼═╣
+ │                                    ▼       ║         │                     │      │         │ ║
+ │  ┌──────────────────────────────────────────────┐    │                     │      │         │ ║
+ │  │ dashboard (init): prepare ·                  │════┼═started / stopped═══┼══════┼═════════┼═╣
+ │  │ create · stop · freeze_all                   │◄───┼─start, stop─────────┘      │         │ ║
+ │  └──────────────────────────────────────────────┘    │                            │         │ ║
+ │      │1 read,          │             │       │ 3 new │pause, resume               │         │ ║
+ │      ▼4 validate       ▼2 check      │       └───────┼───────────────▼            │         │ ║
+ │  ┌────────────┐  ┌────────────────┐  │               │         ┌────────────────┐ │         │ ║
+ │  │ config     │  │ trust          │  │               │         │ realm: one per │ │         │ ║
+ │  │ structure, │  │ asks once: the │  │5 create       │         │ dashboard: its │ │         │ ║
+ │  │ validators │  │ config's Lua,  │  │               │         │ dirs, then     │ │         │ ║
+ │  │            │  │ its dirs       │  │               │         │ Neovim's rtp   │ │         │ ║
+ │  └────────────┘  └────────────────┘  │               │         └────────────────┘ │         │ ║
+ │        ┆                             │               │                    ▲       │         │ ║
+ │        └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤       │         │ ║
+ │                                      │         ┌─────┼─────args, restart──┼───────┘         │ ║
+ │                                      ▼         ▼     ▼                    ┆                 │ ║
+ │  ┌──────────────────────────────────────────────────────┐                 ┆                 │ ║
+ │  │ Dashboard: Dashboard.state (the sum of its panels'), │                 ┆                 │ ║
+ │  │ its arguments, pause / resume                        │                 ┆ ┌─────────────┐ │ ║
+ │  │ ══ dashboard:args ══► the clock, Panel, commit       │ dashboard:state ┆ │ view/sidebar│ │ ║
+ │╔═│ ══ dashboard:hidden / shown ══► Panel                │═════════════════╪►│ the marks   │ │ ║
+ │║ └──────────────────────────────────────────────────────┘                 ┆ └─────────────┘ │ ║
+ │║      ║                          ║             ▲                          ┆                 │ ║
+ │║      ║args                      ║args, hidden,║panel:state               ┆                 │ ║
+ │║      ║                          ║shown        ║                          ┆                 │ ║
+ │║      ▼                          ▼             ║                          ┆                 │ ║
+ │║ ┌──────────┐              ┌────────────────────┐        ┌───────────┐    ┆                 │ ║
+ │║ │ the clock│═panel:tick══►│ Panel (+ Run)      │db.run─►│ db: db.run│    ┆                 │ ║
+ │║ │ timer.lua│              │ queue · consume ·  │        │ pull: the │    ┆                 │ ║
+ │║ │ uv timer,│◄═panel:state═│ settle · state     │◄result─│ producer  │    ┆                 │ ║
+ │║ │ deadlines│              │ (its one writer)   │        │ push:     │    ┆                 │ ║
+ │║ └──────────┘              └────────────────────┘report─►│ produce   │    ┆                 │ ║
+ │║      ║                        ▼renders    ║             │ driver    │┄┄┄┄┤                 │ ║
+ │║      ║        ┌──────────────────┐        ║             └───────────┘    ┆                 │ ║
+ │║      ║        │ template, Lua    │┄┄┄┄┄┄┄┄╫┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┤                 │ ║
+ │║      ║        │ Run:render, its  │        ║                   ▼calls     ┆                 │ ║
+ │║      ║        │ require          │        ║             ┌──────────────┐ ┆                 │ ║
+ │║      ║        └──────────────────┘        ║             │ drivers      │ ┆                 │ ║
+ │║      ║panel:tick                          ║panel:state, │ net/, crypto/│ ┆                 │ ║
+ │║      ║                                    ║skipped,     │              │ ┆                 │ ║
+ │║      ║                                    ║cancelled    └──────────────┘ ┆                 │ ║
+ │║      ║                                    ║                              ┆      errors     │ ║
+ │║      ║    ╔══════════════════╦════════════╩╦═══════════════╦═════════════╪═════════════════┼═╣
+ │║      ▼    ▼                  ▼             ▼               ▼             ┆                 │ ║
+ │║ ┌────────────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐     ┆                 │ ║
+ │║ │ commit: the one    │  │ history  │  │ track    │  │ thresholds   │═════╪panel:threshold══┼═╣
+ │╚►│ writer of what is  │  │          │  │          │  │              │     ┆                 │ ║
+ │  │ shown              │  └──────────┘  └──────────┘  └──────────────┘     ┆                 │ ║
+ │  │                    │                                                   ┆                 │ ║
+ │  └────────────────────┘                                                   ┆                 │ ║
+ │            │writes                                                        ┆                 │ ║
+ │            ▼                                                              ┆                 │ ║
+ │  ┌────────────────────────────────────────────────────────────────────┐   ┆                 │ ║
+ │  │ document (dom): nodes, dirty marks, version; on_update ─► a frame  │───┼─────────────────┘ ║
+ │  │ sheets: UA (css/ua.lua + the types' style) < user < dashboard      │┄┄┄┤                   ║
+ │  │ < panel < :DbDashStyle; the types' registered properties           │┄┄┄┤                   ║
+ │  └────────────────────────────────────────────────────────────────────┘   ┆                   ║
+ │      │the frame (view/dashboard): restyle                                 ┆                   ║
+ │      │                                                                    ┆                   ║
+ ▼      ▼                                                                    ┆                   ║
+┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆                   ║
+│ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆                   ║
+│ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘                   ║
+│            │      │              │      │                        │                             ║
+└────────────┘      └──────────────┘      └────────────────────────┘                             ║
+                            │                                                                    ║
+                            ▼                                                                    ▼
+                    ┌──────────────┐    ┌────────────┐    ┌──────────────────┐    ┌────────────────┐
+                    │ paint: the   │───►│ compositor │───►│ view/buffer      │    │ view/notifier  │
+                    │ layers, boxes│    │ into lines │    │ lines, extmarks  │    │ "dbdash: " ... │
+                    └──────────────┘    └────────────┘    └──────────────────┘    └────────────────┘
 ```
+
+| Event | Told by | Listeners |
+|---|---|---|
+| `panel:tick` | the clock | Panel, commit |
+| `panel:state` | Panel | the clock, Dashboard, history, track, thresholds, notifier, commit |
+| `panel:skipped` / `panel:cancelled` | Panel | history |
+| `panel:threshold` | thresholds | view/notifier |
+| `dashboard:args` | Dashboard | the clock, Panel, commit |
+| `dashboard:hidden` / `shown` | Dashboard | Panel (its state; commit follows its `panel:state`) |
+| `dashboard:state` | Dashboard | view/sidebar |
+| `dashboard:started` / `stopped` | dashboard (init) | notifier; `stopped`: view/dashboard too |
+| `dashboard:error` | view/dashboard | view/notifier |
+| `action` | view/dashboard (a key's event reached the root) | commands |
 
 ## Layers
 
@@ -38,7 +131,7 @@ drawing        layout · paint · render · compositor        (one way: layout u
                                                              paint uses render)
 components     args · template · db · css · dom
 protocols      net (+ tls) · crypto · yaml
-utilities      util/*
+utilities      util/* (+ util/realm: a dashboard's search path)
 ```
 
 Rules that keep it so:
@@ -52,10 +145,8 @@ Rules that keep it so:
 - Hooks the entry module wires for lower layers: the trust prompt's View float
   (`trust.viewer`), the report of a failing event listener (`util/emitter.on_error` →
   `view/notifier`) and the dashboard keys' actions (the `action` event → `commands`).
-  Others a higher layer sets itself: `template/filters` gives the dialects its JSON of
-  template values (`db/dialect.json`), and `render/registry` gives css each chart type's
-  style, highlight groups and properties (`css.add_ua`, `css.add_highlights`,
-  `css.register_property`: [Styles](#styles)).
+  Another a higher layer sets itself: `template/filters` gives the dialects its JSON of
+  template values (`db/dialect.json`).
 - `plugin/dbdash.lua` forwards Neovim's events to the view: reading a dbdash:// buffer
   (`on_read`), visibility (`update_visibility`), closed windows, resizes and exiting
   (`on_exit`); a new colorscheme only makes the highlight groups again (`css/hl.lua`).
@@ -65,18 +156,27 @@ Rules that keep it so:
 ## Startup and configuration
 
 ```
-:DbDashStart file.yaml / require("dbdash").start()
+:DbDashStart file.yaml / the sidebar / require("dbdash").start()
   └ view/dashboard.start                         the UI side
       ├ dashboard.prepare(path, tokens)          dashboard/init.lua
-      │   ├ config.load                          the only reader of config files
+      │   ├ config.read                          the only reader of config files; runs no code
       │   │   ├ yaml.parse_file                  every value knows its line
       │   │   ├ the structure                    config.lua: the panels (a config without
       │   │   │                                  `panels:` is its only one), the top-level
       │   │   │                                  defaults merged into each
-      │   │   └ the validators                   found, not listed: every
-      │   │                                      lua/dbdash/**/validate.lua on the
-      │   │                                      runtimepath, ordered by their `after`;
-      │   │                                      each gets the whole config
+      │   │   └ runtimepath                      its directories (relative to the file,
+      │   │                                      ~, dir/* one level; each with a lua/)
+      │   ├ trust.check                          one question for all the code it would run
+      │   │                                      (unless trust.required says no): the
+      │   │                                      config's Lua and curl -c, found in the
+      │   │                                      structure, and each runtimepath directory
+      │   │                                      not trusted yet or changed
+      │   ├ realm.new(dirs, hashes)              the dashboard's realm (Realms): its
+      │   │                                      directories, then Neovim's runtimepath
+      │   ├ config.validate(cfg, realm)          the validators: validators.list(realm),
+      │   │                                      every lua/dbdash/**/validate.lua on its
+      │   │                                      path (realm:get_runtime_file), ordered by
+      │   │                                      their `after`; each gets the whole config
       │   │       [css]        css/validate.lua        style sheets parse (their rules)
       │   │       [db]         db/validate.lua         each panel's database: its own or the
       │   │                                            top-level one; which driver (type or the
@@ -98,16 +198,20 @@ Rules that keep it so:
       │   │       [chart <type>]  render/charts/<type>/validate.lua   its panels' show
       │   │                                            (after chart)
       │   │       → ctx:fail(path, msg): the error says the validator, the file and the line
-      │   ├ trust.check                          Lua code and curl -c: ask first
-      │   │                                      (unless trust.required says no)
       │   └ the command line's arguments
       ├ view/args_ui.ask_all                     missing required arguments
       ├ dashboard.create(path, cfg, state, restored)
-      │   Dashboard.new: its events, clock, panels, document (dashboard/document.lua) and
-      │   subscribers (history, track, thresholds, commit); the session's argument values;
-      │   event `dashboard:started`; Dashboard:start: commit, the clock, every source
+      │   Dashboard.new: its realm (d.realm), events, clock, panels, document
+      │   (dashboard/document.lua, doc.realm) and subscribers (history, track, thresholds,
+      │   commit); the session's argument values; event `dashboard:started`;
+      │   Dashboard:start: commit, the clock, every source
       └ attach: the buffer, Document.on_update → a frame, the key actions, countdowns
 ```
+
+The trust question comes before the validators because they may come from the config's
+directories: running one is running that code. What the config itself runs is found in
+its structure (a panel's URL scheme, its query, its descriptions, the templates they
+import), so the question needs no validated config.
 
 A config without `panels:` is a dashboard of one panel: once loaded, a config is always
 its list of panels (`cfg.panels`), and nothing after loading asks how it was written.
@@ -122,16 +226,67 @@ complete, its own part. Fields no validator reads are left alone.
 Only what depends on templates is checked when it runs: the rendered curl command,
 OpenAPI document or SQL.
 
+## Realms
+
+A realm is a search path: where a dashboard finds what may come from outside the plugin's
+own code (its drivers, chart types, validators and the Lua modules its code requires).
+There is one kind of realm, made one way, and it has Neovim's own two ways to find a
+thing, on its path:
+
+```
+realm.new(dirs, hashes)        util/realm.lua
+  its path = dirs ++ Neovim's 'runtimepath'
+               │         └ the plugin, ~/.config/nvim, plugins: lua/... by Neovim's rules
+               │           (nvim_get_runtime_file, the native require)
+               └ the config's `runtimepath:`, in its order: lua/... only, read by the realm's
+                 own loader, each file checked against the hash trusted for it, its modules
+                 kept in the realm (not package.loaded)
+  realm:get_runtime_file(pattern, all)   as nvim_get_runtime_file: the files that match
+                                         (lua/dbdash/render/charts/*/init.lua, ...), in
+                                         its order; it runs nothing
+  realm:require(mod)                     as require: lua/<mod>.lua, lua/<mod>/init.lua;
+                                         not in dirs: the native require
+  the first found on the path wins: a config's own `bar` hides the built-in one, for it
+  cached by its path: the same dirs (and the same 'runtimepath') are the same realm; a
+  new 'runtimepath' finds them again
+```
+
+- A config without `runtimepath:`, the sidebar, a chart drawn alone and the check of the
+  user sheet have `realm.new({})`: the same realm as any, of no directories.
+- What looks something up takes the realm from what it already holds, never from a global
+  "current" one: a validator from its ctx (`ctx.realm`), a run from its options
+  (`opts.realm`), drawing from the node's document (`doc.realm`), commands from the
+  dashboard (`d.realm`). A dashboard's callbacks hold its own run and document, so they
+  never meet another dashboard's realm.
+- The realm knows no driver, chart type or validator: each module finds its own with
+  these two, as it does on Neovim's runtimepath, and keeps what it found per realm (a
+  table with weak keys, the realm the key): `db.driver(scheme, realm)` (the directory of
+  that name, else every driver for a scheme's alias), `registry.type(name, realm)`,
+  `validators.list(realm)`.
+- Only what may come from a config's directories is found this way. The plugin's own
+  modules (`require("dbdash.util.error")`) are required as ever, and the config's Lua code
+  and its directories' code write `require("x")` as ever: their `require` is the realm's.
+- The directories are not added to Neovim's 'runtimepath': nothing in their `plugin/`,
+  `ftplugin/` and the like ever runs.
+- Highlight groups are Neovim's, one set for all: a chart type's are named after it
+  (`DbDash<Type>...`); the first to define one wins.
+
+Trust covers what a realm may load: each directory is recorded on its own (`trust.json`:
+the relative path and hash of each `lua/**/*.lua`); a file added, removed or changed asks
+again, and a file changed after it was trusted is refused when loaded.
+
 ## Data sources
 
 Every data source is a driver (`db/drivers/<name>/`, see Extending): it has `connect` (a
 database, queried) or `produce` (a source that sends data), its URL schemes, the options
-it reads, its template dialect, and its checks (its validate.lua). A
+it reads, its template dialect, and its checks (its validate.lua). A run finds it in its
+dashboard's realm (`opts.realm`): a config's own driver, or one of Neovim's runtimepath. A
 database's producer is the same for all of them (`db/driver.lua`).
 
 ```
 db.run(url, query, opts, on_result, on_end) → handle { stop, report, stats, status }
-  common: ${NAME} → driver → db.validate (URL, options) → parse_url
+  common: ${NAME} → db.driver(scheme, opts.realm) → db.validate (URL, options)
+          → parse_url
           cancel token, on_stop cleanups, error wrapping, stats, back to the main loop;
           without query.transform an item becomes rows (JSON rows, or one record)
   produce(info, query, ctx)       exec, luastream, webhook: ctx.emit(value, vars),
@@ -150,7 +305,8 @@ db.run(url, query, opts, on_result, on_end) → handle { stop, report, stats, st
 ```
 
 `db.query` (the Lua API, `dbdash.query` in Lua code) is a run of one tick: its first
-result.
+result; in a panel's Lua code it is given the panel's realm, from the Lua API a realm of
+no directories.
 
 `webhook://` is a producer like the others; the HTTP side is the network layer's:
 `net/http_server` (connections, limits, Host and Origin checks, problem responses) and
@@ -248,8 +404,8 @@ paused without losing data: it keeps `fetching`, its items are still received an
 processed (transform, history, thresholds and errors notify), and the latest is committed
 when the dashboard is shown again.
 
-User actions (`r`, changed arguments) restart the panel's run at once. Each run has a number (`Panel.gen`): ticks and results of an older
-run are dropped.
+User actions (`r`, changed arguments) restart the panel's run at once. Each run has a
+number (`Panel.gen`): ticks and results of an older run are dropped.
 
 Failures of a database back off in its loop (`db/driver.lua`): after the n-th in a row the
 next query waits interval × 2^(n-1), at most interval × `errors.backoff`; the panel keeps
@@ -274,8 +430,10 @@ on_result → Panel:on_result: queued (setup push.max_queue, unlimited by defaul
 
 A panel's templates (query.sql, query.transform, an item's transform, show.description)
 are rendered by its run (`Run:render`), the one place their options are made (the
-arguments, `meta`, the Lua globals, set_arg); the dashboard's description by
-`Run.dashboard_opts` (the shared arguments, the dashboard's `meta`).
+arguments, `meta`, the Lua globals, set_arg, and `require`: the realm's); the dashboard's
+description by `Run.dashboard_opts` (the shared arguments, the dashboard's `meta`). So
+`require("helpers")` in any of the config's Lua code finds its own directories' module
+first, then Neovim's.
 
 `dbdash.run(args)` in Lua code runs the panel's pipeline again with other arguments: a
 query panel queries once, a push panel takes the current item again; nothing is settled.
@@ -296,18 +454,20 @@ Lua guard) are tables of their own and never reach the user as such.
 ## Drawing
 
 The model commits (`dashboard/commit.lua`), the one writer of what is shown: it writes it
-into the document (built by `dashboard/document.lua`): each panel's title (`show.title`;
-without one, "Panel N" when the dashboard has more than one panel, none when it has
-one), errors, argument lines, each chart's content (built here only, through
-`render/content`; renderers read it with `content.root`), and the status as element data
-(`Node:set_data`: running, a source's state, the next tick). A panel's results are
-committed at most once per period: the first of a period at once (a database's query of
-the tick), later ones at the next `panel:tick`; a tick with nothing pending writes
-nothing; a hidden dashboard commits nothing, and what waited is committed when it is
-shown. Only changes mark nodes dirty; a document that gets something to update asks its
-view for a frame (`Document.on_update`). Whether a frame has something to draw is the
-document's version against the last frame's (`Document:needs_frame`): a style query
-(`css/style.get`, as getComputedStyle) may restyle early, the frame still draws.
+into the document (built by `dashboard/document.lua` with the dashboard's realm,
+`doc.realm`: its chart types' style and properties, [Styles](#styles)): each panel's title
+(`show.title`; without one, "Panel N" when the dashboard has more than one panel, none
+when it has one), errors, argument lines, each chart's content (built here only, through
+`render/content` with the type `doc.realm` finds; renderers read it with `content.root`),
+and the status as element data (`Node:set_data`: running, a source's state, the next
+tick). A panel's results are committed at most once per period: the first of a period at
+once (a database's query of the tick), later ones at the next `panel:tick`; a tick with
+nothing pending writes nothing; a hidden dashboard commits nothing, and what waited is
+committed when it is shown. Only changes mark nodes dirty; a document that gets something
+to update asks its view for a frame (`Document.on_update`). Whether a frame has something
+to draw is the document's version against the last frame's (`Document:needs_frame`): a
+style query (`css/style.get`, as getComputedStyle) may restyle early, the frame still
+draws.
 
 Every dashboard is drawn the same way: a header (the dashboard's title and ⓘ) and a grid
 of panels, one panel being a grid of one. A panel's box holds, in order:
@@ -326,6 +486,7 @@ view/dashboard.request_render  one frame for every request within 20 ms; none wh
          layout/view.reflow         the header and the grid: tracks, panel sizes, a
                                     layout cache
            layout/replaced.raster   a chart is a replaced element: render.render draws it
+                                    (its type and renderer: the node's doc.realm)
          paint.view                 layers (paint/box: borders, padding) and each
                                     panel's status slot
          compositor.compose         layers into lines
@@ -341,29 +502,33 @@ view/dashboard.request_render  one frame for every request within 20 ms; none wh
 
 css and dom are a browser's style engine and document, and like a browser's they come
 with the standard: the base properties and the UA sheet. What they do not know is an
-extension's: a chart type brings its own.
+extension's: a chart type brings its own, and a document has those of its realm's chart
+types (`dashboard/document.lua`: `registry.css(realm)`, a document of its own for a chart
+drawn alone). css keeps nothing of a chart type globally.
 
 | css and dom: the engine and the standard | a chart type (`render/charts/<type>/init.lua`): its own |
 |---|---|
 | nodes of any tag, events, dirty marks; selectors, specificity, the origins (UA, user, dashboard, panel), inheritance, computed styles (shared, dirty subtrees only), damage (repaint, relayout, rebuild), highlight groups made from computed styles | — |
-| the base properties, as CSS's own: color and font, text, the box, display, content, grid layout; and those of every chart: renderer, canvas, palette | `properties`: its custom properties (pie: `--hole`, `--angle`; line: `--curve`, `--fill`; heatmap: `--color-scale`, `--color-steps`; bar and histogram: `--gap`, `--position`), registered; types that share one take it from `render/charts/lib/` (one definition, registered by each) |
-| the UA sheet (`css/ua.lua`), the defaults as a browser's html.css: the dashboard (header, panel, arguments, errors, countdowns), the sidebar, the parts charts share (plot, axis, legend, grid, mark, value, the threshold classes) | `style`: the default style of its own parts (added to the UA sheet: `css.add_ua`) |
-| the base highlight groups (`css/hl.lua`): DbDashTitle, DbDashAxis, DbDashSeries1..8, DbDashSidebar*, ... | `highlights`: its own groups (stat: DbDashStatValue, DbDashUp, DbDashDown), default=true so `:hi` wins (`css.add_highlights`) |
+| the base properties, as CSS's own: color and font, text, the box, display, content, grid layout; and those of every chart: renderer, canvas, palette | `properties`: its custom properties (pie: `--hole`, `--angle`; line: `--curve`, `--fill`; heatmap: `--color-scale`, `--color-steps`; bar and histogram: `--gap`, `--position`), registered in the documents of its realm (`doc.properties`); types that share one take it from `render/charts/lib/` (one definition, given by each) |
+| the UA sheet (`css/ua.lua`), the defaults as a browser's html.css: the dashboard (header, panel, arguments, errors, countdowns), the sidebar, the parts charts share (plot, axis, legend, grid, mark, value, the threshold classes) | `style`: the default style of its own parts (a second UA sheet of the documents of its realm) |
+| the base highlight groups (`css/hl.lua`): DbDashTitle, DbDashAxis, DbDashSeries1..8, DbDashSidebar*, ... | `highlights`: its own groups (stat: DbDashStatValue, DbDashUp, DbDashDown), default=true so `:hi` wins; Neovim's groups are global, so a type's are named DbDash<Type>... |
 | — | `parts`: its groups of elements |
 
 Custom properties are as in CSS. A name starting with `--` is one: any sheet may set it and
 read it as another property's whole value with `var(--name)` or `var(--name, fallback)`
 (resolved with the computed style, `css/style.lua`). Unregistered, it inherits and its
-value is kept as written. Its owner may register it (`css.register_property`, CSS's
-`@property`; `css/properties.lua`): `parse` (its syntax: `properties.syntax` has the usual
-ones), `inherited`, `initial`, `damage` (what a change of it damages). Two types may register the same name only with the same definition. A name
-css does not know and without `--` is an error.
+value is kept as written. Its owner may register it (CSS's `@property`;
+`css/properties.lua`'s `define`, a document's `doc.properties`): `parse` (its syntax:
+`properties.syntax` has the usual ones), `inherited`, `initial`, `damage` (what a change
+of it damages). Two types of a realm may register the same name only with the same
+definition. A name css does not know and without `--` is an error.
 
 A sheet parses with css's properties ([css]); the value of a registered property is
-checked, with its line, once the chart types are found: [chart] for a config; setup,
-:DbDashStyle and a chart drawn alone for their sheets. A value that does not parse at its computed style (a `var()` to a wrong
-value) is unset, as in CSS: the parent's value for an inherited property, else its
-initial one.
+checked, with its line, against a realm's: [chart] for a config (the config's realm, the
+user sheet too); setup (a realm of no directories), :DbDashStyle (the dashboard's) and a
+chart drawn alone for their sheets. A value that does not parse at its computed style (a
+`var()` to a wrong value) is unset, as in CSS: the parent's value for an inherited
+property, else its initial one.
 
 A chart type's parts are built by `render/content/chart.lua`: groups of items, each kept
 while its signature stays (as a framework's keys). A type gives its own groups; the ones
@@ -392,7 +557,7 @@ once, in order); listeners of panel events get the panel first.
 | `panel:skipped` / `panel:cancelled` | a tick while the query ran / a run cancelled | history |
 | `panel:threshold` | a value rose to a step that notifies | view/notifier |
 | `dashboard:args` | the arguments changed | the clock, every panel (restart), commit |
-| `dashboard:hidden` / `shown` | no window shows it / shown again | every panel (its state: fetching, drawing), commit (what waited) |
+| `dashboard:hidden` / `shown` | no window shows it / shown again | every panel (its state: fetching, drawing; commit follows its `panel:state`: what waited) |
 
 For whoever follows every dashboard, `dashboard/events.lua`:
 
@@ -419,13 +584,16 @@ carry state send it whole (`panel:state`, `dashboard:state`); `panel:tick`,
 | `requestAnimationFrame` writing the DOM | commit (at most once per panel period) |
 | update the rendering (only what is dirty) | the view's frame |
 | hidden tab: no rendering, slower timers | hidden dashboard: no frames, no commits, only refresh_hidden ticks; push sources keep receiving |
+| a page's realm (`customElements`: its own elements; the built-in ones in every page) | a dashboard's realm (its config's drivers, chart types, Lua modules; Neovim's runtimepath in every realm) |
 
 ## Extending
 
 A chart type and a driver are each a directory that says all there is about it; the
-modules that use them find them, nothing lists or registers them. Built-ins and the
-user's are found the same way, by their path on the runtimepath: put the same directories
-under `~/.config/nvim/lua/dbdash/...` (`example/extend/` has one of each).
+modules that use them find them in a realm, nothing lists or registers them. Built-ins and
+the user's are found the same way, by their path on the realm's: put the same directories
+under `~/.config/nvim/lua/dbdash/...` (every dashboard has them), or in a directory of a
+config's `runtimepath:` (that config only; `example/extend/` has one of each, with
+`runtimepath: [.]`).
 
 A chart type: `render/charts/<type>/`
 
@@ -451,9 +619,9 @@ render/charts/gauge/
 | `renderers` | yes | the names of its renderers (files next to it), the first the default; a style's `renderer` picks another |
 | `canvas` | no | the default canvas of a canvas renderer (braille, block, ...) |
 | `parts` | yes | `{ key, build }`: its content as DOM, the elements sheets style (`render/content/chart.lua`'s `parts(model, groups)`: a model of the result, its groups of items) |
-| `style` | no | the default style of its parts (`selector → properties`), added to the UA sheet |
-| `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered with css |
-| `highlights` | no | its own highlight groups (`name → attributes`, usually a link), default=true so `:hi` wins |
+| `style` | no | the default style of its parts (`selector → properties`): a second UA sheet of its realm's documents |
+| `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered in its realm's documents |
+| `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
 `doc/dbdash.txt` (the type, its parts, properties and groups), `example/charts/<type>.yaml`,
@@ -501,12 +669,13 @@ by that path).
 
 | Interface | Defined in | Implemented by |
 |---|---|---|
-| a driver (`dbdash.db.Driver`), `Connection`, `StreamCtx` | `db/types.lua` (base: `db/driver.lua`) | `db/drivers/<name>/init.lua`, found on the runtimepath |
-| a validator (name, checks, after, validate(cfg, ctx)) | `config/types.lua` | every `validate.lua` on the runtimepath: css, db, args, dashboard, render, layout, each driver, each chart type |
-| a chart type (renderers, parts, style, properties, highlights) | `render/registry.lua` (it finds them) | `render/charts/<type>/init.lua`, found on the runtimepath |
+| a realm (`get_runtime_file`, `require`, its path) | `util/realm.lua` | made by `dashboard.prepare` (and `realm.new({})`); used by db, render/registry, config/validators to find their own |
+| a driver (`dbdash.db.Driver`), `Connection`, `StreamCtx` | `db/types.lua` (base: `db/driver.lua`) | `db/drivers/<name>/init.lua`, found in a realm |
+| a validator (name, checks, after, validate(cfg, ctx)) | `config/types.lua` | every `validate.lua` in a realm: css, db, args, dashboard, render, layout, each driver, each chart type |
+| a chart type (renderers, parts, style, properties, highlights) | `render/registry.lua` (it finds them in a realm) | `render/charts/<type>/init.lua`, found in a realm |
 | chart renderers, canvases, ticks, palettes, frames | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
 | `dbdash.render.Output` (lines and highlights): the chart only, never its title | `render/types.lua` | every renderer |
-| a registered property (parse, inherited, initial, damage) | `css/properties.lua` (`css.register_property`) | each chart type's `properties` |
+| a registered property (parse, inherited, initial, damage) | `css/properties.lua` (`define`; a document's `doc.properties`) | each chart type's `properties` |
 | a chart's content (DOM) | `render/content` (`build` by commit with the type's `parts`, `root` for renderers) | each chart type's `parts`; read by table and text renderers |
 | `dbdash.Error` | `util/error.lua` | every error shown to the user |
 | a run of `db.run` (`dbdash.db.RunHandle`) | `db/init.lua` | used by `dashboard/panel.lua` |
@@ -521,17 +690,17 @@ lua/dbdash/
   dashboard/               the model: the running dashboards (init), Dashboard, Panel, Run,
                            clock (timer), document, commit, history, track, thresholds,
                            events
-  config.lua, config/      loading configs (the structure); finding and running the
-                           validators, their interface
+  config.lua, config/      reading configs (the structure, runtimepath); finding and running
+                           the validators, their interface
   options.lua, session.lua setup's options; argument values in sessions
-  trust.lua, metadata.lua  trust records; meta for templates and Lua
+  trust.lua, metadata.lua  trust records (configs, directories); meta for templates and Lua
   layout/, paint/          grid and panels; display lists and boxes (borders, padding)
   render/, compositor/     chart types (charts/<type>/: the type, its checks, its
                            renderers), their content, the registry, the interfaces; layers
                            into lines
   css/, dom/               the style engine and the standard (base properties, the UA
                            sheet, base highlight groups, custom and registered
-                           properties); documents and nodes
+                           properties, as a document has them); documents and nodes
   db/                      db.run, the drivers' interface and base (types, driver, how
                            dialects are made, the checks they share), drivers
                            (drivers/<name>/: the driver, its checks, its files), results,
@@ -539,5 +708,6 @@ lua/dbdash/
   template/                the Jinja2 engine and its SQL filters
   net/, crypto/, yaml/     sockets, TLS, HTTP, OpenAPI; cryptography; YAML
   util/                    errors, JSON, UTF-8, numbers, time, shell, URLs, events, the Lua
-                           sandbox (guard and helpers: Lua of queries and of templates), ...
+                           sandbox (guard and helpers: Lua of queries and of templates),
+                           realms, ...
 ```
