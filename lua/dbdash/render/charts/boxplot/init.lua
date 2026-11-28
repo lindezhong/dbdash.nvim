@@ -1,6 +1,7 @@
 -- The boxplot chart type (ARCHITECTURE.md#extending):
 -- the spread of values per category.
 local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
@@ -20,8 +21,8 @@ local M = {
         end
       end
     end
-    return { series = order, legend = {}, boxes = true }
-  end),
+    return { series = order }
+  end, { G.series({ "value", "outlier", "mean" }) }),
   style = {
     ["chart.boxplot value"] = { display = "none" }, -- numbers in boxes
     ["mean"] = { display = "none" }, -- box plot means

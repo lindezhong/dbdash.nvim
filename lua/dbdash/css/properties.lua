@@ -4,6 +4,8 @@
 --   repaint   only colors and glyph attributes change: paint again
 --   relayout  sizes or positions may change: lay out again
 --   rebuild   the boxes themselves change (another renderer, display): rebuild them
+-- These are the base properties (ARCHITECTURE.md#styles). Any other is a custom property
+-- (--name, as CSS's), read with var(); its owner (a chart type) may register it.
 local M = {}
 
 M.DAMAGE = { none = 0, repaint = 1, relayout = 2, rebuild = 3 }
@@ -259,86 +261,191 @@ M.list = {
     parse = enum("start", "center", "end", "stretch"),
     damage = "relayout",
   },
-  -- charts
+  -- every chart (each chart type's own are custom properties it registers: M.register)
   ["renderer"] = { inherited = true, initial = nil, parse = string_value, damage = "rebuild" },
   ["canvas"] = { inherited = true, initial = nil, parse = string_value, damage = "rebuild" },
-  ["curve"] = {
-    inherited = false,
-    initial = "linear",
-    parse = enum("linear", "step", "step-before", "step-after", "step-middle"),
-    damage = "relayout",
-  },
-  ["fill"] = { inherited = false, initial = false, parse = boolean, damage = "relayout" },
-  ["hole"] = { inherited = false, initial = 0, parse = number, damage = "relayout" },
-  ["angle"] = {
-    inherited = false,
-    initial = 360,
-    parse = function(v)
-      if v == 180 or v == 360 then
-        return v
-      end
-      return nil, "expected 180 or 360"
-    end,
-    damage = "relayout",
-  },
-  ["gap"] = { inherited = false, initial = nil, parse = int(0), damage = "relayout" },
-  ["position"] = {
-    inherited = false,
-    initial = nil,
-    parse = enum("right", "bottom", "end", "inside"),
-    damage = "relayout",
-  },
-  ["color-scale"] = {
-    inherited = false,
-    initial = nil,
-    parse = list_of_strings,
-    damage = "repaint",
-  },
-  ["color-steps"] = {
-    inherited = false,
-    initial = nil,
-    parse = function(v)
-      if type(v) ~= "table" or #v == 0 then
-        return nil, "expected a list of { value, color }"
-      end
-      for i, st in ipairs(v) do
-        if
-          type(st) ~= "table"
-          or type(nn(st.value)) ~= "number"
-          or type(nn(st.color)) ~= "string"
-        then
-          return nil, ("step %d: expected { value: number, color: string }"):format(i)
-        end
-      end
-      return v
-    end,
-    damage = "repaint",
-  },
 }
 
----Parse a declared value of `name`.
+---The parses of values, for the owners of registered properties (render/charts/<type>).
+M.syntax = {
+  enum = enum,
+  string = string_value,
+  int = int,
+  number = number,
+  boolean = boolean,
+  color = color,
+  list_of_strings = list_of_strings,
+}
+
+-- Custom properties (CSS's --*) --------------------------------------------------------
+
+---Custom properties registered by their owners (CSS's @property): name -> definition.
+---@type table<string, dbdash.css.Property>
+M.registered = {}
+
+---Whether `name` is a custom property's (starts with "--").
+function M.is_custom(name)
+  return type(name) == "string" and name:sub(1, 2) == "--"
+end
+
+---Register custom property `name` (CSS's @property): how its value parses, whether it
+---inherits, its initial value, what a change of it damages. Owners that share one register
+---the same definition; another definition of a registered name is an error.
+---@param name string
+---@param def dbdash.css.Property
+function M.register(name, def)
+  if not M.is_custom(name) or not name:match("^%-%-[%w_-]+$") then
+    error(("custom property '%s': its name must be --<name>"):format(tostring(name)), 0)
+  end
+  if type(def) ~= "table" or type(def.parse) ~= "function" or not M.DAMAGE[def.damage] then
+    error(("custom property '%s': expected { inherited, initial, parse, damage }"):format(name), 0)
+  end
+  local had = M.registered[name]
+  if had and had ~= def then
+    local same = had.parse == def.parse
+      and had.inherited == def.inherited
+      and had.damage == def.damage
+      and vim.deep_equal(had.initial, def.initial)
+    if not same then
+      error(("custom property '%s' is registered twice, differently"):format(name), 0)
+    end
+  end
+  M.registered[name] = had or def
+end
+
+---Forget the registered properties (the chart types are found again).
+function M.forget()
+  M.registered = {}
+end
+
+---A var() reference (CSS's var(--name, fallback)) as a declared value.
+---@class dbdash.css.Var
+---@field var string the custom property
+---@field fallback any its value when the property has none
+local Var = {}
+Var.__index = Var
+M.Var = Var
+
+---A fallback as written: a number, true / false, a quoted or bare string.
+local function scalar(s)
+  s = vim.trim(s)
+  if tonumber(s) then
+    return tonumber(s)
+  elseif s == "true" or s == "false" then
+    return s == "true"
+  end
+  return s:match('^"(.*)"$') or s:match("^'(.*)'$") or s
+end
+
+---The var() of a declared value, nil when it is none; an error when it is a malformed one.
+---@return dbdash.css.Var? ref, string? err
+local function parse_var(v)
+  if type(v) ~= "string" or not v:match("^%s*var%(") then
+    return nil
+  end
+  local name, rest = v:match("^%s*var%(%s*(%-%-[%w_-]+)%s*(.-)%)%s*$")
+  if not name or (rest ~= "" and rest:sub(1, 1) ~= ",") then
+    return nil, "expected var(--name) or var(--name, fallback)"
+  end
+  local r = { var = name }
+  if rest ~= "" then
+    r.fallback = scalar(rest:sub(2))
+  end
+  local ref = setmetatable(r, Var) ---@type dbdash.css.Var
+  return ref, nil
+end
+
+---Whether a declared value is a var().
+function M.is_var(v)
+  return getmetatable(v) == Var
+end
+
+---Parse a declared value of `name`: a base property's by its parse; a custom property's as
+---written (a registered one's is parsed with the computed style, and checked by M.check);
+---either may be a var().
 ---@return any value, string? err
 function M.parse(name, v)
   local p = M.list[name]
-  if not p then
+  if not p and not M.is_custom(name) then
     return nil, ("unknown property '%s'"):format(name)
   end
   v = nn(v)
   if v == nil then
     return nil, ("'%s' needs a value"):format(name)
   end
+  local ref, err = parse_var(v)
+  if err then
+    return nil, err
+  elseif ref then
+    return ref
+  end
+  if not p then
+    return v
+  end
   return p.parse(v)
 end
 
----The damage level (a number of M.DAMAGE) of a change of `name`.
+---The definition of property `name` (base or registered), nil for an unregistered custom
+---property.
+---@return dbdash.css.Property?
+function M.get(name)
+  return M.list[name] or M.registered[name]
+end
+
+---The value of a registered property `name` from a value as written (cached), nil and the
+---error when it does not parse.
+local parsed = setmetatable({}, { __mode = "k" })
+function M.value(name, v)
+  local def = M.get(name)
+  if not def then
+    return v
+  end
+  if type(v) == "table" then
+    return def.parse(v)
+  end
+  local cache = parsed[def]
+  if not cache then
+    cache = {}
+    parsed[def] = cache
+  end
+  local hit = cache[v]
+  if hit == nil then
+    local ok, err = def.parse(v)
+    hit = { ok, err }
+    cache[v] = hit
+  end
+  return hit[1], hit[2]
+end
+
+---The first value of a registered property in `rules` that does not parse, as parser.sheet
+---reports one: { key, property, message }.
+---@param rules dbdash.css.Rule[]?
+---@return { key: string, property: string, message: string }?
+function M.check(rules)
+  for _, r in ipairs(rules or {}) do
+    for name, v in pairs(r.decls) do
+      if M.registered[name] and not M.is_var(v) then
+        local ok, err = M.value(name, v)
+        if ok == nil and err then
+          return { key = r.key, property = name, message = ("%s: %s"):format(name, err) }
+        end
+      end
+    end
+  end
+end
+
+---The damage level (a number of M.DAMAGE) of a change of `name` (an unregistered custom
+---property's: rebuild, what reads it is not known).
 function M.damage(name)
-  local p = M.list[name]
+  local p = M.get(name)
   return p and M.DAMAGE[p.damage] or M.DAMAGE.rebuild
 end
 
----Property names, sorted (for completion and documentation).
+---Property names, sorted (for completion and documentation): the base ones and the
+---registered ones.
 function M.names()
   local out = vim.tbl_keys(M.list)
+  vim.list_extend(out, vim.tbl_keys(M.registered))
   table.sort(out)
   return out
 end

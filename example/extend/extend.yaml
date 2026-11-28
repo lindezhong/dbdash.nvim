@@ -1,7 +1,8 @@
 # A driver and a chart type of your own (:help dbdash-extend). They are directories on the
 # runtimepath, found as the built-in ones are, nothing to register:
 #   lua/dbdash/db/drivers/numbers/      init.lua (the driver), validate.lua (its checks)
-#   lua/dbdash/render/charts/progress/  init.lua (the type), bar.lua (its renderer),
+#   lua/dbdash/render/charts/progress/  init.lua (the type: its parts, style, --track,
+#                                       DbDashProgressBar), bar.lua (its renderer),
 #                                       validate.lua (its checks)
 # Put such directories under ~/.config/nvim/ (its lua/ is on the runtimepath), or add this
 # directory to try them:
@@ -32,3 +33,8 @@ show:
   value_column: value
   max: 70
   interval: 1h
+
+# The type's own custom property (its init.lua registers it) and highlight group
+# (DbDashProgressBar: `:highlight DbDashProgressBar guifg=...` restyles it).
+style:
+  chart: { --track: "·" }

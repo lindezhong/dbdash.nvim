@@ -67,9 +67,9 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "color-scale, scale_min, scale_max"
+      title: "--color-scale, scale_min, scale_max"
       description: |
-        Your own colors from low to high (`chart { color-scale }`, "#rrggbb" stops, ECharts
+        Your own colors from low to high (`chart { --color-scale }`, "#rrggbb" stops, ECharts
         `inRange.color`) over a fixed range of the data (`scale_min` / `scale_max`): values
         outside take the end colors.
       x_column: hour
@@ -78,7 +78,7 @@ panels:
       scale_min: 0
       scale_max: 60
     style:
-      chart: { renderer: block, color-scale: ["#1e2030", "#61afef", "#e5c07b", "#e06c75"] }
+      chart: { renderer: block, --color-scale: ["#1e2030", "#61afef", "#e5c07b", "#e06c75"] }
   - query:
       sql: |
         WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),
@@ -88,9 +88,9 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "color-steps (piecewise), legend { display: none }"
+      title: "--color-steps (piecewise), legend { display: none }"
       description: |
-        `chart { color-steps }` colors by thresholds instead of a gradient (ECharts piecewise
+        `chart { --color-steps }` colors by thresholds instead of a gradient (ECharts piecewise
         visualMap): a value takes the color of the highest step it reaches. `legend {
         display: none }` hides the scale.
       x_column: hour
@@ -99,7 +99,7 @@ panels:
     style:
       chart:
         renderer: block
-        color-steps:
+        --color-steps:
           - { value: 0, color: "#98c379" }
           - { value: 20, color: "#e5c07b" }
           - { value: 40, color: "#e06c75" }

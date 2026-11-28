@@ -1,4 +1,4 @@
--- The bar renderer of the progress chart type: "label  ██████░░░░  60%" per row.
+-- The bar renderer of the progress chart type: "label  ██████░░░░  60%" per row (the rest: --track).
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 local W = require("dbdash.util.width")
@@ -18,6 +18,7 @@ function M.render(rs, show, ctx)
     label_w = math.max(label_w, W.width(C.text(row[li])))
   end
   local bar_w = math.max(ctx.width - label_w - 8, 4)
+  local track = ctx.css:get()["--track"] -- its own property (init.lua)
   local bars = require("dbdash.render.content").list(ctx.css.node, "bar")
   local style = require("dbdash.css.style")
   local hl = require("dbdash.css.hl")
@@ -26,7 +27,7 @@ function M.render(rs, show, ctx)
     local v = math.max(0, math.min(C.num(row[vi]) or 0, max))
     local full = math.floor(v / max * bar_w + 0.5)
     local label = W.pad(C.text(row[li]), label_w)
-    local bar = string.rep("█", full) .. string.rep("░", bar_w - full)
+    local bar = string.rep("█", full) .. string.rep(track, bar_w - full)
     local pct = ("%3d%%"):format(math.floor(v / max * 100 + 0.5))
     lines[i] = label .. "  " .. bar .. "  " .. pct
     local node = bars[i]

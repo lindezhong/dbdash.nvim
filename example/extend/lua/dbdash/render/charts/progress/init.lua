@@ -1,7 +1,8 @@
 -- The progress chart type (an example of a chart type of your own, :help dbdash-extend): a
 -- bar per row, value_column out of show.max, labelled by label_column. A chart type is a
--- directory render/charts/<type>/ on the runtimepath: this init.lua, its renderers and
--- (optionally) its validate.lua.
+-- directory render/charts/<type>/ on the runtimepath: this init.lua (its renderers, parts,
+-- style, custom properties and highlight groups), its renderers and (optionally) its
+-- validate.lua.
 local content = require("dbdash.render.content.chart")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
@@ -16,12 +17,25 @@ local M = {
     for i, row in ipairs(rs.rows) do
       bars[i] = { category = C.text(row[li]), series = nn(show.value_column) }
     end
-    return { series = {}, legend = {}, bars = bars }
-  end),
+    return { bars = bars }
+  end, { require("dbdash.render.charts.lib.groups").bars() }),
   -- the default style of its parts
   style = {
-    ["chart.progress bar"] = { color = "DbDashSeries1" },
+    ["chart.progress bar"] = { color = "DbDashProgressBar" },
     ["chart.progress value"] = { color = "DbDashMuted" },
+  },
+  -- its custom properties (CSS's @property): chart { --track: "·" } draws the rest with ·
+  properties = {
+    ["--track"] = {
+      inherited = true,
+      initial = "░",
+      parse = require("dbdash.css.properties").syntax.string,
+      damage = "relayout",
+    },
+  },
+  -- its highlight groups (default=true: :highlight DbDashProgressBar ... wins)
+  highlights = {
+    DbDashProgressBar = { link = "DbDashSeries1" },
   },
 }
 

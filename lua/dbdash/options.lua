@@ -230,7 +230,11 @@ local SPEC = {
     end
     local selectors = vim.tbl_keys(v)
     table.sort(selectors)
-    local _, err = require("dbdash.css.parser").sheet(v, selectors)
+    local rules, err = require("dbdash.css.parser").sheet(v, selectors)
+    if not err then
+      require("dbdash.render.registry").types() -- the chart types' properties registered
+      err = require("dbdash.css.properties").check(rules)
+    end
     if err then
       -- a declaration's message names its property, a selector's the selector
       return err.property and ("%s: %s"):format(err.key, err.message) or err.message

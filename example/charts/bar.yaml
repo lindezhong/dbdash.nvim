@@ -99,17 +99,17 @@ panels:
         UNION ALL SELECT 'Food', 700, 650
     show:
       type: bar
-      title: "sort: desc, top: 4, value { position: inside }"
+      title: "sort: desc, top: 4, value { --position: inside }"
       description: |
         `sort` orders the bars by value (`asc` / `desc`; the total when stacked), `top` keeps
-        the first N (ECharts `dataZoom` without the zoom), `value { position: inside }`
+        the first N (ECharts `dataZoom` without the zoom), `value { --position: inside }`
         writes the value inside the end of the bar (ECharts `label.position: insideRight`).
       x_column: category
       y_column: sales
       sort: desc
       top: 4
     style:
-      value: { position: inside }
+      value: { --position: inside }
   - query:
       sql: |
         SELECT 'Electronics' AS category, 920 AS sales, 1100 AS target
@@ -118,15 +118,15 @@ panels:
         UNION ALL SELECT 'Food', 700, 650
     show:
       type: bar
-      title: "bar { width, gap }"
+      title: "bar { width, --gap }"
       description: |
-        `bar { width }` is the columns per bar and `gap` the columns between categories
+        `bar { width }` is the columns per bar and `--gap` the columns between categories
         (Chart.js `barThickness`, `categoryPercentage`); horizontal bars take them in lines.
       x_column: category
       y_column: sales
     style:
       chart: { renderer: vertical }
-      bar: { width: 2, gap: 4 }
+      bar: { width: 2, --gap: 4 }
   - query:
       sql: |
         SELECT 'Electronics' AS category, 920 AS sales, 1100 AS target

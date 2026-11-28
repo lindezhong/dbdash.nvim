@@ -1,6 +1,8 @@
 -- The bar chart type (ARCHITECTURE.md#extending):
 -- one value per category, grouped or stacked series.
 local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
@@ -20,8 +22,9 @@ local M = {
       bars = bars,
       marks = nn(show.mark_lines) or {},
     }
-  end),
+  end, { G.series({ "point" }), G.legend(), G.marks(), G.bars() }),
   style = {},
+  properties = P.pick({ "gap", "position" }),
 }
 
 return M

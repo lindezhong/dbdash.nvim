@@ -49,7 +49,7 @@ panels:
       type: pie
       title: "chart { renderer: circle, palette: tableau }"
       description: |
-        A round pie on a braille canvas, the legend beside it (`legend { position: bottom }`
+        A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`
         puts it under); `palette: tableau` instead of the colorscheme's colors.
       label_column: dept
       value_column: budget
@@ -62,16 +62,16 @@ panels:
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
     show:
       type: pie
-      title: "chart { hole }, format"
+      title: "chart { --hole }, format"
       description: |
-        `chart { hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js
+        `chart { --hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js
         `cutout`) and writes the total in it; `format` is the Python format of the values
         ("{:,} k").
       label_column: dept
       value_column: budget
       format: "{:,} k"
     style:
-      chart: { renderer: circle, hole: 0.6 }
+      chart: { renderer: circle, --hole: 0.6 }
   - query:
       sql: |
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
@@ -79,15 +79,15 @@ panels:
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
     show:
       type: pie
-      title: "chart { angle: 180 }, legend { position: bottom }"
+      title: "chart { --angle: 180 }, legend { --position: bottom }"
       description: |
-        `chart { angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a
-        gauge-like pie); `legend { position: bottom }` puts the legend under it.
+        `chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a
+        gauge-like pie); `legend { --position: bottom }` puts the legend under it.
       label_column: dept
       value_column: budget
     style:
-      chart: { renderer: circle, angle: 180 }
-      legend: { position: bottom }
+      chart: { renderer: circle, --angle: 180 }
+      legend: { --position: bottom }
   - query:
       sql: |
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310

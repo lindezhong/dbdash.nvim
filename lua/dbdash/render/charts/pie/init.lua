@@ -1,6 +1,9 @@
 -- The pie chart type (ARCHITECTURE.md#extending):
 -- shares of a whole (a proportional bar by default; circle).
 local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
+local syntax = require("dbdash.css.properties").syntax
 
 local M = {
   renderers = { "bar", "circle" },
@@ -12,13 +15,29 @@ local M = {
       names[i] = it.label
       other[i] = it.other or false
     end
-    return { series = names, other = other, legend = names, pie = true }
-  end),
+    return { series = names, other = other, legend = names }
+  end, { G.series({}), G.legend({ "label", "value", "percent" }) }),
   style = {
     ["legend-item label"] = { color = "DbDashLegend" }, -- a pie legend's labels
     ["percent"] = { color = "DbDashMuted" },
     ["series.other"] = { color = "DbDashMuted" },
   },
+  properties = vim.tbl_extend("error", P.pick({ "position" }), {
+    -- chart { --hole: 0.6 }: a doughnut, the hole a share of the radius (circle)
+    ["--hole"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" },
+    -- chart { --angle: 180 }: the upper half (circle)
+    ["--angle"] = {
+      inherited = false,
+      initial = 360,
+      parse = function(v)
+        if v == 180 or v == 360 then
+          return v
+        end
+        return nil, "expected 180 or 360"
+      end,
+      damage = "relayout",
+    },
+  }),
 }
 
 return M

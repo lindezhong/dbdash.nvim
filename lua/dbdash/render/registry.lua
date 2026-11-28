@@ -28,6 +28,10 @@ local types -- name -> chart type, once found
 ---@field canvas string? a canvas chart's default canvas
 ---@field parts dbdash.render.ChartParts its content as DOM (render/content builds it with it)
 ---@field style table<string, table>? the default style of its parts (the UA sheet's)
+---@field properties table<string, dbdash.css.Property>? its custom properties (--name),
+---  registered with css
+---@field highlights table<string, table>? its highlight groups (name -> attributes), base
+---  groups of css (default=true)
 
 ---@class dbdash.render.ChartParts
 ---@field key fun(show: table): table the show fields the content depends on
@@ -44,9 +48,28 @@ local function check_type(name, t)
   then
     error(("chart type %s: needs parts { key, build }"):format(name), 0)
   end
+  for _, field in ipairs({ "style", "properties", "highlights" }) do
+    if t[field] ~= nil and type(t[field]) ~= "table" then
+      error(("chart type %s: %s must be a table"):format(name, field), 0)
+    end
+  end
 end
 
----Every chart type (found once; their styles go into the UA sheet).
+---Give css what a chart type brings (ARCHITECTURE.md#styles): its parts' style, its custom
+---properties, its highlight groups.
+local function install(name, t)
+  local css = require("dbdash.css")
+  for prop, def in pairs(t.properties or {}) do
+    local ok, err = pcall(css.register_property, prop, def)
+    if not ok then
+      error(("chart type %s: %s"):format(name, err), 0)
+    end
+  end
+  css.add_ua("chart/" .. name, t.style)
+  css.add_highlights("chart/" .. name, t.highlights)
+end
+
+---Every chart type (found once; what they bring goes to css: install).
 ---@return table<string, dbdash.render.ChartType>
 function M.types()
   if not types then
@@ -57,7 +80,7 @@ function M.types()
         local t = require("dbdash.render.charts." .. name)
         check_type(name, t)
         types[name] = t
-        require("dbdash.css").add_ua("chart/" .. name, t.style)
+        install(name, t)
       end
     end
   end
@@ -66,9 +89,12 @@ end
 
 ---Find the chart types again (the runtimepath changed: a plugin added, a test's directory).
 function M.forget()
+  local css = require("dbdash.css")
   for name in pairs(types or {}) do
-    require("dbdash.css").add_ua("chart/" .. name, nil)
+    css.add_ua("chart/" .. name, nil)
+    css.add_highlights("chart/" .. name, nil)
   end
+  require("dbdash.css.properties").forget()
   types = nil
 end
 

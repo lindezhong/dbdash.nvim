@@ -11,6 +11,10 @@ local M = {}
 M.ns = vim.api.nvim_create_namespace("dbdash_inspect")
 
 local function value_text(v)
+  if properties.is_var(v) then
+    return v.fallback == nil and ("var(%s)"):format(v.var)
+      or ("var(%s, %s)"):format(v.var, tostring(v.fallback))
+  end
   if type(v) == "table" then
     return vim.inspect(v, { newline = " ", indent = "" })
   end
@@ -69,9 +73,17 @@ function M.report(node, box)
   lines[#lines + 1] = ""
   lines[#lines + 1] = "Computed (other than the initial values):"
   local any = false
-  for _, name in ipairs(properties.names()) do
+  local names = properties.names()
+  for name in pairs(computed) do
+    if properties.is_custom(name) and not properties.registered[name] then
+      names[#names + 1] = name -- an unregistered custom property
+    end
+  end
+  table.sort(names)
+  for _, name in ipairs(names) do
     local v = computed[name]
-    if v ~= nil and not vim.deep_equal(v, properties.list[name].initial) then
+    local def = properties.get(name)
+    if v ~= nil and not (def and vim.deep_equal(v, def.initial)) then
       lines[#lines + 1] = ("  %-22s %s"):format(name, value_text(v))
       any = true
     end

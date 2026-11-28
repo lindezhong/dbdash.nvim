@@ -155,8 +155,8 @@ function M.render(rs, show, ctx)
   local lw = legend_width(legend)
   -- chart { hole: 0.5 } (a doughnut: the hole's share of the radius), angle: 180 (half)
   local chart = ctx.css:get()
-  local donut = math.max(0, math.min(chart.hole or 0, 0.9))
-  local half = chart.angle == 180
+  local donut = math.max(0, math.min(chart["--hole"] or 0, 0.9))
+  local half = chart["--angle"] == 180
   if lw > ctx.width then -- shorten labels until the legend fits the window
     legend = P.legend(items, sum, show, math.max(3, 30 - (lw - ctx.width)), ctx)
     lw = legend_width(legend)

@@ -249,10 +249,10 @@ end
 ---bottom) or "none" (display: none, or a single series without a position set).
 function M.legend_position(ctx, count)
   local c = ctx.css:get("legend")
-  if c.display == "none" or (count < 2 and not c.position) then
+  if c.display == "none" or (count < 2 and not c["--position"]) then
     return "none"
   end
-  return c.position == "bottom" and "bottom" or "right"
+  return c["--position"] == "bottom" and "bottom" or "right"
 end
 
 ---Numeric y ticks for a canvas with `rows` character rows: labels on rows that are hit.

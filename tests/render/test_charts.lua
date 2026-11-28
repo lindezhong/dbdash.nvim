@@ -52,7 +52,7 @@ T["line with axes, legend at bottom and fill"] = function()
     }),
     fx.hourly_visits(),
     "options",
-    { legend = { position = "bottom" }, series = { fill = true } }
+    { legend = { ["--position"] = "bottom" }, series = { ["--fill"] = true } }
   )
 end
 
@@ -360,7 +360,7 @@ T["xy: stepped lines, NULL gaps, percent stacking"] = function()
     { { 1, 1 }, { 2, 5 } },
     { type = "line" },
     nil,
-    { series = { curve = "step-after" } }
+    { series = { ["--curve"] = "step-after" } }
   )
   eq(table.concat(o1.lines) ~= table.concat(o2.lines), true)
   local cols = { { name = "x", type = "integer" }, { name = "y", type = "integer" } }
@@ -503,7 +503,7 @@ T["heatmap: color-steps, scale range, legend off"] = function()
     height = 10,
     style = {
       chart = {
-        ["color-steps"] = {
+        ["--color-steps"] = {
           { value = 0, color = "#00ff00" },
           { value = 60, color = "#ff0000" },
         },
@@ -524,7 +524,7 @@ T["heatmap: color-steps, scale range, legend off"] = function()
     height = 10,
     style = {
       legend = { display = "none" },
-      chart = { ["color-scale"] = { "#000000", "#ffffff" } },
+      chart = { ["--color-scale"] = { "#000000", "#ffffff" } },
     },
   }))
   eq(text:find("200", 1, true), nil) -- no legend
@@ -553,7 +553,7 @@ T["pie: top + Other, hole total, half, legend off, format"] = function()
     render.render(
       rs,
       pie,
-      { width = 60, height = 14, style = { chart = { renderer = "circle", hole = 0.6 } } }
+      { width = 60, height = 14, style = { chart = { renderer = "circle", ["--hole"] = 0.6 } } }
     )
   )
   eq(text:find("100", 1, true) ~= nil, true)
@@ -565,7 +565,7 @@ T["pie: top + Other, hole total, half, legend off, format"] = function()
   local half = render.render(rs, pie, {
     width = 60,
     height = 14,
-    style = { chart = { renderer = "circle", angle = 180 }, legend = { display = "none" } },
+    style = { chart = { renderer = "circle", ["--angle"] = 180 }, legend = { display = "none" } },
   })
   eq(#half.lines < #full.lines, true)
   eq(text_of(full):find("■", 1, true), nil)

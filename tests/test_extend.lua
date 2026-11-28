@@ -40,9 +40,13 @@ T["found on the runtimepath: the driver, the chart type, their validators"] = fu
       { vim.tbl_contains(names, "db numbers"), vim.tbl_contains(names, "chart progress") },
       { true, true }
     )
+    -- what the type brings: its custom property and its highlight group
+    eq(require("dbdash.css.properties").registered["--track"].initial, "░")
+    eq(vim.api.nvim_get_hl(0, { name = "DbDashProgressBar" }).link, "DbDashSeries1")
   end)
   -- gone with the directory
   eq(vim.tbl_contains(require("dbdash.render.registry").type_names(), "progress"), false)
+  eq(require("dbdash.css.properties").registered["--track"], nil)
 end
 
 T["a dashboard of them runs and draws"] = function()
@@ -61,6 +65,8 @@ T["a dashboard of them runs and draws"] = function()
     local text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
     eq(text:find("n8", 1, true) ~= nil and text:find("█", 1, true) ~= nil, true)
     eq(text:find("80%", 1, true) ~= nil, true) -- n8: 56 of 70
+    -- the config's chart { --track: "·" }, the type's own property
+    eq({ text:find("·", 1, true) ~= nil, text:find("░", 1, true) ~= nil }, { true, false })
     sched.stop(d.path)
   end)
 end

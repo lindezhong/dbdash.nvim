@@ -79,7 +79,57 @@ function M.matching(doc, n)
   return out
 end
 
----The computed style of a node from its matching rules and its parent's computed style.
+---The value of `ref` (a var()) among the custom properties `custom` (their values as
+---declared: var() too, resolved here; `seen` stops a cycle), else its fallback.
+local function resolve(ref, custom, seen)
+  local v = custom[ref.var]
+  if properties.is_var(v) then
+    if seen[ref.var] then
+      v = nil
+    else
+      seen[ref.var] = true
+      v = resolve(v, custom, seen)
+    end
+  end
+  if v == nil then
+    return ref.fallback
+  end
+  return v
+end
+
+---Parse `v` as property `name`'s (`def`: its definition); nil when it does not.
+local function parse(name, def, v)
+  if properties.registered[name] then
+    return (properties.value(name, v))
+  end
+  return (def.parse(v))
+end
+
+---The value of property `name` (`def`: its definition, nil for an unregistered custom
+---property) from `v` as declared (a base property's parsed already, a registered one's
+---as written); what does not parse is unset (CSS: the parent's value for an inherited
+---property, else the initial one).
+local function value(name, def, v, custom, parent)
+  if properties.is_var(v) then
+    v = resolve(v, custom, {})
+    if v ~= nil and def then
+      v = parse(name, def, v)
+    end
+  elseif def and properties.registered[name] then
+    v = parse(name, def, v)
+  end
+  if v == nil and def then
+    if def.inherited and parent then
+      return parent[name]
+    end
+    return def.initial
+  end
+  return v
+end
+
+---The computed style of a node from its matching rules and its parent's computed style:
+---custom properties first (declared, else the parent's when they inherit: unregistered
+---ones do, else initial), then every property, var() resolved with them.
 ---@return table<string, any> computed, table matched
 function M.compute(doc, n, parent)
   local matched = M.matching(doc, n)
@@ -89,7 +139,44 @@ function M.compute(doc, n, parent)
       declared[name] = v
     end
   end
+  -- the custom properties as declared (or inherited), for var()
+  local custom = {}
+  if parent then
+    for name, v in pairs(parent) do
+      if properties.is_custom(name) then
+        local def = properties.registered[name]
+        if not def or def.inherited then
+          custom[name] = v
+        end
+      end
+    end
+  end
+  for name, v in pairs(declared) do
+    if properties.is_custom(name) then
+      custom[name] = v
+    end
+  end
   local computed = {}
+  for name, def in pairs(properties.registered) do
+    local v = declared[name]
+    if v == nil then
+      if def.inherited and parent and parent[name] ~= nil then
+        computed[name] = parent[name]
+      else
+        computed[name] = def.initial
+      end
+    else
+      computed[name] = value(name, def, v, custom, parent)
+    end
+  end
+  for name, v in pairs(custom) do
+    if not properties.registered[name] then
+      if declared[name] ~= nil then
+        v = value(name, nil, v, custom, parent)
+      end
+      computed[name] = v
+    end
+  end
   for name, p in pairs(properties.list) do
     local v = declared[name]
     if v == nil then
@@ -98,6 +185,8 @@ function M.compute(doc, n, parent)
       else
         v = p.initial
       end
+    else
+      v = value(name, p, v, custom, parent)
     end
     computed[name] = v
   end
@@ -116,6 +205,14 @@ function M.damage(old, new)
   for name in pairs(properties.list) do
     if not vim.deep_equal(old[name], new[name]) then
       worst = math.max(worst, properties.damage(name))
+    end
+  end
+  -- custom properties: those of either
+  for _, t in ipairs({ old, new }) do
+    for name in pairs(t) do
+      if properties.is_custom(name) and not vim.deep_equal(old[name], new[name]) then
+        worst = math.max(worst, properties.damage(name))
+      end
     end
   end
   return worst

@@ -64,15 +64,27 @@ T["every setup option is documented"] = function()
 end
 
 T["every CSS property and element is documented and in the schema"] = function()
+  local types = require("dbdash.render.registry").types() -- their properties registered
   local props = require("dbdash.css.properties").names()
   local schema = table.concat(vim.fn.readfile("example/dbdash.schema.yaml"), "\n")
   local not_in_schema = {}
   for _, name in ipairs(props) do
-    if not schema:find("\n        " .. name .. ":", 1, true) then
+    -- a custom property's name is quoted (YAML)
+    local key = name:sub(1, 2) == "--" and ('"' .. name .. '"') or name
+    if not schema:find("\n        " .. key .. ":", 1, true) then
       not_in_schema[#not_in_schema + 1] = name
     end
   end
   eq(not_in_schema, {})
+  -- and the schema has no property the plugin does not have
+  local def = require("dbdash.yaml").parse_file("example/dbdash.schema.yaml").definitions.style
+  local stale = {}
+  for name in pairs(def.additionalProperties.properties) do
+    if not vim.tbl_contains(props, name) then
+      stale[#stale + 1] = name
+    end
+  end
+  eq(stale, {})
   -- the properties section of the help names each one
   local section = DOC:match("%*dbdash%-css%-properties%*(.-)%*dbdash%-rendering%*")
   local not_in_help = {}
@@ -85,7 +97,17 @@ T["every CSS property and element is documented and in the schema"] = function()
   -- every element the default sheet styles is in the element tree of the help
   local elements = DOC:match("%*dbdash%-css%-elements%*(.-)%*dbdash%-css%-properties%*")
   local missing_el = {}
-  for sel in pairs(require("dbdash.css.ua")) do
+  local sheets = { require("dbdash.css.ua") }
+  for _, t in pairs(types) do
+    sheets[#sheets + 1] = t.style or {}
+  end
+  local selectors = {}
+  for _, sheet in ipairs(sheets) do
+    for sel in pairs(sheet) do
+      selectors[sel] = true
+    end
+  end
+  for sel in pairs(selectors) do
     for piece in (sel .. ","):gmatch("([^,]*),") do
       for tag in piece:gmatch("([%a][%w-]*)") do
         if not piece:find("%." .. tag) and not elements:find(tag, 1, true) then
@@ -95,6 +117,20 @@ T["every CSS property and element is documented and in the schema"] = function()
     end
   end
   eq(missing_el, {})
+end
+
+T["every highlight group is documented"] = function()
+  require("dbdash.render.registry").types() -- the chart types' groups added
+  local section = DOC:match("%*dbdash%-highlights%*(.-)%*dbdash%-api%*")
+  local missing_hl = {}
+  for name in pairs(require("dbdash.css.hl").base()) do
+    -- DbDashSeries1 ... DbDashSeries8 are written as a range
+    if not section:find(name, 1, true) and not name:match("^DbDashSeries%d$") then
+      missing_hl[#missing_hl + 1] = name
+    end
+  end
+  table.sort(missing_hl)
+  eq(missing_hl, {})
 end
 
 T["help tags build and lines fit in 78 columns"] = function()

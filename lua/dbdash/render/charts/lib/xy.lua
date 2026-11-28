@@ -443,12 +443,12 @@ local function draw_series(plot, si)
   elseif kind == "bubble" then
     draw_bubbles(plot, s, marker)
   else
-    if kind == "area" or sc.fill == true then
+    if kind == "area" or sc["--fill"] == true then
       fill_area(plot, si)
     end
     for i = 1, #pts - 1 do
       if not pts[i + 1].brk then
-        segment(canvas, pts[i], pts[i + 1], CURVE[sc.curve], s.group)
+        segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], s.group)
       end
     end
     if marker or #pts == 1 or show_points then

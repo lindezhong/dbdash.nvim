@@ -17,8 +17,30 @@ local M = {
         classes = v ~= nil and big.classes(v, sub) or {},
       }
     end
-    return { series = {}, legend = {}, stats = stats }
-  end),
+    return { stats = stats }
+  end, {
+    {
+      kind = "stats",
+      tag = "stat",
+      fields = function(st)
+        return content.named(st.name)
+      end,
+      parts = function(node, st, i)
+        local tags = i == 1 and { "value", "unit", "label", "delta", "sparkline" }
+          or { "value", "unit", "label" }
+        for _, tag in ipairs(tags) do
+          -- the value carries its threshold class
+          require("dbdash.render.content").children(node, tag, { 1 }, function()
+            return tag == "value" and { classes = st.classes } or {}
+          end)
+        end
+      end,
+      -- the class is part of the signature: a value crossing a threshold updates its element
+      sig = function(st)
+        return st.name .. "\2" .. table.concat(st.classes, ".")
+      end,
+    },
+  }),
   style = {
     ["chart.stat value"] = { color = "DbDashStatValue", ["font-size"] = "big" },
     ["chart.stat label"] = { color = "DbDashMuted" },
@@ -31,6 +53,12 @@ local M = {
     ["delta.down"] = { color = "DbDashDown" },
     ["delta.same"] = { color = "DbDashMuted" },
     ["sparkline"] = { color = "DbDashSeries1" },
+  },
+  -- its own groups: the value, and its change since the previous refresh
+  highlights = {
+    DbDashStatValue = { link = "Number" },
+    DbDashUp = { link = "DiagnosticOk" },
+    DbDashDown = { link = "DiagnosticError" },
   },
 }
 

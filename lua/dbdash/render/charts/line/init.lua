@@ -1,6 +1,8 @@
 -- The line chart type (ARCHITECTURE.md#extending):
 -- series over an x axis (canvas: braille by default; asciichart).
 local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
@@ -10,7 +12,8 @@ local M = {
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
-  end),
+  end, { G.series({ "point" }), G.legend(), G.marks() }),
+  properties = P.pick({ "curve", "fill", "position" }),
   style = {
     ["chart.line point"] = { display = "none" }, -- markers on lines
   },

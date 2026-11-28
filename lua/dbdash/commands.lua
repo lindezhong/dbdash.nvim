@@ -540,7 +540,8 @@ local function apply_runtime(d)
   local parser = require("dbdash.css.parser")
   local function sheet(m)
     local rules, perr = parser.sheet(m.rules, m.order)
-    if not rules then
+    perr = perr or require("dbdash.css.properties").check(rules)
+    if perr then
       return nil, perr
     end
     return rules

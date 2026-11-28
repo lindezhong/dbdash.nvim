@@ -61,7 +61,7 @@ function M.colors(show, g, ctx)
   local lo = tonumber(nn(show.scale_min)) or g.lo
   local hi = tonumber(nn(show.scale_max)) or g.hi
   local stops
-  local scale = chart["color-scale"]
+  local scale = chart["--color-scale"]
   if type(scale) == "table" and #scale > 0 then
     stops = {}
     for _, c in ipairs(scale) do
@@ -75,7 +75,7 @@ function M.colors(show, g, ctx)
       stops[#stops + 1] = rgb
     end
   end
-  local steps = chart["color-steps"]
+  local steps = chart["--color-steps"]
   if type(steps) == "table" and #steps > 0 then
     local list = {}
     for _, st in ipairs(steps) do

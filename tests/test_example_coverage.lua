@@ -160,7 +160,8 @@ T["every config field of the schema"] = function()
     end
   end
   walk(schema)
-  eq(missing(keys(names), { "%%f[%%w_]%s:", '"%s":' }), {})
+  -- a custom property (--hole) starts with no word character: written after a space or {
+  eq(missing(keys(names), { "%%f[%%w_]%s:", '"%s":', "[%%s{]%s:" }), {})
 end
 
 T["every meta name"] = function()

@@ -240,3 +240,20 @@ panels:
     style:
       "legend-item:nth-child(2) label": { color: "#98c379", font-weight: bold }
       "legend-item percent": { display: none }
+
+  - query:
+      sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    show:
+      type: bar
+      title: "--accent and var()"
+      description: |
+        A property starting with `--` is a custom property (`:help dbdash-css-custom`): set
+        it once, `chart { --accent: ... }`, and read it anywhere below with `var(--accent)`
+        or `var(--name, fallback)`, as in CSS.
+      x_column: region
+      y_column: sales
+    style:
+      chart: { --accent: "#c678dd" }
+      series: { color: var(--accent) }
+      label: { color: var(--accent) }
+      value: { color: "var(--missing, DiagnosticOk)" }

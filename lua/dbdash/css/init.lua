@@ -26,6 +26,14 @@ function M.add_ua(key, rules)
   ua_rules = nil
 end
 
+---Register a custom property (CSS's @property; css/properties.lua's register): a chart
+---type's `properties`, by render/registry.
+M.register_property = require("dbdash.css.properties").register
+
+---Add (or replace) base highlight groups of `key` (a chart type's `highlights`, by
+---render/registry): default=true, so :hi wins.
+M.add_highlights = hl.add
+
 ---The UA sheet (css/ua.lua and what was added), parsed once.
 function M.ua()
   if not ua_rules then
@@ -104,7 +112,8 @@ function M.scope(node, chart_type, sheet)
         table.sort(keys)
       end
       local rules, err = parser.sheet(sheet, keys)
-      if not rules then
+      err = err or require("dbdash.css.properties").check(rules)
+      if err then
         ---@cast err -nil
         require("dbdash.util.error").raise("render", ("style %s: %s"):format(err.key, err.message))
       end

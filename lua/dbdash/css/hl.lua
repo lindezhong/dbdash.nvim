@@ -1,6 +1,7 @@
 -- Highlight groups of dashboards: the DbDash* base groups (defined with default = true, so
--- a colorscheme or the user can restyle them), color specs and the groups of computed
--- styles; generated groups are re-created after :colorscheme.
+-- a colorscheme or the user can restyle them; a chart type adds its own: M.add), color
+-- specs and the groups of computed styles; generated groups are re-created after
+-- :colorscheme.
 --
 -- Color specs: "#3498db", color names ("blue"), rich-style styles ("bold blue", "italic
 -- red on black", "bold"), or an existing highlight group ("DiagnosticOk").
@@ -41,10 +42,6 @@ M.BASE = {
   DbDashArgValue = { link = "String" },
   DbDashArgLocal = { link = "Special" }, -- a panel's local argument on its args_show line
   DbDashDescIcon = { link = "Comment" }, -- ⓘ: a description to read with K
-  -- Stat chart: the value, and its change since the previous refresh.
-  DbDashStatValue = { link = "Number" },
-  DbDashUp = { link = "DiagnosticOk" },
-  DbDashDown = { link = "DiagnosticError" },
   -- Sidebar: directories (name and arrow); the marks of the configs below.
   DbDashSidebarDir = { link = "Directory" },
   DbDashTrustFile = { link = "Title" }, -- file separators in the trust View float
@@ -143,10 +140,40 @@ function M.color(spec, fallback)
   return name
 end
 
+local added = {} ---@type table<string, table<string, table>> who added them -> groups
+
+---Define a group as a base one: default=true, so a colorscheme or the user's :hi wins.
+local function define_base(name, attrs)
+  vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", attrs, { default = true }))
+end
+
+---Add (or replace) base groups of an owner (render/registry: a chart type's
+---`highlights`), defined now and again after :colorscheme.
+---@param key string who adds them
+---@param groups table<string, table>? name -> nvim_set_hl attributes (nil: none any more)
+function M.add(key, groups)
+  added[key] = groups
+  for name, attrs in pairs(groups or {}) do
+    define_base(name, attrs)
+  end
+end
+
+---The base groups: css's own and those added (for documentation and tests).
+---@return table<string, table>
+function M.base()
+  local out = vim.deepcopy(M.BASE)
+  for _, groups in pairs(added) do
+    for name, attrs in pairs(groups) do
+      out[name] = attrs
+    end
+  end
+  return out
+end
+
 ---Define base groups (default=true so user overrides win) and re-create generated ones.
 function M.setup()
-  for name, attrs in pairs(M.BASE) do
-    vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", attrs, { default = true }))
+  for name, attrs in pairs(M.base()) do
+    define_base(name, attrs)
   end
   for name, attrs in pairs(defined) do
     vim.api.nvim_set_hl(0, name, attrs)

@@ -107,6 +107,24 @@ T["validation errors name the field and position"] = function()
   eq(err_of("a: [1\n"):find("unterminated flow collection") ~= nil, true)
 end
 
+T["a chart type's custom properties: --name, its value checked with its line"] = function()
+  local pie = MINIMAL .. "show:\n  type: pie\n  label_column: a\n  value_column: b\nstyle:\n"
+  eq(
+    err_of(pie .. "  chart: { hole: 0.5 }\n"):find(
+      ":11:10: [css] hole: unknown property 'hole'",
+      1,
+      true
+    ) ~= nil,
+    true
+  )
+  local msg = err_of(pie .. "  chart:\n    --hole: abc\n")
+  eq(msg:find(":12:13: [chart] --hole: expected a number", 1, true) ~= nil, true)
+  eq(err_of(pie .. "  chart:\n    --angle: 90\n"):find("expected 180 or 360", 1, true) ~= nil, true)
+  local cfg =
+    assert(load(pie .. "  chart:\n    --hole: 0.5\n    --mine: anything\n    color: var(--mine)\n"))
+  eq(#cfg.style_rules, 1)
+end
+
 T["the top-level interval is the panel's interval without its own"] = function()
   local cfg = assert(load(MINIMAL .. "interval: 2m\n"))
   eq(cfg.panels[1].show.interval, 120000)

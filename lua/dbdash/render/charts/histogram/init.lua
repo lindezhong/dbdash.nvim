@@ -1,6 +1,8 @@
 -- The histogram chart type (ARCHITECTURE.md#extending):
 -- the values of one column counted in bins.
 local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
@@ -14,12 +16,12 @@ local M = {
     end
     return {
       series = { nn(show.value_column) },
-      legend = {},
       bars = bars,
       marks = nn(show.mark_lines) or {},
     }
-  end),
+  end, { G.series({ "point" }), G.marks(), G.bars() }),
   style = {},
+  properties = P.pick({ "gap", "position" }),
 }
 
 return M

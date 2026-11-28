@@ -28,6 +28,7 @@ local M = {}
 ---@field selector dbdash.css.Selector
 ---@field decls table<string, any> parsed values
 ---@field order integer position in its sheet
+---@field key string the selector list as written (a config reports its line)
 
 local IDENT = "[%a_][%w_-]*"
 

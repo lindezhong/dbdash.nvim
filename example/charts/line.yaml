@@ -3,7 +3,7 @@
 # Line chart: every renderer and option, one panel each (press K on a panel for what it
 # shows). Options follow Chart.js and ECharts: series (y_columns, series_column), gaps,
 # axes (titles, limits, format, log scale, ticks), mark_lines / mark_points; style rules
-# draw the rest: series { curve, fill, color }, point, grid lines, the legend. The style
+# draw the rest: series { --curve, --fill, color }, point, grid lines, the legend. The style
 # rules every chart takes are in css.yaml.
 # The data is made with arithmetic only: SQLite's math functions (sin, power) are a build
 # option some builds lack (Windows' winsqlite3.dll), so the waves rotate (w, c) by a fixed
@@ -39,7 +39,7 @@ panels:
       title: "y_columns, legend, axes (canvas: braille, the default)"
       description: |
         Three series from `y_columns`, each with a `label`, colored by `series.<label>`
-        rules; the legend sits on the `right` (default) or `bottom` (`legend { position }`);
+        rules; the legend sits on the `right` (default) or `bottom` (`legend { --position }`);
         `axes.y_axis` sets a title, `min_value` and a Python `format` for the tick labels.
         Braille draws 2 x 4 dots per character.
       x_column: hour
@@ -139,13 +139,13 @@ panels:
       description: |
         Long data (one row per x and series) with `series_column`: one line per value of
         `region`, colored from the palette (`chart { palette: tableau }` here; `theme`
-        follows the colorscheme); `legend { position: bottom }` puts the legend below.
+        follows the colorscheme); `legend { --position: bottom }` puts the legend below.
       x_column: day
       y_column: orders
       series_column: region
     style:
       chart: { palette: tableau }
-      legend: { position: bottom }
+      legend: { --position: bottom }
 
   - query:
       sql: |
@@ -154,12 +154,12 @@ panels:
         SELECT n AS x, 20 + 15 * w AS y FROM h
     show:
       type: line
-      title: "series { fill }, point { display: block }"
-      description: "`series { fill: true }` fills under the line (Chart.js `fill`); `point { display: block }` marks every point."
+      title: "series { --fill }, point { display: block }"
+      description: "`series { --fill: true }` fills under the line (Chart.js `fill`); `point { display: block }` marks every point."
       x_column: x
       y_column: y
     style:
-      series: { fill: true }
+      series: { --fill: true }
       point: { display: block }
 
   - query:
@@ -168,15 +168,15 @@ panels:
         UNION ALL SELECT 5, 9 UNION ALL SELECT 6, 9 UNION ALL SELECT 7, 4
     show:
       type: line
-      title: "series { curve: step-after }"
+      title: "series { --curve: step-after }"
       description: |
-        Steps instead of slopes (Chart.js `stepped`): `curve: step` / `step-before` (the
+        Steps instead of slopes (Chart.js `stepped`): `--curve: step` / `step-before` (the
         value changes at the start), `step-after`, `step-middle`. Good for states and
         counters.
       x_column: t
       y_column: level
     style:
-      series: { curve: step-after }
+      series: { --curve: step-after }
 
   - query:
       sql: |

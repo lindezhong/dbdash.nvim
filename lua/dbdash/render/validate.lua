@@ -1,8 +1,8 @@
 -- [chart] (config/types.lua): what every chart has: show.type is a chart type (table when
 -- unset; render/charts/<type>/), the renderer, canvas and palette names in style sheets
--- exist, thresholds are valid (show.thresholds and those of show.column_list entries). What
--- only one chart type knows is its own validator's ([chart <type>],
--- render/charts/<type>/validate.lua).
+-- exist and the values of the chart types' custom properties parse, thresholds are valid
+-- (show.thresholds and those of show.column_list entries). What only one chart type knows
+-- is its own validator's ([chart <type>], render/charts/<type>/validate.lua).
 local nn = require("dbdash.util.null").nn
 
 ---The renderer, canvas and palette a sheet names exist.
@@ -23,6 +23,14 @@ local function names(ctx, rules, path)
         )
       end
     end
+  end
+end
+
+---The values of the custom properties chart types register (css/properties.lua) parse.
+local function registered(ctx, rules, path)
+  local err = require("dbdash.css.properties").check(rules)
+  if err then
+    ctx:fail(("%s.%s.%s"):format(path, err.key, err.property), "%s", err.message)
   end
 end
 
@@ -47,10 +55,12 @@ end
 
 local M = {
   name = "chart",
-  checks = "show.type, renderer / canvas / palette names in style sheets, thresholds",
+  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, thresholds",
   after = { "css", "dashboard" },
   validate = function(cfg, ctx)
+    require("dbdash.render.registry").types() -- their properties registered
     names(ctx, cfg.style_rules, "style")
+    registered(ctx, cfg.style_rules, "style")
     for _, p in ipairs(cfg.panels) do
       local path = p.prefix .. "show"
       p.show.type = ctx:expect(path .. ".type", p.show.type, "string", true) or "table"
@@ -59,6 +69,7 @@ local M = {
       end
       thresholds(ctx, p.show, path)
       names(ctx, p.style_rules, p.prefix .. "style")
+      registered(ctx, p.style_rules, p.prefix .. "style")
     end
   end,
 }
