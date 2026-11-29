@@ -60,3 +60,22 @@ panels:
       chart: { renderer: horizontal }
       box: { display: block }
       median: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n
+        UNION ALL
+        SELECT 'db', 40 + (i * 7) % 90 FROM n
+    show:
+      type: violin
+      title: "ridgeline: one-sided hills, overlapping"
+      description: |
+        `chart { renderer: ridgeline }`: each category's density as a hill along a shared x
+        axis, a band each from the top down, a lower hill over the one above it.
+      category_column: service
+      value_column: ms
+    style:
+      chart: { renderer: ridgeline }

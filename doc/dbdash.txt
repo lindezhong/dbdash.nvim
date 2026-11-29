@@ -1961,8 +1961,10 @@ value, and optionally a category column: >sql
 
 Style: a violin is a series (`series:nth-child(N) { color }`) > `median`
 (the median's line), `box` (the first to the third quartile, hidden by
-default: `box { display: block }`). Renderers: `vertical` (default) and
-`horizontal`, on a canvas (braille). Example: `example/charts/violin.yaml`.
+default: `box { display: block }`). Renderers: `vertical` (default),
+`horizontal` and `ridgeline` (a joy plot: each category's density as a hill
+along a shared x axis, a band each from the top down, a lower hill over the
+one above it), on a canvas (braille). Example: `example/charts/violin.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

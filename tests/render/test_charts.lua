@@ -1717,6 +1717,17 @@ T["violin: vertical and horizontal, the box"] = function()
   )
 end
 
+T["violin: a ridgeline, lower hills over the ones above"] = function()
+  golden(VIOLIN, latencies(), "services", chart("ridgeline"))
+  local out = render.render(
+    latencies(),
+    VIOLIN,
+    vim.tbl_extend("force", SIZE, { style = chart("ridgeline") })
+  )
+  local text = text_of(out)
+  eq(text:find("api", 1, true) ~= nil and text:find("web", 1, true) ~= nil, true)
+end
+
 T["violin: bandwidth, density"] = function()
   local V = require("dbdash.render.charts.violin.common")
   local values = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }

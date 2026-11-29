@@ -4,7 +4,7 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
-  renderers = { "vertical", "horizontal" },
+  renderers = { "vertical", "horizontal", "ridgeline" },
   -- series[name] (a violin) > median, box
   parts = content.parts(function(rs, show)
     local order = require("dbdash.render.charts.boxplot.boxdraw").groups(rs, show)
