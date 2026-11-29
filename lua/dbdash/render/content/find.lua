@@ -4,7 +4,7 @@ local M = {}
 
 ---The element of a kind of item at a position (nil when the content has none).
 ---@param chart dbdash.dom.Node
----@param kind "series"|"legend"|"marks"|"bars"|"cells"|"stats"
+---@param kind string the model's field of its items (a chart type's own: "series", "gauges", ...)
 function M.item(chart, kind, i)
   local items = chart and chart.content_items
   return items and items[kind] and items[kind][i] or nil

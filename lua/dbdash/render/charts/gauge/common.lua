@@ -69,8 +69,6 @@ end
 ---@return table style, string? group
 function M.part(ctx, tag, i)
   local find = require("dbdash.render.content.find")
-  -- find.item's kinds are annotated as the built-in types' (a type's own kind is a string)
-  ---@diagnostic disable-next-line: param-type-mismatch
   local node = find.child(find.item(ctx.css.node, "gauges", i or 1), tag)
   if node then
     return require("dbdash.css.style").get(node), require("dbdash.css").hl_of(node)
