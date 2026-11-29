@@ -973,6 +973,26 @@ T["calendar: days of the machine's calendar, sums, range, the latest weeks"] = f
     local days = assert(K.days(rs, { x_column = "t", value_column = "n" }))
     eq(days.first, K.day_of(require("dbdash.util.time").parse("2026-11-03 12:00")))
   end)
+  -- the labels are English whatever the machine's language (os.date's %a and %b follow it)
+  in_zone(0, function()
+    local real = os.date
+    ---@diagnostic disable-next-line: duplicate-set-field (replaced for the test)
+    os.date = function(f, t) -- luacheck: ignore 122 (restored below)
+      if type(f) == "string" and (f:find("%a", 1, true) or f:find("%b", 1, true)) then
+        return (f:gsub("%%a", "周一"):gsub("%%b", "11月"):gsub("^!", ""))
+      end
+      return real(f, t)
+    end
+    local ok, out = pcall(render.render, daily(), CALENDAR, { width = 50, height = 12 })
+    os.date = real -- luacheck: ignore 122
+    assert(ok, out)
+    local text = text_of(out)
+    eq({
+      text:find("月", 1, true),
+      text:find("Sep", 1, true) ~= nil,
+      text:find("Mon", 1, true) ~= nil,
+    }, { nil, true, true })
+  end)
   -- narrow: the latest weeks, the months over them
   in_zone(0, function()
     local out = render.render(daily(), CALENDAR, { width = 24, height = 12 })

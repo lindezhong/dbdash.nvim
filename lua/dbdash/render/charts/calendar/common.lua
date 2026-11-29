@@ -75,11 +75,16 @@ function M.weeks(days)
   return math.floor((days.last - days.start) / 7) + 1
 end
 
----The labels of the rows (Mon, Wed, Fri; with Sunday first Sun, Tue, Thu, Sat... every
----other day), in the machine's language of os.date.
+-- The labels are English abbreviations, as GitHub's, whatever the machine's language
+-- (os.date's %a and %b follow it: "周一", "11月").
+local WEEKDAYS = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }
+local MONTHS =
+  { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" }
+
+---The label of the row of day `r` of a week (Mon, Wed, Fri; with Sunday first Sun, Tue,
+---Thu, Sat: every other day).
 function M.weekday_label(days, r)
-  local d = days.start + r -- a day of that row
-  return os.date("!%a", d * DAY) --[[@as string]]
+  return WEEKDAYS[M.weekday(days.start + r) + 1]
 end
 
 ---The month whose 1st is in the week at column `w` ("Nov"), else for the first week shown
@@ -87,7 +92,9 @@ end
 ---@return string? label, boolean? fallback
 function M.month_label(days, w, first_week)
   local function month(d)
-    return tostring(os.date("!%b", d * DAY))
+    return MONTHS[
+      (os.date("!*t", d * DAY) --[[@as osdate]]).month
+    ]
   end
   local d0 = days.start + w * 7
   for k = 0, 6 do

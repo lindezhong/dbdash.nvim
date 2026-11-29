@@ -1545,12 +1545,13 @@ day 8 hours east). When the weeks do not fit, the latest ones show. Fields:
                  smallest)
   scale_max      the value at the high end (default the largest)
 
-Style: the colors as a heat map's (|dbdash-chart-heatmap|): `chart
-{ --color-scale, --color-steps }`, `legend` (the scale; `display: none`
-hides it); `month` (the labels over the weeks), `weekday` (Mon, Wed, Fri),
-`cell.empty` (a day without data; `content`, ·). Renderers: `block` (default,
-a block per day) and `halfblock` (two days per character: twice the weeks
-fit). Example: `example/charts/calendar.yaml`.
+Style: the colors as a heat map's (|dbdash-chart-heatmap|): `chart {
+--color-scale, --color-steps }`, `legend` (the scale; `display: none` hides
+it); `month` (the labels over the weeks), `weekday` (Mon, Wed, Fri; English
+abbreviations whatever the machine's language), `cell.empty` (a day without
+data; `content`, ·). Renderers: `block` (default, a block per day) and
+`halfblock` (two days per character: twice the weeks fit). Example:
+`example/charts/calendar.yaml`.
 
 ------------------------------------------------------------------------------
 Candlestick                                        *dbdash-chart-candlestick*
