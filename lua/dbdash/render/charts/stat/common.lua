@@ -53,8 +53,9 @@ function M.value(rs, show)
   if not idx then
     return nil, err
   end
-  if not rs.rows[1] then
-    return nil, "the query returned no rows"
+  if not rs.rows[1] then -- no_value is then the value's text (Grafana noValue)
+    local no_value = show.no_value ~= NULL and show.no_value or nil
+    return nil, not no_value and "the query returned no rows" or nil
   end
   local reduce = show.reduce ~= NULL and show.reduce or "first"
   if reduce == "first" then
@@ -98,25 +99,12 @@ function M.track(rs, show)
   return type(v) == "number" and v or nil
 end
 
----Text of the value: show.format (Python format), else a compact number; show.unit
----is appended.
+---Text of the value (lib/numbers: show.format, unit, decimals, prefix, no_value) and its
+---unit, with its spacing (" ms", "%"; "" without one).
+---@return string text, string unit
 function M.text(v, show)
-  local fmt = require("dbdash.render.format")
-  local s
-  if v == nil or v == NULL then
-    s = "–"
-  elseif type(v) == "number" then
-    local f = show.format ~= NULL and show.format or nil
-    s = f and fmt.python(v, f) or fmt.number(v)
-  else
-    s = tostring(v)
-  end
-  local prefix = show.prefix ~= NULL and show.prefix or nil
-  if prefix and v ~= nil and v ~= NULL then
-    s = tostring(prefix) .. s
-  end
-  local unit = show.unit ~= NULL and show.unit or nil
-  return s, unit and tostring(unit) or nil
+  local N = require("dbdash.render.charts.lib.numbers")
+  return N.parts(v, N.spec(show))
 end
 
 ---Change against the previous value of `history` (oldest first, current last).

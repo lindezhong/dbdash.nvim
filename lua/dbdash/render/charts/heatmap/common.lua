@@ -1,7 +1,7 @@
 -- Heat map helpers: grid extraction and a sequential color scale.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
-local fmt = require("dbdash.render.format")
 
 local M = {}
 
@@ -159,6 +159,8 @@ end
 ---y_column: each cell the sum of value_column in it, else the count of its rows; the labels
 ---the bins' starts.
 local function binned_grid(rs, show)
+  local axes = nn(show.axes) or {} -- the bins' labels by their axes' number specs
+  local xspec, yspec = N.spec(nn(axes.x_axis)), N.spec(nn(axes.y_axis))
   local bins = nn(show.bins)
   local nx = tonumber(type(bins) == "table" and nn(bins[1]) or bins) or 10
   local ny = tonumber(type(bins) == "table" and nn(bins[2]) or bins) or nx
@@ -184,10 +186,10 @@ local function binned_grid(rs, show)
   local yw = (yhi - ylo) / ny
   xw, yw = xw > 0 and xw or 1, yw > 0 and yw or 1
   for k = 0, nx - 1 do
-    xs[k + 1] = fmt.value(xlo + k * xw)
+    xs[k + 1] = N.text(xlo + k * xw, xspec)
   end
   for k = 0, ny - 1 do
-    ys[k + 1] = fmt.value(ylo + k * yw)
+    ys[k + 1] = N.text(ylo + k * yw, yspec)
   end
   for _, p in ipairs(pts) do
     local bx = math.min(nx - 1, math.floor((p[1] - xlo) / xw))
@@ -236,7 +238,7 @@ function M.legend(ctx, out, g, indent, scale, show)
     return out
   end
   scale = scale or { lo = g.lo, hi = g.hi }
-  local f = show and C.axes(show).yformat or nil
+  local f = show and N.spec(show) or nil
   local parts, hl = { string.rep(" ", indent) }, {}
   local pos = indent
   local function put(s, group)
@@ -249,14 +251,14 @@ function M.legend(ctx, out, g, indent, scale, show)
   if scale.steps then
     for i, st in ipairs(scale.steps) do
       put((i > 1 and "  " or "") .. "█", ctx.color(st.color))
-      put(" ≥" .. fmt.value(st.value, f), ctx.css:hl("legend"))
+      put(" ≥" .. N.text(st.value, f), ctx.css:hl("legend"))
     end
   else
-    put(fmt.value(scale.lo, f) .. " ", ctx.css:hl("axis"))
+    put(N.text(scale.lo, f) .. " ", ctx.css:hl("axis"))
     for l = 1, M.LEVELS do
       put("█", ctx.color(M.level_hex(l, scale.stops)))
     end
-    put(" " .. fmt.value(scale.hi, f), ctx.css:hl("axis"))
+    put(" " .. N.text(scale.hi, f), ctx.css:hl("axis"))
   end
   out.lines[#out.lines + 1] = table.concat(parts)
   for _, h in ipairs(hl) do

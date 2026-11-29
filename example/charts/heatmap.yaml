@@ -45,16 +45,16 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "renderer: block, value { display: block }, format"
+      title: "renderer: block, value { display: block }, unit"
       description: |
         `chart { renderer: block }` gives every row its own line; `value { display: block }`
-        writes each value in its cell (black or white, whichever reads better), in the Python
-        `axes.y_axis.format`.
+        writes each value in its cell (black or white, whichever reads better), in the
+        show's `unit` (`reqps`: req/s) with no decimals.
       x_column: hour
       y_column: day
       value_column: requests
-      axes:
-        y_axis: { format: "{:.0f}" }
+      unit: reqps
+      decimals: 0
     style:
       chart: { renderer: block }
       value: { display: block }

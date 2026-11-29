@@ -5,6 +5,7 @@
 -- Whiskers reach the furthest values within 1.5 IQR (show.whiskers: iqr), the extremes
 -- (minmax), or two percentiles ([5, 95]); values beyond are outliers (outlier { display:
 -- none } hides them). value { display: block } writes q1, the median and q3 under each box.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
@@ -133,7 +134,7 @@ local function draw_box(ctx, show, g, i, s, label, top, col)
   if box_values then -- q1, median, q3 under the box, where they fit
     local used = -1
     for _, v in ipairs({ s.q1, s.median, s.q3 }) do
-      local text = require("dbdash.render.format").number(v)
+      local text = N.text(v, C.axes(show).ynumber)
       local start = math.max(col(v) - math.floor(#text / 2), used + 1)
       if start + #text <= g.cols then
         g:text(bot + 1, start, text, g_value)

@@ -79,10 +79,10 @@ function M.part(ctx, i, tag)
   return ctx.css:hl(tag)
 end
 
----The value's text (show.format, prefix, unit, as a stat's).
+---The value's text (lib/numbers).
 function M.text(v, show)
-  local text, unit = require("dbdash.render.charts.stat.common").text(v, show)
-  return text .. (unit and (" " .. unit) or "")
+  local N = require("dbdash.render.charts.lib.numbers")
+  return N.text(v, N.spec(show))
 end
 
 ---The cells of a bullet `room` long, each { char, group }: the bands, the bar up to the

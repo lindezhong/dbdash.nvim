@@ -79,14 +79,14 @@ function M.render(rs, show, ctx, o)
   end
   lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax)
   local spec = { xlabel = axes.xlabel, ylabel = axes.ylabel, height = ctx.plot_height }
-  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.yformat)
+  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
   -- the volume under the prices: a quarter of the rows (at least 2), a blank row between
   local with_volume = nn(show.volume_column) ~= nil and ctx.css:get("volume").display ~= "none"
   local vrows = with_volume and math.max(2, math.floor(rows / 4)) or 0
   local prows = math.max(2, rows - vrows - (with_volume and 1 or 0))
-  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, prows, axes.yformat)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, prows, axes.ynumber)
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   -- the candle's width (candle { width }), a slot per candle with a gap, the latest that fit

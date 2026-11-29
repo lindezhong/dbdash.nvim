@@ -9,7 +9,7 @@
 -- color_column makes a series of each of its values (the legend names them).
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
-local fmt = require("dbdash.render.format")
+local N = require("dbdash.render.charts.lib.numbers")
 local nn = require("dbdash.util.null").nn
 
 local M = { name = "canvas" }
@@ -128,7 +128,7 @@ function M.render(rs, show, ctx)
   local body, body_hl = canvas:render()
   local out = { lines = {}, hl = {} }
   local lg = ctx.css:hl("label")
-  local f = C.axes(show).yformat
+  local f = C.axes(show).ynumber
   local width = math.max(3, math.floor(cols / #axes) - 1)
   text_line(
     out,
@@ -144,7 +144,7 @@ function M.render(rs, show, ctx)
     x_of,
     cols,
     vim.tbl_map(function(a)
-      return W.truncate(f and fmt.python(a.hi, f) or fmt.number(a.hi), width)
+      return W.truncate(N.text(a.hi, f), width)
     end, axes),
     axis_group
   )
@@ -162,7 +162,7 @@ function M.render(rs, show, ctx)
     x_of,
     cols,
     vim.tbl_map(function(a)
-      return W.truncate(f and fmt.python(a.lo, f) or fmt.number(a.lo), width)
+      return W.truncate(N.text(a.lo, f), width)
     end, axes),
     axis_group
   )

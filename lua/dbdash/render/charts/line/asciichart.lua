@@ -83,10 +83,10 @@ function M.render(rs, show, ctx)
     legend_position = C.legend_position(ctx, #data),
     height = ctx.plot_height,
   }
-  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.yformat)
+  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.ynumber)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
-  spec.yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.yformat)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.ynumber)
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)

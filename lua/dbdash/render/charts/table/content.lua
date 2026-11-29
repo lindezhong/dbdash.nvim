@@ -4,7 +4,7 @@
 --           the column's thresholds)
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
--- marks them), a NULL cell has no text (cell.null { content } gives it one).
+-- marks them), a NULL cell has no text (no_value, or cell.null { content }, gives it one).
 local content = require("dbdash.render.content")
 local T = require("dbdash.render.thresholds")
 
@@ -24,8 +24,11 @@ function M.key(show)
   return { show.column_list, show.sort, show.row_thresholds }
 end
 
----Columns to show: { index, label, width?, height?, align, format?, ltype, thresholds?, below }.
+---Columns to show: { index, label, width?, height?, align, number, ltype, thresholds?,
+---below }; number is the column's lib/numbers spec, each field else the show's.
 function M.columns(rs, show)
+  local N = require("dbdash.render.charts.lib.numbers")
+  local base = N.spec(show)
   local cols = {}
   local list = nn(show.column_list)
   if list and #list > 0 then
@@ -40,7 +43,7 @@ function M.columns(rs, show)
           label = t and nn(spec.alias) or name,
           width = t and tonumber(nn(spec.width)) or nil,
           height = t and tonumber(nn(spec.height)) or nil,
-          format = t and nn(spec.format) or nil,
+          number = N.spec(t and spec or nil, base),
           align = (t and nn(spec.align)) or ((ltype and NUMERIC[ltype]) and "right" or "left"),
           ltype = ltype,
           thresholds = t and nn(spec.thresholds) and T.steps(
@@ -53,8 +56,13 @@ function M.columns(rs, show)
     end
   else
     for i, c in ipairs(rs.columns) do
-      cols[i] =
-        { index = i, label = c.name, align = NUMERIC[c.type] and "right" or "left", ltype = c.type }
+      cols[i] = {
+        index = i,
+        label = c.name,
+        align = NUMERIC[c.type] and "right" or "left",
+        ltype = c.type,
+        number = base,
+      }
     end
   end
   return cols
@@ -114,7 +122,7 @@ function M.build(chart, rs, show)
     row_steps = T.steps(nn(row_th.steps) or {}, row_below)
   end
   local fmt = require("dbdash.render.format").value_text
-  local python = require("dbdash.render.format").python
+  local N = require("dbdash.render.charts.lib.numbers")
   content.set(tbl, {
     data = { columns = cols, total = #rs.rows, truncated = rs.truncated or false },
   })
@@ -127,12 +135,14 @@ function M.build(chart, rs, show)
       if col.index then
         v = row[col.index] -- not `and ... or nil`: that turned false into NULL
       end
-      if v == nil or v == vim.NIL then
-        return { classes = { "null" }, attrs = { column = col.label } }
+      if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
+        local nv = col.number.no_value
+        return { text = nv and tostring(nv), classes = { "null" }, attrs = { column = col.label } }
       end
       local text = fmt(v, col.ltype, "", true)
-      if col.format and type(v) == "number" then
-        text = python(v, col.format) or text
+      local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
+      if n and N.custom(col.number) then
+        text = N.text(n, col.number)
       end
       local classes
       if col.thresholds then

@@ -32,10 +32,10 @@
   ^ 29-44 DiagnosticWarn
   ^ 92-107 DbDashMuted
   ^ 110-116 DiagnosticError
-│                    0             85 %           100
-  ^ 20-21 DbDashAxis
+│                    0 %           85 %         100 %
+  ^ 20-23 DbDashAxis
   ^ 34-36 DiagnosticWarn
   ^ 37-38 DbDashMuted
-  ^ 49-52 DbDashAxis
+  ^ 47-52 DbDashAxis
 │                               all cores
   ^ 31-40 DbDashMuted

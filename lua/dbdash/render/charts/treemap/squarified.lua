@@ -8,9 +8,9 @@
 -- A rectangle keeps a blank column and line from the next; its name and value are written
 -- on its first line when they fit (series > value: text-align, text-overflow, display).
 -- Each group (else each row) is a series: series:nth-child(N) { color }, else the palette.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local S = require("dbdash.render.charts.lib.states")
-local fmt = require("dbdash.render.format")
 local nn = require("dbdash.util.null").nn
 
 local M = { name = "squarified" }
@@ -183,7 +183,7 @@ function M.render(rs, show, ctx)
   end
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
   local texts = {}
-  local f = nn(show.format)
+  local f = N.spec(show)
   for k, e in ipairs(rects) do
     local i = series_of[k]
     local name = groups and groups[i] or e.item.label
@@ -194,7 +194,7 @@ function M.render(rs, show, ctx)
         g:put(r, c, "█", group)
       end
     end
-    local value = f and fmt.python(e.item.value, f) or fmt.number(e.item.value)
+    local value = N.text(e.item.value, f)
     local text = S.value_of(ctx, i, e.item.label .. " " .. value, c0, c1, group, r0)
       or S.value_of(ctx, i, e.item.label, c0, c1, group, r0)
     texts[#texts + 1] = text

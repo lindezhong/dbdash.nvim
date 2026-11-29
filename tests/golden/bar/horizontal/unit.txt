@@ -1,0 +1,28 @@
+│                       ┌─────────────────────────────────────────────┐
+  ^ 23-164 DbDashBorder
+│                    IT │■■■■■■■■■■■■ $1.3M                           │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-62 DbDashSeries1
+  ^ 63-68 DbDashNumber
+  ^ 95-98 DbDashBorder
+│                    HR │■■■ $310.0K                                  │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-35 DbDashSeries1
+  ^ 36-43 DbDashNumber
+  ^ 77-80 DbDashBorder
+│               Finance │■■■■■■■■ $880.0K                             │
+  ^ 15-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-50 DbDashSeries1
+  ^ 51-58 DbDashNumber
+  ^ 87-90 DbDashBorder
+│Research & Development │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ $4.2M│
+  ^ 0-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-143 DbDashSeries1
+  ^ 144-149 DbDashNumber
+  ^ 149-152 DbDashBorder
+│                       └─────────────────────────────────────────────┘
+  ^ 23-164 DbDashBorder

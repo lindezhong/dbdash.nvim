@@ -980,6 +980,39 @@ type's own settings are custom properties (`--hole`,
 (|dbdash-styles|). Each type's example file draws every option it has
 (`example/charts/<type>.yaml`, |dbdash-examples|).
 
+Numbers                                                *dbdash-chart-numbers*
+
+Every type writes its numbers (values, value labels, the y axis' ticks, a
+table's cells) the same way, from these show fields (Grafana's standard
+options):
+
+  format    a Python format: "{:,.0f}", "{:.1%}", "{:.0f} ms" (text around
+            the field is kept); it wins over unit, written after it as is
+  unit      a unit, scaled to the value's size (Grafana's): bytes (1536:
+            "1.50 KiB"), ms (1250: "1.25 s"), percentunit (0.257:
+            "25.7%"), short (98765: "98.8 K"), dtdurations (3725: "1
+            hour"), clocks (3725: "1h:02m:05s:000ms"), currencyUSD
+            (1532.82: "$1.53K"); all of them are listed in the schema's
+            `unit` (|dbdash-schema|). Custom: "suffix:<s>", "prefix:<s>",
+            "si:<s>" (SI prefixes: "1.50 kΩ"), "count:<s>" ("2.50K
+            rows"), "currency:<s>"; any other text follows the value
+            ("users": "12 users")
+  decimals  how many decimals (of the number a unit scales); default by
+            its size (1.20 K, 98.8 K)
+  prefix    text before the value ("$")
+  no_value  the text of a missing value (default –): NULL, or the query of
+            a stat, gauge or bar gauge without rows (Grafana noValue)
+
+Without any of them a number is written short (1234567: "1.23M"). A
+`value_columns` entry (stat) and a `column_list` entry (table) take the
+same fields, each else the show's; so does the y axis (`axes.y_axis`),
+while the x axis has its own: >yaml
+    show: { type: stat, unit: bytes, decimals: 1 }      # 1536: 1.5 KiB
+    show:
+      type: table
+      unit: ms
+      column_list: [name, { column: size, unit: bytes, no_value: "n/a" }]
+<
 Axes                                                      *dbdash-chart-axes*
 
 Line, area, bar, scatter, bubble, histogram and box plot charts take
@@ -990,6 +1023,9 @@ Line, area, bar, scatter, bubble, histogram and box plot charts take
   max_value   where it ends
   format      a Python format of its labels: "{:,.0f}", "{:.1%}",
               "{:.0f} ms" (text around the field is kept)
+  unit, decimals, prefix
+              the labels' unit, decimals and prefix
+              (|dbdash-chart-numbers|; a y axis: else the show's)
   scale       linear (default) or log (one tick per power of ten)
   ticks       about how many ticks
 
@@ -1174,8 +1210,8 @@ value and series columns (long, |dbdash-chart-series|): >sql
   sort           asc or desc: by value
   top            keep the first N bars (after sort; ECharts dataZoom
                  without the zoom)
-  axes.y_axis    min_value, max_value, format; mark_lines on the value
-                 axis (|dbdash-chart-axes|)
+  axes.y_axis    min_value, max_value, format, unit; mark_lines on the
+                 value axis (|dbdash-chart-axes|)
   y_columns entries' `error_column` (±), or `error_low_column` and
   `error_high_column`: an error bar on each bar (├──┤, ┬│┴; `errorbar`)
   from_column    where each bar starts (one series): a bar from it to the
@@ -1285,7 +1321,10 @@ A value per x / y cell, as a color (colors do not show here): >
   bins           a 2D histogram (Plotly histogram2d): x_column and y_column
                  numbers binned N ways each (or `[nx, ny]`), each cell the
                  count of its rows, or the sum of value_column; the largest
-                 y on top
+                 y on top (the bins' labels in the axes' number fields)
+  format, unit, decimals, prefix
+                 the values' text: in the cells, the legend
+                 (|dbdash-chart-numbers|)
 
 Style: `chart { --color-scale, --color-steps }` (`--color-scale`: the colors
 from low to high, "#rrggbb" stops, ECharts visualMap inRange.color;
@@ -1377,7 +1416,8 @@ Shares of a whole, as a proportional bar (default) or a circle: >
   sort           asc or desc: by value
   top            the first N slices, the rest in one
   other_label    that slice's name (default "Other"; styled `series.other`)
-  format         a Python format of the values: "{:,}", "{:.1f}"
+  format, unit, decimals, prefix
+                 the values' text (|dbdash-chart-numbers|)
 
 Style: `series` (a slice), `series.other`, `chart { --hole, --angle, --rose }`
 (circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut, 0.5 and
@@ -1404,8 +1444,10 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
   value_column      the value (default: the first numeric column)
   reduce            which value of the rows: first (default), last, mean,
                     min, max, sum, count (Grafana reduceOptions.calcs)
-  format            a Python format: "{:,}", "{:.1%}", "{:.0f} ms"
-  prefix, unit      text before / after the value ("$", "ms")
+  format, unit, decimals, prefix
+                    the value's text (|dbdash-chart-numbers|): "{:.1%}",
+                    unit: bytes, ms, percentunit, currencyUSD, ...
+  no_value          the text without a value (default –; no rows too)
   label             a muted line under the value
   thresholds        a class on the value by steps (|dbdash-thresholds|);
   thresholds_below  steps apply at or below their value
@@ -1413,7 +1455,8 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
                     previous refresh shows (↑ 4.7%, ↓ 3.0%)
   sparkline_length  how many refreshes the sparkline shows (default 20)
   value_columns     several values side by side: names or `{ column, label,
-                    format, unit, prefix }`
+                    format, unit, decimals, prefix, no_value }` (each else
+                    the show's)
 
 The value is in large digits, one line when the window is too narrow (or
 with `value { font-size: normal }`); the change and the sparkline follow the
@@ -1456,8 +1499,10 @@ row, or `reduce` of the rows): >sql
                     min, max, sum, count (|dbdash-chart-stat|)
   min, max          the range (default 0 and 100); a value outside it
                     fills none or all of the gauge
-  format            a Python format of the value and of min and max
-  prefix, unit      text before / after the value
+  format, unit, decimals, prefix
+                    the text of the value and of min and max
+                    (|dbdash-chart-numbers|)
+  no_value          the text without a value (default –; no rows too)
   label             a muted line under the value
   thresholds        a class on the bar and the value by steps
   thresholds_below  (|dbdash-thresholds|); `notify` as a stat's
@@ -1499,8 +1544,9 @@ its value reaches (a Grafana bar gauge): >
   min, max          the range (default 0 and the largest value)
   sort              asc or desc: by value
   top               keep the first N bars (after sort)
-  format            a Python format of the values
-  prefix, unit      text before / after a value
+  format, unit, decimals, prefix
+                    the values' text (|dbdash-chart-numbers|)
+  no_value          the text of a NULL value (default –)
   thresholds        a class on a row's bar and value by steps
   thresholds_below  (|dbdash-thresholds|); each row notifies on its own
 
@@ -1734,7 +1780,8 @@ funnel): >
                  order)
   percent        first (default): each stage's share of the first; previous:
                  of the one before it; total: of all of them
-  format         a Python format of the values
+  format, unit, decimals, prefix
+                 the values' text (|dbdash-chart-numbers|)
 
 Style: each stage is a series (`series:nth-child(N) { color }`,
 `series.<name>`; else the palette's) > `label`, `value`, `percent`; `chart
@@ -1861,7 +1908,8 @@ plans. Fields:
   ranges         the bands' upper ends: `[60, 90, 120]` (poor, fair, good)
   min, max       the scale (default 0 and the largest value, target or
                  band end)
-  format, prefix, unit   the values' text (as a stat's)
+  format, unit, decimals, prefix
+                    the values' text (|dbdash-chart-numbers|)
   thresholds        a class on a row's bar and value by steps
   thresholds_below  (|dbdash-thresholds|); each row notifies on its own
 
@@ -1900,7 +1948,8 @@ column and line from the next. Fields:
   label_column, value_column   the rectangles (both required)
   group_column   the group of each row: the groups' rectangles first, their
                  rows inside
-  format         a Python format of the values
+  format, unit, decimals, prefix
+                 the values' text (|dbdash-chart-numbers|)
 
 Style: each group (else each row) is a series: `series:nth-child(N)
 { color }` (else the palette's) > `value`, the name and value written on a
@@ -2009,7 +2058,8 @@ node that is its own ancestor, is an error naming the row. Fields:
   id_column, parent_column   instead of path_column: an adjacency list
   label_column    a node's name (default its id)
   value_column    a node's own value (default 1 per row)
-  format          a Python format of the values
+  format, unit, decimals, prefix
+                  the values' text (|dbdash-chart-numbers|)
 
 The frames of a depth are in name order; a frame keeps a blank column from
 the next; its name and value are written in it when they fit (else its
@@ -2074,7 +2124,8 @@ Fields:
   y_columns      the measures, an axis each (two or more): names or
                  `{ column, label }`
   color_column   a series per value of it (its color, the legend)
-  axes.y_axis.format   a Python format of the axes' ends
+  axes.y_axis    format, unit, decimals, prefix: the axes' ends
+                 (|dbdash-chart-numbers|; else the show's)
 
 Style: a series is `series:nth-child(N)` / `series.<value>` (`color`);
 `axis` (the axes' lines and ends; `display: none` hides the lines), `label`
@@ -2198,13 +2249,15 @@ The rows as a table (the default chart): >
 <Fields:
 
   column_list     the columns, in order (default: all): names or
-                  `{ column, alias, width, height, align, format,
-                  thresholds, thresholds_below }`; `width` fixes a column's
-                  width, `height` the most lines a cell takes, `align`
-                  left, center or right (numbers right by default),
-                  `format` a Python format of numbers ("{:,.2f}",
-                  "{:.1%}"), `thresholds` a class on its cells
-                  (|dbdash-thresholds|)
+                  `{ column, alias, width, height, align, format, unit,
+                  decimals, prefix, no_value, thresholds,
+                  thresholds_below }`; `width` fixes a column's width,
+                  `height` the most lines a cell takes, `align` left,
+                  center or right (numbers right by default), `format`,
+                  `unit`, `decimals`, `prefix` its numbers' text, else the
+                  show's (|dbdash-chart-numbers|), `no_value` the text of
+                  its NULLs (else `cell.null { content }`), `thresholds` a
+                  class on its cells (|dbdash-thresholds|)
   sort            order the rows: a column, or `{ column, order: asc |
                   desc }` (NULLs last; DataTables order)
   row_thresholds  `{ column, steps, below }`: a class on whole rows by one

@@ -1,10 +1,10 @@
 │█████████████████████████████████████████████████████████████▎░░░░░░░░░░
   ^ 0-186 DiagnosticWarn
   ^ 186-216 DbDashMuted
-│0                                 85 %                               100
-  ^ 0-1 DbDashAxis
+│0 %                               85 %                             100 %
+  ^ 0-3 DbDashAxis
   ^ 34-36 DiagnosticWarn
   ^ 37-38 DbDashMuted
-  ^ 69-72 DbDashAxis
+  ^ 67-72 DbDashAxis
 │                               all cores
   ^ 31-40 DbDashMuted

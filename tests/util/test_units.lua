@@ -116,10 +116,10 @@ T["custom units"] = function()
     { "count:rows", nil, 2500, "2.50K rows" },
     { "currency:CHF ", 0, 1500, "CHF 2K" },
   })
-  eq(units.known("suffix:x"), true)
-  eq(units.known("nope:x"), false)
-  eq(units.known("lightyears"), false)
-  eq(units.format(1, "lightyears"), nil)
+  eq(units.format(1532.82, "a", 0), "1533 a") -- any other text follows the value
+  eq(units.format(12, "nope:x"), "12 nope:x")
+  eq({ units.parts(1250, "ms", 2) }, { "", "1.25", " s" })
+  eq({ units.parts(-1532.82, "currencyUSD", 2) }, { "-$", "1.53", "K" })
 end
 
 T["every listed unit formats any number"] = function()
@@ -129,6 +129,19 @@ T["every listed unit formats any number"] = function()
     end
   end
   eq(#units.ids() >= 50, true)
+end
+
+T["the schema lists every unit"] = function()
+  local f = assert(io.open("example/dbdash.schema.yaml", "rb"))
+  local text = f:read("*a")
+  f:close()
+  local listed = text:match("Listed ids: (.-)%. Custom:")
+  local ids = {}
+  for id in listed:gsub("%s+", " "):gmatch("[^%s,;]+") do
+    ids[#ids + 1] = id
+  end
+  table.sort(ids)
+  eq(ids, units.ids())
 end
 
 return T

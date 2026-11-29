@@ -1,6 +1,7 @@
 -- Helpers shared by chart styles: column access, series, colors, axes and legends.
 local resultset = require("dbdash.db.resultset")
 local fmt = require("dbdash.render.format")
+local N = require("dbdash.render.charts.lib.numbers")
 
 local M = {}
 
@@ -250,8 +251,8 @@ end
 ---@field ymax number?
 ---@field xmin number?
 ---@field xmax number?
----@field yformat string?
----@field xformat string?
+---@field ynumber dbdash.charts.NumberSpec
+---@field xnumber dbdash.charts.NumberSpec
 ---@field yscale "linear"|"log"|string
 ---@field xscale "linear"|"log"|string
 ---@field yticks table?
@@ -270,8 +271,9 @@ function M.axes(show)
     ymax = tonumber(nn(ya.max_value)),
     xmin = tonumber(nn(xa.min_value)),
     xmax = tonumber(nn(xa.max_value)),
-    yformat = nn(ya.format),
-    xformat = nn(xa.format),
+    -- lib/numbers specs: the y axis' fields, else the show's; the x axis' own
+    ynumber = N.spec(ya, N.spec(show)),
+    xnumber = N.spec(xa),
     -- Chart.js scales: type (linear | log), ticks.count (grid lines are the grid.x /
     -- grid.y elements' display)
     yscale = nn(ya.scale) or "linear",
@@ -291,9 +293,10 @@ function M.legend_position(ctx, count)
   return c["--position"] == "bottom" and "bottom" or "right"
 end
 
----Numeric y ticks for a canvas with `rows` character rows: labels on rows that are hit.
+---Numeric y ticks for a canvas with `rows` character rows: labels on rows that are hit,
+---written by the number spec `ynumber` when it sets one (else the ticks' own).
 ---@return { row: integer, label: string }[] ticks, string[] all_labels
-function M.y_ticks(ctx, lo, hi, rows, yformat, count, log)
+function M.y_ticks(ctx, lo, hi, rows, ynumber, count, log)
   local values, labels
   if log then
     values, labels = M.log_ticks(lo, hi)
@@ -302,7 +305,7 @@ function M.y_ticks(ctx, lo, hi, rows, yformat, count, log)
   end
   local ticks, all = {}, {}
   for i, v in ipairs(values) do
-    local label = yformat and fmt.python(log and 10 ^ v or v, yformat) or labels[i]
+    local label = N.custom(ynumber) and N.text(log and 10 ^ v or v, ynumber) or labels[i]
     local frac = (hi == lo) and 0 or (v - lo) / (hi - lo)
     local row = rows - 1 - math.floor(frac * (rows - 1) + 0.5)
     ticks[#ticks + 1] = { row = row, label = label }

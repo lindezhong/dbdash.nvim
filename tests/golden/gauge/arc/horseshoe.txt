@@ -23,10 +23,10 @@
 │                          ⠀⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠀
   ^ 29-35 DbDashSeries1
   ^ 77-83 DbDashMuted
-│                          0       42 %     100
-  ^ 26-27 DbDashAxis
+│                          0 %     42 %   100 %
+  ^ 26-29 DbDashAxis
   ^ 34-36 DbDashStatValue
   ^ 37-38 DbDashMuted
-  ^ 43-46 DbDashAxis
+  ^ 41-46 DbDashAxis
 │                               all cores
   ^ 31-40 DbDashMuted

@@ -1,11 +1,10 @@
 -- A flame graph's drawing, which flame (the root at the bottom) and icicle (at the top)
 -- share: a line per depth, each frame as wide as its value, a blank column after it, its
 -- name written in it when it fits; a name's frames in one color.
+local N = require("dbdash.render.charts.lib.numbers")
 local T = require("dbdash.render.charts.lib.tree")
 local C = require("dbdash.render.charts.lib.common")
 local S = require("dbdash.render.charts.lib.states")
-local fmt = require("dbdash.render.format")
-local nn = require("dbdash.util.null").nn
 
 local M = {}
 
@@ -42,7 +41,7 @@ function M.render(rs, show, ctx, up)
   local cols = math.max(1, ctx.width)
   local rows = math.max(1, math.min(deepest + 1, ctx.height))
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
-  local texts, f = {}, nn(show.format)
+  local texts, f = {}, N.spec(show)
   for _, n in ipairs(nodes) do
     if n.depth < rows then
       local c0 = math.floor(n.from * cols + 0.5)
@@ -56,7 +55,7 @@ function M.render(rs, show, ctx, up)
         for c = c0, c1 do
           g:put(row, c, "█", group)
         end
-        local value = f and fmt.python(n.value, f) or fmt.number(n.value)
+        local value = N.text(n.value, f)
         texts[#texts + 1] = S.value_of(ctx, 1, n.name .. " " .. value, c0, c1, group, row)
           or S.value_of(ctx, 1, n.name, c0, c1, group, row)
       end

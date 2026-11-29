@@ -27,8 +27,22 @@ function M.fraction(v, lo, hi)
   return math.max(0, math.min(1, (v - lo) / (hi - lo)))
 end
 
----The value's text (show.format, prefix) and its unit.
----@return string text, string? unit
+---The output without a gauge: a missing value's no_value (lib/numbers) in the value's
+---color, else the warning `err` or that `v` is not a number.
+function M.no_number(ctx, out, show, v, err)
+  if not err and (v == nil or v == vim.NIL) then
+    local N = require("dbdash.render.charts.lib.numbers")
+    local text = N.text(v, N.spec(show))
+    out:add(text, { { 0, #text, select(2, M.part(ctx, "value")) } })
+    return out
+  end
+  local msg = err or ("not a number: " .. tostring(v))
+  out:add(msg, { { 0, #msg, ctx.css:hl("warning") } })
+  return out
+end
+
+---The value's text (lib/numbers) and its unit, with its spacing.
+---@return string text, string unit
 function M.text(v, show)
   return stat.text(v, show)
 end
@@ -102,11 +116,9 @@ function M.value_line(ctx, out, show, v, width)
   local _, ug = M.part(ctx, "unit")
   local scale_style, sg = M.part(ctx, "scale")
   local lo, hi = M.range(show)
-  local fmt = require("dbdash.render.format")
-  local f = nn(show.format)
-  local lo_t = f and fmt.python(lo, f) or fmt.number(lo)
-  local hi_t = f and fmt.python(hi, f) or fmt.number(hi)
-  local mid = text .. (unit and (" " .. unit) or "")
+  local N = require("dbdash.render.charts.lib.numbers")
+  local lo_t, hi_t = N.text(lo, N.spec(show)), N.text(hi, N.spec(show))
+  local mid = text .. unit
   local with_scale = scale_style.display ~= "none"
     and W.width(lo_t) + W.width(mid) + W.width(hi_t) + 4 <= width
   local start = math.max(0, math.floor((width - W.width(mid)) / 2))
@@ -119,9 +131,9 @@ function M.value_line(ctx, out, show, v, width)
   local s = #line
   line = line .. text
   spans[#spans + 1] = { s, #line, vg }
-  if unit then
-    local us = #line + 1
-    line = line .. " " .. unit
+  if unit ~= "" then
+    local us = #line + #unit:match("^ *") -- the unit's own spacing is not colored
+    line = line .. unit
     spans[#spans + 1] = { us, #line, ug }
   end
   if with_scale then

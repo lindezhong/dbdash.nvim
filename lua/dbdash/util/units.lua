@@ -7,7 +7,8 @@
 --   format(3725, "dtdurations")  -> "1 hour"  (decimals 1: "1 hour, 2 minutes")
 -- `decimals` fixes the decimals of the scaled number; without it they follow its magnitude
 -- (fixed). Custom units: "suffix:<s>", "prefix:<s>", "si:<s>" (SI prefixes before <s>),
--- "count:<s>" (K, M, B, T, then <s>), "currency:<s>" (<s> before, scaled K, M, B, T).
+-- "count:<s>" (K, M, B, T, then <s>), "currency:<s>" (<s> before, scaled K, M, B, T); any
+-- other text is written after the value ("users": "12 users"), as in Grafana.
 local M = {}
 
 ---The decimals Grafana gives a number without `decimals`: none for integers, else two
@@ -281,21 +282,17 @@ local CUSTOM = {
   currency = currency,
 }
 
----The formatter of a unit id, or nil when it is not one.
+---The formatter of a unit id: a listed one, a custom "<kind>:<symbol>", else the text
+---as a suffix.
 local function unit_of(id)
-  if type(id) ~= "string" then
-    return nil
-  end
   if UNITS[id] then
     return UNITS[id]
   end
   local kind, s = id:match("^(%a+):(.*)$")
-  return kind and CUSTOM[kind] and CUSTOM[kind](s) or nil
-end
-
----Whether `id` is a unit (a listed one or a custom "<kind>:<symbol>").
-function M.known(id)
-  return unit_of(id) ~= nil
+  if kind and CUSTOM[kind] then
+    return CUSTOM[kind](s)
+  end
+  return suffix(" " .. id)
 end
 
 ---The listed unit ids, sorted.
@@ -306,20 +303,26 @@ function M.ids()
   return ids
 end
 
----`v` in `unit`, with `decimals` decimals (else its own); nil for an unknown unit.
+---`v` in `unit` as its parts: the text before the number, the number (with `decimals`
+---decimals, else its own) and the text after it ("1.25", " s"; "$", "1.53", "K").
 ---@param v number
 ---@param unit string
 ---@param decimals integer?
----@return string?
-function M.format(v, unit, decimals)
-  local f = unit_of(unit)
-  if not f then
-    return nil
-  end
+---@return string prefix, string number, string suffix
+function M.parts(v, unit, decimals)
   if v ~= v or v == math.huge or v == -math.huge then
-    return M.fixed(v)
+    return "", M.fixed(v), ""
   end
-  local pre, n, post = f(v, decimals)
+  return unit_of(tostring(unit))(v, decimals)
+end
+
+---`v` in `unit`, with `decimals` decimals (else its own).
+---@param v number
+---@param unit string
+---@param decimals integer?
+---@return string
+function M.format(v, unit, decimals)
+  local pre, n, post = M.parts(v, unit, decimals)
   return pre .. n .. post
 end
 

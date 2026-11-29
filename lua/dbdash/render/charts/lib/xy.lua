@@ -7,9 +7,9 @@
 -- Appearance (CSS): series { curve: step | step-before | step-after | step-middle, fill,
 -- color } (series:nth-child(N), series.<name>), point { display, content (a marker
 -- character) }, grid.x / grid.y { display: block } (grid lines).
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
-local fmt = require("dbdash.render.format")
 
 local M = {}
 
@@ -31,7 +31,7 @@ local function category_ticks(labels, cols, n)
   return ticks
 end
 
-local function numeric_ticks(ctx, lo, hi, cols, xformat, count, log)
+local function numeric_ticks(ctx, lo, hi, cols, xnumber, count, log)
   local values, labels
   if log then
     values, labels = C.log_ticks(lo, hi)
@@ -41,7 +41,7 @@ local function numeric_ticks(ctx, lo, hi, cols, xformat, count, log)
   local ticks = {}
   for i, v in ipairs(values) do
     local col = math.floor((v - lo) / (hi - lo) * (cols - 1) + 0.5)
-    local label = xformat and fmt.python(log and 10 ^ v or v, xformat) or labels[i]
+    local label = N.custom(xnumber) and N.text(log and 10 ^ v or v, xnumber) or labels[i]
     ticks[#ticks + 1] = { col = col, label = label, value = v }
   end
   return ticks
@@ -309,17 +309,17 @@ local function frame_spec(plot, axes)
   }
   -- Size the margin with a first set of tick labels, then compute the real ticks.
   local ylo, yhi = plot.ylo, plot.yhi
-  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.yformat, axes.yticks, plot.ylog)
+  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.ynumber, axes.yticks, plot.ylog)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
   local yticks
-  yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.yformat, axes.yticks, plot.ylog)
+  yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.ynumber, axes.yticks, plot.ylog)
   spec.yticks = yticks
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   local xaxis = plot.xaxis
   if xaxis.numeric then
-    spec.xticks = numeric_ticks(ctx, plot.xlo, plot.xhi, cols, axes.xformat, axes.xticks, plot.xlog)
+    spec.xticks = numeric_ticks(ctx, plot.xlo, plot.xhi, cols, axes.xnumber, axes.xticks, plot.xlog)
   else
     spec.xticks = category_ticks(xaxis.labels, cols, #xaxis.labels)
   end
@@ -535,9 +535,7 @@ local function draw_mark_lines(plot)
       if y then
         canvas:line(plot.xlo, y, plot.xhi, y, group, 2)
         local text = nn(m.label)
-          or (
-            type(v) == "string" and ("%s %s"):format(v, fmt.number(real --[[@as number]]))
-          )
+          or (type(v) == "string" and ("%s %s"):format(v, N.text(real, plot.ynumber)))
           or nil
         if text then
           local row = canvas:cell_of(plot.xhi, y)
@@ -565,7 +563,7 @@ local function draw_mark_points(plot)
       end
       if best then
         local row, col = canvas:cell_of(best.x, best.y)
-        local text = (what == "max" and "▲" or "▼") .. fmt.number(best.real)
+        local text = (what == "max" and "▲" or "▼") .. N.text(best.real, plot.ynumber)
         -- above the max and below the min, or the other side at the plot's edge
         local up = what == "max"
         if (up and row == 0) or (not up and row == canvas.rows - 1) then
@@ -591,6 +589,7 @@ function M.render(rs, show, ctx, kind)
     xaxis = xaxis,
     stacked = stacked,
     ylog = axes.yscale == "log",
+    ynumber = axes.ynumber,
     xlog = xaxis.numeric and axes.xscale == "log",
   }
   plot.all_y = plotted_values(series, stacked, plot.ylog, plot.xlog)

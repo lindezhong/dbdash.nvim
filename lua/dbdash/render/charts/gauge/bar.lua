@@ -27,9 +27,7 @@ function M.render(rs, show, ctx)
   local out = G.out()
   local v, err = G.value(rs, show)
   if err or type(v) ~= "number" then
-    local msg = err or ("not a number: " .. tostring(v))
-    out:add(msg, { { 0, #msg, ctx.css:hl("warning") } })
-    return out
+    return G.no_number(ctx, out, show, v, err)
   end
   local width = math.max(1, ctx.width)
   local lo, hi = G.range(show)

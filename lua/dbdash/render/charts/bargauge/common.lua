@@ -52,10 +52,10 @@ function M.range(show, items)
   return lo, hi
 end
 
----The value's text (show.format, prefix, unit).
+---The value's text (lib/numbers).
 function M.text(v, show)
-  local text, unit = G.text(v, show)
-  return text .. (unit and (" " .. unit) or "")
+  local N = require("dbdash.render.charts.lib.numbers")
+  return N.text(v, N.spec(show))
 end
 
 local EIGHTHS = { "▏", "▎", "▍", "▌", "▋", "▊", "▉", "█" }

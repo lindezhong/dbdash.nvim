@@ -244,4 +244,21 @@ T["DataTables-like: sort, rows shown, column format and color, row thresholds"] 
   eq(#red, 2) -- both cells of the row with 1234.5
 end
 
+T["numbers: a column's unit, decimals and no_value, else the show's"] = function()
+  local rs = resultset.new({
+    { name = "k", type = "string" },
+    { name = "bytes", type = "integer" },
+    { name = "ms", type = "decimal" },
+  }, { { "a", 1536, "1250.5" }, { "b", vim.NIL, vim.NIL } })
+  local o = out(rs, {
+    unit = "ms",
+    decimals = 1,
+    column_list = { "k", { column = "bytes", unit = "bytes", no_value = "n/a" }, "ms" },
+  })
+  eq(
+    { o.lines[4], o.lines[5] },
+    { "│ a │ 1.5 KiB │ 1.3 s │", "│ b │     n/a │  NULL │" }
+  )
+end
+
 return T

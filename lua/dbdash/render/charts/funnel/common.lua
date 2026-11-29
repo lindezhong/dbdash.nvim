@@ -1,7 +1,7 @@
 -- What a funnel's renderers share: its stages, their percentages, the texts of their
 -- values and the groups of their parts.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
-local fmt = require("dbdash.render.format")
 local nn = require("dbdash.util.null").nn
 
 local M = {}
@@ -52,13 +52,13 @@ end
 ---the largest value.
 function M.texts(stages, show, lw)
   local W = require("dbdash.util.width")
-  local f = nn(show.format)
+  local f = N.spec(show)
   local out, widest = {}, 0
   for i, st in ipairs(stages) do
     widest = math.max(widest, st.value)
     out[i] = {
       label = W.truncate(st.label, lw),
-      value = f and fmt.python(st.value, f) or fmt.number(st.value),
+      value = N.text(st.value, f),
       percent = ("%.0f%%"):format(M.percent(stages, i, show) * 100),
     }
   end

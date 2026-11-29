@@ -276,3 +276,20 @@ panels:
         - { column: ms, label: latency, error_column: sd }
     style:
       errorbar: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 820 AS p99 UNION ALL SELECT 'Tue', 1250 UNION ALL SELECT 'Wed', 2400
+        UNION ALL SELECT 'Thu', 1730 UNION ALL SELECT 'Fri', 960
+    show:
+      type: line
+      title: "unit: ms, axes.y_axis.decimals"
+      description: |
+        The show's `unit` writes the values and the y axis' ticks in it (`ms`: 1250 is
+        1.25 s); `axes.y_axis` may set its own `unit`, `decimals` and `prefix`.
+        `mark_points` writes the extremes in it too. `:help dbdash-chart-numbers`.
+      x_column: day
+      y_columns: [p99]
+      unit: ms
+      mark_points: [max]
+      axes:
+        y_axis: { decimals: 1 }

@@ -100,18 +100,19 @@ end
 ---the last), else one line.
 local function value_lines(ctx, stat, out, text, unit, vstyle, group)
   local rows = vstyle["font-size"] ~= "normal" and big(text) or nil
-  local fits = rows and W.width(rows[1]) + (unit and (W.width(unit) + 1) or 0) <= ctx.width
+  local fits = rows and W.width(rows[1]) + W.width(unit) <= ctx.width
   if not (rows and fits) then
-    local s = W.truncate(text .. (unit and (" " .. unit) or ""), ctx.width)
+    local s = W.truncate(text .. unit, ctx.width)
     out:add(s, { { 0, math.min(#s, #text), group } })
     return
   end
   for r = 1, 3 do
     local s = rows[r]
     local spans = { { 0, #s, group } }
-    if r == 3 and unit then
-      spans[#spans + 1] = { #s + 1, #s + 1 + #unit, select(2, part_of(ctx, stat, "unit")) }
-      s = s .. " " .. unit
+    if r == 3 and unit ~= "" then
+      local at = #s + #unit:match("^ *") -- the unit's own spacing is not colored
+      spans[#spans + 1] = { at, #s + #unit, select(2, part_of(ctx, stat, "unit")) }
+      s = s .. unit
     end
     out:add(s, spans)
   end

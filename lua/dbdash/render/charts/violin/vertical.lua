@@ -27,10 +27,10 @@ function M.render(rs, show, ctx)
   local axes = C.axes(show)
   lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax)
   local spec = { xlabel = axes.xlabel, ylabel = axes.ylabel, height = ctx.plot_height }
-  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.yformat)
+  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels
   local _, rows0 = ctx.frame.plot_size(ctx, spec)
-  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows0, axes.yformat)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows0, axes.ynumber)
   local cols, rows = ctx.frame.plot_size(ctx, spec)
   local canvas = ctx.canvas(cols, rows, { 0, cols }, { lo, hi })
   local hpx = canvas:height_px()

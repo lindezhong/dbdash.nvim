@@ -1407,19 +1407,34 @@ configs (|dbdash-examples|). Every field has a tag:
         format:
           type: string
           description: >-
-            stat, gauge, bargauge, pie: Python format of the values, e.g.
-            "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms".
+            Python format of the values (every type; the y axis' too), e.g.
+            "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms"; it wins over unit.
 <
                                                *dbdash-schema-show.unit* >yaml
         unit:
-          type: string
-          description: "stat, gauge, bargauge: text shown after the value."
+          $ref: "#/definitions/unit"
+<
+                                           *dbdash-schema-show.decimals* >yaml
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 20
+          description: >-
+            Decimals of the values (of the number a unit scales); default by
+            the value's size.
 <
                                              *dbdash-schema-show.prefix* >yaml
         prefix:
           type: string
+          description: 'Text before the values, e.g. "$".'
+<
+                                           *dbdash-schema-show.no_value* >yaml
+        no_value:
+          type: string
+          default: "–"
           description: >-
-            stat, gauge, bargauge: text shown before the value, e.g. "$".
+            The text of a missing value: NULL, or no rows (stat, gauge,
+            bargauge; Grafana noValue).
 <
                                               *dbdash-schema-show.label* >yaml
         label:
@@ -1467,7 +1482,8 @@ configs (|dbdash-examples|). Every field has a tag:
           type: array
           description: >-
             stat: several values side by side, each a column name or {
-            column, label, format, unit, prefix }.
+            column, label, format, unit, decimals, prefix, no_value } (the
+            show's where not set).
           items:
             oneOf:
               - type: string
@@ -1485,10 +1501,16 @@ configs (|dbdash-examples|). Every field has a tag:
                   format: { type: string }
 <
                                  *dbdash-schema-show.value_columns.unit* >yaml
-                  unit: { type: string }
+                  unit: { $ref: "#/definitions/unit" }
+<
+                             *dbdash-schema-show.value_columns.decimals* >yaml
+                  decimals: { type: integer, minimum: 0, maximum: 20 }
 <
                                *dbdash-schema-show.value_columns.prefix* >yaml
                   prefix: { type: string }
+<
+                             *dbdash-schema-show.value_columns.no_value* >yaml
+                  no_value: { type: string }
 <
                                          *dbdash-schema-show.thresholds* >yaml
         thresholds:
@@ -1547,6 +1569,21 @@ configs (|dbdash-examples|). Every field has a tag:
                     type: string
                     description: >-
                       Python format of numbers, e.g. "{:,.2f}", "{:.1%}".
+<
+                                   *dbdash-schema-show.column_list.unit* >yaml
+                  unit: { $ref: "#/definitions/unit" }
+<
+                               *dbdash-schema-show.column_list.decimals* >yaml
+                  decimals: { type: integer, minimum: 0, maximum: 20 }
+<
+                                 *dbdash-schema-show.column_list.prefix* >yaml
+                  prefix: { type: string }
+<
+                               *dbdash-schema-show.column_list.no_value* >yaml
+                  no_value:
+                    type: string
+                    description: >-
+                      The text of NULL cells (else cell.null { content }).
 <
                              *dbdash-schema-show.column_list.thresholds* >yaml
                   thresholds:
@@ -1644,6 +1681,22 @@ configs (|dbdash-examples|). Every field has a tag:
             description: "vim.notify once when the value rises to this step."
 
 <
+                                                *dbdash-schema-def-unit* >yaml
+    unit:
+      type: string
+      description: >-
+        The values' unit (Grafana's): scaled to their size, e.g. bytes:
+        1536 is "1.50 KiB", ms: 1250 is "1.25 s". Listed ids: none, short,
+        percent, percentunit, humidity, dB, ppm, sci, hex, locale; bytes,
+        kbytes, decbytes, bits, decbits, bps, Bps, binBps; ns, µs, ms, s,
+        m, h, d, dtdurationms, dtdurations, clockms, clocks; hertz, ops,
+        reqps, rps, wps, iops, rpm; currencyUSD, currencyEUR, currencyGBP,
+        currencyJPY, currencyCNY; celsius, fahrenheit, watt, kwatt, volt,
+        amp, massg, lengthm, velocityms, pressurehpa. Custom: "suffix:<s>",
+        "prefix:<s>", "si:<s>", "count:<s>", "currency:<s>"; any other text
+        follows the value ("users": "12 users").
+
+<
                                                 *dbdash-schema-def-axis* >yaml
     axis:
       type: object
@@ -1681,6 +1734,23 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             Python format, e.g. "{:,.0f}" or "{:.1%}"; on a time axis an
             os.date format, e.g. "%H:%M" (default by the ticks' step).
+<
+                                               *dbdash-schema-axis.unit* >yaml
+        unit:
+          $ref: "#/definitions/unit"
+          description: "The ticks' unit (a y axis: else the show's)."
+<
+                                           *dbdash-schema-axis.decimals* >yaml
+        decimals:
+          type: integer
+          minimum: 0
+          maximum: 20
+          description: "The ticks' decimals (a y axis: else the show's)."
+<
+                                             *dbdash-schema-axis.prefix* >yaml
+        prefix:
+          type: string
+          description: "Text before the ticks (a y axis: else the show's)."
 
 <
                                                *dbdash-schema-def-style* >yaml

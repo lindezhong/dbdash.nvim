@@ -200,7 +200,8 @@ local SHARED = {
 T["every show field a chart reads is in the schema and in its type's help section"] = function()
   local props = schema_show()
   local charts = DOC:match("%*dbdash%-charts%*(.-)%*dbdash%-templates%*")
-  local shared_sections = help_section("dbdash-chart-axes")
+  local shared_sections = help_section("dbdash-chart-numbers")
+    .. help_section("dbdash-chart-axes")
     .. help_section("dbdash-chart-time-axes")
     .. help_section("dbdash-chart-series")
   local not_in_schema, not_in_help = {}, {}

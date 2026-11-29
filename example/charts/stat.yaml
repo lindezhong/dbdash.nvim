@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # Stat ("KPI"): every option, one panel each (press K on a panel). After Grafana's stat
-# panel: how the value is picked from the rows, its format, prefix and unit, thresholds,
+# panel: how the value is picked from the rows, its format, unit, decimals, prefix and
+# no_value, thresholds,
 # the change and sparkline, color mode, size, and several values side by side. Leave it
 # open for a few refreshes to see the change and the sparkline. Thresholds give the value
 # a class (success, info, warning, danger are colored by default); style rules do the rest.
@@ -108,11 +109,35 @@ panels:
       title: "value_columns: several values"
       description: |
         `value_columns` shows several values side by side (a Grafana stat with several fields),
-        each a column name or `{ column, label, format, unit, prefix }`. The change and
-        sparkline follow the first value.
+        each a column name or `{ column, label, format, unit, decimals, prefix, no_value }`
+        (each else the show's). The change and sparkline follow the first value.
       value_columns:
         - orders
-        - { column: conversion, label: "conversion", format: "{:.0%}" }
+        - { column: conversion, label: "conversion", unit: percentunit, decimals: 0 }
         - { column: refunds, label: "refunds", prefix: "-" }
     style:
       panel: { grid-column: span 2 }
+  - query:
+      sql: |
+        SELECT abs(random() % 5000000000) AS bytes
+    show:
+      type: stat
+      title: "unit: bytes, decimals"
+      description: |
+        `unit` is one of Grafana's units: the value is scaled to its size and the unit's
+        symbol written after it (`bytes`: 1536 is 1.50 KiB; `ms`, `percentunit`, `reqps`,
+        `currencyUSD`, ...; `:help dbdash-chart-numbers`). `decimals` fixes the decimals.
+      unit: bytes
+      decimals: 1
+    style:
+      value: { font-size: normal }
+  - query:
+      sql: |
+        SELECT NULL AS n
+    show:
+      type: stat
+      title: "no_value"
+      description: |
+        `no_value` is the text when there is no value: NULL (else –), or no rows (else a
+        warning; Grafana `noValue`).
+      no_value: "no data"

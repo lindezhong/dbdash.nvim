@@ -1,0 +1,14 @@
+│▀▀█ █▀▀   ▀▀█                         ▄█    ▀▀█ █▀▀
+  ^ 0-31 DbDashStatValue
+  ^ 56-85 DbDashStatValue
+│█▀▀ ▀▀█     █                          █    █▀▀ ▀▀█
+  ^ 0-27 DbDashStatValue
+  ^ 52-79 DbDashStatValue
+│█▄▄ ▄▄█ ▄   █%                        ▄█▄ ▄ █▄▄ ▄▄█ s
+  ^ 0-29 DbDashStatValue
+  ^ 29-30 DbDashMuted
+  ^ 54-87 DbDashStatValue
+  ^ 88-89 DbDashMuted
+│rate                                  lat
+  ^ 0-4 DbDashMuted
+  ^ 38-41 DbDashMuted

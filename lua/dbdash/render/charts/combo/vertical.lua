@@ -47,7 +47,7 @@ local function y2_axis(show)
     title = nn(a.title),
     min = tonumber(nn(a.min_value)),
     max = tonumber(nn(a.max_value)),
-    format = nn(a.format),
+    number = require("dbdash.render.charts.lib.numbers").spec(a),
   }
 end
 
@@ -159,7 +159,7 @@ function M.render(rs, show, ctx)
     legend = legend,
     legend_position = C.legend_position(ctx, #series),
   }
-  local cols, rows = sized(ctx, spec, { lo, hi, axes.yformat }, r.y2[3] and { lo2, hi2, a2.format })
+  local cols, rows = sized(ctx, spec, { lo, hi, axes.ynumber }, r.y2[3] and { lo2, hi2, a2.number })
   local n = math.max(1, #rs.rows)
   local slot = math.max(1, math.floor(cols / n))
   local nbars = 0

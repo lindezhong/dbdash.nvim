@@ -7,10 +7,10 @@
 --       │
 --      ─┴─      whisker cap (wlo)
 -- The options are those of boxdraw: show.whiskers; outlier, mean and value elements.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
 local boxdraw = require("dbdash.render.charts.boxplot.boxdraw")
-local fmt = require("dbdash.render.format")
 
 local M = { name = "vertical" }
 
@@ -59,7 +59,7 @@ local function draw_box(ctx, show, g, i, s, label, c, half, row)
     end
   end
   if show_values then -- the median beside the box
-    g:text(m, c + half + 2, fmt.number(s.median), g_value, true)
+    g:text(m, c + half + 2, N.text(s.median, C.axes(show).ynumber), g_value, true)
   end
 end
 
@@ -74,10 +74,10 @@ function M.render(rs, show, ctx)
   ---@cast hi -nil
   lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax)
   local spec = { xlabel = axes.xlabel, ylabel = axes.ylabel, height = ctx.plot_height }
-  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.yformat)
+  local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
-  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows, axes.yformat)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows, axes.ynumber)
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)

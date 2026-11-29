@@ -61,7 +61,7 @@ function M.render(rs, show, ctx)
     lo,
     hi,
     cols,
-    axes.xformat,
+    axes.xnumber,
     axes.xticks
   )
   local body, body_hl = canvas:render()

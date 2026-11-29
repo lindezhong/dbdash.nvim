@@ -1,8 +1,8 @@
 -- Heat map with one character row per y value; cells may show their values.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local H = require("dbdash.render.charts.heatmap.common")
 local W = require("dbdash.util.width")
-local fmt = require("dbdash.render.format")
 
 local M = { name = "block" }
 
@@ -28,7 +28,7 @@ function M.render(rs, show, ctx)
   local vw = 0
   if ctx.css:get("value").display ~= "none" then -- hidden by the UA sheet
     for _, v in pairs(g.values) do
-      vw = math.max(vw, #fmt.value(v, axes.yformat))
+      vw = math.max(vw, #N.text(v, N.spec(show)))
     end
   end
   local cw = math.max(2, math.min(math.max(6, vw + 1), math.floor(cols / math.max(#g.xs, 1))))
@@ -42,7 +42,7 @@ function M.render(rs, show, ctx)
       if v then
         local hex = scale.color(v) or ""
         if show_values then
-          s = W.pad(fmt.value(v, axes.yformat), cw, "center")
+          s = W.pad(N.text(v, N.spec(show)), cw, "center")
           group = hex:match("^#%x%x%x%x%x%x$") and ctx.color(text_color(hex) .. " on " .. hex)
             or ctx.color("reverse " .. hex)
         else

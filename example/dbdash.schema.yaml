@@ -1099,15 +1099,26 @@ definitions:
       format:
         type: string
         description: >-
-          stat, gauge, bargauge, pie: Python format of the values, e.g.
-          "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms".
+          Python format of the values (every type; the y axis' too), e.g.
+          "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms"; it wins over unit.
       unit:
-        type: string
-        description: "stat, gauge, bargauge: text shown after the value."
+        $ref: "#/definitions/unit"
+      decimals:
+        type: integer
+        minimum: 0
+        maximum: 20
+        description: >-
+          Decimals of the values (of the number a unit scales); default by
+          the value's size.
       prefix:
         type: string
+        description: 'Text before the values, e.g. "$".'
+      no_value:
+        type: string
+        default: "–"
         description: >-
-          stat, gauge, bargauge: text shown before the value, e.g. "$".
+          The text of a missing value: NULL, or no rows (stat, gauge,
+          bargauge; Grafana noValue).
       label:
         type: string
         description: "stat and gauge: a muted line under the value."
@@ -1141,7 +1152,8 @@ definitions:
         type: array
         description: >-
           stat: several values side by side, each a column name or {
-          column, label, format, unit, prefix }.
+          column, label, format, unit, decimals, prefix, no_value } (the
+          show's where not set).
         items:
           oneOf:
             - type: string
@@ -1151,8 +1163,10 @@ definitions:
                 column: { type: string }
                 label: { type: string }
                 format: { type: string }
-                unit: { type: string }
+                unit: { $ref: "#/definitions/unit" }
+                decimals: { type: integer, minimum: 0, maximum: 20 }
                 prefix: { type: string }
+                no_value: { type: string }
       thresholds:
         $ref: "#/definitions/thresholds"
         description: >-
@@ -1193,6 +1207,13 @@ definitions:
                   type: string
                   description: >-
                     Python format of numbers, e.g. "{:,.2f}", "{:.1%}".
+                unit: { $ref: "#/definitions/unit" }
+                decimals: { type: integer, minimum: 0, maximum: 20 }
+                prefix: { type: string }
+                no_value:
+                  type: string
+                  description: >-
+                    The text of NULL cells (else cell.null { content }).
                 thresholds:
                   $ref: "#/definitions/thresholds"
                   description: >-
@@ -1277,6 +1298,20 @@ definitions:
           default: false
           description: "vim.notify once when the value rises to this step."
 
+  unit:
+    type: string
+    description: >-
+      The values' unit (Grafana's): scaled to their size, e.g. bytes:
+      1536 is "1.50 KiB", ms: 1250 is "1.25 s". Listed ids: none, short,
+      percent, percentunit, humidity, dB, ppm, sci, hex, locale; bytes,
+      kbytes, decbytes, bits, decbits, bps, Bps, binBps; ns, µs, ms, s,
+      m, h, d, dtdurationms, dtdurations, clockms, clocks; hertz, ops,
+      reqps, rps, wps, iops, rpm; currencyUSD, currencyEUR, currencyGBP,
+      currencyJPY, currencyCNY; celsius, fahrenheit, watt, kwatt, volt,
+      amp, massg, lengthm, velocityms, pressurehpa. Custom: "suffix:<s>",
+      "prefix:<s>", "si:<s>", "count:<s>", "currency:<s>"; any other text
+      follows the value ("users": "12 users").
+
   axis:
     type: object
     properties:
@@ -1301,6 +1336,17 @@ definitions:
         description: >-
           Python format, e.g. "{:,.0f}" or "{:.1%}"; on a time axis an
           os.date format, e.g. "%H:%M" (default by the ticks' step).
+      unit:
+        $ref: "#/definitions/unit"
+        description: "The ticks' unit (a y axis: else the show's)."
+      decimals:
+        type: integer
+        minimum: 0
+        maximum: 20
+        description: "The ticks' decimals (a y axis: else the show's)."
+      prefix:
+        type: string
+        description: "Text before the ticks (a y axis: else the show's)."
 
   style:
     type: object

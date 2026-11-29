@@ -2068,6 +2068,53 @@ T["stat: format, unit, value_column, options off"] = function()
   )
 end
 
+T["stat: unit, decimals, no_value; value_columns entries over the show's"] = function()
+  stat("unit", { unit = "bytes", decimals = 1 }, stat_rs(1536))
+  stat("no_value", { no_value = "no data" }, stat_rs(nil))
+  local g = render.render(stat_rs(nil), { type = "gauge", no_value = "no data" }, SIZE)
+  eq(g.lines[#g.lines]:find("no data", 1, true) ~= nil, true)
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "rate", type = "number" }, { name = "lat", type = "number" } },
+    { { 0.257, 1250 } }
+  )
+  stat("value_columns_units", {
+    unit = "ms",
+    value_columns = { { column = "rate", unit = "percentunit" }, "lat" },
+  }, rs)
+end
+
+T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = function()
+  local N = require("dbdash.render.charts.lib.numbers")
+  eq(N.text(1536, N.spec({ unit = "bytes" })), "1.50 KiB")
+  eq({ N.parts(1250, N.spec({ unit = "ms", decimals = 2 })) }, { "1.25", " s" })
+  eq(N.text(1234.6, N.spec({ format = "{:,.0f}", unit = "users" })), "1,235 users")
+  eq(N.text(3.14159, N.spec({ decimals = 2, prefix = "~" })), "~3.14")
+  eq(N.text(1234567, {}), "1.23M")
+  eq(N.text(nil, {}), "–")
+  eq(N.text(vim.NIL, N.spec({ no_value = "n/a", unit = "ms" })), "n/a")
+  eq(N.text("up", N.spec({ unit = "ms" })), "up")
+  -- each field of an entry, else its base's
+  local spec = N.spec({ decimals = 0, format = vim.NIL }, N.spec({ unit = "s", decimals = 3 }))
+  eq({ spec.unit, spec.decimals, spec.format }, { "s", 0, nil })
+  eq({ N.custom(N.spec({})), N.custom(N.spec({ decimals = 1 })) }, { false, true })
+  -- a y axis' spec falls back to the show's; an x axis has its own
+  local axes = require("dbdash.render.charts.lib.common").axes({
+    unit = "ms",
+    axes = { y_axis = { decimals = 0 }, x_axis = {} },
+  })
+  eq({ axes.ynumber.unit, axes.ynumber.decimals, axes.xnumber.unit }, { "ms", 0, nil })
+end
+
+T["bar: an axis and values in the show's unit"] = function()
+  golden({
+    type = "bar",
+    x_column = "department",
+    y_columns = { "budget" },
+    unit = "currencyUSD",
+    decimals = 1,
+  }, fx.departments(), "unit", { value = { display = "block" } })
+end
+
 T["stat: falls back to one line when narrow or not drawable"] = function()
   stat(
     "narrow",

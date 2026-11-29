@@ -10,9 +10,9 @@
 --   value display: none hides the values; position: inside puts them in the bar end
 --   axes.y_axis.min_value / max_value   the value axis (the baseline of the bars)
 --   mark_lines       reference lines on the value axis (a value, mean, min, max)
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
-local fmt = require("dbdash.render.format")
 
 local M = {}
 
@@ -116,8 +116,9 @@ local function value_range(bars, stacked, axes)
   return lo, hi, all
 end
 
----Reference line values (numbers, or mean / min / max of `all`).
-local function mark_values(marks, all)
+---Reference line values (numbers, or mean / min / max of `all`, labeled in the number
+---spec `spec`).
+local function mark_values(marks, all, spec)
   local out = {}
   for k, m in ipairs(marks or {}) do
     local v = nn(m.value)
@@ -138,7 +139,7 @@ local function mark_values(marks, all)
     if x then
       out[#out + 1] = {
         value = x,
-        label = nn(m.label) or (type(v) == "string" and ("%s %s"):format(v, fmt.number(x))),
+        label = nn(m.label) or (type(v) == "string" and ("%s %s"):format(v, N.text(x, spec))),
         class = nn(m.class),
         index = k,
       }
@@ -160,7 +161,7 @@ M.mark_group = mark_group
 ---@field show_values boolean
 ---@field fine boolean
 ---@field glyph string?
----@field value_format string?
+---@field value_number dbdash.charts.NumberSpec
 ---@field stacked boolean?
 ---@field bar_width integer?
 ---@field bar_gap integer?
@@ -360,7 +361,7 @@ function M.horizontal(ctx, bars, o)
       for _, s in ipairs(r.segs) do
         total = total + s.value
       end
-      texts[i] = r.bar.text or fmt.value(total, o.value_format)
+      texts[i] = r.bar.text or N.text(total, o.value_number)
       vw = math.max(vw, W.width(texts[i]))
     end
   end
@@ -401,7 +402,7 @@ function M.horizontal(ctx, bars, o)
       lines[i] = l .. string.rep(" ", math.max(0, cols - W.width(l)))
     end
   end
-  if horizontal_marks(ctx, lines, hl, mark_values(o.marks, all), col_of) then
+  if horizontal_marks(ctx, lines, hl, mark_values(o.marks, all, o.value_number), col_of) then
     spec.min_rows = #lines
   end
   spec.yticks = yticks
@@ -480,13 +481,13 @@ local function vertical_bar(ctx, g, v, i, b, o)
     end
     local vg = o.show_values and not v.stacked and value_group(ctx, s)
     if vg then
-      local text = b.text or fmt.value(s.value, o.value_format)
+      local text = b.text or N.text(s.value, o.value_number)
       put_value(g, o, text, start_c + math.floor((bw - W.width(text)) / 2), to, bw + 1, vg)
     end
   end
   local svg = o.show_values and v.stacked and value_group(ctx, segs[1])
   if svg then
-    local text = fmt.value(total, o.value_format)
+    local text = N.text(total, o.value_number)
     put_value(g, o, text, c0 + math.floor((bw - W.width(text)) / 2), top_h, v.slot, svg)
   end
   return c0 + math.floor(width_all / 2)
@@ -504,10 +505,10 @@ function M.vertical(ctx, bars, o)
     legend = o.legend,
     legend_position = o.legend_position,
   }
-  local _, labels = C.y_ticks(ctx, lo, hi, 15, o.value_format)
+  local _, labels = C.y_ticks(ctx, lo, hi, 15, o.value_number)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
-  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows, o.value_format)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, rows, o.value_number)
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   local nseg = (not stacked and bars[1]) and #segments(bars[1]) or 1
@@ -529,7 +530,7 @@ function M.vertical(ctx, bars, o)
     centers[i] = vertical_bar(ctx, g, v, i, b, o)
   end
   -- Reference lines: a row of ┄ at the value over the empty cells, the label at the end.
-  for _, m in ipairs(mark_values(o.marks, all)) do
+  for _, m in ipairs(mark_values(o.marks, all, o.value_number)) do
     local r = rows - 1 - math.floor(v.height_of(m.value))
     if r >= 0 and r < rows then
       local group = mark_group(ctx, m)
@@ -610,7 +611,7 @@ function M.from_show(rs, show, ctx)
     local xi = C.col(rs, nn(show.x_column), "x_column")
     local series = C.series(rs, show)
     local fi = nn(show.from_column) and C.col(rs, show.from_column, "from_column")
-    local vf = C.axes(show).yformat
+    local vf = C.axes(show).ynumber
     local entries = {} -- (several series: their legend)
     if #series > 1 then
       for i, s in ipairs(series) do
@@ -636,7 +637,7 @@ function M.from_show(rs, show, ctx)
             ehi = above,
             value = from and v - from or v,
             from = from or nil, -- from_column: a bar from it to the value (a dumbbell)
-            text = from and (fmt.value(from, vf) .. "–" .. fmt.value(v, vf)) or nil,
+            text = from and (N.text(from, vf) .. "–" .. N.text(v, vf)) or nil,
             group = bar_group(ctx, k, C.color(ctx, show, 1, nil, label)),
             item = k,
           }
@@ -671,7 +672,7 @@ function M.options(show, ctx, legend)
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     show_values = value.display ~= "none",
-    value_format = axes.yformat,
+    value_number = axes.ynumber,
     stacked = nn(show.stacked) == true,
     bar_width = bar.width,
     bar_gap = bar["--gap"],
@@ -733,6 +734,7 @@ function M.histogram(rs, show, ctx)
 end
 
 function M.compute_bins(rs, show)
+  local spec = N.spec(show) -- the bins are of the values
   local vi = C.col(rs, nn(show.value_column), "value_column")
   local vals = {}
   for _, row in ipairs(rs.rows) do
@@ -793,7 +795,7 @@ function M.compute_bins(rs, show)
     bins[i] = {
       lower = a,
       upper = b,
-      label = ("[%s, %s%s"):format(fmt.number(a), fmt.number(b), i == nb and "]" or ")"),
+      label = ("[%s, %s%s"):format(N.text(a, spec), N.text(b, spec), i == nb and "]" or ")"),
       value = counts[i],
     }
   end
@@ -804,11 +806,15 @@ end
 ---into the bin they fall in, as a marked label.
 function M.histogram_marks(show, bins, vals)
   local out = {}
-  for _, m in ipairs(mark_values(nn(show.mark_lines), vals)) do
+  for _, m in ipairs(mark_values(nn(show.mark_lines), vals, N.spec(show))) do
     for _, b in ipairs(bins) do
       if m.value >= b.lower and m.value <= b.upper then
-        out[#out + 1] =
-          { bin = b, label = m.label or fmt.number(m.value), class = m.class, index = m.index }
+        out[#out + 1] = {
+          bin = b,
+          label = m.label or N.text(m.value, N.spec(show)),
+          class = m.class,
+          index = m.index,
+        }
         break
       end
     end

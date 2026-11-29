@@ -86,8 +86,8 @@ end
 
 ---The total written in the hole of a doughnut (its middle line), when it fits.
 local function total_in_hole(ctx, show, sum, body, body_hl, rows, donut)
-  local text =
-    require("dbdash.render.format").value(sum, show.format ~= vim.NIL and show.format or nil)
+  local N = require("dbdash.render.charts.lib.numbers")
+  local text = N.text(sum, N.spec(show))
   local mid = math.floor(rows / 2) + 1
   local chars = {}
   for ch in W.chars(body[mid]) do

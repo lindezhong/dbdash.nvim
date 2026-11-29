@@ -103,6 +103,27 @@ panels:
 
   - query:
       sql: |
+        SELECT 'orders' AS "table", 73400320 AS size, 12.5 AS scan_ms, 'idx_orders_date' AS idx
+        UNION ALL SELECT 'events', 5368709120, 1830.2, NULL
+        UNION ALL SELECT 'users', 524288, NULL, 'users_pkey'
+    show:
+      type: table
+      title: "unit, decimals, no_value (show and column_list)"
+      description: |
+        The show's `unit` and `decimals` apply to every numeric column (`ms`: 1830.2 is
+        1.8 s); a `column_list` entry takes its own (`unit: bytes`: 5368709120 is 5.0 GiB).
+        `no_value` is the text of a column's NULLs (else `cell.null { content }`).
+        `:help dbdash-chart-numbers`.
+      unit: ms
+      decimals: 1
+      column_list:
+        - table
+        - { column: size, unit: bytes }
+        - { column: scan_ms, alias: scan, no_value: "–" }
+        - { column: idx, no_value: "(none)" }
+
+  - query:
+      sql: |
         SELECT 'api' AS service, 12 AS errors UNION ALL SELECT 'web', 0
         UNION ALL SELECT 'worker', 3 UNION ALL SELECT 'cron', 41
     show:

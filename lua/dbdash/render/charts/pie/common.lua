@@ -1,8 +1,8 @@
 -- Data and legend shared by the pie styles.
+local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 local W = require("dbdash.util.width")
-local fmt = require("dbdash.render.format")
 
 local M = {}
 
@@ -59,7 +59,7 @@ function M.legend(items, sum, show, max_label, ctx)
   local lw, vw = 0, 0
   for _, it in ipairs(items) do
     lw = math.max(lw, W.width(it.label))
-    vw = math.max(vw, #fmt.value(it.value, nn(show.format)))
+    vw = math.max(vw, #N.text(it.value, N.spec(show)))
   end
   lw = math.min(lw, max_label or 30)
   local out = {}
@@ -81,7 +81,7 @@ function M.legend(items, sum, show, max_label, ctx)
       put(" " .. W.pad(it.label, lw), g_label)
     end
     if show_values then
-      put("  " .. W.pad(fmt.value(it.value, nn(show.format)), vw, "right"), g_value)
+      put("  " .. W.pad(N.text(it.value, N.spec(show)), vw, "right"), g_value)
     end
     if show_pct then
       put(("  %5.1f%%"):format(it.value / sum * 100), g_pct)
