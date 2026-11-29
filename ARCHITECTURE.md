@@ -425,8 +425,9 @@ on_result → Panel:on_result: queued (setup push.max_queue, unlimited by defaul
               run and prev (`panel:state`, changed.result / changed.error);
               handle:report(ok) tells the source how it went
   panel:state listeners, in order:
-              history (dashboard/history.lua), stat values (track.lua), thresholds
-              (thresholds.lua: `panel:threshold`), view/notifier (errors.notify), commit
+              history (dashboard/history.lua), the values chart types keep (track.lua:
+              the type's `track`), thresholds (thresholds.lua: the type's `levels`,
+              `panel:threshold`), view/notifier (errors.notify), commit
               (commit.lua), the dashboard (its sum)
 ```
 
@@ -644,6 +645,8 @@ render/charts/gauge/
 | `style` | no | the default style of its parts (`selector → properties`): a second UA sheet of its realm's documents |
 | `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered in its realm's documents |
 | `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
+| `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
+| `track` | no | `track(rs, show)` → `value, keep`: a value of each result its panel keeps (the last `keep`), given to its renderers as `ctx.history` (stat: its change and sparkline) |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
 `doc/dbdash.txt` (the type, its parts, properties and groups), `example/charts/<type>.yaml`,
