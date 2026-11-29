@@ -1,0 +1,34 @@
+-- The candlestick chart type (ARCHITECTURE.md#extending): open, high, low and close per
+-- period, a candle each (ECharts candlestick).
+local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local syntax = require("dbdash.css.properties").syntax
+local nn = require("dbdash.util.null").nn
+
+local M = {
+  renderers = { "vertical" },
+  -- candle.up / candle.down (parts of the chart: closing at or above the open, or below),
+  -- wick, mark
+  parts = content.parts(function(_, show)
+    return { marks = nn(show.mark_lines) or {} }
+  end, { G.marks() }),
+  style = {
+    ["chart.candlestick candle.up"] = { color = "DbDashCandlestickUp" },
+    ["chart.candlestick candle.down"] = { color = "DbDashCandlestickDown" },
+  },
+  properties = {
+    -- chart { --body: solid | hollow }: rising candles filled, or drawn as an outline
+    ["--body"] = {
+      inherited = false,
+      initial = "solid",
+      parse = syntax.enum("solid", "hollow"),
+      damage = "relayout",
+    },
+  },
+  highlights = {
+    DbDashCandlestickUp = { link = "DiagnosticOk" },
+    DbDashCandlestickDown = { link = "DiagnosticError" },
+  },
+}
+
+return M

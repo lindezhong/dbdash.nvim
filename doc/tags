@@ -30,6 +30,7 @@ dbdash-chart-bargauge	dbdash.txt	/*dbdash-chart-bargauge*
 dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
+dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
@@ -162,6 +163,7 @@ dbdash-schema-show.bin_range	dbdash-schema.txt	/*dbdash-schema-show.bin_range*
 dbdash-schema-show.bin_width	dbdash-schema.txt	/*dbdash-schema-show.bin_width*
 dbdash-schema-show.bins	dbdash-schema.txt	/*dbdash-schema-show.bins*
 dbdash-schema-show.category_column	dbdash-schema.txt	/*dbdash-schema-show.category_column*
+dbdash-schema-show.close_column	dbdash-schema.txt	/*dbdash-schema-show.close_column*
 dbdash-schema-show.color_column	dbdash-schema.txt	/*dbdash-schema-show.color_column*
 dbdash-schema-show.column_list	dbdash-schema.txt	/*dbdash-schema-show.column_list*
 dbdash-schema-show.column_list.alias	dbdash-schema.txt	/*dbdash-schema-show.column_list.alias*
@@ -176,12 +178,14 @@ dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.delta_mode	dbdash-schema.txt	/*dbdash-schema-show.delta_mode*
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
 dbdash-schema-show.format	dbdash-schema.txt	/*dbdash-schema-show.format*
+dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
 dbdash-schema-show.highlight.class	dbdash-schema.txt	/*dbdash-schema-show.highlight.class*
 dbdash-schema-show.highlight.pattern	dbdash-schema.txt	/*dbdash-schema-show.highlight.pattern*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
+dbdash-schema-show.low_column	dbdash-schema.txt	/*dbdash-schema-show.low_column*
 dbdash-schema-show.mark_lines	dbdash-schema.txt	/*dbdash-schema-show.mark_lines*
 dbdash-schema-show.mark_lines.axis	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.axis*
 dbdash-schema-show.mark_lines.class	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.class*
@@ -191,6 +195,7 @@ dbdash-schema-show.mark_points	dbdash-schema.txt	/*dbdash-schema-show.mark_point
 dbdash-schema-show.max	dbdash-schema.txt	/*dbdash-schema-show.max*
 dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
+dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_column*
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
 dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*

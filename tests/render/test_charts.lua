@@ -959,6 +959,81 @@ T["calendar: days of the machine's calendar, sums, range, the latest weeks"] = f
   end)
 end
 
+---Twelve days of prices from 2026-11-02, each opening at the previous close.
+local function prices()
+  local rows, p = {}, 100
+  for i = 0, 11 do
+    local o = p
+    local c = p + ((i * 7) % 11) - 5
+    local h, l = math.max(o, c) + (i % 3) + 1, math.min(o, c) - (i % 4) - 1
+    rows[#rows + 1] = { os.date("!%Y-%m-%d", 1793577600 + i * 86400), o, h, l, c }
+    p = c
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "day", type = "string" },
+    { name = "o", type = "number" },
+    { name = "h", type = "number" },
+    { name = "l", type = "number" },
+    { name = "c", type = "number" },
+  }, rows)
+end
+
+local CANDLES = {
+  type = "candlestick",
+  title = "ACME",
+  x_column = "day",
+  open_column = "o",
+  high_column = "h",
+  low_column = "l",
+  close_column = "c",
+}
+
+T["candlestick: candles, hollow bodies, marks"] = function()
+  in_zone(0, function()
+    golden(CANDLES, prices(), "days")
+    golden(
+      vim.tbl_extend("force", CANDLES, { mark_lines = { { value = "mean", label = "mean" } } }),
+      prices(),
+      "hollow",
+      { chart = { ["--body"] = "hollow" } }
+    )
+  end)
+end
+
+T["candlestick: rising and falling, time order, categories, the latest that fit"] = function()
+  local K = require("dbdash.render.charts.candlestick.common")
+  in_zone(0, function()
+    local list = K.candles(prices(), CANDLES)
+    eq({ #list, list[1].label, list[1].open, list[1].close }, { 12, "11-02", 100, 95 })
+    -- high and low hold open and close
+    for _, cd in ipairs(list) do
+      eq(cd.high >= math.max(cd.open, cd.close) and cd.low <= math.min(cd.open, cd.close), true)
+    end
+  end)
+  -- not times: categories in row order
+  local rs = require("dbdash.db.resultset").new({
+    { name = "q", type = "string" },
+    { name = "o", type = "number" },
+    { name = "h", type = "number" },
+    { name = "l", type = "number" },
+    { name = "c", type = "number" },
+  }, { { "Q2", 5, 9, 4, 8 }, { "Q1", 8, 8, 2, 3 } })
+  local list = K.candles(rs, vim.tbl_extend("force", CANDLES, { x_column = "q" }))
+  eq({ list[1].label, list[2].label }, { "Q2", "Q1" })
+  -- the rising one is candle.up, the falling candle.down
+  local out = render.render(rs, vim.tbl_extend("force", CANDLES, { x_column = "q" }), SIZE)
+  local groups = {}
+  for _, h in ipairs(out.hl) do
+    groups[h.group] = true
+  end
+  eq({ groups.DbDashCandlestickUp, groups.DbDashCandlestickDown }, { true, true })
+  -- narrow: the latest candles
+  in_zone(0, function()
+    local narrow = text_of(render.render(prices(), CANDLES, { width = 24, height = 10 }))
+    eq(narrow:find("11-02", 1, true) == nil and narrow:find("11-1", 1, true) ~= nil, true)
+  end)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

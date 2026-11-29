@@ -834,6 +834,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - bargauge
             - timeline
             - calendar
+            - candlestick
             - text
           default: table
 <
@@ -1064,6 +1065,26 @@ configs (|dbdash-examples|). Every field has a tag:
                                            *dbdash-schema-show.y_column* >yaml
         y_column: { type: string }
 <
+                                        *dbdash-schema-show.open_column* >yaml
+        open_column:
+          type: string
+          description: "candlestick: the price at the start of each period."
+<
+                                        *dbdash-schema-show.high_column* >yaml
+        high_column:
+          type: string
+          description: "candlestick: the highest price."
+<
+                                         *dbdash-schema-show.low_column* >yaml
+        low_column:
+          type: string
+          description: "candlestick: the lowest price."
+<
+                                       *dbdash-schema-show.close_column* >yaml
+        close_column:
+          type: string
+          description: "candlestick: the price at the end of each period."
+<
                                       *dbdash-schema-show.series_column* >yaml
         series_column:
           type: string
@@ -1075,9 +1096,9 @@ configs (|dbdash-examples|). Every field has a tag:
         time_format:
           type: string
           description: >-
-            timeline, calendar: how strings of the time column are read, a
-            strftime format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%);
-            default ISO 8601. Numbers are seconds since the epoch.
+            timeline, calendar, candlestick: how strings of the time column
+            are read, a strftime format (%Y %y %m %d %e %H %M %S %f %j %b %B
+            %z %T %%); default ISO 8601. Numbers are seconds since the epoch.
 <
                                               *dbdash-schema-show.range* >yaml
         range:
@@ -1099,8 +1120,8 @@ configs (|dbdash-examples|). Every field has a tag:
         time_zone:
           type: string
           description: >-
-            timeline, calendar: the zone of times without one: UTC
-            (default), an offset such as +08:00, or local (the machine's).
+            timeline, calendar, candlestick: the zone of times without one:
+            UTC (default), an offset such as +08:00, or local (the machine's).
             Times are shown in the machine's zone.
 <
                                           *dbdash-schema-show.y_columns* >yaml
@@ -1355,6 +1376,12 @@ configs (|dbdash-examples|). Every field has a tag:
           then: { required: [value_column] }
         - if: { properties: { type: { const: heatmap } }, required: [type] }
           then: { required: [x_column, y_column, value_column] }
+        - if:
+            properties: { type: { const: candlestick } }
+            required: [type]
+          then:
+            required:
+              [x_column, open_column, high_column, low_column, close_column]
         - if: { properties: { type: { const: calendar } }, required: [type] }
           then: { required: [x_column, value_column] }
         - if: { properties: { type: { const: timeline } }, required: [type] }
@@ -1739,6 +1766,12 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               chart (bargauge): how bars are drawn (Grafana displayMode): in
               their threshold's color, in the color of each step, or as cells.
+          "--body":
+            enum: [solid, hollow]
+            default: solid
+            description: >-
+              chart (candlestick): rising candles' bodies filled, or drawn as
+              an outline.
           "--gap":
             type: integer
             minimum: 0

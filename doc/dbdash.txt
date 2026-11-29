@@ -776,6 +776,7 @@ Elements                                                 *dbdash-css-elements*
         gauge[name]  bar gauges: one per row > label, bar, track, value
         month, weekday, cell.empty   a calendar's labels, its days without
                      data
+        candle       candlesticks: candle.up, candle.down
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
                      (.null, .<threshold class>)
@@ -843,6 +844,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --angle                       pie circle, gauge arc: 360, 240 or 180 (a
                                 half)
   --mode                        bargauge: basic, gradient, lcd
+  --body                        candlestick: solid, hollow
   --gap                         bar, histogram: bar: columns or lines
                                 between categories
   --position                    legend: right, bottom; bar value: end,
@@ -923,6 +925,7 @@ left out.
   bargauge   a bar per row between min and max   label_column, value_column
   timeline   the state of each thing over time   x_column, series, value
   calendar   a value per day, as a color         x_column, value_column
+  candlestick  open, high, low, close per period x_column, open_column, ...
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -972,12 +975,12 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
 
 Time axes                                            *dbdash-chart-time-axes*
 
-The x axis of a timeline and the days of a calendar are times. Their column
-holds times: numbers are seconds since the epoch, strings are ISO 8601
-("2026-11-29", "2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read
-with `time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions
-of a second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose
-time cannot be read is left out.
+The x axis of a timeline, the days of a calendar and the periods of a
+candlestick are times. Their column holds times: numbers are seconds since the
+epoch, strings are ISO 8601 ("2026-11-29", "2026-11-29 12:00",
+"2026-11-29T12:00:00.5+08:00"), or read with `time_format`, a strftime format:
+%Y %y %m %d %e %H %M %S %f (fractions of a second) %j %b %B (month names) %z
+(a zone) %T (%H:%M:%S) %%. A row whose time cannot be read is left out.
 
   time_format  how strings are read (default ISO 8601)
   time_zone    the zone of strings without one: UTC (default), an offset
@@ -1530,6 +1533,46 @@ hides it); `month` (the labels over the weeks), `weekday` (Mon, Wed, Fri),
 `cell.empty` (a day without data; `content`, ·). Renderers: `block` (default,
 a block per day) and `halfblock` (two days per character: twice the weeks
 fit). Example: `example/charts/calendar.yaml`.
+
+------------------------------------------------------------------------------
+Candlestick                                        *dbdash-chart-candlestick*
+
+Open, high, low and close per period, a candle each (ECharts candlestick;
+rising and falling candles are two colors, which do not show here): >
+        ┌──────────────────────────────────────┐
+    105 │                │     │  │            │
+        │             │  │  █  █  █  │  │  │   │
+    100 │ █     │  █  █  █  █  │  █  █  █  █   │
+        │ █  │  │  █  │  █  █  │  █  █  │  █   │
+        │ █  █  █  █     │  │     │  │  │  █   │
+     95 │ █  █  █  █        │              █   │
+        │    │  │  │                       │   │
+     90 │          │                       │   │
+        └──────────────────────────────────────┘
+         11-02   11-05    11-08    11-11
+<Data: a period column and four prices, one row per period: >sql
+  SELECT day, first_price, max_price, min_price, last_price FROM daily
+<>yaml
+  show: { type: candlestick, x_column: day, open_column: first_price,
+          high_column: max_price, low_column: min_price,
+          close_column: last_price }
+<When every x value reads as a time the candles are in time order and their
+labels in the machine's zone (|dbdash-chart-time-axes|); else they are
+categories in row order. When they do not fit, the latest ones show.
+Fields:
+
+  x_column       the periods (required)
+  open_column, high_column, low_column, close_column   the prices
+                 (required; a row without all four as numbers is left out)
+  time_format, time_zone   how the times are read
+  axes           `x_axis.format` (os.date), `y_axis` (title, min_value,
+                 max_value, format), |dbdash-chart-axes|
+  mark_lines     price levels: numbers, or mean / min / max of the closes
+
+Style: `candle.up` (closing at or above its open; DbDashCandlestickUp),
+`candle.down` (DbDashCandlestickDown), `chart { --body: solid | hollow }`
+(rising bodies filled, or as an outline ▯), `mark.<class>`. Renderer:
+`vertical`. Example: `example/charts/candlestick.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
@@ -2961,7 +3004,9 @@ All groups link to standard groups by default:
 
 A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
 DbDashStatValue (Number), DbDashStatUp (DiagnosticOk), DbDashStatDown
-(DiagnosticError), its value and its change.
+(DiagnosticError), its value and its change; the candlestick's:
+DbDashCandlestickUp (DiagnosticOk), DbDashCandlestickDown (DiagnosticError),
+rising and falling candles.
 
 Sidebar: `DbDashSidebarDir` (directory names and their ▸/▾, links to
 `Directory`), the marks `DbDashSidebarActive` (● every panel fetches,
