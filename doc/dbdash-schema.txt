@@ -1436,6 +1436,10 @@ configs (|dbdash-examples|). Every field has a tag:
             The text of a missing value: NULL, or no rows (stat, gauge,
             bargauge; Grafana noValue).
 <
+                                           *dbdash-schema-show.mappings* >yaml
+        mappings:
+          $ref: "#/definitions/mappings"
+<
                                               *dbdash-schema-show.label* >yaml
         label:
           type: string
@@ -1512,6 +1516,9 @@ configs (|dbdash-examples|). Every field has a tag:
                              *dbdash-schema-show.value_columns.no_value* >yaml
                   no_value: { type: string }
 <
+                             *dbdash-schema-show.value_columns.mappings* >yaml
+                  mappings: { $ref: "#/definitions/mappings" }
+<
                                          *dbdash-schema-show.thresholds* >yaml
         thresholds:
           $ref: "#/definitions/thresholds"
@@ -1584,6 +1591,9 @@ configs (|dbdash-examples|). Every field has a tag:
                     type: string
                     description: >-
                       The text of NULL cells (else cell.null { content }).
+<
+                               *dbdash-schema-show.column_list.mappings* >yaml
+                  mappings: { $ref: "#/definitions/mappings" }
 <
                              *dbdash-schema-show.column_list.thresholds* >yaml
                   thresholds:
@@ -1679,6 +1689,55 @@ configs (|dbdash-examples|). Every field has a tag:
             type: boolean
             default: false
             description: "vim.notify once when the value rises to this step."
+
+<
+                                            *dbdash-schema-def-mappings* >yaml
+    mappings:
+      type: array
+      description: >-
+        Value mappings (Grafana's): the first entry that matches a value
+        gives it a text (its whole text, no unit) and a class (on its
+        element, before a threshold's; a timeline's or status' state is
+        named by the text, else the class). Each entry matches by one of
+        value, range, pattern or special.
+      items:
+        type: object
+        properties:
+<
+                                          *dbdash-schema-mappings.value* >yaml
+          value:
+            type: [number, string, boolean]
+            description: "This value (numbers match their text too)."
+<
+                                          *dbdash-schema-mappings.range* >yaml
+          range:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items: { type: [number, "null"] }
+            description: "A number in [from, to], both in it; null: open."
+<
+                                        *dbdash-schema-mappings.pattern* >yaml
+          pattern:
+            type: string
+            description: >-
+              An ECMAScript regex a text matches (no $1 in the text).
+<
+                                        *dbdash-schema-mappings.special* >yaml
+          special:
+            enum: ["null", "nan", "null+nan", "true", "false", "empty"]
+            description: "NULL, NaN, true, false, or an empty text."
+<
+                                           *dbdash-schema-mappings.text* >yaml
+          text: { type: string, description: "The value's text." }
+<
+                                          *dbdash-schema-mappings.class* >yaml
+          class: { type: string, description: "The value's class." }
+        oneOf:
+          - required: [value]
+          - required: [range]
+          - required: [pattern]
+          - required: [special]
 
 <
                                              *dbdash-schema-def-reducer* >yaml

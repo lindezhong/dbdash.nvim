@@ -124,6 +124,31 @@ panels:
 
   - query:
       sql: |
+        SELECT '/api/orders' AS path, 200 AS code, 'true' AS cached
+        UNION ALL SELECT '/api/users', 503, 'false'
+        UNION ALL SELECT '/health', 200, NULL
+        UNION ALL SELECT '/api/search', 429, 'false'
+    show:
+      type: table
+      title: "mappings: a cell's text and class"
+      description: |
+        `mappings` (a `column_list` entry's, else the show's) give cells a text and a class
+        (Grafana value mappings; `cell.<class>` styles it): 500..599 are `danger`, 200 is
+        `OK`; `special: true / false / null` map booleans' text and NULLs.
+      column_list:
+        - path
+        - column: code
+          mappings:
+            - { value: 200, text: OK, class: success }
+            - { range: [500, 599], class: danger }
+        - column: cached
+          mappings:
+            - { special: "true", text: "✓" }
+            - { special: "false", text: "✗" }
+            - { special: "null", text: "?" }
+
+  - query:
+      sql: |
         SELECT 'api' AS service, 12 AS errors UNION ALL SELECT 'web', 0
         UNION ALL SELECT 'worker', 3 UNION ALL SELECT 'cron', 41
     show:

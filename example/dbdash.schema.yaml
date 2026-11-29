@@ -1119,6 +1119,8 @@ definitions:
         description: >-
           The text of a missing value: NULL, or no rows (stat, gauge,
           bargauge; Grafana noValue).
+      mappings:
+        $ref: "#/definitions/mappings"
       label:
         type: string
         description: "stat and gauge: a muted line under the value."
@@ -1167,6 +1169,7 @@ definitions:
                 decimals: { type: integer, minimum: 0, maximum: 20 }
                 prefix: { type: string }
                 no_value: { type: string }
+                mappings: { $ref: "#/definitions/mappings" }
       thresholds:
         $ref: "#/definitions/thresholds"
         description: >-
@@ -1214,6 +1217,7 @@ definitions:
                   type: string
                   description: >-
                     The text of NULL cells (else cell.null { content }).
+                mappings: { $ref: "#/definitions/mappings" }
                 thresholds:
                   $ref: "#/definitions/thresholds"
                   description: >-
@@ -1297,6 +1301,41 @@ definitions:
           type: boolean
           default: false
           description: "vim.notify once when the value rises to this step."
+
+  mappings:
+    type: array
+    description: >-
+      Value mappings (Grafana's): the first entry that matches a value
+      gives it a text (its whole text, no unit) and a class (on its
+      element, before a threshold's; a timeline's or status' state is
+      named by the text, else the class). Each entry matches by one of
+      value, range, pattern or special.
+    items:
+      type: object
+      properties:
+        value:
+          type: [number, string, boolean]
+          description: "This value (numbers match their text too)."
+        range:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { type: [number, "null"] }
+          description: "A number in [from, to], both in it; null: open."
+        pattern:
+          type: string
+          description: >-
+            An ECMAScript regex a text matches (no $1 in the text).
+        special:
+          enum: ["null", "nan", "null+nan", "true", "false", "empty"]
+          description: "NULL, NaN, true, false, or an empty text."
+        text: { type: string, description: "The value's text." }
+        class: { type: string, description: "The value's class." }
+      oneOf:
+        - required: [value]
+        - required: [range]
+        - required: [pattern]
+        - required: [special]
 
   reducer:
     description: >-

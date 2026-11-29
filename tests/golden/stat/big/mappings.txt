@@ -1,0 +1,2 @@
+│busy
+  ^ 0-4 DiagnosticError

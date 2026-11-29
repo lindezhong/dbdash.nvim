@@ -105,3 +105,31 @@ panels:
     style:
       row: { height: 3 }
       value: { text-overflow: ellipsis, text-align: left, font-weight: bold }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 200 AS code
+        UNION ALL SELECT '2026-11-29 11:30', 'api', 503
+        UNION ALL SELECT '2026-11-29 12:20', 'api', 200
+        UNION ALL SELECT '2026-11-29 09:00', 'web', 200
+        UNION ALL SELECT '2026-11-29 14:00', 'web', 429
+        UNION ALL SELECT '2026-11-29 15:30', 'web', 200
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 200
+        UNION ALL SELECT '2026-11-29 18:00', 'web', 200
+    show:
+      type: timeline
+      title: "mappings: values as states"
+      description: |
+        `mappings` turn values into states (Grafana value mappings): 200 is `OK`, 500..599
+        `server_error` with the class `danger`, 429 `throttled`; a state is named by its mapping's
+        text (else its class) and colored by `series.<state>`. `:help dbdash-chart-numbers`.
+      x_column: ts
+      series_column: svc
+      value_column: code
+      mappings:
+        - { value: 200, text: OK }
+        - { range: [500, 599], text: server_error, class: danger }
+        - { value: 429, text: throttled }
+    style:
+      series.OK: { color: DiagnosticOk }
+      series.server_error: { color: DiagnosticError }
+      series.throttled: { color: DiagnosticWarn }

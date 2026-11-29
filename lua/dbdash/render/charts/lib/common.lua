@@ -178,10 +178,14 @@ function M.series_spec(i, name, classes)
   return { index = i, classes = cls, attrs = name and { name = tostring(name) } or nil }
 end
 
----The threshold classes of a value (show.thresholds, show.thresholds_below): stat, gauge
----and bar gauge values.
+---The classes of a value: its mapping's class (show.mappings), else its threshold's
+---(show.thresholds, show.thresholds_below): stat, gauge and bar gauge values.
 ---@return string[]
-function M.threshold_classes(v, show)
+function M.value_classes(v, show)
+  local mapped = require("dbdash.render.charts.lib.mappings").match(show.mappings, v)
+  if mapped and mapped.class then
+    return { mapped.class }
+  end
   local list = nn(show.thresholds)
   if list then
     local T = require("dbdash.render.thresholds")
@@ -271,8 +275,9 @@ function M.axes(show)
     ymax = tonumber(nn(ya.max_value)),
     xmin = tonumber(nn(xa.min_value)),
     xmax = tonumber(nn(xa.max_value)),
-    -- lib/numbers specs: the y axis' fields, else the show's; the x axis' own
-    ynumber = N.spec(ya, N.spec(show)),
+    -- lib/numbers specs: the y axis' fields, else the show's (not its mappings: ticks are
+    -- numbers); the x axis' own
+    ynumber = N.spec(ya, N.spec(show), { mappings = true }),
     xnumber = N.spec(xa),
     -- Chart.js scales: type (linear | log), ticks.count (grid lines are the grid.x /
     -- grid.y elements' display)

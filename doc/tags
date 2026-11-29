@@ -147,6 +147,7 @@ dbdash-schema-def-class	dbdash-schema.txt	/*dbdash-schema-def-class*
 dbdash-schema-def-color	dbdash-schema.txt	/*dbdash-schema-def-color*
 dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
+dbdash-schema-def-mappings	dbdash-schema.txt	/*dbdash-schema-def-mappings*
 dbdash-schema-def-panel	dbdash-schema.txt	/*dbdash-schema-def-panel*
 dbdash-schema-def-query	dbdash-schema.txt	/*dbdash-schema-def-query*
 dbdash-schema-def-reducer	dbdash-schema.txt	/*dbdash-schema-def-reducer*
@@ -158,6 +159,12 @@ dbdash-schema-def-track	dbdash-schema.txt	/*dbdash-schema-def-track*
 dbdash-schema-def-unit	dbdash-schema.txt	/*dbdash-schema-def-unit*
 dbdash-schema-description	dbdash-schema.txt	/*dbdash-schema-description*
 dbdash-schema-interval	dbdash-schema.txt	/*dbdash-schema-interval*
+dbdash-schema-mappings.class	dbdash-schema.txt	/*dbdash-schema-mappings.class*
+dbdash-schema-mappings.pattern	dbdash-schema.txt	/*dbdash-schema-mappings.pattern*
+dbdash-schema-mappings.range	dbdash-schema.txt	/*dbdash-schema-mappings.range*
+dbdash-schema-mappings.special	dbdash-schema.txt	/*dbdash-schema-mappings.special*
+dbdash-schema-mappings.text	dbdash-schema.txt	/*dbdash-schema-mappings.text*
+dbdash-schema-mappings.value	dbdash-schema.txt	/*dbdash-schema-mappings.value*
 dbdash-schema-panel.database	dbdash-schema.txt	/*dbdash-schema-panel.database*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
 dbdash-schema-panel.query	dbdash-schema.txt	/*dbdash-schema-panel.query*
@@ -200,6 +207,7 @@ dbdash-schema-show.column_list.column	dbdash-schema.txt	/*dbdash-schema-show.col
 dbdash-schema-show.column_list.decimals	dbdash-schema.txt	/*dbdash-schema-show.column_list.decimals*
 dbdash-schema-show.column_list.format	dbdash-schema.txt	/*dbdash-schema-show.column_list.format*
 dbdash-schema-show.column_list.height	dbdash-schema.txt	/*dbdash-schema-show.column_list.height*
+dbdash-schema-show.column_list.mappings	dbdash-schema.txt	/*dbdash-schema-show.column_list.mappings*
 dbdash-schema-show.column_list.no_value	dbdash-schema.txt	/*dbdash-schema-show.column_list.no_value*
 dbdash-schema-show.column_list.prefix	dbdash-schema.txt	/*dbdash-schema-show.column_list.prefix*
 dbdash-schema-show.column_list.thresholds	dbdash-schema.txt	/*dbdash-schema-show.column_list.thresholds*
@@ -223,6 +231,7 @@ dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
 dbdash-schema-show.low_column	dbdash-schema.txt	/*dbdash-schema-show.low_column*
+dbdash-schema-show.mappings	dbdash-schema.txt	/*dbdash-schema-show.mappings*
 dbdash-schema-show.mark_lines	dbdash-schema.txt	/*dbdash-schema-show.mark_lines*
 dbdash-schema-show.mark_lines.axis	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.axis*
 dbdash-schema-show.mark_lines.class	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.class*
@@ -283,6 +292,7 @@ dbdash-schema-show.value_columns.column	dbdash-schema.txt	/*dbdash-schema-show.v
 dbdash-schema-show.value_columns.decimals	dbdash-schema.txt	/*dbdash-schema-show.value_columns.decimals*
 dbdash-schema-show.value_columns.format	dbdash-schema.txt	/*dbdash-schema-show.value_columns.format*
 dbdash-schema-show.value_columns.label	dbdash-schema.txt	/*dbdash-schema-show.value_columns.label*
+dbdash-schema-show.value_columns.mappings	dbdash-schema.txt	/*dbdash-schema-show.value_columns.mappings*
 dbdash-schema-show.value_columns.no_value	dbdash-schema.txt	/*dbdash-schema-show.value_columns.no_value*
 dbdash-schema-show.value_columns.prefix	dbdash-schema.txt	/*dbdash-schema-show.value_columns.prefix*
 dbdash-schema-show.value_columns.unit	dbdash-schema.txt	/*dbdash-schema-show.value_columns.unit*

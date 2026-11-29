@@ -16,7 +16,7 @@ local M = {
     local common = require("dbdash.render.charts.gauge.common")
     local v = common.value(rs, show)
     local classes = type(v) == "number"
-        and require("dbdash.render.charts.lib.common").threshold_classes(v, show)
+        and require("dbdash.render.charts.lib.common").value_classes(v, show)
       or {}
     return { gauges = { { classes = classes } } }
   end, {

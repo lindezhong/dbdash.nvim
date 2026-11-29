@@ -38,7 +38,7 @@ local M = {
   -- bullet[name] (one per row) > label, bar (.<threshold class>), target, value; range
   -- (one per show.ranges band: range:nth-child(N))
   parts = content.parts(function(rs, show)
-    local classes = require("dbdash.render.charts.lib.common").threshold_classes
+    local classes = require("dbdash.render.charts.lib.common").value_classes
     local bullets = {}
     for i, it in ipairs(require("dbdash.render.charts.bullet.common").items(rs, show)) do
       bullets[i] = { name = it.label, classes = classes(it.value, show) }

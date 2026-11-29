@@ -1002,16 +1002,30 @@ options):
   prefix    text before the value ("$")
   no_value  the text of a missing value (default –): NULL, or the query of
             a stat, gauge or bar gauge without rows (Grafana noValue)
+  mappings  value mappings (Grafana's), the first that matches a value:
+            `{ value, text, class }` (this value), `{ range: [from, to],
+            text, class }` (a number in it; null: open), `{ pattern,
+            text, class }` (an ECMAScript regex; no $1), `{ special: null
+            | nan | null+nan | true | false | empty, text, class }`; the
+            text is the value's whole text (no unit), the class goes on
+            its element before a threshold's (`value.<class>`, a table's
+            `cell.<class>`); a timeline's or status history's state is
+            named by the text, else the class
 
 Without any of them a number is written short (1234567: "1.23M"). A
 `value_columns` entry (stat) and a `column_list` entry (table) take the
-same fields, each else the show's; so does the y axis (`axes.y_axis`),
-while the x axis has its own: >yaml
+same fields, each else the show's; so does the y axis (`axes.y_axis`;
+not mappings), while the x axis has its own: >yaml
     show: { type: stat, unit: bytes, decimals: 1 }      # 1536: 1.5 KiB
     show:
       type: table
       unit: ms
       column_list: [name, { column: size, unit: bytes, no_value: "n/a" }]
+    show:
+      type: stat
+      mappings:
+        - { value: 0, text: idle }
+        - { range: [90, null], text: "overloaded", class: danger }
 <
 Axes                                                      *dbdash-chart-axes*
 
@@ -1455,6 +1469,7 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
                     the value's text (|dbdash-chart-numbers|): "{:.1%}",
                     unit: bytes, ms, percentunit, currencyUSD, ...
   no_value          the text without a value (default –; no rows too)
+  mappings          a text and a class for values (|dbdash-chart-numbers|)
   label             a muted line under the value
   thresholds        a class on the value by steps (|dbdash-thresholds|);
   thresholds_below  steps apply at or below their value
@@ -1510,6 +1525,7 @@ row, or `reduce` of the rows): >sql
                     the text of the value and of min and max
                     (|dbdash-chart-numbers|)
   no_value          the text without a value (default –; no rows too)
+  mappings          a text and a class for values (|dbdash-chart-numbers|)
   label             a muted line under the value
   thresholds        a class on the bar and the value by steps
   thresholds_below  (|dbdash-thresholds|); `notify` as a stat's
@@ -1554,6 +1570,7 @@ its value reaches (a Grafana bar gauge): >
   format, unit, decimals, prefix
                     the values' text (|dbdash-chart-numbers|)
   no_value          the text of a NULL value (default –)
+  mappings          a text and a class for values (|dbdash-chart-numbers|)
   thresholds        a class on a row's bar and value by steps
   thresholds_below  (|dbdash-thresholds|); each row notifies on its own
 
@@ -1590,6 +1607,8 @@ time of the data (or `axes.x_axis.max_value`). Fields:
   time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
+  mappings          values as states: a mapping's text, else its class
+                    (before thresholds; |dbdash-chart-numbers|)
   axes.x_axis       title, min_value, max_value, format, ticks
   mark_lines        lines at times (`now`), |dbdash-chart-axes|
   merge             false: each row its own span, a column apart (default
@@ -1632,6 +1651,8 @@ blank column between); when they do not fit, the latest show. Fields:
   time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
+  mappings          values as states: a mapping's text, else its class
+                    (before thresholds; |dbdash-chart-numbers|)
   axes.x_axis       title, format (the cells' labels, os.date; default by
                     the span of the times)
 
@@ -2257,14 +2278,15 @@ The rows as a table (the default chart): >
 
   column_list     the columns, in order (default: all): names or
                   `{ column, alias, width, height, align, format, unit,
-                  decimals, prefix, no_value, thresholds,
+                  decimals, prefix, no_value, mappings, thresholds,
                   thresholds_below }`; `width` fixes a column's width,
                   `height` the most lines a cell takes, `align` left,
                   center or right (numbers right by default), `format`,
                   `unit`, `decimals`, `prefix` its numbers' text, else the
                   show's (|dbdash-chart-numbers|), `no_value` the text of
-                  its NULLs (else `cell.null { content }`), `thresholds` a
-                  class on its cells (|dbdash-thresholds|)
+                  its NULLs (else `cell.null { content }`), `mappings` a
+                  text and a class for its values (else the show's),
+                  `thresholds` a class on its cells (|dbdash-thresholds|)
   sort            order the rows: a column, or `{ column, order: asc |
                   desc }` (NULLs last; DataTables order)
   row_thresholds  `{ column, steps, below }`: a class on whole rows by one

@@ -180,7 +180,7 @@ local function one(rs, show, ctx, history, i)
   -- (Grafana colorMode is a rule: value.danger { background-color: ... })
   local vstyle, group = part_of(ctx, stat, "value")
   if not chart.child(stat, "value") then
-    local classes = require("dbdash.render.charts.lib.common").threshold_classes(v, show)
+    local classes = require("dbdash.render.charts.lib.common").value_classes(v, show)
     vstyle, group =
       ctx.css:get("value", { classes = classes }), ctx.css:hl("value", { classes = classes })
   end

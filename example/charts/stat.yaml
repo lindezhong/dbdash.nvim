@@ -158,3 +158,19 @@ panels:
       unit: ms
     style:
       value: { font-size: normal }
+  - query:
+      sql: |
+        SELECT abs(random() % 120) AS load
+    show:
+      type: stat
+      title: "mappings: a text and a class"
+      description: |
+        `mappings` give values a text and a class (Grafana value mappings): 0 is `idle`,
+        90 and more `overloaded` with the class `danger` (colored by the default sheet);
+        others keep their number. Entries match by `value`, `range`, `pattern` (an
+        ECMAScript regex) or `special` (null, nan, true, false, empty).
+      mappings:
+        - { value: 0, text: idle }
+        - { range: [90, null], text: overloaded, class: danger }
+    style:
+      value: { font-size: normal }

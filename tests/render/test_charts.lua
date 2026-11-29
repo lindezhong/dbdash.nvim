@@ -987,6 +987,22 @@ T["timeline: states over time, marks, the machine's zone"] = function()
   end)
 end
 
+T["timeline: mappings name and class the states"] = function()
+  in_zone(0, function()
+    golden(
+      vim.tbl_extend("force", TIMELINE, {
+        mappings = {
+          { value = "up", text = "OK" },
+          { value = "down", text = "Outage", class = "danger" },
+          { pattern = "^deg", class = "warning" },
+        },
+      }),
+      services(),
+      "mappings"
+    )
+  end)
+end
+
 T["timeline: values in blocks, row height, merge"] = function()
   in_zone(0, function()
     golden(TIMELINE, services(), "rows", {
@@ -2081,6 +2097,12 @@ T["stat: unit, decimals, no_value; value_columns entries over the show's"] = fun
     unit = "ms",
     value_columns = { { column = "rate", unit = "percentunit" }, "lat" },
   }, rs)
+end
+
+T["stat: mappings: a text for the value, a class on it"] = function()
+  stat("mappings", {
+    mappings = { { range = { 1000, vim.NIL }, text = "busy", class = "danger" } },
+  }, stat_rs(1047))
 end
 
 T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = function()

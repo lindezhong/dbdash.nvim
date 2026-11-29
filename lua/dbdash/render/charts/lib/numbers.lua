@@ -4,7 +4,8 @@
 --   unit      a unit of util/units ("bytes", "ms", "percentunit", "currencyUSD", any text
 --             as a suffix), with decimals decimals (else the scaled number's own), else
 --   decimals  that many decimals, else a compact number (1.23M);
---   prefix    text before it ("$"); no_value the text of a missing value (default –).
+--   prefix    text before it ("$"); no_value the text of a missing value (default –);
+--   mappings  value mappings (lib/mappings): a mapped text is the whole text, first.
 -- A spec is read from a show, a value_columns or column_list entry or an axis, each field
 -- falling back to a base spec (a y axis to the show's, a value_columns entry to the show's).
 local fmt = require("dbdash.render.format")
@@ -19,34 +20,39 @@ local M = {}
 ---@field decimals integer?
 ---@field prefix string?
 ---@field no_value string?
+---@field mappings table[]?
 
 ---The spec of `show` (a show, a value_columns or column_list entry, an axis), each
----field it does not set from `base`.
+---field it does not set from `base`, but those in `own` (only `show`'s).
 ---@param show table?
 ---@param base dbdash.charts.NumberSpec?
+---@param own table<string, true>?
 ---@return dbdash.charts.NumberSpec
-function M.spec(show, base)
-  show, base = show or {}, base or {}
-  local function pick(v, b)
+function M.spec(show, base, own)
+  show, base, own = show or {}, base or {}, own or {}
+  local function pick(v, b, k)
     v = nn(v)
-    if v == nil then
+    if v == nil and not own[k] then
       return b
     end
     return v
   end
   return {
-    format = pick(show.format, base.format),
-    unit = pick(show.unit, base.unit),
-    decimals = tonumber(pick(show.decimals, base.decimals)),
-    prefix = pick(show.prefix, base.prefix),
-    no_value = pick(show.no_value, base.no_value),
+    format = pick(show.format, base.format, "format"),
+    unit = pick(show.unit, base.unit, "unit"),
+    decimals = tonumber(pick(show.decimals, base.decimals, "decimals")),
+    prefix = pick(show.prefix, base.prefix, "prefix"),
+    no_value = pick(show.no_value, base.no_value, "no_value"),
+    mappings = pick(show.mappings, base.mappings, "mappings"),
   }
 end
 
----Whether `spec` sets how numbers are written (a format, unit, decimals or prefix).
+---Whether `spec` sets how numbers are written (a format, unit, decimals, prefix or
+---mappings).
 ---@param spec dbdash.charts.NumberSpec?
 function M.custom(spec)
-  return spec ~= nil and (spec.format or spec.unit or spec.decimals or spec.prefix) ~= nil
+  return spec ~= nil
+    and (spec.format or spec.unit or spec.decimals or spec.prefix or spec.mappings) ~= nil
 end
 
 ---`v` as its parts: the text with the prefix and the number, and the unit after it ("",
@@ -56,6 +62,11 @@ end
 ---@return string text, string unit
 function M.parts(v, spec)
   spec = spec or {}
+  local mapped = spec.mappings
+    and require("dbdash.render.charts.lib.mappings").match(spec.mappings, v)
+  if mapped and mapped.text then
+    return mapped.text, ""
+  end
   if v == nil or v == vim.NIL then
     return spec.no_value and tostring(spec.no_value) or "–", ""
   end

@@ -244,6 +244,33 @@ T["DataTables-like: sort, rows shown, column format and color, row thresholds"] 
   eq(#red, 2) -- both cells of the row with 1234.5
 end
 
+T["mappings: a cell's text and class, a column's else the show's"] = function()
+  local rs = resultset.new(
+    { { name = "k", type = "string" }, { name = "code", type = "integer" } },
+    { { "a", 200 }, { "b", 503 }, { "c", vim.NIL } }
+  )
+  local o = out(rs, {
+    mappings = { { special = "null", text = "-" } },
+    column_list = {
+      "k",
+      {
+        column = "code",
+        mappings = { { value = 200, text = "OK" }, { range = { 500, 599 }, class = "danger" } },
+      },
+    },
+  })
+  eq(
+    { o.lines[4], o.lines[5], o.lines[6] },
+    { "│ a │   OK │", "│ b │  503 │", "│ c │ NULL │" }
+  )
+  local red = vim.tbl_filter(function(h)
+    return h.row == 4 and h.group == "DiagnosticError"
+  end, o.hl)
+  eq(#red, 1)
+  o = out(rs, { mappings = { { special = "null", text = "-" }, { value = "a", text = "A" } } })
+  eq({ o.lines[4]:sub(1, 6), o.lines[6] }, { "│ A ", "│ c │    - │" })
+end
+
 T["numbers: a column's unit, decimals and no_value, else the show's"] = function()
   local rs = resultset.new({
     { name = "k", type = "string" },

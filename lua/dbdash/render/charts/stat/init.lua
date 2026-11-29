@@ -20,13 +20,13 @@ local M = {
   parts = content.parts(function(rs, show)
     local big = require("dbdash.render.charts.stat.big")
     local common = require("dbdash.render.charts.stat.common")
-    local threshold_classes = require("dbdash.render.charts.lib.common").threshold_classes
+    local value_classes = require("dbdash.render.charts.lib.common").value_classes
     local stats = {}
     for i, sub in ipairs(big.values(show)) do
       local v = common.value(rs, sub)
       stats[i] = {
         name = tostring(nn(sub.value_column) or ""),
-        classes = v ~= nil and threshold_classes(v, sub) or {},
+        classes = v ~= nil and value_classes(v, sub) or {},
       }
     end
     return { stats = stats }

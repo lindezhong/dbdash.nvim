@@ -21,7 +21,7 @@ local M = {
   -- (.<threshold class>); threshold (.<class>): the colors of gradient and lcd modes
   parts = content.parts(function(rs, show)
     local items = require("dbdash.render.charts.bargauge.common").items(rs, show)
-    local classes = require("dbdash.render.charts.lib.common").threshold_classes
+    local classes = require("dbdash.render.charts.lib.common").value_classes
     local gauges = {}
     for i, it in ipairs(items) do
       gauges[i] = { name = it.label, classes = classes(it.value, show) }

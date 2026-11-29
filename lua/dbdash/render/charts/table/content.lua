@@ -123,6 +123,7 @@ function M.build(chart, rs, show)
   end
   local fmt = require("dbdash.render.format").value_text
   local N = require("dbdash.render.charts.lib.numbers")
+  local Mp = require("dbdash.render.charts.lib.mappings")
   content.set(tbl, {
     data = { columns = cols, total = #rs.rows, truncated = rs.truncated or false },
   })
@@ -135,17 +136,23 @@ function M.build(chart, rs, show)
       if col.index then
         v = row[col.index] -- not `and ... or nil`: that turned false into NULL
       end
+      local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
+      local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
       if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
-        local nv = col.number.no_value
-        return { text = nv and tostring(nv), classes = { "null" }, attrs = { column = col.label } }
+        local nv = mapped and mapped.text or col.number.no_value
+        local classes = { "null", mapped and mapped.class or nil }
+        return { text = nv and tostring(nv), classes = classes, attrs = { column = col.label } }
       end
       local text = fmt(v, col.ltype, "", true)
-      local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
-      if n and N.custom(col.number) then
+      if mapped and mapped.text then
+        text = mapped.text
+      elseif n and N.custom(col.number) then
         text = N.text(n, col.number)
       end
       local classes
-      if col.thresholds then
+      if mapped and mapped.class then
+        classes = { mapped.class }
+      elseif col.thresholds then
         local _, step = T.level(v, col.thresholds, col.below)
         classes = T.classes(step)
       end

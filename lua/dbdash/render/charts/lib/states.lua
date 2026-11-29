@@ -10,12 +10,16 @@ local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----The state of a cell: its threshold class when show.thresholds gives it one (numbers),
----else its text.
+---The state of a cell: its mapping's text, else its class (show.mappings), else its
+---threshold class when show.thresholds gives it one (numbers), else its text.
 function M.state_of(v, show)
+  local mapped = require("dbdash.render.charts.lib.mappings").match(show.mappings, v)
+  if mapped then
+    return mapped.text or mapped.class or C.text(v)
+  end
   local n = C.num(v)
   if n and nn(show.thresholds) then
-    local cls = C.threshold_classes(n, show)[1]
+    local cls = C.value_classes(n, show)[1]
     if cls then
       return cls
     end
