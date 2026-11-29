@@ -532,7 +532,7 @@ drawn alone). css keeps nothing of a chart type globally.
 | css and dom: the engine and the standard | a chart type (`render/charts/<type>/init.lua`): its own |
 |---|---|
 | nodes of any tag, events, dirty marks; selectors, specificity, the origins (UA, user, dashboard, panel), inheritance, computed styles (shared, dirty subtrees only), damage (repaint, relayout, rebuild), highlight groups made from computed styles | — |
-| the base properties, as CSS's own: color and font, text, the box, display, content, grid layout; and those of every chart: renderer, canvas, palette | `properties`: its custom properties (pie: `--hole`; pie and gauge: `--angle`; line: `--curve`, `--fill`; heatmap and calendar: `--color-scale`, `--color-steps`; bar, histogram and waterfall: `--gap`, `--position`; funnel: `--gap`, `--align`; bargauge: `--mode`; candlestick: `--body`), registered in the documents of its realm (`doc.properties`); types that share one take it from `render/charts/lib/` (one definition, given by each) |
+| the base properties, as CSS's own: color and font, text, the box, display, content, grid layout; and those of every chart: renderer, canvas, palette | `properties`: its custom properties (pie: `--hole`, `--rose`; pie and gauge: `--angle`; line: `--curve`; line, area and radar: `--fill`; heatmap and calendar: `--color-scale`, `--color-steps`; bar, histogram and waterfall: `--gap`, `--position`; funnel: `--gap`, `--align`; bargauge: `--mode`; candlestick: `--body`), registered in the documents of its realm (`doc.properties`); types that share one take it from `render/charts/lib/` (one definition, given by each) |
 | the UA sheet (`css/ua.lua`), the defaults as a browser's html.css: the dashboard (header, panel, arguments, errors, countdowns), the sidebar, the parts charts share (plot, axis, legend, grid, mark, value, the threshold classes) | `style`: the default style of its own parts (a second UA sheet of the documents of its realm) |
 | the base highlight groups (`css/hl.lua`): DbDashTitle, DbDashAxis, DbDashSeries1..8, DbDashSidebar*, ... | `highlights`: its own groups (stat: DbDashStatValue, DbDashStatUp, DbDashStatDown; candlestick: DbDashCandlestickUp, DbDashCandlestickDown; waterfall: DbDashWaterfallIncrease, DbDashWaterfallDecrease, DbDashWaterfallTotal), default=true so `:hi` wins; Neovim's groups are global, so a type's are named DbDash<Type>... |
 | — | `parts`: its groups of elements |
@@ -650,12 +650,13 @@ render/charts/gauge/
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
 `doc/dbdash.txt` (the type, its parts, properties and groups), `example/charts/<type>.yaml`,
-its tests and goldens. What several types share is in `render/charts/lib/` (no init.lua:
-not a type): helpers, groups of items (series, legend, marks), property definitions, bars
-(`lib/bars.lua`, floating ones too), arcs (`lib/arc.lua`: pie circles, gauges) and the time
-axis (`lib/timeaxis.lua`: timeline, gantt, candlestick). Time columns are read with
-`util/time.lua` (numbers, or strings in a `show.time_format`; without a zone they are in
-`show.time_zone`, UTC by default; shown in the machine's zone).
+its tests and goldens. What several types share is in `render/charts/lib/` (no init.lua: not
+a type): helpers, groups of items (series, legend, marks), property definitions, bars
+(`lib/bars.lua`, floating ones too), arcs (`lib/arc.lua`: pie circles, gauges), the time
+axis (`lib/timeaxis.lua`: timeline, gantt, candlestick) and states (`lib/states.lua`: rows
+by thing and time, their states, a value written in its cell; timeline, status, treemap).
+Time columns are read with `util/time.lua` (numbers, or strings in a `show.time_format`;
+without a zone they are in `show.time_zone`, UTC by default; shown in the machine's zone).
 
 A driver: `db/drivers/<name>/`
 
@@ -702,7 +703,7 @@ by that path).
 | a driver (`dbdash.db.Driver`), `Connection`, `StreamCtx` | `db/types.lua` (base: `db/driver.lua`) | `db/drivers/<name>/init.lua`, found in a realm |
 | a validator (name, checks, after, validate(cfg, ctx)) | `config/types.lua` | every `validate.lua` in a realm: css, db, args, dashboard, render, layout, each driver, each chart type |
 | a chart type (renderers, parts, style, properties, highlights) | `render/registry.lua` (it finds them in a realm) | `render/charts/<type>/init.lua`, found in a realm |
-| chart renderers, canvases, ticks, palettes, frames | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
+| chart renderers, canvases, ticks, palettes, frames (axes left and, as a combo's, right: the spec's `y2labels`, `y2ticks`, `y2label`) | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
 | `dbdash.render.Output` (lines and highlights): the chart only, never its title | `render/types.lua` | every renderer |
 | a registered property (parse, inherited, initial, damage) | `css/properties.lua` (`define`; a document's `doc.properties`) | each chart type's `properties` |
 | a chart's content (DOM) | `render/content` (`build` by commit with the type's `parts`, `root` for renderers) | each chart type's `parts`; read by table and text renderers |
