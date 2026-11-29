@@ -850,6 +850,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --fill                        line, area: series: true fills under a line;
                                 radar: its polygon
   --hole                        pie circle: the hole, a share of the radius
+  --rose                        pie circle: none, radius, area (a rose)
   --angle                       pie circle, gauge arc: 360, 240 or 180 (a
                                 half)
   --mode                        bargauge: basic, gradient, lcd
@@ -1352,13 +1353,13 @@ Shares of a whole, as a proportional bar (default) or a circle: >
   other_label    that slice's name (default "Other"; styled `series.other`)
   format         a Python format of the values: "{:,}", "{:.1f}"
 
-Style: `series` (a slice), `series.other`, `chart { --hole, --angle }`
-(circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut,
-0.5 and more shows the total; `--angle: 180` draws the upper half, 240 a
-horseshoe),
-`legend { --position }`, `legend-item label`, `value`, `percent`.
-Renderers: `bar` (default) and `circle` (on a canvas). Example:
-`example/charts/pie.yaml`.
+Style: `series` (a slice), `series.other`, `chart { --hole, --angle, --rose }`
+(circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut, 0.5 and
+more shows the total; `--angle: 180` draws the upper half, 240 a horseshoe;
+`--rose: radius` draws a Nightingale rose, ECharts roseType: the slices'
+angles equal, their radii following their values, `area` their areas), `legend
+{ --position }`, `legend-item label`, `value`, `percent`. Renderers: `bar`
+(default) and `circle` (on a canvas). Example: `example/charts/pie.yaml`.
 
 ------------------------------------------------------------------------------
 Stat                                                      *dbdash-chart-stat*

@@ -1451,6 +1451,13 @@ definitions:
           description: >-
             chart (pie circle): the hole, a fraction of the radius; 0.5+
             shows the total.
+        "--rose":
+          enum: [none, radius, area]
+          default: none
+          description: >-
+            chart (pie circle): a Nightingale rose (ECharts roseType): the
+            slices' angles equal, their radii (radius) or areas (area)
+            following their values.
         "--angle":
           enum: [180, 240, 360]
           description: >-

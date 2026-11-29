@@ -121,3 +121,19 @@ panels:
       "series.Engineering": { color: "#61afef" }
       "series.Sales": { color: "#98c379" }
       value: { display: none }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 40 AS visits UNION ALL SELECT 'Feb', 25
+        UNION ALL SELECT 'Mar', 60 UNION ALL SELECT 'Apr', 90
+        UNION ALL SELECT 'May', 55 UNION ALL SELECT 'Jun', 30
+    show:
+      type: pie
+      title: "circle, --rose: radius / area"
+      description: |
+        A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice
+        the same angle and a radius following its value; `--rose: area` makes the areas
+        follow the values (the radii their square roots).
+      label_column: month
+      value_column: visits
+    style:
+      chart: { renderer: circle, --rose: radius }

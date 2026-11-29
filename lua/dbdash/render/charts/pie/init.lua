@@ -25,6 +25,14 @@ local M = {
   properties = vim.tbl_extend("error", P.pick({ "position", "angle" }), {
     -- chart { --hole: 0.6 }: a doughnut, the hole a share of the radius (circle)
     ["--hole"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" },
+    -- chart { --rose: radius | area }: a Nightingale rose (circle; ECharts roseType): the
+    -- slices' angles equal, their radii (or areas) following their values
+    ["--rose"] = {
+      inherited = false,
+      initial = "none",
+      parse = syntax.enum("none", "radius", "area"),
+      damage = "relayout",
+    },
   }),
 }
 

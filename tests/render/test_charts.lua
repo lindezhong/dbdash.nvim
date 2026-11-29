@@ -580,6 +580,34 @@ T["heatmap: color-steps, scale range, legend off"] = function()
   eq(text:find("200", 1, true), nil) -- no legend
 end
 
+T["pie: a rose, by radius or by area"] = function()
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "m", type = "string" }, { name = "n", type = "integer" } },
+    { { "Jan", 40 }, { "Feb", 25 }, { "Mar", 60 }, { "Apr", 90 }, { "May", 55 }, { "Jun", 30 } }
+  )
+  local pie = { type = "pie", label_column = "m", value_column = "n" }
+  golden(pie, rs, "rose", { chart = { renderer = "circle", ["--rose"] = "radius" } })
+  golden(pie, rs, "rose_area", { chart = { renderer = "circle", ["--rose"] = "area" } })
+  -- by area the smaller slices are larger than by radius
+  local function dots(rose)
+    local out = render.render(
+      rs,
+      pie,
+      { width = 60, height = 12, style = { chart = { renderer = "circle", ["--rose"] = rose } } }
+    )
+    local n = 0
+    for _, l in ipairs(out.lines) do
+      for ch in l:gmatch("[\226][\160-\163][\128-\191]") do
+        if ch ~= "⠀" then
+          n = n + 1
+        end
+      end
+    end
+    return n
+  end
+  eq(dots("area") > dots("radius") and dots("none") > dots("area"), true)
+end
+
 T["pie: top + Other, hole total, half, legend off, format"] = function()
   local rs = resultset.new(
     { { name = "l", type = "string" }, { name = "v", type = "integer" } },

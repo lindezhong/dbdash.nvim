@@ -46,16 +46,22 @@ end
 ---Fill the circle: each pixel takes the color of the slice its angle falls in along the
 ---sweep (lib/arc.lua: clockwise from 12 o'clock; 180 / 240 left to right over the top); a
 ---hole of donut * r.
-local function fill(canvas, items, sum, donut, angle)
+local function fill(canvas, items, sum, donut, angle, rose)
   local arc = require("dbdash.render.charts.lib.arc")
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local cx, cy = wpx / 2, hpx / 2
   local r = math.min(cx, cy)
-  -- Cumulative slice boundaries as fractions of a full turn.
-  local bounds, acc = {}, 0
+  -- Cumulative slice boundaries as fractions of a full turn; a rose's are equal, its
+  -- slices' radii follow their values (radius) or their areas do (area: the square root)
+  local bounds, acc, radius, top = {}, 0, {}, 0
+  for _, it in ipairs(items) do
+    top = math.max(top, it.value)
+  end
   for i, it in ipairs(items) do
-    acc = acc + it.value / sum
+    acc = acc + (rose and 1 / #items or it.value / sum)
     bounds[i] = acc
+    local share = top > 0 and it.value / top or 0
+    radius[i] = not rose and r or r * (rose == "area" and math.sqrt(share) or share)
   end
   for y = 0, hpx - 1 do
     for x = 0, wpx - 1 do
@@ -70,7 +76,9 @@ local function fill(canvas, items, sum, donut, angle)
             break
           end
         end
-        canvas:pixel(x, y, items[slice].group)
+        if d2 <= radius[slice] ^ 2 then
+          canvas:pixel(x, y, items[slice].group)
+        end
       end
     end
   end
@@ -156,13 +164,14 @@ function M.render(rs, show, ctx)
   local chart = ctx.css:get()
   local donut = math.max(0, math.min(chart["--hole"] or 0, 0.9))
   local angle = chart["--angle"] or 360
+  local rose = chart["--rose"] ~= "none" and chart["--rose"] or nil
   if lw > ctx.width then -- shorten labels until the legend fits the window
     legend = P.legend(items, sum, show, math.max(3, 30 - (lw - ctx.width)), ctx)
     lw = legend_width(legend)
   end
   local cols, rows, beside = size(ctx, legend, lw, pos, angle)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
-  fill(canvas, items, sum, donut, angle)
+  fill(canvas, items, sum, donut, angle, rose)
   local body, body_hl = canvas:render()
   if angle < 360 then -- keep the rows the sweep covers
     local keep = require("dbdash.render.charts.lib.arc").rows(rows, angle)

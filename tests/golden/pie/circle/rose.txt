@@ -1,0 +1,56 @@
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣶⣤⣄⠀⠀⠀⠀⠀⠀⠀⠀⠀   ■ Jan  40   13.3%
+  ^ 36-45 DbDashSeries1
+  ^ 75-78 DbDashSeries1
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⠀⠀⠀⣴⣦⣀⢀⣴⣾⣿⣿⣿⣿⣿⠄⠀⠀⠀⠀⠀⠀⠀   ■ Feb  25    8.3%
+  ^ 15-24 DbDashSeries5
+  ^ 24-36 DbDashSeries6
+  ^ 36-51 DbDashSeries1
+  ^ 75-78 DbDashSeries2
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⠀⠀⢠⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡀⠀⠀⠀⠀⠀⠀⠀⠀   ■ Mar  60   20.0%
+  ^ 12-27 DbDashSeries5
+  ^ 27-36 DbDashSeries6
+  ^ 36-45 DbDashSeries1
+  ^ 45-48 DbDashSeries2
+  ^ 75-78 DbDashSeries3
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⠀⠀⠘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠁⠀⠀⠀⠀⠀⠀⠀⠀   ■ Apr  90   30.0%
+  ^ 12-33 DbDashSeries5
+  ^ 33-36 DbDashSeries4
+  ^ 36-48 DbDashSeries2
+  ^ 75-78 DbDashSeries4
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⠀⠀⠀⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀   ■ May  55   18.3%
+  ^ 15-24 DbDashSeries5
+  ^ 24-36 DbDashSeries4
+  ^ 36-57 DbDashSeries3
+  ^ 75-78 DbDashSeries5
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⣀⣤⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠋⠀⠀⠀⠀⠀   ■ Jun  30   10.0%
+  ^ 6-36 DbDashSeries4
+  ^ 36-57 DbDashSeries3
+  ^ 75-78 DbDashSeries6
+  ^ 78-82 DbDashLegend
+  ^ 82-86 DbDashNumber
+  ^ 86-94 DbDashMuted
+│⠀⠀⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠿⠟⠋⠀⠀⠀⠀⠀⠀⠀
+  ^ 6-36 DbDashSeries4
+  ^ 36-51 DbDashSeries3
+│⠀⠀⠀⠈⠻⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 9-36 DbDashSeries4
+│⠀⠀⠀⠀⠀⠀⠙⠛⠿⢿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 18-36 DbDashSeries4
