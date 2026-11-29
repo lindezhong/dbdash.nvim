@@ -1926,6 +1926,52 @@ T["parallel: axes' ranges, groups, too few measures"] = function()
   eq(text:find("two y_columns", 1, true) ~= nil, true)
 end
 
+local function funnel_links()
+  return require("dbdash.db.resultset").new({
+    { name = "a", type = "string" },
+    { name = "b", type = "string" },
+    { name = "n", type = "number" },
+  }, {
+    { "visits", "signup", 50 },
+    { "visits", "trial", 30 },
+    { "visits", "bounce", 20 },
+    { "signup", "paid", 35 },
+    { "signup", "churn", 15 },
+    { "trial", "paid", 10 },
+    { "trial", "churn", 20 },
+    { "visits", "signup", 0 },
+  })
+end
+
+local SANKEY = {
+  type = "sankey",
+  title = "Funnel",
+  source_column = "a",
+  target_column = "b",
+  value_column = "n",
+}
+
+T["sankey: nodes in columns, bands as wide as the flows"] = function()
+  golden(SANKEY, funnel_links(), "funnel")
+  golden(SANKEY, funnel_links(), "funnel", { chart = { canvas = "block" } })
+end
+
+T["links: nodes, pairs adding up; a sankey's cycle is an error"] = function()
+  local L = require("dbdash.render.charts.lib.links")
+  local nodes, links = L.build(funnel_links(), SANKEY)
+  eq({ #nodes, #links, nodes[1].name, nodes[1].out, nodes[2].into }, { 6, 7, "visits", 100, 50 })
+  local twice = require("dbdash.db.resultset").new(
+    { { name = "a", type = "string" }, { name = "b", type = "string" } },
+    { { "x", "y" }, { "x", "y" }, { "y", "x" } }
+  )
+  local _, pairs_of = L.build(twice, { source_column = "a", target_column = "b" })
+  eq({ #pairs_of, pairs_of[1].value }, { 2, 2 })
+  local text = text_of(
+    render.render(twice, { type = "sankey", source_column = "a", target_column = "b" }, SIZE)
+  )
+  eq(text:find("go round: x -> y -> x", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

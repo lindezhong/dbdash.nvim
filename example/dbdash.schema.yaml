@@ -730,6 +730,7 @@ definitions:
           - flame
           - sunburst
           - parallel
+          - sankey
           - text
         default: table
       title:
@@ -916,6 +917,11 @@ definitions:
         description: >-
           violin: the kernel density's bandwidth, in the values' units
           (default Silverman's rule of thumb).
+      source_column:
+        type: string
+        description: >-
+          sankey, graph: each row's link's source node (value_column its
+          weight, else 1; a pair's rows add up).
       path_column:
         type: string
         description: >-
@@ -946,7 +952,9 @@ definitions:
           value, a range; as lollipops a dumbbell (a dot at each end).
       target_column:
         type: string
-        description: "bullet: the target of each row (its ┃)."
+        description: >-
+          bullet: the target of each row (its ┃); sankey, graph: each row's
+          link's target node.
       ranges:
         type: array
         items: { type: number }
@@ -1221,6 +1229,8 @@ definitions:
           anyOf:
             - { required: [path_column] }
             - { required: [id_column, parent_column] }
+      - if: { properties: { type: { const: sankey } }, required: [type] }
+        then: { required: [source_column, target_column] }
       - if: { properties: { type: { const: parallel } }, required: [type] }
         then: { required: [y_columns] }
       - if: { properties: { type: { const: radar } }, required: [type] }

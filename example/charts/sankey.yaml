@@ -1,0 +1,99 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Sankey: every option, one panel each (press K on a panel). After ECharts' and Plotly's
+# sankey: flows between nodes, a band as wide as each flow, the nodes in columns.
+
+title: "Sankey"
+description: |
+  A sankey diagram shows each row as a flow from `source_column` to `target_column`, as
+  wide as `value_column` (else 1 per row; a pair's rows add up). The nodes stand in
+  columns by their longest path from a source, each as tall as its flow. See
+  `:help dbdash-chart-sankey`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30
+        UNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35
+        UNION ALL SELECT 'signup', 'churn', 15 UNION ALL SELECT 'trial', 'paid', 10
+        UNION ALL SELECT 'trial', 'churn', 20
+    show:
+      type: sankey
+      title: "canvas (default): a funnel's flows"
+      description: |
+        Each node is a series (its color, and its links' out); `series.<name> { color }`
+        colors one, `label` the names.
+      source_column: src
+      target_column: dst
+      value_column: users
+    style:
+      series.paid: { color: DiagnosticOk }
+      series.churn: { color: DiagnosticError }
+  - query:
+      sql: |
+        SELECT 'disk' AS src, 'wal' AS dst UNION ALL SELECT 'disk', 'wal'
+        UNION ALL SELECT 'disk', 'heap' UNION ALL SELECT 'wal', 'replica'
+        UNION ALL SELECT 'heap', 'replica' UNION ALL SELECT 'heap', 'backup'
+    show:
+      type: sankey
+      title: "rows without a value count 1, chart { canvas: block }"
+      description: |
+        Without `value_column` each row weighs 1 and a pair's rows add up (disk to wal is 2).
+      source_column: src
+      target_column: dst
+    style:
+      chart: { canvas: block }
+  - query:
+      sql: |
+        SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30
+        UNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35
+        UNION ALL SELECT 'signup', 'churn', 15
+    show:
+      type: sankey
+      title: "chart { canvas: quadrant }"
+      description: |
+        The same flows on the quadrant canvas.
+      source_column: src
+      target_column: dst
+      value_column: users
+    style:
+      chart: { canvas: quadrant }
+  - query:
+      sql: |
+        SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30
+        UNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35
+        UNION ALL SELECT 'signup', 'churn', 15
+    show:
+      type: sankey
+      title: "chart { canvas: halfblock }"
+      description: |
+        The same flows on the halfblock canvas.
+      source_column: src
+      target_column: dst
+      value_column: users
+    style:
+      chart: { canvas: halfblock }
+  - query:
+      sql: |
+        SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30
+        UNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35
+        UNION ALL SELECT 'signup', 'churn', 15
+    show:
+      type: sankey
+      title: "chart { canvas: ascii }"
+      description: |
+        The same flows on the ascii canvas.
+      source_column: src
+      target_column: dst
+      value_column: users
+    style:
+      chart: { canvas: ascii }

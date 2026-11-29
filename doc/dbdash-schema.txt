@@ -878,6 +878,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - flame
             - sunburst
             - parallel
+            - sankey
             - text
           default: table
 <
@@ -1151,6 +1152,13 @@ configs (|dbdash-examples|). Every field has a tag:
             violin: the kernel density's bandwidth, in the values' units
             (default Silverman's rule of thumb).
 <
+                                      *dbdash-schema-show.source_column* >yaml
+        source_column:
+          type: string
+          description: >-
+            sankey, graph: each row's link's source node (value_column its
+            weight, else 1; a pair's rows add up).
+<
                                         *dbdash-schema-show.path_column* >yaml
         path_column:
           type: string
@@ -1192,7 +1200,9 @@ configs (|dbdash-examples|). Every field has a tag:
                                       *dbdash-schema-show.target_column* >yaml
         target_column:
           type: string
-          description: "bullet: the target of each row (its ┃)."
+          description: >-
+            bullet: the target of each row (its ┃); sankey, graph: each row's
+            link's target node.
 <
                                              *dbdash-schema-show.ranges* >yaml
         ranges:
@@ -1577,6 +1587,8 @@ configs (|dbdash-examples|). Every field has a tag:
             anyOf:
               - { required: [path_column] }
               - { required: [id_column, parent_column] }
+        - if: { properties: { type: { const: sankey } }, required: [type] }
+          then: { required: [source_column, target_column] }
         - if: { properties: { type: { const: parallel } }, required: [type] }
           then: { required: [y_columns] }
         - if: { properties: { type: { const: radar } }, required: [type] }

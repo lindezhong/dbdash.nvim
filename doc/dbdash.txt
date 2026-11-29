@@ -784,6 +784,7 @@ Elements                                                 *dbdash-css-elements*
                      (one per band: range:nth-child(N))
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
+        label        the names of a sankey's nodes, a radar's measures
                      (a violin's series > median, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -953,6 +954,7 @@ left out.
   flame      a tree of values as stacked frames  path_column or id, parent
   sunburst   a tree of values as rings           path_column or id, parent
   parallel   each row as a line across measures  y_columns
+  sankey     flows between nodes                 source, target_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -2076,6 +2078,41 @@ Style: a series is `series:nth-child(N)` / `series.<value>` (`color`);
 `axis` (the axes' lines and ends; `display: none` hides the lines), `label`
 (the measures' names), `legend`. Renderer: `canvas` (braille by default;
 quadrant, block, halfblock, ascii). Example: `example/charts/parallel.yaml`.
+
+------------------------------------------------------------------------------
+Sankey                                                  *dbdash-chart-sankey*
+
+Flows between nodes, a band as wide as each flow, the nodes in columns
+(ECharts and Plotly sankey; the colors do not show here): >
+    ⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪signup⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪paid⡪⣿⣿
+    ⣿⣿⡪visits⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠿⠿⠪⠪⠪⡪⡨⡨⡈⡈⡈⠈⠈⠈⠈⠈⠈⠈⠈⠈⡈⡨⡨⠨⠨⠪⠪⠿⠿
+    ⣿⣿⡪⡪⡪⡪⡪⡪⡢⡢⡢⡠⡠⡀⡀                    ⠈⠈⠊⠊⠢⡢⡠⡠⡂⡊⠊⠈
+    ⠿⠿⠪⠪⠪⠢⡢⡪⡨⡈⠊⠊⠪⠪⠪⡪⡪⡢⡢⡢⡠⡠⡀⡀⡀⡀⡀⣀⣀⡀⡀⡀⡀⡠⡠⠠⠢⠂⠊⠈  ⠈⠈⠈⠊⠢⠢⠢⡠⡠⡠⡠⡀⣀⣀
+           ⠈⠈⠊⠪⠢⡢⡀⡀ ⠈⠈⠈⠊⠊⠪⠪⠪⠪⡪⡪⣿⣿⡪trial⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢churn⡪⣿⣿
+                ⠈⠈⠪⠢⡢⡀⡀
+                    ⠈⠈⠊⠪⡢⡢⡠⡀⡀⡀
+                         ⠈⠈⠊⠊⠊⠪⠿⠿ bounce
+<Data: a source column, a target column and optionally a value column, one
+row per flow (the same pair's rows add up): >sql
+  SELECT from_step, to_step, count(*) AS users FROM transitions GROUP BY 1, 2
+<>yaml
+  show: { type: sankey, source_column: from_step, target_column: to_step,
+          value_column: users }
+<A node stands in the column of its longest path from a node without flows
+in, as tall as the larger of its flows in and out; the fullest column fills
+85% of the height, two lines between its nodes. A band curves from its
+source's right side to its target's left, in its source's color, every
+other pixel (lighter than the nodes). Flows that go round (a -> b -> a) are
+an error naming them. Fields:
+
+  source_column, target_column   a flow's ends (both required)
+  value_column   its weight (default 1 per row; rows without a positive
+                 one are left out)
+
+Style: a node is a series (`series.<name> { color }`, else the palette's),
+its bands out in its color; `label` (the names: right of a node, left of
+the last column's). Renderer: `canvas` (braille by default; quadrant,
+block, halfblock, ascii). Example: `example/charts/sankey.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
