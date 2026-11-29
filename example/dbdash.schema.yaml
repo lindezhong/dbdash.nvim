@@ -896,6 +896,16 @@ definitions:
         description: >-
           waterfall: `total` in it makes a row the total so far (a bar from
           zero); other values (relative) change the total by y_column.
+      volume_column:
+        type: string
+        description: >-
+          candlestick: the volume of each period, under the prices.
+      color_by:
+        enum: [open, previous_close]
+        default: open
+        description: >-
+          candlestick: a candle is up when it closes at or above its open,
+          or its previous period's close (Grafana's color strategy).
       series_column:
         type: string
         description: >-

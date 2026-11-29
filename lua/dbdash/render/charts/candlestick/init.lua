@@ -6,15 +6,17 @@ local syntax = require("dbdash.css.properties").syntax
 local nn = require("dbdash.util.null").nn
 
 local M = {
-  renderers = { "vertical" },
-  -- candle.up / candle.down (parts of the chart: closing at or above the open, or below),
-  -- wick, mark
+  renderers = { "vertical", "ohlc" },
+  -- candle.up / .down / .doji, volume.up / .down (parts of the chart), mark
   parts = content.parts(function(_, show)
     return { marks = nn(show.mark_lines) or {} }
   end, { G.marks() }),
   style = {
     ["chart.candlestick candle.up"] = { color = "DbDashCandlestickUp" },
     ["chart.candlestick candle.down"] = { color = "DbDashCandlestickDown" },
+    ["chart.candlestick candle.doji"] = { color = "DbDashMuted" },
+    ["chart.candlestick volume.up"] = { color = "DbDashCandlestickUp" },
+    ["chart.candlestick volume.down"] = { color = "DbDashCandlestickDown" },
   },
   properties = {
     -- chart { --body: solid | hollow }: rising candles filled, or drawn as an outline

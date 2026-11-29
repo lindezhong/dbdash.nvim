@@ -966,7 +966,8 @@ local function prices()
     local o = p
     local c = p + ((i * 7) % 11) - 5
     local h, l = math.max(o, c) + (i % 3) + 1, math.min(o, c) - (i % 4) - 1
-    rows[#rows + 1] = { os.date("!%Y-%m-%d", 1793577600 + i * 86400), o, h, l, c }
+    rows[#rows + 1] =
+      { os.date("!%Y-%m-%d", 1793577600 + i * 86400), o, h, l, c, 100 + (i * 37) % 90 }
     p = c
   end
   return require("dbdash.db.resultset").new({
@@ -975,6 +976,7 @@ local function prices()
     { name = "h", type = "number" },
     { name = "l", type = "number" },
     { name = "c", type = "number" },
+    { name = "v", type = "number" },
   }, rows)
 end
 
@@ -998,6 +1000,50 @@ T["candlestick: candles, hollow bodies, marks"] = function()
       { chart = { ["--body"] = "hollow" } }
     )
   end)
+end
+
+T["candlestick: ohlc bars, volume, width"] = function()
+  in_zone(0, function()
+    golden(CANDLES, prices(), "days", chart("ohlc"))
+    golden(vim.tbl_extend("force", CANDLES, { volume_column = "v" }), prices(), "volume", {
+      candle = { width = 3 },
+      ["candle.doji"] = { color = "#ffff00" },
+    })
+    -- volume { display: none }: the prices take every row
+    local shown =
+      render.render(prices(), vim.tbl_extend("force", CANDLES, { volume_column = "v" }), SIZE)
+    local hidden = render.render(
+      prices(),
+      vim.tbl_extend("force", CANDLES, { volume_column = "v" }),
+      vim.tbl_extend("force", SIZE, { style = { volume = { display = "none" } } })
+    )
+    eq(text_of(shown) ~= text_of(hidden), true)
+    eq(text_of(hidden), text_of(render.render(prices(), CANDLES, SIZE)))
+  end)
+end
+
+T["candlestick: color_by, doji"] = function()
+  local K = require("dbdash.render.charts.candlestick.common")
+  local rs = require("dbdash.db.resultset").new({
+    { name = "q", type = "string" },
+    { name = "o", type = "number" },
+    { name = "h", type = "number" },
+    { name = "l", type = "number" },
+    { name = "c", type = "number" },
+  }, { { "a", 10, 12, 8, 11 }, { "b", 12, 13, 9, 10 }, { "c", 9, 10, 8, 9 } })
+  local show = vim.tbl_extend("force", CANDLES, { x_column = "q" })
+  local function ups(s)
+    return vim.tbl_map(function(cd)
+      return { cd.rising, cd.doji }
+    end, K.candles(rs, s))
+  end
+  -- since the open: b falls (10 < 12); since the previous close: b falls (10 < 11), c too
+  eq(ups(show), { { true, false }, { false, false }, { true, true } })
+  eq(ups(vim.tbl_extend("force", show, { color_by = "previous_close" })), {
+    { true, false },
+    { false, false },
+    { false, true },
+  })
 end
 
 T["candlestick: rising and falling, time order, categories, the latest that fit"] = function()

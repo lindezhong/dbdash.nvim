@@ -1127,6 +1127,20 @@ configs (|dbdash-examples|). Every field has a tag:
             waterfall: `total` in it makes a row the total so far (a bar from
             zero); other values (relative) change the total by y_column.
 <
+                                      *dbdash-schema-show.volume_column* >yaml
+        volume_column:
+          type: string
+          description: >-
+            candlestick: the volume of each period, under the prices.
+<
+                                           *dbdash-schema-show.color_by* >yaml
+        color_by:
+          enum: [open, previous_close]
+          default: open
+          description: >-
+            candlestick: a candle is up when it closes at or above its open,
+            or its previous period's close (Grafana's color strategy).
+<
                                       *dbdash-schema-show.series_column* >yaml
         series_column:
           type: string

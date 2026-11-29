@@ -14,6 +14,9 @@ local M = {}
 ---@field high number
 ---@field low number
 ---@field close number
+---@field volume number?
+---@field rising boolean up (show.color_by: since its open, or since the previous close)
+---@field doji boolean it closes where it opened
 
 ---The candles: rows with the four prices as numbers (others are left out). The x column
 ---holds times when every value reads as one: their labels are in the machine's zone
@@ -25,6 +28,7 @@ function M.candles(rs, show)
   local hi_ = C.col(rs, nn(show.high_column), "high_column")
   local li = C.col(rs, nn(show.low_column), "low_column")
   local ci = C.col(rs, nn(show.close_column), "close_column")
+  local vi = nn(show.volume_column) and C.col(rs, show.volume_column, "volume_column")
   local out, times = {}, true
   for _, row in ipairs(rs.rows) do
     local o, h, l, c = C.num(row[oi]), C.num(row[hi_]), C.num(row[li]), C.num(row[ci])
@@ -38,6 +42,7 @@ function M.candles(rs, show)
         high = math.max(h, o, c),
         low = math.min(l, o, c),
         close = c,
+        volume = vi and C.num(row[vi]) or nil,
       }
     end
   end
@@ -51,6 +56,13 @@ function M.candles(rs, show)
     for _, cd in ipairs(out) do
       cd.label = time.format(cd.t, f)
     end
+  end
+  -- up or down: since its open (Grafana's Since Open, the default), or since the previous
+  -- close (Since Prior Close; the first since its open)
+  local prior = nn(show.color_by) == "previous_close"
+  for i, cd in ipairs(out) do
+    local base = (prior and i > 1) and out[i - 1].close or cd.open
+    cd.rising, cd.doji = cd.close >= base, cd.close == cd.open
   end
   return out
 end
