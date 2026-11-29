@@ -71,7 +71,8 @@ local function run_example(f)
     end
     local rs = assert(p.state.result, f .. ": no result")
     eq(rs.row_count > 0, true)
-    local out = render.render(rs, p.cfg.show, { width = 100, height = 30 })
+    -- in the dashboard's realm (its config's runtimepath: example/extend has its own types)
+    local out = render.render(rs, p.cfg.show, { width = 100, height = 30, realm = d.realm })
     for _, hl in ipairs(out.hl) do
       if hl.group == "DbDashError" or hl.group == "DbDashWarn" then
         error(f .. ": " .. out.lines[hl.row + 1])
@@ -83,15 +84,8 @@ end
 
 for _, f in ipairs(files) do
   T[f:gsub("^example/", "")] = function()
-    if f:match("^example/extend/") then
-      -- a driver and a chart type of the user's: on the runtimepath, as the example says
-      h.with_extend(function()
-        run_example(f)
-        sched.stop(sched.normalize(f))
-      end)
-    else
-      run_example(f)
-    end
+    run_example(f)
+    sched.stop(sched.normalize(f))
   end
 end
 

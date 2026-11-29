@@ -243,11 +243,13 @@ local function runtimepath(ctx, cfg, raw)
   for i, v in ipairs(list or {}) do
     local path = ("runtimepath[%d]"):format(i)
     local s = ctx:expect(path, v, "string")
-    local dir = vim.fn.expand(s)
-    if not (dir:sub(1, 1) == "/" or dir:match("^%a:[/\\]")) then
+    -- not expand(): it globs (a * against the working directory); normalize expands a
+    -- leading ~ and drops ./ and ../, the * stays for dir/* below
+    local dir = vim.fs.normalize(s)
+    if not (dir:sub(1, 1) == "/" or dir:match("^%a:/")) then
       dir = vim.fs.joinpath(cfg.dir, dir)
     end
-    dir = vim.fs.normalize(vim.fn.fnamemodify(dir, ":p")):gsub("/$", "")
+    dir = vim.fs.normalize(dir):gsub("/$", "")
     local each = dir:match("^(.*)/%*$")
     if each then
       for _, sub in ipairs(vim.fn.globpath(each, "*", false, true)) do
