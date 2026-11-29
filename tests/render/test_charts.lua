@@ -1032,6 +1032,42 @@ T["line, area, scatter: a time x axis (scale: time, a datetime column, time_form
   end)
 end
 
+local function profit()
+  return require("dbdash.db.resultset").new(
+    { { name = "m", type = "integer" }, { name = "v", type = "integer" } },
+    { { 1, -800 }, { 2, -20 }, { 3, 0 }, { 4, 15 }, { 5, 300 }, { 6, 4500 } }
+  )
+end
+
+T["line: symlog, reverse, soft limits; bar: centered zero"] = function()
+  local base = { type = "line", x_column = "m", y_columns = { "v" } }
+  golden(
+    vim.tbl_extend("force", base, { axes = { y_axis = { scale = "symlog" } } }),
+    profit(),
+    "symlog"
+  )
+  golden(
+    vim.tbl_extend(
+      "force",
+      base,
+      { axes = { y_axis = { reverse = true }, x_axis = { reverse = true } } }
+    ),
+    profit(),
+    "reverse"
+  )
+  golden(
+    vim.tbl_extend("force", base, { axes = { y_axis = { soft_min = -2000, soft_max = 6000 } } }),
+    profit(),
+    "soft"
+  )
+  golden({
+    type = "bar",
+    x_column = "m",
+    y_columns = { "v" },
+    axes = { y_axis = { centered_zero = true } },
+  }, profit(), "centered_zero")
+end
+
 T["bar: times as labels, by their step or axes.x_axis.format"] = function()
   in_zone(0, function()
     local days = require("dbdash.db.resultset").new(

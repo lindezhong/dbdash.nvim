@@ -110,12 +110,17 @@ dbdash-schema-arg.required	dbdash-schema.txt	/*dbdash-schema-arg.required*
 dbdash-schema-arg.show	dbdash-schema.txt	/*dbdash-schema-arg.show*
 dbdash-schema-arg.type	dbdash-schema.txt	/*dbdash-schema-arg.type*
 dbdash-schema-args	dbdash-schema.txt	/*dbdash-schema-args*
+dbdash-schema-axis.centered_zero	dbdash-schema.txt	/*dbdash-schema-axis.centered_zero*
 dbdash-schema-axis.decimals	dbdash-schema.txt	/*dbdash-schema-axis.decimals*
 dbdash-schema-axis.format	dbdash-schema.txt	/*dbdash-schema-axis.format*
+dbdash-schema-axis.linear_threshold	dbdash-schema.txt	/*dbdash-schema-axis.linear_threshold*
 dbdash-schema-axis.max_value	dbdash-schema.txt	/*dbdash-schema-axis.max_value*
 dbdash-schema-axis.min_value	dbdash-schema.txt	/*dbdash-schema-axis.min_value*
 dbdash-schema-axis.prefix	dbdash-schema.txt	/*dbdash-schema-axis.prefix*
+dbdash-schema-axis.reverse	dbdash-schema.txt	/*dbdash-schema-axis.reverse*
 dbdash-schema-axis.scale	dbdash-schema.txt	/*dbdash-schema-axis.scale*
+dbdash-schema-axis.soft_max	dbdash-schema.txt	/*dbdash-schema-axis.soft_max*
+dbdash-schema-axis.soft_min	dbdash-schema.txt	/*dbdash-schema-axis.soft_min*
 dbdash-schema-axis.ticks	dbdash-schema.txt	/*dbdash-schema-axis.ticks*
 dbdash-schema-axis.title	dbdash-schema.txt	/*dbdash-schema-axis.title*
 dbdash-schema-axis.unit	dbdash-schema.txt	/*dbdash-schema-axis.unit*

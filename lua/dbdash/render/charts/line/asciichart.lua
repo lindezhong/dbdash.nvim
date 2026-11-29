@@ -70,7 +70,7 @@ function M.render(rs, show, ctx)
   if not ylo then
     return { lines = { "(no data to plot)" }, hl = {} }
   end
-  ylo, yhi = C.limits(ctx, ylo, yhi, axes.ymin, axes.ymax)
+  ylo, yhi = C.limits(ctx, ylo, yhi, axes.ymin, axes.ymax, axes.ysoft)
   local legend = {}
   for i, d in ipairs(data) do
     legend[i] = { label = d.label, group = d.group, symbol = "─" }

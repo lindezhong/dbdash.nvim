@@ -1378,12 +1378,40 @@ definitions:
         type: [number, string]
         description: "Where it ends; on a time axis a time or now."
       scale:
-        enum: [linear, log, time]
+        enum: [linear, log, symlog, time]
         default: linear
         description: >-
           log: one tick per power of ten (Chart.js type: logarithmic);
-          time: the x column holds times (Chart.js type: time; a date or
-          datetime column is one without it), |dbdash-chart-time-axes|.
+          symlog: log, but linear around zero up to linear_threshold,
+          zero and negative values too (Grafana's); time: the x column
+          holds times (Chart.js type: time; a date or datetime column is
+          one without it), |dbdash-chart-time-axes|. Line, area,
+          scatter, bubble.
+      linear_threshold:
+        type: number
+        exclusiveMinimum: 0
+        default: 1
+        description: "symlog: where it stops being linear."
+      reverse:
+        type: boolean
+        default: false
+        description: >-
+          Draw the axis from its end: the largest value at the bottom
+          (y) or the left (x); Chart.js reverse, ECharts inverse. Line,
+          area, scatter, bubble.
+      soft_min:
+        type: number
+        description: >-
+          The axis reaches at least down to it, further when the data
+          does (Chart.js suggestedMin; Grafana softMin).
+      soft_max:
+        type: number
+        description: "And at least up to it (suggestedMax, softMax)."
+      centered_zero:
+        type: boolean
+        default: false
+        description: >-
+          Zero in the middle of the value axis (Grafana centeredZero).
       ticks:
         type: integer
         minimum: 2

@@ -1,0 +1,37 @@
+│  ┌─────────────────────────────────────────────────────────────────────┐
+  ^ 2-215 DbDashBorder
+│1 │                          ■■■■■■ -800                                │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 31-49 DbDashSeries1
+  ^ 50-54 DbDashNumber
+  ^ 86-89 DbDashBorder
+│2 │ -20                                                                 │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-9 DbDashNumber
+  ^ 74-77 DbDashBorder
+│3 │ 0                                                                   │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-7 DbDashNumber
+  ^ 74-77 DbDashBorder
+│4 │ 15                                                                  │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-8 DbDashNumber
+  ^ 74-77 DbDashBorder
+│5 │                                ■■ 300                               │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 37-43 DbDashSeries1
+  ^ 44-47 DbDashNumber
+  ^ 78-81 DbDashBorder
+│6 │                                ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 4500│
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 37-133 DbDashSeries1
+  ^ 134-138 DbDashNumber
+  ^ 138-141 DbDashBorder
+│  └─────────────────────────────────────────────────────────────────────┘
+  ^ 2-215 DbDashBorder

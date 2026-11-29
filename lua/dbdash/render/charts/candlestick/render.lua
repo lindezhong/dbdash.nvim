@@ -77,7 +77,7 @@ function M.render(rs, show, ctx, o)
   for _, m in ipairs(ms) do
     lo, hi = math.min(lo, m.value), math.max(hi, m.value)
   end
-  lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax)
+  lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax, axes.ysoft)
   local spec = { xlabel = axes.xlabel, ylabel = axes.ylabel, height = ctx.plot_height }
   local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels

@@ -1030,7 +1030,8 @@ not mappings), while the x axis has its own: >yaml
 Axes                                                      *dbdash-chart-axes*
 
 Line, area, bar, scatter, bubble, histogram and box plot charts take
-`axes.x_axis` / `axes.y_axis` (Chart.js scales):
+`axes.x_axis` / `axes.y_axis` (Chart.js scales; `scale` log and symlog and
+`reverse` are line's, area's, scatter's and bubble's):
 
   title       the axis title (also `x_label` / `y_label`)
   min_value   where the axis starts (default: the data's, rounded)
@@ -1040,8 +1041,15 @@ Line, area, bar, scatter, bubble, histogram and box plot charts take
   unit, decimals, prefix
               the labels' unit, decimals and prefix
               (|dbdash-chart-numbers|; a y axis: else the show's)
-  scale       linear (default), log (one tick per power of ten) or time
+  scale       linear (default), log (one tick per power of ten), symlog
+              (log, but linear around zero up to `linear_threshold`,
+              default 1: zero and negative values too; Grafana's) or time
               (the x column's times, |dbdash-chart-time-axes|)
+  reverse     true: from its end, the largest value at the bottom (y) or
+              the left (x) (Chart.js reverse, ECharts inverse)
+  soft_min    the axis reaches at least down to it, further when the
+  soft_max    data does (Chart.js suggestedMin / suggestedMax)
+  centered_zero  true: zero in the middle of the value axis (Grafana)
   ticks       about how many ticks
 
 Grid lines are the `grid.x` / `grid.y` elements, hidden by default

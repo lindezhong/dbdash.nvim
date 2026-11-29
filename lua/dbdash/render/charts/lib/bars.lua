@@ -111,6 +111,12 @@ local function value_range(bars, stacked, axes)
     end
   end
   if axes then
+    local soft = axes.ysoft -- soft_min / soft_max widen it; centered_zero centers it
+    lo, hi = math.min(lo, soft.min or lo), math.max(hi, soft.max or hi)
+    if soft.centered then
+      local m = math.max(math.abs(lo), math.abs(hi))
+      lo, hi = -m, m
+    end
     lo, hi = axes.ymin or lo, axes.ymax or hi
   end
   return lo, hi, all
@@ -497,7 +503,14 @@ end
 function M.vertical(ctx, bars, o)
   local stacked = o.stacked
   local minv, maxv, all = value_range(bars, stacked, o.axes)
-  local lo, hi = C.limits(ctx, minv, maxv, o.axes and o.axes.ymin or 0, o.axes and o.axes.ymax)
+  local lo, hi = C.limits(
+    ctx,
+    minv,
+    maxv,
+    o.axes and o.axes.ymin or 0,
+    o.axes and o.axes.ymax,
+    o.axes and o.axes.ysoft
+  )
   local spec = {
     xlabel = o.xlabel,
     ylabel = o.ylabel,

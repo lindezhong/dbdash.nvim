@@ -315,3 +315,33 @@ panels:
         x_axis: { scale: time }
       mark_lines:
         - { value: now, axis: x, label: now }
+  - query:
+      sql: |
+        SELECT 1 AS month, -800 AS profit UNION ALL SELECT 2, -20 UNION ALL SELECT 3, 0
+        UNION ALL SELECT 4, 15 UNION ALL SELECT 5, 300 UNION ALL SELECT 6, 4500
+    show:
+      type: line
+      title: "axes.y_axis: scale: symlog, linear_threshold, soft_min, soft_max"
+      description: |
+        `scale: symlog` is a log scale that is linear around zero (up to
+        `linear_threshold`, default 1), so it shows zero and negative values too (Grafana's
+        symlog); `soft_min` and `soft_max` make the axis reach at least -1000 and 10000,
+        further when the data does (Chart.js `suggestedMin` / `suggestedMax`).
+      x_column: month
+      y_columns: [profit]
+      axes:
+        y_axis: { scale: symlog, linear_threshold: 10, soft_min: -1000, soft_max: 10000 }
+  - query:
+      sql: |
+        SELECT 1 AS lap, 82.4 AS seconds UNION ALL SELECT 2, 80.1 UNION ALL SELECT 3, 79.6
+        UNION ALL SELECT 4, 81.0 UNION ALL SELECT 5, 78.9
+    show:
+      type: line
+      title: "axes.y_axis.reverse"
+      description: |
+        `reverse: true` draws an axis from its end (Chart.js `reverse`, ECharts `inverse`):
+        here the fastest lap is on top. On `x_axis` it puts the largest value at the left.
+      x_column: lap
+      y_columns: [seconds]
+      axes:
+        y_axis: { reverse: true }

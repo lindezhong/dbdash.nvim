@@ -1794,12 +1794,50 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                               *dbdash-schema-axis.scale* >yaml
         scale:
-          enum: [linear, log, time]
+          enum: [linear, log, symlog, time]
           default: linear
           description: >-
             log: one tick per power of ten (Chart.js type: logarithmic);
-            time: the x column holds times (Chart.js type: time; a date or
-            datetime column is one without it), |dbdash-chart-time-axes|.
+            symlog: log, but linear around zero up to linear_threshold,
+            zero and negative values too (Grafana's); time: the x column
+            holds times (Chart.js type: time; a date or datetime column is
+            one without it), |dbdash-chart-time-axes|. Line, area,
+            scatter, bubble.
+<
+                                   *dbdash-schema-axis.linear_threshold* >yaml
+        linear_threshold:
+          type: number
+          exclusiveMinimum: 0
+          default: 1
+          description: "symlog: where it stops being linear."
+<
+                                            *dbdash-schema-axis.reverse* >yaml
+        reverse:
+          type: boolean
+          default: false
+          description: >-
+            Draw the axis from its end: the largest value at the bottom
+            (y) or the left (x); Chart.js reverse, ECharts inverse. Line,
+            area, scatter, bubble.
+<
+                                           *dbdash-schema-axis.soft_min* >yaml
+        soft_min:
+          type: number
+          description: >-
+            The axis reaches at least down to it, further when the data
+            does (Chart.js suggestedMin; Grafana softMin).
+<
+                                           *dbdash-schema-axis.soft_max* >yaml
+        soft_max:
+          type: number
+          description: "And at least up to it (suggestedMax, softMax)."
+<
+                                      *dbdash-schema-axis.centered_zero* >yaml
+        centered_zero:
+          type: boolean
+          default: false
+          description: >-
+            Zero in the middle of the value axis (Grafana centeredZero).
 <
                                               *dbdash-schema-axis.ticks* >yaml
         ticks:

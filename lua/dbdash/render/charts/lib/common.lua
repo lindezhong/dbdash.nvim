@@ -2,6 +2,7 @@
 local resultset = require("dbdash.db.resultset")
 local fmt = require("dbdash.render.format")
 local N = require("dbdash.render.charts.lib.numbers")
+local S = require("dbdash.render.charts.lib.scales")
 
 local M = {}
 
@@ -321,10 +322,37 @@ end
 ---@field xmax number?
 ---@field ynumber dbdash.charts.NumberSpec
 ---@field xnumber dbdash.charts.NumberSpec
----@field yscale "linear"|"log"|string
----@field xscale "linear"|"log"|string
+---@field yscale dbdash.charts.Scale
+---@field xscale dbdash.charts.Scale
+---@field ysoft dbdash.charts.Soft
+---@field xsoft dbdash.charts.Soft
 ---@field yticks table?
 ---@field xticks table?
+
+---@class dbdash.charts.Soft
+---@field min number? the range reaches at least down to it (soft_min)
+---@field max number? and up to it (soft_max)
+---@field centered boolean? zero in the middle (centered_zero)
+
+local function soft_of(a)
+  return {
+    min = tonumber(nn(a.soft_min)),
+    max = tonumber(nn(a.soft_max)),
+    centered = nn(a.centered_zero) == true,
+  }
+end
+
+---The soft limits of a value axis that may be x or y (horizontal charts read x_axis, else
+---y_axis).
+---@return dbdash.charts.Soft
+function M.value_soft(axes)
+  local x, y = axes.xsoft, axes.ysoft
+  return {
+    min = x.min or y.min,
+    max = x.max or y.max,
+    centered = x.centered or y.centered,
+  }
+end
 
 ---Axis settings from show.axes.{x_axis,y_axis} or x_label/y_label.
 ---@return dbdash.render.Axes
@@ -343,10 +371,13 @@ function M.axes(show)
     -- numbers); the x axis' own
     ynumber = N.spec(ya, N.spec(show), { mappings = true }),
     xnumber = N.spec(xa),
-    -- Chart.js scales: type (linear | log), ticks.count (grid lines are the grid.x /
-    -- grid.y elements' display)
-    yscale = nn(ya.scale) or "linear",
-    xscale = nn(xa.scale) or "linear",
+    -- Chart.js scales: type (linear | log; symlog, Grafana's), reverse, ticks.count (grid
+    -- lines are the grid.x / grid.y elements' display); suggestedMin / suggestedMax, and
+    -- Grafana's centered zero (lib/scales, C.limits)
+    yscale = S.of(nn(ya.scale), tonumber(nn(ya.linear_threshold)), nn(ya.reverse) == true),
+    xscale = S.of(nn(xa.scale), tonumber(nn(xa.linear_threshold)), nn(xa.reverse) == true),
+    ysoft = soft_of(ya),
+    xsoft = soft_of(xa),
     yticks = tonumber(nn(ya.ticks)),
     xticks = tonumber(nn(xa.ticks)),
   }
@@ -363,40 +394,36 @@ function M.legend_position(ctx, count)
 end
 
 ---Numeric y ticks for a canvas with `rows` character rows: labels on rows that are hit,
----written by the number spec `ynumber` when it sets one (else the ticks' own).
+---written by the number spec `ynumber` when it sets one (else the ticks' own); lo and hi
+---in the coordinates of `scale` (lib/scales, default linear; reversed: lo on top).
+---@param scale dbdash.charts.Scale?
 ---@return { row: integer, label: string }[] ticks, string[] all_labels
-function M.y_ticks(ctx, lo, hi, rows, ynumber, count, log)
-  local values, labels
-  if log then
-    values, labels = M.log_ticks(lo, hi)
-  else
-    values, labels = ctx.ticks(lo, hi, count or math.max(2, math.min(6, math.floor(rows / 2) + 1)))
-  end
+function M.y_ticks(ctx, lo, hi, rows, ynumber, count, scale)
+  scale = scale or S.of("linear")
+  local values, labels =
+    scale.ticks(ctx, lo, hi, count or math.max(2, math.min(6, math.floor(rows / 2) + 1)))
   local ticks, all = {}, {}
   for i, v in ipairs(values) do
-    local label = N.custom(ynumber) and N.text(log and 10 ^ v or v, ynumber) or labels[i]
+    local label = N.custom(ynumber) and N.text(scale.inv(v), ynumber) or labels[i]
     local frac = (hi == lo) and 0 or (v - lo) / (hi - lo)
-    local row = rows - 1 - math.floor(frac * (rows - 1) + 0.5)
-    ticks[#ticks + 1] = { row = row, label = label }
+    local up = math.floor(frac * (rows - 1) + 0.5) -- rows from the bottom
+    ticks[#ticks + 1] = { row = scale.reverse and up or rows - 1 - up, label = label }
     all[#all + 1] = label
   end
   return ticks, all
 end
 
----Ticks of a log10 axis: lo and hi are exponents; one tick per power of ten.
----@return number[] values the exponents
----@return string[] labels
-function M.log_ticks(lo, hi)
-  local values, labels = {}, {}
-  for e = math.ceil(lo - 1e-9), math.floor(hi + 1e-9) do
-    values[#values + 1] = e
-    labels[#labels + 1] = fmt.number(10 ^ e)
+---Data limits over several series, with optional overrides and padding for ticks; `soft`
+---widens the data's range to its min and max, or centers it on zero, before the padding.
+---@param soft dbdash.charts.Soft?
+function M.limits(ctx, lo, hi, override_lo, override_hi, soft)
+  if lo and hi and soft then
+    lo, hi = math.min(lo, soft.min or lo), math.max(hi, soft.max or hi)
+    if soft.centered then
+      local m = math.max(math.abs(lo), math.abs(hi))
+      lo, hi = -m, m
+    end
   end
-  return values, labels
-end
-
----Data limits over several series, with optional overrides and padding for ticks.
-function M.limits(ctx, lo, hi, override_lo, override_hi)
   lo = override_lo or lo
   hi = override_hi or hi
   if not lo or not hi then

@@ -140,7 +140,7 @@ function M.render(rs, show, ctx)
   local stacked = nn(show.stacked) == true
   local axes, a2 = C.axes(show), y2_axis(show)
   local r = ranges(rs, series, stacked)
-  local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax)
+  local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax, axes.ysoft)
   local lo2, hi2 = C.limits(ctx, r.y2[1], r.y2[2], a2.min, a2.max)
   local legend = {}
   for i, s in ipairs(series) do

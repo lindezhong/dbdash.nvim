@@ -31,17 +31,15 @@ local function category_ticks(labels, cols, n)
   return ticks
 end
 
-local function numeric_ticks(ctx, lo, hi, cols, xnumber, count, log)
-  local values, labels
-  if log then
-    values, labels = C.log_ticks(lo, hi)
-  else
-    values, labels = ctx.ticks(lo, hi, count or math.max(2, math.min(8, math.floor(cols / 10))))
-  end
+---Ticks of a numeric x axis from lo to hi in the coordinates of `scale` (lib/scales).
+local function numeric_ticks(ctx, lo, hi, cols, xnumber, count, scale)
+  scale = scale or require("dbdash.render.charts.lib.scales").of("linear")
+  local values, labels =
+    scale.ticks(ctx, lo, hi, count or math.max(2, math.min(8, math.floor(cols / 10))))
   local ticks = {}
   for i, v in ipairs(values) do
     local col = math.floor((v - lo) / (hi - lo) * (cols - 1) + 0.5)
-    local label = N.custom(xnumber) and N.text(log and 10 ^ v or v, xnumber) or labels[i]
+    local label = N.custom(xnumber) and N.text(scale.inv(v), xnumber) or labels[i]
     ticks[#ticks + 1] = { col = col, label = label, value = v }
   end
   return ticks
@@ -154,10 +152,6 @@ local function interp(points, x)
   end
 end
 
-local function log10(v)
-  return v > 0 and math.log10(v) or nil
-end
-
 ---Least-squares line y = a + b x through the points, or nil.
 local function regression(pts)
   local n, sx, sy, sxx, sxy = #pts, 0, 0, 0, 0
@@ -200,9 +194,10 @@ local function label_at(canvas, row, col, text, group)
 end
 
 ---The values as plotted: the real ones kept (p.real, and every y for marks), stacked
----(cumulative, or each x summing to 100), log10 of log scales (non-positive ones dropped).
+---(cumulative, or each x summing to 100), in the axes' scales' coordinates (lib/scales:
+---a log scale drops values not above zero).
 ---@return number[] all_y the real values
-local function plotted_values(series, stacked, ylog, xlog)
+local function plotted_values(series, stacked, ys, xs)
   local all_y = {}
   for _, s in ipairs(series) do
     for _, p in ipairs(s.points) do
@@ -233,12 +228,12 @@ local function plotted_values(series, stacked, ylog, xlog)
       end
     end
   end
-  if ylog or xlog then -- plot log10 of the values; non-positive values cannot be shown
+  if ys.name ~= "linear" or xs.name ~= "linear" then
     for _, s in ipairs(series) do
       local kept = {}
       for _, p in ipairs(s.points) do
-        p.y = ylog and log10(p.y) or p.y
-        p.x = xlog and log10(p.x) or p.x
+        p.y = ys.fwd(p.y)
+        p.x = xs.fwd(p.x)
         if p.x and p.y then
           kept[#kept + 1] = p
         end
@@ -264,25 +259,29 @@ local function ranges(plot, axes)
   if not xlo then
     return false
   end
-  if plot.kind == "area" and not plot.ylog then
+  local ys, xs = plot.ys, plot.xs
+  if plot.kind == "area" and ys.name ~= "log" then
     ylo, yhi = math.min(ylo, 0), math.max(yhi, 0)
   end
-  if plot.ylog then
-    ylo = axes.ymin and log10(axes.ymin) or math.floor(ylo)
-    yhi = axes.ymax and log10(axes.ymax) or math.ceil(yhi)
+  if ys.rounds then -- whole steps (powers of ten) in the scale's coordinates
+    ylo = axes.ymin and ys.fwd(axes.ymin) or math.floor(ylo)
+    yhi = axes.ymax and ys.fwd(axes.ymax) or math.ceil(yhi)
     if ylo == yhi then
       yhi = ylo + 1
     end
   else
-    ylo, yhi = C.limits(plot.ctx, ylo, yhi, axes.ymin, axes.ymax)
+    ylo, yhi = C.limits(plot.ctx, ylo, yhi, axes.ymin, axes.ymax, axes.ysoft)
   end
   if plot.xaxis.time then -- min_value / max_value are times (or now)
     xlo, xhi = require("dbdash.render.charts.lib.timeaxis").range(plot.show, xlo, xhi)
   elseif plot.xaxis.numeric then
-    if plot.xlog then
-      xlo = axes.xmin and log10(axes.xmin) or math.floor(xlo)
-      xhi = axes.xmax and log10(axes.xmax) or math.ceil(xhi)
+    if xs.rounds then
+      xlo = axes.xmin and xs.fwd(axes.xmin) or math.floor(xlo)
+      xhi = axes.xmax and xs.fwd(axes.xmax) or math.ceil(xhi)
     else
+      local soft = axes.xsoft
+      xlo = math.min(xlo, soft.min or xlo)
+      xhi = math.max(xhi, soft.max or xhi)
       xlo, xhi = axes.xmin or xlo, axes.xmax or xhi
     end
     if xlo == xhi then
@@ -313,11 +312,11 @@ local function frame_spec(plot, axes)
   }
   -- Size the margin with a first set of tick labels, then compute the real ticks.
   local ylo, yhi = plot.ylo, plot.yhi
-  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.ynumber, axes.yticks, plot.ylog)
+  local _, labels = C.y_ticks(ctx, ylo, yhi, 15, axes.ynumber, axes.yticks, plot.ys)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
   local yticks
-  yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.ynumber, axes.yticks, plot.ylog)
+  yticks, spec.ylabels = C.y_ticks(ctx, ylo, yhi, rows, axes.ynumber, axes.yticks, plot.ys)
   spec.yticks = yticks
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
@@ -326,9 +325,18 @@ local function frame_spec(plot, axes)
     spec.xticks =
       require("dbdash.render.charts.lib.timeaxis").ticks(plot.show, plot.xlo, plot.xhi, cols)
   elseif xaxis.numeric then
-    spec.xticks = numeric_ticks(ctx, plot.xlo, plot.xhi, cols, axes.xnumber, axes.xticks, plot.xlog)
+    spec.xticks = numeric_ticks(ctx, plot.xlo, plot.xhi, cols, axes.xnumber, axes.xticks, plot.xs)
   else
     spec.xticks = category_ticks(xaxis.labels, cols, #xaxis.labels)
+  end
+  if plot.xs.reverse then -- the axis from its end (the ticks left to right again)
+    local flipped = {}
+    for k = #spec.xticks, 1, -1 do
+      local t = spec.xticks[k]
+      t.col = cols - 1 - t.col
+      flipped[#flipped + 1] = t
+    end
+    spec.xticks = flipped
   end
   return spec, cols, rows
 end
@@ -517,8 +525,8 @@ local function mark_x(plot, m, v, group)
   else
     x = tonumber(v)
   end
-  if x and plot.xlog then
-    x = log10(x)
+  if x then
+    x = plot.xs.fwd(x)
   end
   if x then
     canvas:line(x, plot.ylo, x, plot.yhi, group, 2)
@@ -540,7 +548,7 @@ local function draw_mark_lines(plot)
       mark_x(plot, m, v, group)
     else
       local real = tonumber(v) or stat_of(plot.all_y, v)
-      local y = real and (plot.ylog and log10(real) or real)
+      local y = real and plot.ys.fwd(real)
       if y then
         canvas:line(plot.xlo, y, plot.xhi, y, group, 2)
         local text = nn(m.label)
@@ -597,11 +605,13 @@ function M.render(rs, show, ctx, kind)
     series = series,
     xaxis = xaxis,
     stacked = stacked,
-    ylog = axes.yscale == "log",
+    ys = axes.yscale,
     ynumber = axes.ynumber,
-    xlog = xaxis.numeric and axes.xscale == "log",
+    -- categories and times are linear (a reverse still reverses them)
+    xs = (xaxis.numeric and not xaxis.time) and axes.xscale
+      or require("dbdash.render.charts.lib.scales").of("linear", nil, axes.xscale.reverse),
   }
-  plot.all_y = plotted_values(series, stacked, plot.ylog, plot.xlog)
+  plot.all_y = plotted_values(series, stacked, plot.ys, plot.xs)
   if not ranges(plot, axes) then
     return {
       lines = { "(no data to plot)" },
@@ -609,7 +619,10 @@ function M.render(rs, show, ctx, kind)
     }
   end
   local spec, cols, rows = frame_spec(plot, axes)
-  plot.canvas = ctx.canvas(cols, rows, { plot.xlo, plot.xhi }, { plot.ylo, plot.yhi })
+  -- a reversed axis: the canvas from its end (Chart.js reverse)
+  local xr = plot.xs.reverse and { plot.xhi, plot.xlo } or { plot.xlo, plot.xhi }
+  local yr = plot.ys.reverse and { plot.yhi, plot.ylo } or { plot.ylo, plot.yhi }
+  plot.canvas = ctx.canvas(cols, rows, xr, yr)
   draw_grid(plot, spec)
   for si = #series, 1, -1 do
     draw_series(plot, si)

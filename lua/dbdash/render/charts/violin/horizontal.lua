@@ -17,7 +17,7 @@ function M.render(rs, show, ctx)
     }
   end
   local axes = C.axes(show)
-  lo, hi = C.limits(ctx, lo, hi, axes.xmin or axes.ymin, axes.xmax or axes.ymax)
+  lo, hi = C.limits(ctx, lo, hi, axes.xmin or axes.ymin, axes.xmax or axes.ymax, C.value_soft(axes))
   local per = 3 -- lines per violin
   local labels = {}
   for i, name in ipairs(order) do

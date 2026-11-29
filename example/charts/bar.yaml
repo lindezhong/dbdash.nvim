@@ -243,3 +243,18 @@ panels:
         x_axis: { scale: time, format: "%a %d" }
     style:
       chart: { renderer: vertical }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, -800 AS profit UNION ALL SELECT 'Feb', -150
+        UNION ALL SELECT 'Mar', 300 UNION ALL SELECT 'Apr', 1200
+    show:
+      type: bar
+      title: "axes.y_axis.centered_zero"
+      description: |
+        `centered_zero: true` puts zero in the middle of the value axis (Grafana
+        `centeredZero`), so gains and losses of a different size are drawn on the same
+        scale each side.
+      x_column: month
+      y_columns: [profit]
+      axes:
+        y_axis: { centered_zero: true }
