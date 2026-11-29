@@ -295,7 +295,7 @@ T["the schema rejects invalid configs"] = function()
     "query:",
     "  sql: SELECT 1",
     "  args: [{ key: x }]",
-    "show: { type: radar }",
+    "show: { type: no_such_chart }",
     "bogus: 1",
   }, f)
   local r = schema_check(f)

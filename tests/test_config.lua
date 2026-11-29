@@ -98,8 +98,8 @@ T["validation errors name the field and position"] = function()
     true
   )
   eq(
-    err_of(MINIMAL .. "show:\n  type: radar\n"):find(
-      ":7:9: [chart] unknown chart type 'radar'",
+    err_of(MINIMAL .. "show:\n  type: no_such_chart\n"):find(
+      ":7:9: [chart] unknown chart type 'no_such_chart'",
       1,
       true
     ) ~= nil,
@@ -241,8 +241,8 @@ T["multi-panel errors point at the panel"] = function()
     true
   )
   eq(
-    err_of(MULTI .. "    show:\n      type: radar\n"):find(
-      ":%d+:%d+: %[chart%] unknown chart type 'radar'"
+    err_of(MULTI .. "    show:\n      type: no_such_chart\n"):find(
+      ":%d+:%d+: %[chart%] unknown chart type 'no_such_chart'"
     ) ~= nil,
     true
   )
@@ -730,7 +730,7 @@ T["validators: found on the runtimepath, ordered by after, each given the whole 
 end
 
 T["an error says which validator found it"] = function()
-  eq(err_of(MINIMAL .. "show: { type: radar }\n"):match("%[([%w ]+)%]"), "chart")
+  eq(err_of(MINIMAL .. "show: { type: no_such_chart }\n"):match("%[([%w ]+)%]"), "chart")
   eq(err_of("database: { url: 'foo://h' }\nquery: { sql: x }\n"):match("%[([%w ]+)%]"), "db")
   eq(err_of(MINIMAL .. "args: [{ name: 'a b' }]\n"):match("%[([%w ]+)%]"), "args")
   eq(
@@ -750,7 +750,7 @@ T["validators: each rule fails a config with the line"] = function()
     { "args: [{ name: a }, { name: a }]", "duplicate argument 'a'" },
     { "interval: 500ms", "interval must be at least 1s" },
     { "show: { interval: 500ms }", "interval must be at least 1s" },
-    { "show: { type: radar }", "unknown chart type 'radar'" },
+    { "show: { type: no_such_chart }", "unknown chart type 'no_such_chart'" },
     { "show: { thresholds: [{ value: x }] }", "threshold" },
     { 'style: { "chart": { renderer: nope } }', "unknown renderer 'nope'" },
     { 'style: { "chart": { nope: 1 } }', "nope" },

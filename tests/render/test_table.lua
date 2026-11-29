@@ -83,8 +83,8 @@ T["values are formatted by type"] = function()
 end
 
 T["unknown chart types are reported in place of the chart"] = function()
-  local o = render.render(fx.departments(), { type = "radar" }, { width = 80 })
-  eq(o.lines[1]:find("unknown style 'chart/radar/canvas'", 1, true) ~= nil, true)
+  local o = render.render(fx.departments(), { type = "no_such_chart" }, { width = 80 })
+  eq(o.lines[1]:find("unknown style 'chart/no_such_chart/canvas'", 1, true) ~= nil, true)
   eq(o.hl[1].group, "DbDashError")
 end
 

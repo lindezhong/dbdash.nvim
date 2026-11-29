@@ -1565,6 +1565,56 @@ T["treemap: the layout covers the area, near square; items and groups"] = functi
   eq(text:find("orders 420", 1, true) ~= nil, true)
 end
 
+local function cars()
+  return require("dbdash.db.resultset").new({
+    { name = "m", type = "string" },
+    { name = "a", type = "number" },
+    { name = "b", type = "number" },
+  }, {
+    { "speed", 80, 60 },
+    { "power", 70, 90 },
+    { "range", 50, 75 },
+    { "comfort", 90, 40 },
+    { "price", 60, 85 },
+  })
+end
+
+local RADAR =
+  { type = "radar", title = "Cars", label_column = "m", y_columns = { "a", "b" }, max = 100 }
+
+T["radar: polygons on spokes, fill, rings off"] = function()
+  golden(RADAR, cars(), "cars")
+  golden(vim.tbl_extend("force", RADAR, { y_columns = { "a" } }), cars(), "filled", {
+    series = { ["--fill"] = true },
+    ring = { display = "none" },
+  })
+end
+
+T["radar: wide and long data, too few measures"] = function()
+  local Rd = require("dbdash.render.charts.radar.canvas")
+  local measures, series = Rd.data(cars(), RADAR)
+  eq({ measures[1], #measures, series[2].label, series[2].values[2] }, { "speed", 5, "b", 90 })
+  local long = require("dbdash.db.resultset").new({
+    { name = "m", type = "string" },
+    { name = "car", type = "string" },
+    { name = "v", type = "number" },
+  }, { { "speed", "x", 1 }, { "power", "x", 2 }, { "speed", "y", 3 }, { "range", "y", 4 } })
+  measures, series = Rd.data(long, { label_column = "m", y_column = "v", series_column = "car" })
+  eq({ measures, series[2].values }, { { "speed", "power", "range" }, { 3, nil, 4 } })
+  local two = require("dbdash.db.resultset").new(
+    { { name = "m", type = "string" }, { name = "a", type = "number" } },
+    { { "x", 1 }, { "y", 2 } }
+  )
+  eq(
+    text_of(render.render(two, { type = "radar", label_column = "m", y_columns = { "a" } }, SIZE)):find(
+      "three measures",
+      1,
+      true
+    ) ~= nil,
+    true
+  )
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

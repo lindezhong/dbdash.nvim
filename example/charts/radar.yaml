@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Radar: every option, one panel each (press K on a panel). After ECharts' and Chart.js'
+# radar: several measures of each series as a polygon on spokes, a spoke per measure.
+
+title: "Radar"
+description: |
+  A radar chart shows a spoke per measure (`label_column`'s rows) and each series as a
+  polygon through its values, from 0 at the center to `max` at the spokes' ends. See
+  `:help dbdash-chart-radar`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b
+        UNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75
+        UNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85
+    show:
+      type: radar
+      title: "canvas (default): wide data, max"
+      description: |
+        A series per `y_columns` entry; `max: 100` is the scale's end on every spoke. The
+        rings mark half and the whole of the scale.
+      label_column: measure
+      y_columns: [model_a, model_b]
+      max: 100
+  - query:
+      sql: |
+        SELECT 'cpu' AS metric, 'web' AS host, 0.7 AS load UNION ALL SELECT 'memory', 'web', 0.5
+        UNION ALL SELECT 'disk', 'web', 0.3 UNION ALL SELECT 'network', 'web', 0.9
+        UNION ALL SELECT 'cpu', 'db', 0.4 UNION ALL SELECT 'memory', 'db', 0.8
+        UNION ALL SELECT 'disk', 'db', 0.9 UNION ALL SELECT 'network', 'db', 0.2
+    show:
+      type: radar
+      title: "long data, --fill, rings and spokes, canvas"
+      description: |
+        Long data: `y_column` by `series_column`, a series per host. `series { --fill:
+        true }` fills the polygons; `ring` and `spoke` are the grid (`display: none` hides
+        them); `chart { canvas: block }` draws with blocks.
+      label_column: metric
+      y_column: load
+      series_column: host
+    style:
+      chart: { canvas: block }
+      series: { --fill: true }
+      spoke: { display: none }
+      label: { color: DbDashText }
+  - query:
+      sql: |
+        SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b
+        UNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75
+        UNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85
+    show:
+      type: radar
+      title: "chart { canvas: quadrant }"
+      description: |
+        The same radar on the quadrant canvas.
+      label_column: measure
+      y_columns: [model_a, model_b]
+      max: 100
+    style:
+      chart: { canvas: quadrant }
+  - query:
+      sql: |
+        SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b
+        UNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75
+        UNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85
+    show:
+      type: radar
+      title: "chart { canvas: halfblock }"
+      description: |
+        The same radar on the halfblock canvas.
+      label_column: measure
+      y_columns: [model_a, model_b]
+      max: 100
+    style:
+      chart: { canvas: halfblock }
+  - query:
+      sql: |
+        SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b
+        UNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75
+        UNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85
+    show:
+      type: radar
+      title: "chart { canvas: ascii }"
+      description: |
+        The same radar on the ascii canvas.
+      label_column: measure
+      y_columns: [model_a, model_b]
+      max: 100
+    style:
+      chart: { canvas: ascii }

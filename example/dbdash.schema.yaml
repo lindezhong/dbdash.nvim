@@ -713,6 +713,7 @@ definitions:
           - bullet
           - status
           - treemap
+          - radar
           - text
         default: table
       title:
@@ -940,9 +941,9 @@ definitions:
       series_column:
         type: string
         description: >-
-          line, area, bar: long data, the series of each row; timeline,
-          status: the thing of each row (a row of blocks each); gantt: the
-          group of each task (its color).
+          line, area, bar, radar: long data, the series of each row;
+          timeline, status: the thing of each row (a row of blocks each);
+          gantt: the group of each task (its color).
       merge:
         type: boolean
         default: true
@@ -1059,7 +1060,8 @@ definitions:
         type: number
         description: >-
           gauge, bargauge, bullet: the value at its end (more than min; a
-          gauge's default is 100, the others' the largest value).
+          gauge's default is 100, the others' the largest value); radar: the
+          scale's end on every spoke (default the largest value).
       delta_mode:
         enum: [percent, absolute]
         default: percent
@@ -1150,6 +1152,10 @@ definitions:
         then: { required: [x_column, y_column, value_column] }
       - if: { properties: { type: { const: gantt } }, required: [type] }
         then: { required: [label_column, start_column, end_column] }
+      - if: { properties: { type: { const: radar } }, required: [type] }
+        then:
+          required: [label_column]
+          anyOf: [{ required: [y_column] }, { required: [y_columns] }]
       - if: { properties: { type: { const: waterfall } }, required: [type] }
         then: { required: [x_column, y_column] }
       - if:
@@ -1429,7 +1435,8 @@ definitions:
             line, area: series: steps instead of slopes (Chart.js stepped).
         "--fill":
           type: boolean
-          description: "line, area: series: fill down to zero."
+          description: >-
+            line, area: series: fill down to zero; radar: fill its polygon.
         "--hole":
           type: number
           minimum: 0

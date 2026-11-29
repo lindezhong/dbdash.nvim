@@ -781,6 +781,7 @@ Elements                                                 *dbdash-css-elements*
         task[name]   gantt tasks (.<status>) > progress, milestone
         bullet[name] bullets: one per row > label, bar, target, value; range
                      (one per band: range:nth-child(N))
+        ring, spoke  a radar's grid
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column), row (one per
@@ -845,7 +846,8 @@ it inherits, its initial value; a value that does not parse is an error with
 its line, and a var() that gives one is as if unset. The built-in types':
   --curve                       line, area: series: linear, step,
                                 step-before, step-after, step-middle
-  --fill                        line, area: series: true fills under a line
+  --fill                        line, area: series: true fills under a line;
+                                radar: its polygon
   --hole                        pie circle: the hole, a share of the radius
   --angle                       pie circle, gauge arc: 360, 240 or 180 (a
                                 half)
@@ -941,6 +943,7 @@ left out.
   combo      bars and lines, a left and right axis x_column, y_columns
   bullet     a value against its target          label, value, target_column
   treemap    shares as nested rectangles         label_column, value_column
+  radar      measures of each series on spokes   label_column, y_columns
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1876,6 +1879,40 @@ rectangle's first line when they fit (else the name alone; `text-align`,
 `text-overflow: ellipsis`, `display: none`); `legend` (the groups; `display:
 none` hides it). Renderer: `squarified`. Example:
 `example/charts/treemap.yaml`.
+
+------------------------------------------------------------------------------
+Radar                                                    *dbdash-chart-radar*
+
+Several measures of each series as a polygon on spokes, a spoke per measure
+(ECharts and Chart.js radar): >
+                  speed
+                  ⡠⠒⡓⢄
+               ⡠⠔⠉⣠⣊⣕⡤⡉⠢⢄
+      price ⢀⢔⣊⠤⡲⢊⠁⠂⠅⠌⠉⠲⣢⠵⣢⡀ power
+            ⠘⡄⠑⢴⠃⠄⢀ ⡂⡀⠨⠐⡲⢩⢣⠃
+             ⠹⡀⢸⠪⡀⠠  ⠄⢀⡕⢁⢇⠏
+              ⢣⢸ ⠸⠖⠢⣤⣠⠞⢀⠎⡜
+              ⠘⣼⠬⠔⠊⠉ ⠈⠑⠋⣠⠃
+       comfort ⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉ range
+    ■ a  ■ b
+<Data: a measure column and a column per series (wide), or a value column
+and a series column (long), one row per measure: >sql
+  SELECT measure, model_a, model_b FROM scores
+<>yaml
+  show: { type: radar, label_column: measure, y_columns: [model_a, model_b],
+          max: 100 }
+<Three measures or more; a missing value is 0. Fields:
+
+  label_column   the measures, a spoke each in row order (required)
+  y_columns      the series (wide): names or `{ column, label }`; or
+  y_column, series_column   long: a series per value of series_column
+  max            the scale's end on every spoke (default the largest value)
+
+Style: a series is `series:nth-child(N)` / `series.<label>` (`color`;
+`--fill: true` fills its polygon); `ring` (at half and the whole of the
+scale) and `spoke` (`display: none` hides them; DbDashGrid), `label` (the
+measures), `legend`. Renderer: `canvas` (`braille` by default; quadrant,
+block, halfblock, ascii). Example: `example/charts/radar.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
