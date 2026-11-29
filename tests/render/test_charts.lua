@@ -590,6 +590,36 @@ T["boxplot: whiskers, values, vertical renderer"] = function()
   eq({ text:find("┌", 1, true) ~= nil, text:find("├", 1, true) ~= nil }, { true, true })
 end
 
+T["heatmap: a 2D histogram (bins), counts and sums"] = function()
+  local r = {}
+  for i = 1, 400 do
+    local x = (i * 37) % 100
+    r[#r + 1] = { x, x * 0.6 + ((i * 53) % 40), 2 }
+  end
+  local rs = resultset.new({
+    { name = "kb", type = "number" },
+    { name = "ms", type = "number" },
+    { name = "w", type = "number" },
+  }, r)
+  local show = { type = "heatmap", x_column = "kb", y_column = "ms", bins = { 10, 8 } }
+  golden(show, rs, "bins", chart("block"))
+  golden(show, rs, "bins")
+  local H = require("dbdash.render.charts.heatmap.common")
+  local g = H.compute_grid(rs, show)
+  local total = 0
+  for _, v in pairs(g.values) do
+    total = total + v
+  end
+  eq({ #g.xs, #g.ys, total }, { 10, 8, 400 }) -- every row counted once
+  eq(tonumber(g.ys[1]) > tonumber(g.ys[#g.ys]), true) -- the largest y on top
+  g = H.compute_grid(rs, vim.tbl_extend("force", show, { value_column = "w", bins = 5 }))
+  total = 0
+  for _, v in pairs(g.values) do
+    total = total + v
+  end
+  eq({ #g.xs, #g.ys, total }, { 5, 5, 800 }) -- the sum of value_column
+end
+
 T["heatmap: color-steps, scale range, legend off"] = function()
   local rs = resultset.new({
     { name = "x", type = "string" },

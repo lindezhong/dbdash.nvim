@@ -1041,7 +1041,17 @@ definitions:
       label_column: { type: string }
       size_column: { type: string }
       color_column: { type: string }
-      bins: { type: integer, minimum: 1 }
+      bins:
+        description: >-
+          histogram: how many bins (default Sturges' rule); heatmap: a 2D
+          histogram of x_column and y_column (numbers), N bins each way or
+          [nx, ny], each cell the sum of value_column or its rows' count.
+        oneOf:
+          - { type: integer, minimum: 1 }
+          - type: array
+            minItems: 2
+            maxItems: 2
+            items: { type: integer, minimum: 1 }
       bin_width:
         type: number
         exclusiveMinimum: 0
@@ -1173,7 +1183,10 @@ definitions:
           required: [type]
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
-        then: { required: [x_column, y_column, value_column] }
+        then:
+          required: [x_column, y_column]
+          if: { not: { required: [bins] } }
+          then: { required: [value_column] }
       - if: { properties: { type: { const: gantt } }, required: [type] }
         then: { required: [label_column, start_column, end_column] }
       - if: { properties: { type: { const: radar } }, required: [type] }

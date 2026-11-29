@@ -104,3 +104,19 @@ panels:
           - { value: 20, color: "#e5c07b" }
           - { value: 40, color: "#e06c75" }
       legend: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+        SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    show:
+      type: heatmap
+      title: "bins: a 2D histogram"
+      description: |
+        `bins: [10, 8]` bins the numbers of x_column and y_column (10 bins across, 8 up)
+        and counts the rows in each cell; with value_column each cell is its sum. Where a
+        scatter has too many points, the density shows.
+      x_column: kb
+      y_column: ms
+      bins: [10, 8]
+    style:
+      chart: { renderer: block }

@@ -144,6 +144,8 @@ function M.grid(rs, show)
     .. tostring(show.y_column)
     .. "\0"
     .. tostring(show.value_column)
+    .. "\0"
+    .. vim.inspect(nn(show.bins))
   local hit = grids[rs]
   if hit and hit.key == key then
     return hit.grid
@@ -153,7 +155,62 @@ function M.grid(rs, show)
   return g
 end
 
+---The bins of a 2D histogram (show.bins: N, or { nx, ny }) over the numbers of x_column and
+---y_column: each cell the sum of value_column in it, else the count of its rows; the labels
+---the bins' starts.
+local function binned_grid(rs, show)
+  local bins = nn(show.bins)
+  local nx = tonumber(type(bins) == "table" and nn(bins[1]) or bins) or 10
+  local ny = tonumber(type(bins) == "table" and nn(bins[2]) or bins) or nx
+  nx, ny = math.max(1, math.floor(nx)), math.max(1, math.floor(ny))
+  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local yi = C.col(rs, nn(show.y_column), "y_column")
+  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
+  local pts, xlo, xhi, ylo, yhi = {}, nil, nil, nil, nil
+  for _, row in ipairs(rs.rows) do
+    local x, y = C.num(row[xi]), C.num(row[yi])
+    local v = vi and C.num(row[vi]) or (not vi and 1) or nil
+    if x and y and v then
+      pts[#pts + 1] = { x, y, v }
+      xlo, xhi = math.min(xlo or x, x), math.max(xhi or x, x)
+      ylo, yhi = math.min(ylo or y, y), math.max(yhi or y, y)
+    end
+  end
+  local xs, ys, values = {}, {}, {}
+  if #pts == 0 then
+    return { xs = xs, ys = ys, values = values, lo = 0, hi = 0 }
+  end
+  local xw = (xhi - xlo) / nx
+  local yw = (yhi - ylo) / ny
+  xw, yw = xw > 0 and xw or 1, yw > 0 and yw or 1
+  for k = 0, nx - 1 do
+    xs[k + 1] = fmt.value(xlo + k * xw)
+  end
+  for k = 0, ny - 1 do
+    ys[k + 1] = fmt.value(ylo + k * yw)
+  end
+  for _, p in ipairs(pts) do
+    local bx = math.min(nx - 1, math.floor((p[1] - xlo) / xw))
+    local by = math.min(ny - 1, math.floor((p[2] - ylo) / yw))
+    local key = xs[bx + 1] .. "\0" .. ys[by + 1]
+    values[key] = (values[key] or 0) + p[3]
+  end
+  local lo, hi
+  for _, v in pairs(values) do
+    lo, hi = math.min(lo or v, v), math.max(hi or v, v)
+  end
+  -- the largest y on top, as a scatter's
+  local down = {}
+  for k = #ys, 1, -1 do
+    down[#down + 1] = ys[k]
+  end
+  return { xs = xs, ys = down, values = values, lo = lo or 0, hi = hi or 0 }
+end
+
 function M.compute_grid(rs, show)
+  if nn(show.bins) then
+    return binned_grid(rs, show)
+  end
   local xi = C.col(rs, nn(show.x_column), "x_column")
   local yi = C.col(rs, nn(show.y_column), "y_column")
   local vi = C.col(rs, nn(show.value_column), "value_column")

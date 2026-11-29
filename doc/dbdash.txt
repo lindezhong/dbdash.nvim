@@ -1268,10 +1268,15 @@ A value per x / y cell, as a color (colors do not show here): >
           value_column: n }
 <Fields:
 
-  x_column, y_column, value_column   the cells (all required)
+  x_column, y_column, value_column   the cells (all required, but
+                 value_column with bins)
   scale_min      the value at the low end of the colors (default: the
                  smallest)
   scale_max      the value at the high end (default: the largest)
+  bins           a 2D histogram (Plotly histogram2d): x_column and y_column
+                 numbers binned N ways each (or `[nx, ny]`), each cell the
+                 count of its rows, or the sum of value_column; the largest
+                 y on top
 
 Style: `chart { --color-scale, --color-steps }` (`--color-scale`: the colors
 from low to high, "#rrggbb" stops, ECharts visualMap inRange.color;

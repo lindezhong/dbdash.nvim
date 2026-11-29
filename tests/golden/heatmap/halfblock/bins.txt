@@ -1,0 +1,56 @@
+│          ┌────────────────────────────────────────┐
+  ^ 10-136 DbDashBorder
+│81.9/70.2 │                        ▄▄▄▄▄▄▄▄▀▀▀▀▀▀▀▀│
+  ^ 0-9 DbDashAxis
+  ^ 10-13 DbDashBorder
+  ^ 37-49 DbDashC__440154
+  ^ 49-61 DbDashC__fde725
+  ^ 61-73 DbDashC__440154_on_3b528b
+  ^ 73-85 DbDashC__fde725_on_5ec962
+  ^ 85-88 DbDashBorder
+│58.5/46.8 │        ▄▄▄▄▄▄▄▄▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+  ^ 0-9 DbDashAxis
+  ^ 10-13 DbDashBorder
+  ^ 21-33 DbDashC__440154
+  ^ 33-45 DbDashC__5ec962
+  ^ 45-57 DbDashC__440154_on_3b528b
+  ^ 57-69 DbDashC__5ec962_on_5ec962
+  ^ 69-81 DbDashC__3b528b_on_3b528b
+  ^ 81-93 DbDashC__21918c_on_21918c
+  ^ 93-105 DbDashC__3b528b_on_21918c
+  ^ 105-117 DbDashC__3b528b
+  ^ 117-120 DbDashBorder
+│35.1/23.4 │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀            │
+  ^ 0-9 DbDashAxis
+  ^ 10-13 DbDashBorder
+  ^ 13-25 DbDashC__440154_on_3b528b
+  ^ 25-37 DbDashC__5ec962_on_21918c
+  ^ 37-49 DbDashC__3b528b_on_3b528b
+  ^ 49-61 DbDashC__5ec962_on_21918c
+  ^ 61-73 DbDashC__3b528b_on_21918c
+  ^ 73-85 DbDashC__21918c
+  ^ 85-97 DbDashC__21918c
+  ^ 109-112 DbDashBorder
+│   11.7/0 │▀▀▀▀▀▀▀▀▀▀▀▀                            │
+  ^ 3-9 DbDashAxis
+  ^ 10-13 DbDashBorder
+  ^ 13-25 DbDashC__3b528b_on_21918c
+  ^ 25-37 DbDashC__5ec962
+  ^ 37-49 DbDashC__21918c
+  ^ 77-80 DbDashBorder
+│          └────────────────────────────────────────┘
+  ^ 10-136 DbDashBorder
+│             0  9.9    29.7    49.5    69.3    89.1
+  ^ 0-51 DbDashAxis
+│           8 █████████ 16
+  ^ 11-13 DbDashAxis
+  ^ 13-16 DbDashC__440154
+  ^ 16-19 DbDashC__402a70
+  ^ 19-22 DbDashC__3b528b
+  ^ 22-25 DbDashC__2e728c
+  ^ 25-28 DbDashC__21918c
+  ^ 28-31 DbDashC__40ad77
+  ^ 31-34 DbDashC__5ec962
+  ^ 34-37 DbDashC__aed844
+  ^ 37-40 DbDashC__fde725
+  ^ 40-43 DbDashAxis
