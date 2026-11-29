@@ -694,6 +694,7 @@ definitions:
           - stat
           - gauge
           - bargauge
+          - timeline
           - text
         default: table
       title:
@@ -851,6 +852,23 @@ definitions:
       y_label: { type: string }
       x_column: { type: string }
       y_column: { type: string }
+      series_column:
+        type: string
+        description: >-
+          line, area, bar: long data, the series of each row; timeline: the
+          thing of each row (a row of blocks each).
+      time_format:
+        type: string
+        description: >-
+          timeline: how strings of the time column are read, a strftime
+          format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default ISO
+          8601. Numbers are seconds since the epoch.
+      time_zone:
+        type: string
+        description: >-
+          timeline: the zone of times without one: UTC (default), an offset
+          such as +08:00, or local (the machine's). Times are shown in the
+          machine's zone.
       y_columns:
         type: array
         items: { $ref: "#/definitions/series" }
@@ -868,7 +886,8 @@ definitions:
                 - { enum: [mean, average, min, max] }
                 - { type: string }
               description: >-
-                A number, mean, min, max, or (x axis) a category.
+                A number, mean, min, max, or (x axis) a category; on a time
+                axis a time, or now.
             axis: { enum: [x, y], default: y }
             label: { type: string }
             class:
@@ -1021,6 +1040,8 @@ definitions:
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
         then: { required: [x_column, y_column, value_column] }
+      - if: { properties: { type: { const: timeline } }, required: [type] }
+        then: { required: [x_column, series_column, value_column] }
       - if:
           properties: { type: { enum: [pie, bargauge] } }
           required: [type]
@@ -1049,8 +1070,12 @@ definitions:
     type: object
     properties:
       title: { type: string }
-      min_value: { type: number }
-      max_value: { type: number }
+      min_value:
+        type: [number, string]
+        description: "Where the axis starts; on a time axis a time or now."
+      max_value:
+        type: [number, string]
+        description: "Where it ends; on a time axis a time or now."
       scale:
         enum: [linear, log]
         default: linear
@@ -1062,7 +1087,9 @@ definitions:
         description: "About how many ticks (Chart.js ticks.count)."
       format:
         type: string
-        description: 'Python format, e.g. "{:,.0f}" or "{:.1%}".'
+        description: >-
+          Python format, e.g. "{:,.0f}" or "{:.1%}"; on a time axis an
+          os.date format, e.g. "%H:%M" (default by the ticks' step).
 
   style:
     type: object

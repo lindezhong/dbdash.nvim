@@ -919,6 +919,7 @@ left out.
   stat       one big value, its change           value_column(s)
   gauge      one value between min and max       value_column, min, max
   bargauge   a bar per row between min and max   label_column, value_column
+  timeline   the state of each thing over time   x_column, series, value
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -965,6 +966,26 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
                extremes (line, area, scatter, bubble)
   trend_line   `linear`: a dashed least-squares line per series (line,
                scatter, bubble)
+
+Time axes                                            *dbdash-chart-time-axes*
+
+The x axis of a timeline is a time axis. Its column holds times: numbers
+are seconds since the epoch, strings are ISO 8601 ("2026-11-29",
+"2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read with
+`time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions of a
+second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose
+time cannot be read is left out.
+
+  time_format  how strings are read (default ISO 8601)
+  time_zone    the zone of strings without one: UTC (default), an offset
+               (+08:00, -0530) or local (the machine's); zone names such
+               as Asia/Shanghai are not supported (use an offset)
+
+The labels are in the machine's zone, on its round times (whole hours,
+midnights, Mondays, firsts of months). On a time axis `min_value`,
+`max_value` and a mark line's `value` are times (as the column's, or `now`,
+the current time), and `format` is an os.date format ("%H:%M", "%m-%d";
+default by the ticks' step).
 
 Series                                                  *dbdash-chart-series*
 
@@ -1437,6 +1458,38 @@ bar in its threshold's color), `gradient` (each part in the color of the
 step it is in: `threshold.<class>`, `threshold` under the first step), `lcd`
 (cells, lit in their steps' colors). Renderers: `horizontal` (default) and
 `vertical`. Example: `example/charts/bargauge.yaml`.
+
+------------------------------------------------------------------------------
+Timeline                                              *dbdash-chart-timeline*
+
+The state of each thing over time, a row of blocks each, in the colors of
+its states (a Grafana state timeline; the colors do not show here): >
+        ┌────────────────────────────────────────────┐
+    api │█████████████████████████████┆██████████████│
+     db │█████████████████████████████┆██████████████│
+        └────────────────────────────────────────────┘
+         09:00       12:00         deploy        18:00
+        ■ up  ■ down  ■ degraded
+<Data: a time column, a column naming the thing and a column with its state,
+one row per change (long data): >sql
+  SELECT changed_at, service, status FROM service_events ORDER BY 1
+<>yaml
+  show: { type: timeline, x_column: changed_at, series_column: service,
+          value_column: status }
+<A state lasts until the thing's next row; its last state until the latest
+time of the data (or `axes.x_axis.max_value`). Fields:
+
+  x_column, series_column, value_column   the rows (all required)
+  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  thresholds        numbers as states: the class of the step a value
+  thresholds_below  reaches (|dbdash-thresholds|), else its text
+  axes.x_axis       title, min_value, max_value, format, ticks
+  mark_lines        lines at times (`now`), |dbdash-chart-axes|
+
+Style: a state is a series: `series.<state> { color }` (or
+`series:nth-child(N)`, in order of appearance; else the palette's), `legend
+{ --position }` (under the chart when there are more states than things),
+`mark.<class>`. Renderer: `blocks`. Example: `example/charts/timeline.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

@@ -780,6 +780,115 @@ T["bargauge: sort, top, range, levels per row"] = function()
   )
 end
 
+---Run `fn` with the machine's zone `offset` seconds east of UTC (time axes show it).
+local function in_zone(offset, fn)
+  local time = require("dbdash.util.time")
+  local real = time.local_offset
+  ---@diagnostic disable-next-line: duplicate-set-field (replaced for the test)
+  time.local_offset = function()
+    return offset
+  end
+  local ok, err = pcall(fn)
+  time.local_offset = real
+  assert(ok, err)
+end
+
+local function services()
+  return require("dbdash.db.resultset").new({
+    { name = "ts", type = "string" },
+    { name = "svc", type = "string" },
+    { name = "state", type = "string" },
+  }, {
+    { "2026-11-29 09:00", "api", "up" },
+    { "2026-11-29 12:10", "api", "down" },
+    { "2026-11-29 12:50", "api", "up" },
+    { "2026-11-29 09:00", "db", "up" },
+    { "2026-11-29 14:00", "db", "degraded" },
+    { "2026-11-29 16:30", "db", "up" },
+    { "2026-11-29 18:00", "api", "up" },
+    { "2026-11-29 18:00", "db", "up" },
+  })
+end
+
+local TIMELINE = {
+  type = "timeline",
+  title = "Services",
+  x_column = "ts",
+  series_column = "svc",
+  value_column = "state",
+}
+
+T["timeline: states over time, marks, the machine's zone"] = function()
+  in_zone(0, function()
+    golden(TIMELINE, services(), "states", { ["series.down"] = { color = "#ff0000" } })
+    golden(
+      vim.tbl_extend("force", TIMELINE, {
+        mark_lines = { { value = "2026-11-29 15:00", label = "deploy", class = "danger" } },
+      }),
+      services(),
+      "marks"
+    )
+  end)
+  -- the same data shown 8 hours east: the ticks are the machine's round hours
+  in_zone(8 * 3600, function()
+    golden(TIMELINE, services(), "east")
+  end)
+end
+
+T["timeline: spans, thresholds as states, time_format and time_zone, now"] = function()
+  local TL = require("dbdash.render.charts.timeline.common")
+  local things, states, lo, hi = TL.rows(services(), TIMELINE)
+  eq(states, { "up", "down", "degraded" })
+  eq(#things, 2)
+  local api = things[1]
+  eq({ api.label, #api.spans, api.spans[2].state }, { "api", 4, "down" })
+  eq(api.spans[2].to - api.spans[2].from, 40 * 60)
+  eq(hi - lo, 9 * 3600)
+  -- numbers by threshold: their class, else their text
+  local rs = require("dbdash.db.resultset").new({
+    { name = "t", type = "integer" },
+    { name = "k", type = "string" },
+    { name = "v", type = "integer" },
+  }, { { 0, "a", 5 }, { 60, "a", 95 } })
+  local _, st = TL.rows(rs, {
+    x_column = "t",
+    series_column = "k",
+    value_column = "v",
+    thresholds = { { value = 90, class = "danger" } },
+  })
+  eq(st, { "5", "danger" })
+  -- a format and a zone for the time column
+  rs = require("dbdash.db.resultset").new({
+    { name = "t", type = "string" },
+    { name = "k", type = "string" },
+    { name = "v", type = "string" },
+  }, { { "29/11/2026 08:00", "a", "on" }, { "29/11/2026 09:00", "a", "off" } })
+  local _, _, lo2 = TL.rows(rs, {
+    x_column = "t",
+    series_column = "k",
+    value_column = "v",
+    time_format = "%d/%m/%Y %H:%M",
+    time_zone = "+08:00",
+  })
+  eq(lo2, require("dbdash.util.time").parse("2026-11-29T00:00:00Z"))
+  -- now: the current time
+  local X = require("dbdash.render.charts.lib.timeaxis")
+  eq(math.abs(X.value("now", {}) - os.time()) <= 1, true)
+  -- no times: a note
+  local text = text_of(
+    render.render(
+      require("dbdash.db.resultset").new({
+        { name = "t", type = "string" },
+        { name = "k", type = "string" },
+        { name = "v", type = "string" },
+      }, { { "soon", "a", "x" } }),
+      { type = "timeline", x_column = "t", series_column = "k", value_column = "v" },
+      SIZE
+    )
+  )
+  eq(text:find("no rows with a time", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

@@ -39,6 +39,8 @@ dbdash-chart-series	dbdash.txt	/*dbdash-chart-series*
 dbdash-chart-stat	dbdash.txt	/*dbdash-chart-stat*
 dbdash-chart-table	dbdash.txt	/*dbdash-chart-table*
 dbdash-chart-text	dbdash.txt	/*dbdash-chart-text*
+dbdash-chart-time-axes	dbdash.txt	/*dbdash-chart-time-axes*
+dbdash-chart-timeline	dbdash.txt	/*dbdash-chart-timeline*
 dbdash-charts	dbdash.txt	/*dbdash-charts*
 dbdash-charts-your-own	dbdash.txt	/*dbdash-charts-your-own*
 dbdash-commands	dbdash.txt	/*dbdash-commands*
@@ -200,6 +202,7 @@ dbdash-schema-show.row_thresholds.steps	dbdash-schema.txt	/*dbdash-schema-show.r
 dbdash-schema-show.scale_max	dbdash-schema.txt	/*dbdash-schema-show.scale_max*
 dbdash-schema-show.scale_min	dbdash-schema.txt	/*dbdash-schema-show.scale_min*
 dbdash-schema-show.separator	dbdash-schema.txt	/*dbdash-schema-show.separator*
+dbdash-schema-show.series_column	dbdash-schema.txt	/*dbdash-schema-show.series_column*
 dbdash-schema-show.size_column	dbdash-schema.txt	/*dbdash-schema-show.size_column*
 dbdash-schema-show.size_range	dbdash-schema.txt	/*dbdash-schema-show.size_range*
 dbdash-schema-show.sort	dbdash-schema.txt	/*dbdash-schema-show.sort*
@@ -211,6 +214,8 @@ dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
+dbdash-schema-show.time_format	dbdash-schema.txt	/*dbdash-schema-show.time_format*
+dbdash-schema-show.time_zone	dbdash-schema.txt	/*dbdash-schema-show.time_zone*
 dbdash-schema-show.title	dbdash-schema.txt	/*dbdash-schema-show.title*
 dbdash-schema-show.top	dbdash-schema.txt	/*dbdash-schema-show.top*
 dbdash-schema-show.trend_line	dbdash-schema.txt	/*dbdash-schema-show.trend_line*
