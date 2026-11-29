@@ -17,6 +17,9 @@ local M = { name = "unicodeplots" }
 ---@field ylabel string? y-axis title
 ---@field ylabels string[]? every y tick label (to size the left margin)
 ---@field yticks { row: integer, label: string }[]? 0-based plot rows
+---@field y2label string? the right y-axis title (a combo's second axis)
+---@field y2labels string[]? every right tick label (to size the right margin)
+---@field y2ticks { row: integer, label: string }[]? 0-based plot rows, labels on the right
 ---@field xticks { col: integer, label: string }[]? 0-based plot columns
 ---@field legend { label: string, group: string, symbol: string? }[]?
 ---@field legend_position "right"|"bottom"|"none"?
@@ -53,12 +56,18 @@ local function legend_width(spec)
   return math.min(w, 24) + 3 -- " ■ label"
 end
 
-local function margin(spec)
+local function margin(spec, labels)
   local m = 0
-  for _, l in ipairs(spec.ylabels or {}) do
+  for _, l in ipairs(labels or spec.ylabels or {}) do
     m = math.max(m, W.width(l))
   end
   return m
+end
+
+---The right margin: the right axis' widest label and a space before it (0 without one).
+local function right_margin(spec)
+  local m = margin(spec, spec.y2labels or {})
+  return m > 0 and m + 1 or 0
 end
 
 ---The plot's computed style through ctx: plot { border } (the line style; none drops the
@@ -72,6 +81,7 @@ function M.apply_style(ctx, spec)
   end
   if ctx.css:get("axis").display == "none" then
     spec.ylabels, spec.yticks, spec.xticks = nil, nil, nil
+    spec.y2labels, spec.y2ticks, spec.y2label = nil, nil, nil
     spec.x_axis, spec.xlabel, spec.ylabel = false, nil, nil
   end
 end
@@ -82,9 +92,9 @@ function M.plot_size(ctx, spec)
   M.apply_style(ctx, spec)
   local border = spec.border ~= false and 2 or 0
   local left = margin(spec) + (margin(spec) > 0 and 1 or 0)
-  local cols = ctx.width - left - border - legend_width(spec)
+  local cols = ctx.width - left - border - right_margin(spec) - legend_width(spec)
   local extra = border
-    + (spec.ylabel and 1 or 0)
+    + ((spec.ylabel or spec.y2label) and 1 or 0)
     + (spec.x_axis ~= false and 1 or 0)
     + (spec.xlabel and 1 or 0)
     + ((spec.legend_position == "bottom" and spec.legend and #spec.legend > 0) and 1 or 0)
@@ -110,7 +120,7 @@ end
 
 ---Plot row r: its y tick label in the margin, the border, the body's line padded to the
 ---plot's width, and a legend entry on the right.
-local function plot_row(f, body, r, ylab)
+local function plot_row(f, body, r, ylab, y2lab)
   local spec, ch = f.spec, f.ch
   local b = builder()
   local label = ylab[r]
@@ -140,6 +150,14 @@ local function plot_row(f, body, r, ylab)
     b.put(ch.v, f.g_border)
   end
   local e = spec.legend_position == "right" and (spec.legend or {})[r + 1]
+  if f.m2 > 0 and (y2lab[r] or e) then -- the right axis' label, then room for its widest
+    local label2 = y2lab[r] or ""
+    b.put(" ")
+    b.put(label2, label2 ~= "" and f.g_axis or nil)
+    if e then
+      b.put(string.rep(" ", f.m2 - 1 - W.width(label2)))
+    end
+  end
   if e then
     b.put(" ")
     b.put(e.symbol or "■", e.group)
@@ -222,25 +240,38 @@ function M.render(ctx, spec, body)
     g_legend = ctx.css:hl("legend"),
     cols = cols,
     m = m,
+    m2 = right_margin(spec),
     left = m + (m > 0 and 1 or 0),
     border = border,
     plot_w = cols + (border and 2 or 0),
     lines = {},
     hl = {},
   }
-  if spec.ylabel then
-    local t = W.truncate(spec.ylabel, ctx.width)
-    add(f, t, { { 0, #t, ctx.css:hl("axis-title") } })
+  if spec.ylabel or spec.y2label then
+    local g = ctx.css:hl("axis-title")
+    local t = W.truncate(spec.ylabel or "", ctx.width)
+    local spans = t ~= "" and { { 0, #t, g } } or {}
+    if spec.y2label then -- the right axis' title, ending over its labels
+      local t2 = W.truncate(spec.y2label, ctx.width)
+      local at = math.max(W.width(t) + 1, f.left + f.plot_w + f.m2 - W.width(t2))
+      t = t .. string.rep(" ", at - W.width(t))
+      spans[#spans + 1] = { #t, #t + #t2, g }
+      t = t .. t2
+    end
+    add(f, t, spans)
   end
-  local ylab = {}
+  local ylab, y2lab = {}, {}
   for _, t in ipairs(spec.yticks or {}) do
     ylab[t.row] = t.label
+  end
+  for _, t in ipairs(spec.y2ticks or {}) do
+    y2lab[t.row] = t.label
   end
   if border then
     border_line(f, f.ch.tl, f.ch.tr)
   end
   for r = 0, #body.lines - 1 do
-    plot_row(f, body, r, ylab)
+    plot_row(f, body, r, ylab, y2lab)
   end
   if border then
     border_line(f, f.ch.bl, f.ch.br)

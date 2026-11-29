@@ -1,0 +1,36 @@
+│left                     right
+  ^ 0-4 DbDashLabel
+  ^ 25-30 DbDashLabel
+│   ┌────────────────────┐
+  ^ 3-69 DbDashBorder
+│10 │xxxxxxxxxxxxxxxxxxxx│ 100%
+  ^ 0-2 DbDashAxis
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+  ^ 30-34 DbDashAxis
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│ 0 │xxxxxxxxxxxxxxxxxxxx│ 0%
+  ^ 1-2 DbDashAxis
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+  ^ 30-32 DbDashAxis
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│   │xxxxxxxxxxxxxxxxxxxx│
+  ^ 3-6 DbDashBorder
+  ^ 26-29 DbDashBorder
+│   └────────────────────┘
+  ^ 3-69 DbDashBorder
+│

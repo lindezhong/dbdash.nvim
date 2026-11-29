@@ -282,6 +282,51 @@ T["per-item selectors: one bar, one legend item"] = function()
   eq(out.lines[special[1].row + 1]:find("b", 1, true) ~= nil, true)
 end
 
+T["frame: a right axis, its labels and title, with and without a legend"] = function()
+  local r = require("dbdash.util.realm").new({ vim.fn.tempname() })
+  require("dbdash.render.registry").add("framed", {
+    renderers = { "plain" },
+    parts = require("dbdash.render.content.chart").parts(function()
+      return {}
+    end, {}),
+  }, r)
+  require("dbdash.render.registry").register("chart/framed/plain", {
+    render = function(_, show, ctx)
+      local spec = {
+        ylabel = "left",
+        y2label = "right",
+        ylabels = { "10", "0" },
+        yticks = { { row = 0, label = "10" }, { row = 2, label = "0" } },
+        y2labels = { "100%", "0%" },
+        y2ticks = { { row = 0, label = "100%" }, { row = 2, label = "0%" } },
+        height = 3,
+        legend = show.legend and { { label = "a", group = "DbDashSeries1" } } or nil,
+        legend_position = show.legend and "right" or "none",
+      }
+      local cols, rows = ctx.frame.plot_size(ctx, spec)
+      local lines = {}
+      for i = 1, rows do
+        lines[i] = string.rep("x", cols)
+      end
+      return ctx.frame.render(ctx, spec, { lines = lines, hl = {} })
+    end,
+  })
+  local ok, err = pcall(function()
+    for _, legend in ipairs({ false, true }) do
+      local out = render.render(
+        require("dbdash.db.resultset").new({ { name = "n", type = "integer" } }, { { 1 } }),
+        { type = "framed", legend = legend },
+        { width = 30, height = 8, realm = r }
+      )
+      helpers.golden("frame/right_axis" .. (legend and "_legend" or ""), out)
+      for _, l in ipairs(out.lines) do
+        eq(require("dbdash.util.width").width(l) <= 30, true)
+      end
+    end
+  end)
+  assert(ok, err)
+end
+
 T["nice ticks"] = function()
   local nice = require("dbdash.render.ticks.nice")
   eq({ nice.ticks(0, 150, 4) }, { { 0, 50, 100, 150 }, { "0", "50", "100", "150" } })
