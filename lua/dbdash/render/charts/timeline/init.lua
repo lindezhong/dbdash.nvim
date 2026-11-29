@@ -6,12 +6,20 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "blocks" },
-  -- series[name] (one per state), legend > legend-item, mark
+  -- series[name] (one per state) > value, legend > legend-item, mark, row (a thing's lines)
   parts = content.parts(function(rs, show)
     local _, states = require("dbdash.render.charts.timeline.common").rows(rs, show)
     return { series = states, legend = states, marks = nn(show.mark_lines) or {} }
-  end, { G.series({}), G.legend(), G.marks() }),
-  style = {},
+  end, { G.series({ "value" }), G.legend(), G.marks() }),
+  style = {
+    -- the state written in its blocks: on the state's color, centered, only when it fits
+    -- (text-overflow: ellipsis writes it cut)
+    ["chart.timeline value"] = {
+      color = "DbDashText",
+      ["text-align"] = "center",
+      ["text-overflow"] = "clip",
+    },
+  },
 }
 
 return M

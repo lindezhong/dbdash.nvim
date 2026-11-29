@@ -55,9 +55,15 @@ function M.rows(rs, show)
       return a.t < b.t
     end)
     th.spans = {}
+    local merge = nn(show.merge) ~= false
     for i, p in ipairs(th.points) do
       local nxt = th.points[i + 1]
-      th.spans[i] = { from = p.t, to = nxt and nxt.t or hi, state = p.state }
+      local last = th.spans[#th.spans]
+      if merge and last and last.state == p.state then
+        last.to = nxt and nxt.t or hi -- the same state again: one span (Grafana's merge)
+      else
+        th.spans[#th.spans + 1] = { from = p.t, to = nxt and nxt.t or hi, state = p.state }
+      end
     end
   end
   return things, states, lo, hi

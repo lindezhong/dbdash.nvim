@@ -912,6 +912,13 @@ definitions:
           line, area, bar: long data, the series of each row; timeline: the
           thing of each row (a row of blocks each); gantt: the group of each
           task (its color).
+      merge:
+        type: boolean
+        default: true
+        description: >-
+          timeline: the same state in consecutive rows is one span
+          (Grafana's merge equal consecutive values); false keeps each
+          row's.
       time_format:
         type: string
         description: >-

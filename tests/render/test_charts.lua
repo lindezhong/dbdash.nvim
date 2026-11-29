@@ -835,13 +835,34 @@ T["timeline: states over time, marks, the machine's zone"] = function()
   end)
 end
 
+T["timeline: values in blocks, row height, merge"] = function()
+  in_zone(0, function()
+    golden(TIMELINE, services(), "rows", {
+      row = { height = 3 },
+      value = { ["text-overflow"] = "ellipsis", ["text-align"] = "left" },
+    })
+    golden(vim.tbl_extend("force", TIMELINE, { merge = false }), services(), "unmerged")
+    -- display: none writes none
+    local plain = text_of(render.render(services(), TIMELINE, {
+      width = 72,
+      height = 18,
+      style = { value = { display = "none" } },
+    }))
+    eq(plain:find("█up", 1, true) == nil and plain:find("up█", 1, true) == nil, true)
+  end)
+  local TL = require("dbdash.render.charts.timeline.common")
+  -- api: up, down, up, up (18:00): the last two are one span; unmerged, four
+  eq(#TL.rows(services(), TIMELINE)[1].spans, 3)
+  eq(#TL.rows(services(), vim.tbl_extend("force", TIMELINE, { merge = false }))[1].spans, 4)
+end
+
 T["timeline: spans, thresholds as states, time_format and time_zone, now"] = function()
   local TL = require("dbdash.render.charts.timeline.common")
   local things, states, lo, hi = TL.rows(services(), TIMELINE)
   eq(states, { "up", "down", "degraded" })
   eq(#things, 2)
   local api = things[1]
-  eq({ api.label, #api.spans, api.spans[2].state }, { "api", 4, "down" })
+  eq({ api.label, #api.spans, api.spans[2].state }, { "api", 3, "down" })
   eq(api.spans[2].to - api.spans[2].from, 40 * 60)
   eq(hi - lo, 9 * 3600)
   -- numbers by threshold: their class, else their text

@@ -199,6 +199,7 @@ dbdash-schema-show.mark_lines.value	dbdash-schema.txt	/*dbdash-schema-show.mark_
 dbdash-schema-show.mark_points	dbdash-schema.txt	/*dbdash-schema-show.mark_points*
 dbdash-schema-show.max	dbdash-schema.txt	/*dbdash-schema-show.max*
 dbdash-schema-show.measure_column	dbdash-schema.txt	/*dbdash-schema-show.measure_column*
+dbdash-schema-show.merge	dbdash-schema.txt	/*dbdash-schema-show.merge*
 dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_column*

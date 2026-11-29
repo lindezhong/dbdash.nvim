@@ -1149,6 +1149,15 @@ configs (|dbdash-examples|). Every field has a tag:
             thing of each row (a row of blocks each); gantt: the group of each
             task (its color).
 <
+                                              *dbdash-schema-show.merge* >yaml
+        merge:
+          type: boolean
+          default: true
+          description: >-
+            timeline: the same state in consecutive rows is one span
+            (Grafana's merge equal consecutive values); false keeps each
+            row's.
+<
                                         *dbdash-schema-show.time_format* >yaml
         time_format:
           type: string

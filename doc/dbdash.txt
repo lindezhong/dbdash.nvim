@@ -779,6 +779,7 @@ Elements                                                 *dbdash-css-elements*
                      data
         candle       candlesticks: candle.up, .down, .doji; volume.up, .down
         task[name]   gantt tasks (.<status>) > progress, milestone
+        row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
@@ -1478,8 +1479,8 @@ Timeline                                              *dbdash-chart-timeline*
 The state of each thing over time, a row of blocks each, in the colors of
 its states (a Grafana state timeline; the colors do not show here): >
         ┌────────────────────────────────────────────┐
-    api │█████████████████████████████┆██████████████│
-     db │█████████████████████████████┆██████████████│
+    api │██████up███████down██████████┆up████████████│
+     db │███████████up█████████████degraded█████up███│
         └────────────────────────────────────────────┘
          09:00       12:00         deploy        18:00
         ■ up  ■ down  ■ degraded
@@ -1498,11 +1499,19 @@ time of the data (or `axes.x_axis.max_value`). Fields:
   thresholds_below  reaches (|dbdash-thresholds|), else its text
   axes.x_axis       title, min_value, max_value, format, ticks
   mark_lines        lines at times (`now`), |dbdash-chart-axes|
+  merge             false: each row its own span, a column apart (default
+                    true: the same state again is one span, Grafana's merge
+                    equal consecutive values)
 
 Style: a state is a series: `series.<state> { color }` (or
-`series:nth-child(N)`, in order of appearance; else the palette's), `legend
-{ --position }` (under the chart when there are more states than things),
-`mark.<class>`. Renderer: `blocks`. Example: `example/charts/timeline.yaml`.
+`series:nth-child(N)`, in order of appearance; else the palette's) > `value`,
+the state written in its blocks on its color when it fits (Grafana's show
+values; `text-align`: center by default, left, right; `text-overflow:
+ellipsis` writes it cut when it does not fit, the default `clip` not at all;
+`display: none` never); `row { height }` (a thing's lines, the value on the
+middle one; Grafana's row height); `legend { --position }` (under the chart
+when there are more states than things), `mark.<class>`. Renderer:
+`blocks`. Example: `example/charts/timeline.yaml`.
 
 ------------------------------------------------------------------------------
 Calendar                                              *dbdash-chart-calendar*

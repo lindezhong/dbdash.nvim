@@ -80,3 +80,28 @@ panels:
       series.warning: { color: DiagnosticWarn }
       series.danger: { color: DiagnosticError }
       legend: { --position: bottom }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state
+        UNION ALL SELECT '2026-11-29 11:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 12:10', 'api', 'maintenance'
+        UNION ALL SELECT '2026-11-29 12:40', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 09:00', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    show:
+      type: timeline
+      title: "values in blocks, row { height }, merge: false"
+      description: |
+        The state is written in its blocks when it fits (Grafana's show values: auto);
+        `value { text-overflow: ellipsis }` writes it cut when it does not, `text-align`
+        places it, `display: none` hides it. `row { height: 3 }` gives each thing three
+        lines; `merge: false` keeps each row's span (api's two `up` rows), a column apart.
+      x_column: ts
+      series_column: svc
+      value_column: state
+      merge: false
+    style:
+      row: { height: 3 }
+      value: { text-overflow: ellipsis, text-align: left, font-weight: bold }
