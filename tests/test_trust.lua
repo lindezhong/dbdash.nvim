@@ -277,6 +277,34 @@ local function view_then(path, key)
   return shown
 end
 
+T["View: <CR> on the list goes to a file, ]f / [f to the next / previous, gO back"] = function()
+  write("helpers.lua", { "return {}", "-- helper" })
+  write("plain.sql", { "{% macro m() %}1{% endmacro %}" })
+  local path = write("board.yaml", importing("helpers.lua"))
+  answer = "view"
+  require("dbdash.view.dashboard").start(path, { no_show = true })
+  local win = vim.api.nvim_get_current_win()
+  eq(
+    vim.inspect(vim.api.nvim_win_get_config(win).title):find("<CR> ]f [f gO files", 1, true) ~= nil,
+    true
+  )
+  local lines = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+  local function at(keys)
+    vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+    return lines[vim.api.nvim_win_get_cursor(win)[1]]
+  end
+  -- the list: board.yaml, helpers.lua; the second line goes to helpers.lua's separator
+  eq(at("gg") ~= nil and lines[1]:find("board.yaml (config", 1, true) ~= nil, true)
+  eq(at("j<CR>"):find("helpers.lua (Lua", 1, true) ~= nil, true)
+  eq(at("gO"), lines[1])
+  -- the first line: the config, its first line (it has no separator)
+  eq(at("<CR>"), importing("helpers.lua")[1])
+  eq(at("]f"):find("helpers.lua (Lua", 1, true) ~= nil, true)
+  eq(at("]f"):find("helpers.lua (Lua", 1, true) ~= nil, true) -- the last: it stays
+  eq(at("[f"), importing("helpers.lua")[1])
+  vim.api.nvim_feedkeys("q", "xt", false)
+end
+
 T["View shows every file after a separator naming it; a allows and starts"] = function()
   write("helpers.lua", { "return {}", "-- helper" })
   write("plain.sql", { "{% macro m() %}1{% endmacro %}" })
