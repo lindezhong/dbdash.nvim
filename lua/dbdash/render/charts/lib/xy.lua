@@ -118,7 +118,9 @@ local function collect(rs, show, ctx, kind)
     for r, row in ipairs(rs.rows) do
       local x, y = xaxis.values[r], C.num(row[s.index])
       if x and y then
-        pts[#pts + 1] = { x = x, y = y, brk = gap or nil }
+        local below, above = C.error_of(s, row)
+        pts[#pts + 1] =
+          { x = x, y = y, brk = gap or nil, elo = below and y - below, ehi = above and y + above }
         gap = false
       elseif x and not span_gaps and #pts > 0 then
         gap = true -- Chart.js spanGaps: false: a NULL breaks the line
@@ -253,8 +255,8 @@ local function ranges(plot, axes)
     for _, p in ipairs(s.points) do
       xlo = math.min(xlo or p.x, p.x)
       xhi = math.max(xhi or p.x, p.x)
-      ylo = math.min(ylo or p.y, p.y)
-      yhi = math.max(yhi or p.y, p.y)
+      ylo = math.min(ylo or p.y, p.y, p.elo or p.y) -- an error bar's ends too
+      yhi = math.max(yhi or p.y, p.y, p.ehi or p.y)
     end
   end
   if not xlo then
@@ -455,6 +457,15 @@ local function draw_series(plot, si)
     if marker or #pts == 1 or show_points then
       for _, p in ipairs(pts) do
         draw_point(canvas, p, marker, s.group)
+      end
+    end
+  end
+  -- error bars (series > errorbar): a vertical line through each point, its error's span
+  local shown, eg = C.item_part(ctx, "series", si, "errorbar", ctx.css:hl("errorbar"))
+  if shown then
+    for _, p in ipairs(pts) do
+      if p.elo and p.ehi then
+        canvas:line(p.x, p.elo, p.x, p.ehi, eg)
       end
     end
   end

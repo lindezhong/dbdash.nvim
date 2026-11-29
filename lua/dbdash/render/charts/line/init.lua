@@ -8,14 +8,15 @@ local nn = require("dbdash.util.null").nn
 local M = {
   renderers = { "canvas", "asciichart" },
   canvas = "braille",
-  -- series (> point), legend > legend-item, mark (mark_lines)
+  -- series (> point, errorbar), legend > legend-item, mark (mark_lines)
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
-  end, { G.series({ "point" }), G.legend(), G.marks() }),
+  end, { G.series({ "point", "errorbar" }), G.legend(), G.marks() }),
   properties = P.pick({ "curve", "fill", "position" }),
   style = {
     ["chart.line point"] = { display = "none" }, -- markers on lines
+    ["chart.line errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
   },
 }
 

@@ -45,7 +45,16 @@ end
 
 ---Every bar's segments (a plain bar is one segment).
 local function segments(b)
-  return b.segments or { { value = b.value, group = b.group, item = b.item } }
+  return b.segments
+    or { { value = b.value, group = b.group, item = b.item, elo = b.elo, ehi = b.ehi } }
+end
+
+---The ends of a segment's error bar (nil without one): value - below, value + above.
+local function error_ends(s, from)
+  if s.elo or s.ehi then
+    local v = (from or 0) + s.value
+    return v - (s.elo or 0), v + (s.ehi or 0)
+  end
 end
 
 ---A bar's element (render/content/chart.lua: bar[category][series], in result order).
@@ -91,6 +100,10 @@ local function value_range(bars, stacked, axes)
         end
       else
         lo, hi = math.min(lo, from, from + s.value), math.max(hi, from, from + s.value)
+        local e1, e2 = error_ends(s, b.from)
+        if e1 then -- an error bar's ends
+          lo, hi = math.min(lo, e1), math.max(hi, e2)
+        end
       end
     end
     if stacked then
@@ -211,20 +224,48 @@ local function bar_line(ctx, g, r, i, text, o, hl)
     end
     cells[#cells + 1] = { start, bar, s.group }
   end
-  table.sort(cells, function(a, b)
-    return a[1] < b[1]
-  end)
-  local pos = 0
+  -- the line cell by cell: the bars, then error bars over them (├──┤, series > errorbar)
+  local chars, groups = {}, {}
   for _, c in ipairs(cells) do
-    if c[1] > pos then
-      line = line .. string.rep(" ", c[1] - pos)
-      pos = c[1]
+    local k = c[1]
+    for ch in W.chars(c[2]) do
+      chars[k], groups[k] = ch, c[3]
+      k = k + 1
     end
-    local before = #line
-    line = line .. c[2]
-    hl[#hl + 1] = { row = i - 1, col_s = before, col_e = #line, group = c[3] }
-    pos = pos + W.width(c[2])
   end
+  if not g.stacked then
+    for _, sg in ipairs(r.segs) do
+      local e1, e2 = error_ends(sg, r.bar.from)
+      local eg = e1 and o.error_group and o.error_group(sg)
+      if eg then
+        local c1, c2 = g.col_of(e1), g.col_of(e2)
+        for k = c1, c2 do
+          chars[k], groups[k] = k == c1 and "├" or k == c2 and "┤" or "─", eg
+        end
+      end
+    end
+  end
+  local last = -1
+  for k in pairs(chars) do
+    last = math.max(last, k)
+  end
+  local pos, run_start, run_group = 0, nil, nil
+  local function close(at)
+    if run_group then
+      hl[#hl + 1] = { row = i - 1, col_s = run_start, col_e = at, group = run_group }
+    end
+  end
+  for k = 0, last do
+    local ch, gr = chars[k] or " ", chars[k] and groups[k] or nil
+    if gr ~= run_group then
+      close(#line)
+      run_start, run_group = #line, gr
+    end
+    line = line .. ch
+    pos = k + 1
+  end
+  close(#line)
+  line = line:gsub(" +$", "")
   local vg = o.show_values and r.first and text and value_group(ctx, r.segs[1])
   if not vg then
     return line
@@ -424,6 +465,19 @@ local function vertical_bar(ctx, g, v, i, b, o)
     end
     total = total + s.value
     top_h = to
+    local e1, e2
+    if not v.stacked then
+      e1, e2 = error_ends(s, b.from)
+    end
+    local eg = e1 and o.error_group and o.error_group(s)
+    if eg then -- an error bar through the bar's middle: ┬ │ ┴ (series > errorbar)
+      local mid = start_c + math.floor((bw - 1) / 2)
+      local r1 = g.rows - 1 - math.floor(v.height_of(e2))
+      local r2 = g.rows - 1 - math.floor(v.height_of(e1))
+      for r = math.max(0, r1), math.min(g.rows - 1, r2) do
+        g:put(r, mid, r == r1 and "┬" or r == r2 and "┴" or "│", eg)
+      end
+    end
     local vg = o.show_values and not v.stacked and value_group(ctx, s)
     if vg then
       local text = b.text or fmt.value(s.value, o.value_format)
@@ -498,6 +552,31 @@ function M.vertical(ctx, bars, o)
   return ctx.frame.render(ctx, spec, out)
 end
 
+---The bars sorted by their totals (show.sort: asc / desc) and cut to show.top.
+local function ordered(bars, show)
+  local order = nn(show.sort)
+  if order == "asc" or order == "desc" then
+    local function total(b)
+      local t = 0
+      for _, s in ipairs(segments(b)) do
+        t = t + s.value
+      end
+      return t
+    end
+    table.sort(bars, function(a, b)
+      if order == "asc" then
+        return total(a) < total(b)
+      end
+      return total(a) > total(b)
+    end)
+  end
+  local top = tonumber(nn(show.top))
+  if top and #bars > top then
+    bars = { unpack(bars, 1, top) }
+  end
+  return bars
+end
+
 ---Bars from x_column and y_column / y_columns / series_column (bar charts), sorted and
 ---cut to style.top. Returns the bars and the legend (several series).
 function M.from_show(rs, show, ctx)
@@ -550,8 +629,11 @@ function M.from_show(rs, show, ctx)
         local from = fi and C.num(row[fi])
         if v then
           local k = #bars + 1
+          local below, above = C.error_of(series[1], row)
           bars[k] = {
             label = label,
+            elo = below,
+            ehi = above,
             value = from and v - from or v,
             from = from or nil, -- from_column: a bar from it to the value (a dumbbell)
             text = from and (fmt.value(from, vf) .. "–" .. fmt.value(v, vf)) or nil,
@@ -563,7 +645,11 @@ function M.from_show(rs, show, ctx)
         local segs = {}
         local base = #bars * #series
         for i, s in ipairs(series) do
+          local below, above = C.error_of(s, row)
           segs[i] = {
+            series_index = i,
+            elo = below,
+            ehi = above,
             value = C.num(row[s.index]) or 0,
             group = bar_group(ctx, base + i, entries[i].group),
             series = s.label,
@@ -574,27 +660,7 @@ function M.from_show(rs, show, ctx)
       end
     end
   end
-  local order = nn(show.sort)
-  if order == "asc" or order == "desc" then
-    local function total(b)
-      local t = 0
-      for _, s in ipairs(segments(b)) do
-        t = t + s.value
-      end
-      return t
-    end
-    table.sort(bars, function(a, b)
-      if order == "asc" then
-        return total(a) < total(b)
-      end
-      return total(a) > total(b)
-    end)
-  end
-  local top = tonumber(nn(show.top))
-  if top and #bars > top then
-    bars = { unpack(bars, 1, top) }
-  end
-  return bars, legend
+  return ordered(bars, show), legend
 end
 
 ---The options shared by bar charts and histograms.
@@ -614,6 +680,12 @@ function M.options(show, ctx, legend)
     marks = nn(show.mark_lines),
     legend = legend,
     legend_position = legend and C.legend_position(ctx, #legend) or "none",
+    -- an error bar's group: its series' errorbar element, unless it is hidden
+    error_group = function(seg)
+      local i = seg.series_index or 1
+      local shown, g = C.item_part(ctx, "series", i, "errorbar", ctx.css:hl("errorbar"))
+      return shown and g or nil
+    end,
   }
 end
 

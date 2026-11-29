@@ -260,3 +260,19 @@ panels:
       plot: { height: 6 }
       chart: { max-width: 60 }
       legend: { display: none }
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 120 AS ms, 15 AS sd UNION ALL SELECT 'Tue', 135, 25
+        UNION ALL SELECT 'Wed', 110, 10 UNION ALL SELECT 'Thu', 160, 30
+        UNION ALL SELECT 'Fri', 140, 20
+    show:
+      type: line
+      title: "error bars: error_column"
+      description: |
+        A `y_columns` entry's `error_column` draws ± its value through each point (the mean
+        latency ± its standard deviation); `errorbar { color }` colors them.
+      x_column: day
+      y_columns:
+        - { column: ms, label: latency, error_column: sd }
+    style:
+      errorbar: { color: DiagnosticWarn }

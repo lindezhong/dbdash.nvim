@@ -462,6 +462,39 @@ T["bar: grouped and stacked series, legend"] = function()
   eq({ text:find("■ 6 ", 1, true) ~= nil, text:find("■ 11", 1, true) ~= nil }, { true, true })
 end
 
+T["error bars: lines and bars, symmetric and low / high"] = function()
+  local rs = resultset.new({
+    { name = "day", type = "string" },
+    { name = "ms", type = "number" },
+    { name = "sd", type = "number" },
+    { name = "p5", type = "number" },
+    { name = "p95", type = "number" },
+  }, {
+    { "Mon", 120, 15, 30, 60 },
+    { "Tue", 135, 25, 20, 40 },
+    { "Wed", 110, 10, 25, 70 },
+    { "Thu", 160, 30, 50, 30 },
+    { "Fri", 140, 20, 10, 25 },
+  })
+  local sym = { { column = "ms", error_column = "sd" } }
+  local lohi = { { column = "ms", error_low_column = "p5", error_high_column = "p95" } }
+  golden({ type = "line", x_column = "day", y_columns = sym }, rs, "errors")
+  golden({ type = "bar", x_column = "day", y_columns = sym }, rs, "errors")
+  golden({ type = "bar", x_column = "day", y_columns = lohi }, rs, "errors", chart("vertical"))
+  -- the axis takes the ends in; error { display: none } hides them
+  local C = require("dbdash.render.charts.lib.common")
+  local s = C.series(rs, { y_columns = lohi })[1]
+  eq({ C.error_of(s, rs.rows[1]) }, { 30, 60 })
+  local hidden = text_of(
+    render.render(
+      rs,
+      { type = "bar", x_column = "day", y_columns = sym },
+      vim.tbl_extend("force", SIZE, { style = { errorbar = { display = "none" } } })
+    )
+  )
+  eq(hidden:find("├", 1, true), nil)
+end
+
 T["bar: lollipops, from_column ranges and dumbbells"] = function()
   local rs = resultset.new({
     { name = "region", type = "string" },

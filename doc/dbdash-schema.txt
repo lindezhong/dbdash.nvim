@@ -795,6 +795,24 @@ configs (|dbdash-examples|). Every field has a tag:
               default: y
               description: >-
                 combo: on the left axis or the right one (axes.y2_axis).
+<
+                                     *dbdash-schema-series.error_column* >yaml
+            error_column:
+              type: string
+              description: >-
+                line, bar: an error bar of ± this column's value at each
+                point.
+<
+                                 *dbdash-schema-series.error_low_column* >yaml
+            error_low_column:
+              type: string
+              description: >-
+                line, bar: how far an error bar goes below the value.
+<
+                                *dbdash-schema-series.error_high_column* >yaml
+            error_high_column:
+              type: string
+              description: "line, bar: how far it goes above."
 
 <
                                                *dbdash-schema-def-track* >yaml

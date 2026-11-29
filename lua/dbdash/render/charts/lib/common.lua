@@ -118,7 +118,21 @@ end
 ---@field index integer
 ---@field label string
 
----Series from y_columns (list of strings or {column, label}) or y_column.
+---The error of series `s` in `row`: how far below and above its value its error bar goes
+---(error_column, else error_low_column / error_high_column); nil without one.
+---@return number? below, number? above
+function M.error_of(s, row)
+  if s.err then
+    local e = M.num(row[s.err])
+    return e and math.abs(e), e and math.abs(e)
+  end
+  local lo, hi = s.err_lo and M.num(row[s.err_lo]), s.err_hi and M.num(row[s.err_hi])
+  if lo or hi then
+    return math.abs(lo or 0), math.abs(hi or 0)
+  end
+end
+
+---Series from y_columns (list of strings or {column, label, error_column, ...}) or y_column.
 ---@return dbdash.render.Series[]
 function M.series(rs, show)
   local out = {}
@@ -136,10 +150,18 @@ function M.series(rs, show)
   for _, s in ipairs(list) do
     local col = type(s) == "string" and s or nn(s.column)
     local i = M.col(rs, col, "y_columns")
+    local spec = type(s) == "table" and s or {}
+    local function col_of(field)
+      return nn(spec[field]) and M.col(rs, spec[field], "y_columns." .. field) or nil
+    end
     out[#out + 1] = {
       column = col,
       index = i,
-      label = type(s) == "table" and nn(s.label) or col,
+      label = nn(spec.label) or col,
+      -- error bars: error_column (±), or error_low_column / error_high_column
+      err = col_of("error_column"),
+      err_lo = col_of("error_low_column"),
+      err_hi = col_of("error_high_column"),
     }
   end
   return out

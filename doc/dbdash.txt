@@ -763,7 +763,8 @@ Elements                                                 *dbdash-css-elements*
                      (a funnel's series > label, value, percent)
         series[name] one per series, slice or box, in order:
                      series:nth-child(N), series.<name>, series.other;
-                     > point (lines, scatter: the markers), > value,
+                     > point (lines, scatter: the markers), errorbar
+                     (lines, bars: y_columns' error_column), > value,
                      outlier, mean (box plots)
         mark[label]  one per mark_lines entry (.<class>)
         bar[category][series]  one per bar (.<category>) > value
@@ -1104,6 +1105,8 @@ series columns (long, |dbdash-chart-series|): >sql
   series_column  long data: the series of each row
   span_gaps      false: a NULL breaks the line (default true, Chart.js
                  spanGaps)
+  y_columns entries' `error_column` (±), or `error_low_column` and
+  `error_high_column`: an error bar through each point (`errorbar`)
   axes, x_label, y_label, mark_lines, mark_points, trend_line
                  |dbdash-chart-axes|
 
@@ -1164,6 +1167,8 @@ value and series columns (long, |dbdash-chart-series|): >sql
                  without the zoom)
   axes.y_axis    min_value, max_value, format; mark_lines on the value
                  axis (|dbdash-chart-axes|)
+  y_columns entries' `error_column` (±), or `error_low_column` and
+  `error_high_column`: an error bar on each bar (├──┤, ┬│┴; `errorbar`)
   from_column    where each bar starts (one series): a bar from it to the
                  value, a range (its text "from–to"); as lollipops a
                  dumbbell, a dot at each end

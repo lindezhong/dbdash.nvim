@@ -663,6 +663,18 @@ definitions:
             default: y
             description: >-
               combo: on the left axis or the right one (axes.y2_axis).
+          error_column:
+            type: string
+            description: >-
+              line, bar: an error bar of ± this column's value at each
+              point.
+          error_low_column:
+            type: string
+            description: >-
+              line, bar: how far an error bar goes below the value.
+          error_high_column:
+            type: string
+            description: "line, bar: how far it goes above."
 
   track:
     description: >-

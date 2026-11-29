@@ -208,3 +208,19 @@ panels:
         Bars from `from_column` to the value: each region's range, low to high.
     style:
       chart: { renderer: vertical }
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 120 AS ms, 30 AS below, 60 AS above
+        UNION ALL SELECT 'Tue', 135, 20, 40 UNION ALL SELECT 'Wed', 110, 25, 70
+        UNION ALL SELECT 'Thu', 160, 50, 30
+    show:
+      type: bar
+      title: "error bars: error_low_column, error_high_column"
+      description: |
+        How far each bar's error bar goes below and above its value (the median from the
+        5th to the 95th percentile): ├──┤ on horizontal bars, ┬│┴ on vertical ones.
+      x_column: day
+      y_columns:
+        - { column: ms, label: latency, error_low_column: below, error_high_column: above }
+    style:
+      chart: { renderer: vertical }

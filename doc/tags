@@ -163,6 +163,9 @@ dbdash-schema-query.transform	dbdash-schema.txt	/*dbdash-schema-query.transform*
 dbdash-schema-runtimepath	dbdash-schema.txt	/*dbdash-schema-runtimepath*
 dbdash-schema-series.axis	dbdash-schema.txt	/*dbdash-schema-series.axis*
 dbdash-schema-series.column	dbdash-schema.txt	/*dbdash-schema-series.column*
+dbdash-schema-series.error_column	dbdash-schema.txt	/*dbdash-schema-series.error_column*
+dbdash-schema-series.error_high_column	dbdash-schema.txt	/*dbdash-schema-series.error_high_column*
+dbdash-schema-series.error_low_column	dbdash-schema.txt	/*dbdash-schema-series.error_low_column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
 dbdash-schema-series.mark	dbdash-schema.txt	/*dbdash-schema-series.mark*
 dbdash-schema-show	dbdash-schema.txt	/*dbdash-schema-show*

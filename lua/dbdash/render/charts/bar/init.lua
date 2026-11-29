@@ -22,8 +22,10 @@ local M = {
       bars = bars,
       marks = nn(show.mark_lines) or {},
     }
-  end, { G.series({ "point" }), G.legend(), G.marks(), G.bars() }),
-  style = {},
+  end, { G.series({ "point", "errorbar" }), G.legend(), G.marks(), G.bars() }),
+  style = {
+    ["chart.bar errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
+  },
   properties = P.pick({ "gap", "position" }),
 }
 
