@@ -43,6 +43,7 @@ dbdash-chart-pie	dbdash.txt	/*dbdash-chart-pie*
 dbdash-chart-scatter	dbdash.txt	/*dbdash-chart-scatter*
 dbdash-chart-series	dbdash.txt	/*dbdash-chart-series*
 dbdash-chart-stat	dbdash.txt	/*dbdash-chart-stat*
+dbdash-chart-status	dbdash.txt	/*dbdash-chart-status*
 dbdash-chart-table	dbdash.txt	/*dbdash-chart-table*
 dbdash-chart-text	dbdash.txt	/*dbdash-chart-text*
 dbdash-chart-time-axes	dbdash.txt	/*dbdash-chart-time-axes*

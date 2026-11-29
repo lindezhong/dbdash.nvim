@@ -11,9 +11,8 @@
 -- is written in its blocks when it fits (series value: text-align, text-overflow:
 -- ellipsis writes it cut, display: none not at all); row { height } is a thing's lines.
 local T = require("dbdash.render.charts.timeline.common")
+local S = require("dbdash.render.charts.lib.states")
 local X = require("dbdash.render.charts.lib.timeaxis")
-local C = require("dbdash.render.charts.lib.common")
-local W = require("dbdash.util.width")
 
 local M = { name = "blocks" }
 
@@ -51,82 +50,13 @@ local function runs_of(th, lo, hi, cols, merge)
   return runs
 end
 
----The state written in a run of blocks (the i-th state's series > value) on line `row`, on
----the state's color: when it fits (text-overflow: ellipsis, cut), where text-align puts
----it; nil when it is not written.
-local function value_of(ctx, run, i, group, row)
-  local vs = C.item_style(ctx, "series", i, "value", "value")
-  if vs.display == "none" then
-    return nil
-  end
-  local room = run.to - run.from + 1
-  local text = run.span.state
-  if W.width(text) > room and vs["text-overflow"] == "ellipsis" then
-    text = room >= 2 and W.truncate(text, room) or ""
-  end
-  local w = W.width(text)
-  if w == 0 or w > room then
-    return nil
-  end
-  local align, at = vs["text-align"], run.from
-  if align == "right" then
-    at = run.to - w + 1
-  elseif align ~= "left" and align ~= "start" then
-    at = run.from + math.floor((room - w) / 2)
-  end
-  local vg = require("dbdash.css.hl").group({
-    color = vs.color or "DbDashText",
-    ["background-color"] = group,
-    ["font-weight"] = vs["font-weight"],
-    ["text-decoration"] = "none",
-  })
-  return { row = row, col = at, text = text, group = vg }
-end
-
 function M.render(rs, show, ctx)
   local things, states, lo, hi = T.rows(rs, show)
   if not lo then
-    local msg = "(no rows with a time)"
-    return {
-      lines = { msg },
-      hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },
-    }
+    return S.empty(ctx)
   end
   lo, hi = X.range(show, lo, hi)
-  local index, legend = {}, {}
-  for i, st in ipairs(states) do
-    index[st] = i
-    legend[i] = {
-      label = st,
-      group = C.color(ctx, show, i, nil, st),
-      label_group = C.item_hl(ctx, "legend", i, "legend"),
-    }
-  end
-  local axes = C.axes(show)
-  local labels = {}
-  for i, th in ipairs(things) do
-    labels[i] = W.truncate(th.label, math.max(6, math.floor(ctx.width / 4)))
-  end
-  local spec = {
-    xlabel = axes.xlabel,
-    ylabel = axes.ylabel,
-    ylabels = labels,
-    height = #things,
-    min_rows = #things,
-    legend = legend,
-    legend_position = C.legend_position(ctx, #states),
-  }
-  -- beside the rows the legend has a line per state: more states than rows go under
-  if
-    spec.legend_position == "right"
-    and #states > #things
-    and not ctx.css:get("legend")["--position"]
-  then
-    spec.legend_position = "bottom"
-  end
-  -- row { height }: the lines of each thing (Grafana's row height); the value on the middle
-  local rh = math.max(1, tonumber(ctx.css:get("row").height) or 1)
-  spec.height, spec.min_rows = #things * rh, #things * rh
+  local spec, index, legend, rh = S.spec(ctx, show, things, states)
   local cols = ctx.frame.plot_size(ctx, spec)
   local g = require("dbdash.render.charts.lib.grid").new(#things * rh, cols)
   local merge = require("dbdash.util.null").nn(show.merge) ~= false
@@ -141,23 +71,20 @@ function M.render(rs, show, ctx)
           g:put((r - 1) * rh + line, x, "█", group)
         end
       end
-      texts[#texts + 1] = value_of(ctx, run, i, group, (r - 1) * rh + math.floor((rh - 1) / 2))
+      texts[#texts + 1] = S.value_of(
+        ctx,
+        i,
+        run.span.state,
+        run.from,
+        run.to,
+        group,
+        (r - 1) * rh + math.floor((rh - 1) / 2)
+      )
     end
   end
-  local yticks = {}
-  for i, l in ipairs(labels) do
-    yticks[i] = { row = (i - 1) * rh + math.floor((rh - 1) / 2), label = l }
-  end
-  spec.yticks = yticks
   spec.xticks =
     X.with_marks(X.ticks(show, lo, hi, cols), X.draw_marks(g, X.marks(ctx, show), lo, hi))
-  for _, t in ipairs(texts) do
-    local k = 0
-    for ch in W.chars(t.text) do
-      g:put(t.row, t.col + k, ch, t.group)
-      k = k + 1
-    end
-  end
+  S.write(g, texts)
   return ctx.frame.render(ctx, spec, g:output())
 end
 

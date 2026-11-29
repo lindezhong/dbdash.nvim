@@ -1452,6 +1452,71 @@ T["bullet: range, bands, levels per row"] = function()
   eq({ text:find("┃", 1, true) ~= nil, text:find("104 %", 1, true) ~= nil }, { true, true })
 end
 
+local function hourly_states()
+  local rows = {}
+  local st = {
+    api = { "up", "up", "up", "down", "up", "up", "up", "up" },
+    db = { "up", "up", "slow", "slow", "up", "up", "up", "down" },
+  }
+  for _, k in ipairs({ "api", "db" }) do
+    for h = 1, 8 do
+      rows[#rows + 1] = { ("2026-11-29 %02d:00"):format(8 + h), k, st[k][h] }
+    end
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "ts", type = "string" },
+    { name = "svc", type = "string" },
+    { name = "state", type = "string" },
+  }, rows)
+end
+
+local STATUS = {
+  type = "status",
+  title = "Health",
+  x_column = "ts",
+  series_column = "svc",
+  value_column = "state",
+}
+
+T["status: a cell per time, values, row height, the latest that fit"] = function()
+  in_zone(0, function()
+    golden(STATUS, hourly_states(), "hours", { ["series.down"] = { color = "#ff0000" } })
+    golden(STATUS, hourly_states(), "rows", { row = { height = 2 }, value = { display = "none" } })
+    local narrow = text_of(render.render(hourly_states(), STATUS, { width = 30, height = 8 }))
+    eq(narrow:find("09:00", 1, true) ~= nil and narrow:find("16:00", 1, true) == nil, true)
+    -- 8 hours east: the labels are the machine's
+    in_zone(8 * 3600, function()
+      eq(text_of(render.render(hourly_states(), STATUS, SIZE)):find("17:00", 1, true) ~= nil, true)
+    end)
+  end)
+end
+
+T["status: states by threshold; timeline and status share lib/states"] = function()
+  local S = require("dbdash.render.charts.lib.states")
+  local rs = require("dbdash.db.resultset").new({
+    { name = "t", type = "integer" },
+    { name = "k", type = "string" },
+    { name = "v", type = "integer" },
+  }, { { 60, "a", 95 }, { 0, "a", 5 } })
+  local things, states, lo, hi = S.things(rs, {
+    x_column = "t",
+    series_column = "k",
+    value_column = "v",
+    thresholds = { { value = 90, class = "danger" } },
+  })
+  eq({ states, lo, hi, things[1].points[1].state }, { { "danger", "5" }, 0, 60, "5" }) -- time order
+  eq(
+    text_of(
+      render.render(
+        rs,
+        { type = "status", x_column = "t", series_column = "k", value_column = "v" },
+        SIZE
+      )
+    ):find("95", 1, true) ~= nil,
+    true
+  )
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

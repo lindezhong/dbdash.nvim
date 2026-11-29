@@ -711,6 +711,7 @@ definitions:
           - gantt
           - combo
           - bullet
+          - status
           - text
         default: table
       title:
@@ -933,9 +934,9 @@ definitions:
       series_column:
         type: string
         description: >-
-          line, area, bar: long data, the series of each row; timeline: the
-          thing of each row (a row of blocks each); gantt: the group of each
-          task (its color).
+          line, area, bar: long data, the series of each row; timeline,
+          status: the thing of each row (a row of blocks each); gantt: the
+          group of each task (its color).
       merge:
         type: boolean
         default: true
@@ -946,10 +947,10 @@ definitions:
       time_format:
         type: string
         description: >-
-          timeline, calendar, candlestick, gantt: how strings of the time
-          columns are read, a strftime format (%Y %y %m %d %e %H %M %S %f %j
-          %b %B %z %T %%); default ISO 8601. Numbers are seconds since the
-          epoch.
+          timeline, status, calendar, candlestick, gantt: how strings
+          of the time columns are read, a strftime format (%Y %y %m %d
+          %e %H %M %S %f %j %b %B %z %T %%); default ISO 8601. Numbers
+          are seconds since the epoch.
       range:
         type: array
         minItems: 2
@@ -965,9 +966,10 @@ definitions:
       time_zone:
         type: string
         description: >-
-          timeline, calendar, candlestick, gantt: the zone of times without
-          one: UTC (default), an offset such as +08:00, or local (the
-          machine's). Times are shown in the machine's zone.
+          timeline, status, calendar, candlestick, gantt: the zone of
+          times without one: UTC (default), an offset such as +08:00,
+          or local (the machine's). Times are shown in the machine's
+          zone.
       y_columns:
         type: array
         items: { $ref: "#/definitions/series" }
@@ -1152,7 +1154,9 @@ definitions:
             [x_column, open_column, high_column, low_column, close_column]
       - if: { properties: { type: { const: calendar } }, required: [type] }
         then: { required: [x_column, value_column] }
-      - if: { properties: { type: { const: timeline } }, required: [type] }
+      - if:
+          properties: { type: { enum: [timeline, status] } }
+          required: [type]
         then: { required: [x_column, series_column, value_column] }
       - if:
           properties: { type: { enum: [pie, bargauge, funnel, bullet] } }

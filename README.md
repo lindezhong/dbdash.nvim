@@ -10,8 +10,9 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
 - **Charts**: table, line, area, bar, histogram, boxplot, heatmap, scatter, bubble, pie,
   stat (a KPI value in large digits with its change and a sparkline), gauge (a value
   between min and max on an arc or a bar), bargauge (a bar per row, colored by its
-  thresholds), timeline (the state of each thing over time), calendar (a value per day,
-  a GitHub contribution graph), candlestick (open, high, low and close per period),
+  thresholds), timeline (the state of each thing over time), status (each thing's state
+  at each time), calendar (a value per day, a GitHub contribution graph), candlestick
+  (open, high, low and close per period),
   waterfall (how a total is reached), funnel (stages that narrow), gantt (tasks on a time
   axis), combo (bars and lines, a left and a right axis), bullet (a value against its
   target), text (the result as plain text, e.g. log lines or a command's output),

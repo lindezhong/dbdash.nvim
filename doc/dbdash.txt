@@ -932,6 +932,7 @@ left out.
   gauge      one value between min and max       value_column, min, max
   bargauge   a bar per row between min and max   label_column, value_column
   timeline   the state of each thing over time   x_column, series, value
+  status     each thing's state at each time     x_column, series, value
   calendar   a value per day, as a color         x_column, value_column
   candlestick  open, high, low, close per period x_column, open_column, ...
   waterfall  how a total is reached              x_column, y_column
@@ -988,13 +989,13 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
 
 Time axes                                            *dbdash-chart-time-axes*
 
-The x axis of a timeline and of a gantt chart, the days of a calendar and the
-periods of a candlestick are times. Their column holds times: numbers are
-seconds since the epoch, strings are ISO 8601 ("2026-11-29", "2026-11-29
-12:00", "2026-11-29T12:00:00.5+08:00"), or read with `time_format`, a strftime
-format: %Y %y %m %d %e %H %M %S %f (fractions of a second) %j %b %B (month
-names) %z (a zone) %T (%H:%M:%S) %%. A row whose time cannot be read is left
-out.
+The x axis of a timeline, a status history and a gantt chart, the days of a
+calendar and the periods of a candlestick are times. Their column holds times:
+numbers are seconds since the epoch, strings are ISO 8601 ("2026-11-29",
+"2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read with
+`time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions of a
+second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose time
+cannot be read is left out.
 
   time_format  how strings are read (default ISO 8601)
   time_zone    the zone of strings without one: UTC (default), an offset
@@ -1518,6 +1519,40 @@ ellipsis` writes it cut when it does not fit, the default `clip` not at all;
 middle one; Grafana's row height); `legend { --position }` (under the chart
 when there are more states than things), `mark.<class>`. Renderer:
 `blocks`. Example: `example/charts/timeline.yaml`.
+
+------------------------------------------------------------------------------
+Status                                                  *dbdash-chart-status*
+
+The state of each thing at each time, a cell each (a Grafana status
+history; the colors do not show here): >
+        ┌────────────────────────────────────────────┐
+    api │█up█ █up█ █up█ down █up█ █up█ █up█ █up█     │
+     db │█up█ █up█ slow slow █up█ █up█ █up█ down     │
+        └────────────────────────────────────────────┘
+         09:00    11:00     13:00     15:00
+        ■ up  ■ down  ■ slow
+<Data: as a timeline's (|dbdash-chart-timeline|): a time column, a thing
+column and a state column, one row per thing and time: >sql
+  SELECT date_trunc('hour', checked_at) AS hour, service, max(status)
+  FROM checks GROUP BY 1, 2
+<>yaml
+  show: { type: status, x_column: hour, series_column: service,
+          value_column: max }
+<Unlike a timeline's, a state does not last until the thing's next row: each
+row is its own cell, a column per distinct time of the rows (in order, a
+blank column between); when they do not fit, the latest show. Fields:
+
+  x_column, series_column, value_column   the cells (all required)
+  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  thresholds        numbers as states: the class of the step a value
+  thresholds_below  reaches (|dbdash-thresholds|), else its text
+  axes.x_axis       title, format (the cells' labels, os.date; default by
+                    the span of the times)
+
+Style: as a timeline's: a state is a series (`series.<state> { color }`) >
+`value` (written in its cells when it fits: `text-align`, `text-overflow:
+ellipsis`, `display: none`), `row { height }`, `legend { --position }`.
+Renderer: `grid`. Example: `example/charts/status.yaml`.
 
 ------------------------------------------------------------------------------
 Calendar                                              *dbdash-chart-calendar*
