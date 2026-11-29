@@ -1,0 +1,24 @@
+-- The combo chart type (ARCHITECTURE.md#extending): bars and lines over the same x axis,
+-- each series on the left or the right y axis (Chart.js mixed charts, ECharts series of
+-- several types; a Pareto chart).
+local content = require("dbdash.render.content.chart")
+local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
+local nn = require("dbdash.util.null").nn
+
+local M = {
+  renderers = { "vertical" },
+  -- series[name] (one per y_columns entry), legend > legend-item, mark
+  parts = content.parts(function(rs, show)
+    local names = {}
+    for i, s in ipairs(require("dbdash.render.charts.combo.vertical").series(rs, show)) do
+      names[i] = s.label
+    end
+    return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
+  end, { G.series({}), G.legend(), G.marks() }),
+  style = {},
+  -- bar { --gap }: blank columns between the x values
+  properties = P.pick({ "gap" }),
+}
+
+return M

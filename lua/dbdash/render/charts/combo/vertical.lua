@@ -1,0 +1,228 @@
+-- Bars and lines over the same x axis (Chart.js mixed, ECharts series of several types):
+--          ┌──────────────────────────────┐
+--      120 │ ██                    ⢀⠔⠒⠒⠒│ 100%
+--          │ ██  ██          ⢀⠤⠒⠉       │
+--       60 │ ██  ██  ██  ⡠⠒⠁  ██        │ 50%
+--          │ ██  ██  ██  ██  ██  ██  ██ │
+--        0 │ ██  ██  ██  ██  ██  ██  ██ │ 0%
+--          └──────────────────────────────┘
+-- y_columns entries are { column, label, mark: bar | line, axis: y | y2 }: bars side by
+-- side (or stacked, show.stacked) in each x value's slot, lines (on a braille canvas, over
+-- the bars) through the slots' middles; a series on y2 uses the right axis
+-- (axes.y2_axis). The x values are categories in row order.
+local C = require("dbdash.render.charts.lib.common")
+local bars = require("dbdash.render.charts.lib.bars")
+local W = require("dbdash.util.width")
+local nn = require("dbdash.util.null").nn
+
+local M = { name = "vertical" }
+
+---@class dbdash.render.charts.combo.Series
+---@field label string
+---@field index integer its column
+---@field mark "bar"|"line"
+---@field axis "y"|"y2"
+
+---The series of y_columns (names, or { column, label, mark, axis }; a name is a bar on y).
+---@return dbdash.render.charts.combo.Series[]
+function M.series(rs, show)
+  local out = {}
+  local list = nn(show.y_columns) or {}
+  for i, s in ipairs(C.series(rs, show)) do
+    local spec = type(list[i]) == "table" and list[i] or {}
+    out[i] = {
+      label = s.label,
+      index = s.index,
+      mark = nn(spec.mark) == "line" and "line" or "bar",
+      axis = nn(spec.axis) == "y2" and "y2" or "y",
+    }
+  end
+  return out
+end
+
+---The settings of axes.y2_axis (as C.axes' of y_axis).
+local function y2_axis(show)
+  local a = nn((nn(show.axes) or {}).y2_axis) or {}
+  return {
+    title = nn(a.title),
+    min = tonumber(nn(a.min_value)),
+    max = tonumber(nn(a.max_value)),
+    format = nn(a.format),
+  }
+end
+
+---The range of each axis over its series: bars from zero (stacked: their sums).
+local function ranges(rs, series, stacked)
+  local r = { y = { 0, 0, false }, y2 = { 0, 0, false } }
+  for _, row in ipairs(rs.rows) do
+    local pos = { y = 0, y2 = 0 }
+    for _, s in ipairs(series) do
+      local v = C.num(row[s.index])
+      if v then
+        local a = r[s.axis]
+        if s.mark == "bar" and stacked then
+          pos[s.axis] = pos[s.axis] + v
+          v = pos[s.axis]
+        end
+        if not a[3] and s.mark == "line" then
+          a[1], a[2] = v, v -- lines alone need not reach zero
+        end
+        a[1], a[2], a[3] = math.min(a[1], v), math.max(a[2], v), true
+      end
+    end
+  end
+  return r
+end
+
+---The mark lines on the left axis (a value, or mean / min / max of its series' values): a
+---row of ┄ over the empty cells of `g`, the label at its end. `row_of`: a value's row.
+local function draw_marks(ctx, show, rs, series, g, row_of)
+  local rows, cols = g.rows, g.cols
+  local values = {}
+  for _, row in ipairs(rs.rows) do
+    for _, sr in ipairs(series) do
+      local v = sr.axis == "y" and C.num(row[sr.index])
+      if v then
+        values[#values + 1] = v
+      end
+    end
+  end
+  for k, m in ipairs(nn(show.mark_lines) or {}) do
+    local v = nn(m.value)
+    local x = tonumber(v)
+    if not x and #values > 0 then
+      if v == "min" then
+        x = math.min(unpack(values))
+      elseif v == "max" then
+        x = math.max(unpack(values))
+      elseif v == "mean" or v == "average" then
+        local sum = 0
+        for _, y in ipairs(values) do
+          sum = sum + y
+        end
+        x = sum / #values
+      end
+    end
+    local rr = x and row_of(x)
+    if rr and rr >= 0 and rr < rows then
+      local group = bars.mark_group(ctx, { index = k, class = nn(m.class) })
+      for c = 0, cols - 1 do
+        g:put(rr, c, "┄", group, true)
+      end
+      if nn(m.label) then
+        g:text(rr, cols - #tostring(m.label), tostring(m.label), group)
+      end
+    end
+  end
+end
+
+---Size the plot with the ticks of the left axis (y = { lo, hi, format }) and of the right
+---one (y2, or nil): their labels take room, and the rows decide where the ticks go.
+---@return integer cols, integer rows
+local function sized(ctx, spec, y, y2)
+  local _, labels = C.y_ticks(ctx, y[1], y[2], 15, y[3])
+  spec.ylabels = labels
+  if y2 then
+    local _, labels2 = C.y_ticks(ctx, y2[1], y2[2], 15, y2[3])
+    spec.y2labels = labels2
+  end
+  local _, rows = ctx.frame.plot_size(ctx, spec)
+  spec.yticks, spec.ylabels = C.y_ticks(ctx, y[1], y[2], rows, y[3])
+  if y2 then
+    spec.y2ticks, spec.y2labels = C.y_ticks(ctx, y2[1], y2[2], rows, y2[3])
+  end
+  return ctx.frame.plot_size(ctx, spec)
+end
+
+function M.render(rs, show, ctx)
+  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local series = M.series(rs, show)
+  local stacked = nn(show.stacked) == true
+  local axes, a2 = C.axes(show), y2_axis(show)
+  local r = ranges(rs, series, stacked)
+  local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax)
+  local lo2, hi2 = C.limits(ctx, r.y2[1], r.y2[2], a2.min, a2.max)
+  local legend = {}
+  for i, s in ipairs(series) do
+    legend[i] = {
+      label = s.label,
+      group = C.color(ctx, show, i, nil, s.label),
+      label_group = C.item_hl(ctx, "legend", i, "legend"),
+      symbol = s.mark == "line" and "─" or "■",
+    }
+  end
+  local spec = {
+    xlabel = axes.xlabel,
+    ylabel = axes.ylabel,
+    y2label = r.y2[3] and a2.title or nil,
+    height = ctx.plot_height,
+    legend = legend,
+    legend_position = C.legend_position(ctx, #series),
+  }
+  local cols, rows = sized(ctx, spec, { lo, hi, axes.yformat }, r.y2[3] and { lo2, hi2, a2.format })
+  local n = math.max(1, #rs.rows)
+  local slot = math.max(1, math.floor(cols / n))
+  local nbars = 0
+  for _, s in ipairs(series) do
+    nbars = nbars + (s.mark == "bar" and 1 or 0)
+  end
+  local gap = ctx.css:get("bar")["--gap"] or (slot > 2 and 1 or 0)
+  local bw = math.max(1, math.floor((slot - gap) / ((stacked or nbars == 0) and 1 or nbars)))
+  local function height_of(v, axis)
+    local l, h = lo, hi
+    if axis == "y2" then
+      l, h = lo2, hi2
+    end
+    return h > l and math.max(0, v - l) / (h - l) * rows or 0
+  end
+  local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
+  local canvas = ctx.canvas(cols, rows, { 0, cols }, { 0, rows })
+  local prev = {}
+  spec.xticks = {}
+  local every = slot >= 4 and 1 or math.ceil(4 / slot)
+  for k, row in ipairs(rs.rows) do
+    local c0 = (k - 1) * slot
+    local center = c0 + slot / 2
+    local b, top = 0, { y = 0, y2 = 0 }
+    for i, s in ipairs(series) do
+      local v = C.num(row[s.index])
+      if v and s.mark == "bar" then
+        local base = stacked and height_of(top[s.axis], s.axis)
+          or height_of(math.max(0, lo), s.axis)
+        local to = height_of(stacked and top[s.axis] + v or v, s.axis)
+        local start = stacked and (c0 + math.floor((slot - bw) / 2))
+          or (c0 + math.floor(gap / 2) + b * bw)
+        for c = start, math.min(cols - 1, start + bw - 1) do
+          bars.fill(g, c, base, to, legend[i].group)
+        end
+        top[s.axis] = top[s.axis] + v
+        b = b + 1
+      elseif v and s.mark == "line" then
+        local y = height_of(v, s.axis)
+        if prev[i] then
+          canvas:line(prev[i][1], prev[i][2], center, y, legend[i].group)
+        else
+          canvas:point(center, y, legend[i].group)
+        end
+        prev[i] = { center, y }
+      end
+    end
+    if (k - 1) % every == 0 then
+      local label = C.text(row[xi])
+      spec.xticks[#spec.xticks + 1] =
+        { col = math.floor(center), label = slot >= 4 and W.truncate(label, slot - 1) or label }
+    end
+  end
+  -- the lines over the bars: each canvas cell with dots replaces the bar's
+  for idx, mask in pairs(canvas.masks) do
+    if mask ~= 0 then
+      g:put(math.floor(idx / cols), idx % cols, canvas.glyph(mask), canvas.colors[idx])
+    end
+  end
+  draw_marks(ctx, show, rs, series, g, function(v)
+    return rows - 1 - math.floor(height_of(v, "y"))
+  end)
+  return ctx.frame.render(ctx, spec, g:output())
+end
+
+return M

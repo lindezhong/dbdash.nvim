@@ -1361,6 +1361,56 @@ T["gantt: tasks in row order, ends before starts left out, groups"] = function()
   eq(one, { "tasks" })
 end
 
+local function causes()
+  return require("dbdash.db.resultset").new({
+    { name = "cause", type = "string" },
+    { name = "n", type = "integer" },
+    { name = "cum", type = "number" },
+    { name = "m", type = "integer" },
+  }, {
+    { "Late", 120, 0.4, 30 },
+    { "Damaged", 80, 0.67, 50 },
+    { "Wrong", 45, 0.82, 20 },
+    { "Lost", 30, 0.92, 40 },
+    { "Other", 25, 1.0, 10 },
+  })
+end
+
+local PARETO = {
+  type = "combo",
+  title = "Returns",
+  x_column = "cause",
+  y_columns = { "n", { column = "cum", label = "cumulative", mark = "line", axis = "y2" } },
+  axes = { y2_axis = { format = "{:.0%}", title = "share", min_value = 0, max_value = 1 } },
+  mark_lines = { { value = "mean", label = "mean" } },
+}
+
+T["combo: bars and a line on a right axis, stacked bars"] = function()
+  golden(PARETO, causes(), "pareto")
+  golden({
+    type = "combo",
+    x_column = "cause",
+    y_columns = { "n", "m", { column = "m", label = "trend", mark = "line" } },
+    stacked = true,
+  }, causes(), "stacked", { bar = { ["--gap"] = 2 } })
+end
+
+T["combo: series marks and axes, ranges"] = function()
+  local Cb = require("dbdash.render.charts.combo.vertical")
+  local list = Cb.series(causes(), PARETO)
+  eq(
+    vim.tbl_map(function(s)
+      return { s.label, s.mark, s.axis }
+    end, list),
+    { { "n", "bar", "y" }, { "cumulative", "line", "y2" } }
+  )
+  -- without a series on y2 there is no right axis
+  local out =
+    render.render(causes(), { type = "combo", x_column = "cause", y_columns = { "n" } }, SIZE)
+  eq(text_of(out):find("%", 1, true), nil)
+  eq(text_of(render.render(causes(), PARETO, SIZE)):find("100%", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

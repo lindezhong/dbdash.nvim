@@ -654,6 +654,15 @@ definitions:
             type: string
             description: >-
               The legend label; series.<label> in style sheets.
+          mark:
+            enum: [bar, line]
+            default: bar
+            description: "combo: drawn as bars or as a line."
+          axis:
+            enum: [y, y2]
+            default: y
+            description: >-
+              combo: on the left axis or the right one (axes.y2_axis).
 
   track:
     description: >-
@@ -700,6 +709,7 @@ definitions:
           - waterfall
           - funnel
           - gantt
+          - combo
           - text
         default: table
       title:
@@ -753,10 +763,14 @@ definitions:
         properties:
           x_axis: { $ref: "#/definitions/axis" }
           y_axis: { $ref: "#/definitions/axis" }
+          y2_axis:
+            $ref: "#/definitions/axis"
+            description: >-
+              combo: the right axis, of the series with axis: y2.
       stacked:
         description: >-
           area: stack the series (true), or stack them to 100% (percent);
-          bar: segments on top of each other (true).
+          bar, combo: segments (a combo's bars) on top of each other (true).
         oneOf:
           - type: boolean
           - const: percent
@@ -1100,7 +1114,7 @@ definitions:
                 thresholds_below: { type: boolean, default: false }
     allOf:
       - if:
-          properties: { type: { enum: [line, area, bar] } }
+          properties: { type: { enum: [line, area, bar, combo] } }
           required: [type]
         then:
           required: [x_column]

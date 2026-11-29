@@ -31,6 +31,7 @@ dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
+dbdash-chart-combo	dbdash.txt	/*dbdash-chart-combo*
 dbdash-chart-funnel	dbdash.txt	/*dbdash-chart-funnel*
 dbdash-chart-gantt	dbdash.txt	/*dbdash-chart-gantt*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
@@ -155,12 +156,15 @@ dbdash-schema-query.sql	dbdash-schema.txt	/*dbdash-schema-query.sql*
 dbdash-schema-query.timeout	dbdash-schema.txt	/*dbdash-schema-query.timeout*
 dbdash-schema-query.transform	dbdash-schema.txt	/*dbdash-schema-query.transform*
 dbdash-schema-runtimepath	dbdash-schema.txt	/*dbdash-schema-runtimepath*
+dbdash-schema-series.axis	dbdash-schema.txt	/*dbdash-schema-series.axis*
 dbdash-schema-series.column	dbdash-schema.txt	/*dbdash-schema-series.column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
+dbdash-schema-series.mark	dbdash-schema.txt	/*dbdash-schema-series.mark*
 dbdash-schema-show	dbdash-schema.txt	/*dbdash-schema-show*
 dbdash-schema-show.args_show	dbdash-schema.txt	/*dbdash-schema-show.args_show*
 dbdash-schema-show.axes	dbdash-schema.txt	/*dbdash-schema-show.axes*
 dbdash-schema-show.axes.x_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.x_axis*
+dbdash-schema-show.axes.y2_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y2_axis*
 dbdash-schema-show.axes.y_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y_axis*
 dbdash-schema-show.bin_range	dbdash-schema.txt	/*dbdash-schema-show.bin_range*
 dbdash-schema-show.bin_width	dbdash-schema.txt	/*dbdash-schema-show.bin_width*

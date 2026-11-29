@@ -371,6 +371,8 @@ local function fill(g, c, from, to, group)
   end
 end
 
+M.fill = fill
+
 ---Text from (r, start) on, a character (of any width) per cell.
 local function put_text(g, r, start, text, group)
   local k = 0

@@ -782,6 +782,19 @@ configs (|dbdash-examples|). Every field has a tag:
               type: string
               description: >-
                 The legend label; series.<label> in style sheets.
+<
+                                             *dbdash-schema-series.mark* >yaml
+            mark:
+              enum: [bar, line]
+              default: bar
+              description: "combo: drawn as bars or as a line."
+<
+                                             *dbdash-schema-series.axis* >yaml
+            axis:
+              enum: [y, y2]
+              default: y
+              description: >-
+                combo: on the left axis or the right one (axes.y2_axis).
 
 <
                                                *dbdash-schema-def-track* >yaml
@@ -838,6 +851,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - waterfall
             - funnel
             - gantt
+            - combo
             - text
           default: table
 <
@@ -910,11 +924,17 @@ configs (|dbdash-examples|). Every field has a tag:
                                         *dbdash-schema-show.axes.y_axis* >yaml
             y_axis: { $ref: "#/definitions/axis" }
 <
+                                       *dbdash-schema-show.axes.y2_axis* >yaml
+            y2_axis:
+              $ref: "#/definitions/axis"
+              description: >-
+                combo: the right axis, of the series with axis: y2.
+<
                                             *dbdash-schema-show.stacked* >yaml
         stacked:
           description: >-
             area: stack the series (true), or stack them to 100% (percent);
-            bar: segments on top of each other (true).
+            bar, combo: segments (a combo's bars) on top of each other (true).
           oneOf:
             - type: boolean
             - const: percent
@@ -1428,7 +1448,7 @@ configs (|dbdash-examples|). Every field has a tag:
                   thresholds_below: { type: boolean, default: false }
       allOf:
         - if:
-            properties: { type: { enum: [line, area, bar] } }
+            properties: { type: { enum: [line, area, bar, combo] } }
             required: [type]
           then:
             required: [x_column]
