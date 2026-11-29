@@ -1412,6 +1412,13 @@ definitions:
         default: false
         description: >-
           Zero in the middle of the value axis (Grafana centeredZero).
+      placement:
+        enum: [auto, left, right, top, bottom, hidden]
+        default: auto
+        description: >-
+          Where the axis goes (Grafana axisPlacement): a y axis left
+          (auto) or right, an x axis at the bottom (auto) or top;
+          hidden drops its ticks and title. Every type with axes.
       ticks:
         type: integer
         minimum: 2

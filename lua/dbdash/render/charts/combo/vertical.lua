@@ -122,14 +122,15 @@ end
 local function sized(ctx, spec, y, y2)
   local _, labels = C.y_ticks(ctx, y[1], y[2], 15, y[3])
   spec.ylabels = labels
+  local right = spec.right_axes and spec.right_axes[#spec.right_axes] -- y2: the outer one
   if y2 then
     local _, labels2 = C.y_ticks(ctx, y2[1], y2[2], 15, y2[3])
-    spec.y2labels = labels2
+    right.labels = labels2
   end
   local _, rows = ctx.frame.plot_size(ctx, spec)
   spec.yticks, spec.ylabels = C.y_ticks(ctx, y[1], y[2], rows, y[3])
   if y2 then
-    spec.y2ticks, spec.y2labels = C.y_ticks(ctx, y2[1], y2[2], rows, y2[3])
+    right.ticks, right.labels = C.y_ticks(ctx, y2[1], y2[2], rows, y2[3])
   end
   return ctx.frame.plot_size(ctx, spec)
 end
@@ -154,7 +155,8 @@ function M.render(rs, show, ctx)
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
-    y2label = r.y2[3] and a2.title or nil,
+    right_axes = r.y2[3] and { { labels = {}, label = a2.title } } or nil,
+    placement = axes.placement,
     height = ctx.plot_height,
     legend = legend,
     legend_position = C.legend_position(ctx, #series),

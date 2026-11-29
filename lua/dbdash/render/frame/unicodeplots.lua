@@ -17,9 +17,9 @@ local M = { name = "unicodeplots" }
 ---@field ylabel string? y-axis title
 ---@field ylabels string[]? every y tick label (to size the left margin)
 ---@field yticks { row: integer, label: string }[]? 0-based plot rows
----@field y2label string? the right y-axis title (a combo's second axis)
----@field y2labels string[]? every right tick label (to size the right margin)
----@field y2ticks { row: integer, label: string }[]? 0-based plot rows, labels on the right
+---@field right_axes dbdash.render.RightAxis[]? axes on the right, from the plot outwards
+---@field placement { x: string?, y: string? }? where the axes go (axes.*.placement): y
+---  auto | left | right | hidden, x auto | bottom | top | hidden
 ---@field xticks { col: integer, label: string }[]? 0-based plot columns
 ---@field legend { label: string, group: string, symbol: string? }[]?
 ---@field legend_position "right"|"bottom"|"none"?
@@ -28,6 +28,13 @@ local M = { name = "unicodeplots" }
 ---@field height integer? preferred plot rows
 ---@field min_rows integer?
 ---@field chars table? the border's characters (plot { border }, set by apply_style)
+---@field x_top boolean? the x axis above the plot (set by apply_style)
+---@field y_right dbdash.render.RightAxis? the y axis moved right (set by apply_style)
+
+---@class dbdash.render.RightAxis
+---@field labels string[] every tick label (to size its margin)
+---@field ticks { row: integer, label: string }[]? 0-based plot rows
+---@field label string? its title
 
 ---Line builder that tracks byte offsets for highlights.
 local function builder()
@@ -64,10 +71,59 @@ local function margin(spec, labels)
   return m
 end
 
----The right margin: the right axis' widest label and a space before it (0 without one).
+---The width of each right axis: its widest label (0 without labels).
+local function right_widths(spec)
+  local out = {}
+  for i, a in ipairs(spec.right_axes or {}) do
+    out[i] = margin(spec, a.labels or {})
+  end
+  return out
+end
+
+---The right margin: each right axis' widest label and a space before it.
 local function right_margin(spec)
-  local m = margin(spec, spec.y2labels or {})
-  return m > 0 and m + 1 or 0
+  local m = 0
+  for _, w in ipairs(right_widths(spec)) do
+    m = m + (w > 0 and w + 1 or 0)
+  end
+  return m
+end
+
+local function has_titles(spec)
+  if spec.ylabel then
+    return true
+  end
+  for _, a in ipairs(spec.right_axes or {}) do
+    if a.label then
+      return true
+    end
+  end
+  return false
+end
+
+---Where the axes go (spec.placement, Grafana axisPlacement): the y axis' ticks and title
+---moved into the first right axis (right) or dropped (hidden); the x axis' on top (top)
+---or dropped (hidden). Charts fill in their ticks between calls: each moves them again.
+local function place(spec)
+  local p = spec.placement or {}
+  if p.y == "right" and (spec.ylabels or spec.yticks or spec.ylabel) then
+    local a = spec.y_right
+    if not a then
+      a = { labels = {} }
+      spec.right_axes = spec.right_axes or {}
+      table.insert(spec.right_axes, 1, a)
+      spec.y_right = a
+    end
+    a.labels, a.ticks = spec.ylabels or a.labels, spec.yticks or a.ticks
+    a.label = spec.ylabel or a.label
+  end
+  if p.y == "right" or p.y == "hidden" then
+    spec.ylabels, spec.yticks, spec.ylabel = nil, nil, nil
+  end
+  if p.x == "hidden" then
+    spec.x_axis, spec.xticks, spec.xlabel = false, nil, nil
+  end
+  spec.x_top = p.x == "top"
 end
 
 ---The plot's computed style through ctx: plot { border } (the line style; none drops the
@@ -79,9 +135,9 @@ function M.apply_style(ctx, spec)
     spec.chars = b ~= "none" and borders.get(b, "single") or nil
     spec.border = spec.chars ~= nil
   end
+  place(spec)
   if ctx.css:get("axis").display == "none" then
-    spec.ylabels, spec.yticks, spec.xticks = nil, nil, nil
-    spec.y2labels, spec.y2ticks, spec.y2label = nil, nil, nil
+    spec.ylabels, spec.yticks, spec.xticks, spec.right_axes = nil, nil, nil, nil
     spec.x_axis, spec.xlabel, spec.ylabel = false, nil, nil
   end
 end
@@ -94,7 +150,7 @@ function M.plot_size(ctx, spec)
   local left = margin(spec) + (margin(spec) > 0 and 1 or 0)
   local cols = ctx.width - left - border - right_margin(spec) - legend_width(spec)
   local extra = border
-    + ((spec.ylabel or spec.y2label) and 1 or 0)
+    + (has_titles(spec) and 1 or 0)
     + (spec.x_axis ~= false and 1 or 0)
     + (spec.xlabel and 1 or 0)
     + ((spec.legend_position == "bottom" and spec.legend and #spec.legend > 0) and 1 or 0)
@@ -120,7 +176,7 @@ end
 
 ---Plot row r: its y tick label in the margin, the border, the body's line padded to the
 ---plot's width, and a legend entry on the right.
-local function plot_row(f, body, r, ylab, y2lab)
+local function plot_row(f, body, r, ylab, rlab)
   local spec, ch = f.spec, f.ch
   local b = builder()
   local label = ylab[r]
@@ -150,12 +206,21 @@ local function plot_row(f, body, r, ylab, y2lab)
     b.put(ch.v, f.g_border)
   end
   local e = spec.legend_position == "right" and (spec.legend or {})[r + 1]
-  if f.m2 > 0 and (y2lab[r] or e) then -- the right axis' label, then room for its widest
-    local label2 = y2lab[r] or ""
-    b.put(" ")
-    b.put(label2, label2 ~= "" and f.g_axis or nil)
-    if e then
-      b.put(string.rep(" ", f.m2 - 1 - W.width(label2)))
+  -- the right axes' labels, each in room for its widest (but the trailing blanks)
+  local last = 0
+  for i, w in ipairs(f.rw) do
+    if w > 0 and (rlab[i][r] or e) then
+      last = i
+    end
+  end
+  for i = 1, last do
+    local w, text = f.rw[i], rlab[i][r] or ""
+    if w > 0 then
+      b.put(" ")
+      b.put(text, text ~= "" and f.g_axis or nil)
+      if i < last or e then
+        b.put(string.rep(" ", w - W.width(text)))
+      end
     end
   end
   if e then
@@ -241,46 +306,64 @@ function M.render(ctx, spec, body)
     cols = cols,
     m = m,
     m2 = right_margin(spec),
+    rw = right_widths(spec),
     left = m + (m > 0 and 1 or 0),
     border = border,
     plot_w = cols + (border and 2 or 0),
     lines = {},
     hl = {},
   }
-  if spec.ylabel or spec.y2label then
+  if has_titles(spec) then
     local g = ctx.css:hl("axis-title")
     local t = W.truncate(spec.ylabel or "", ctx.width)
     local spans = t ~= "" and { { 0, #t, g } } or {}
-    if spec.y2label then -- the right axis' title, ending over its labels
-      local t2 = W.truncate(spec.y2label, ctx.width)
-      local at = math.max(W.width(t) + 1, f.left + f.plot_w + f.m2 - W.width(t2))
-      t = t .. string.rep(" ", at - W.width(t))
-      spans[#spans + 1] = { #t, #t + #t2, g }
-      t = t .. t2
+    local edge = f.left + f.plot_w -- each right axis' title ends over its labels
+    for i, a in ipairs(spec.right_axes or {}) do
+      edge = edge + (f.rw[i] > 0 and f.rw[i] + 1 or 0)
+      if a.label then
+        local t2 = W.truncate(a.label, ctx.width)
+        local at = math.max(W.width(t) + 1, edge - W.width(t2))
+        t = t .. string.rep(" ", at - W.width(t))
+        spans[#spans + 1] = { #t, #t + #t2, g }
+        t = t .. t2
+      end
     end
     add(f, t, spans)
   end
-  local ylab, y2lab = {}, {}
+  local ylab, rlab = {}, {}
   for _, t in ipairs(spec.yticks or {}) do
     ylab[t.row] = t.label
   end
-  for _, t in ipairs(spec.y2ticks or {}) do
-    y2lab[t.row] = t.label
+  for i, a in ipairs(spec.right_axes or {}) do
+    rlab[i] = {}
+    for _, t in ipairs(a.ticks or {}) do
+      rlab[i][t.row] = t.label
+    end
+  end
+  if spec.x_top then -- the x axis above the plot (its title first)
+    if spec.xlabel then
+      centered(f, spec.xlabel, ctx.css:hl("axis-title"))
+    end
+    if spec.x_axis ~= false then
+      x_axis(f)
+    end
   end
   if border then
     border_line(f, f.ch.tl, f.ch.tr)
   end
   for r = 0, #body.lines - 1 do
-    plot_row(f, body, r, ylab, y2lab)
+    plot_row(f, body, r, ylab, rlab)
   end
   if border then
     border_line(f, f.ch.bl, f.ch.br)
   end
-  if spec.x_axis ~= false then
-    x_axis(f)
-  end
-  if spec.xlabel then
-    centered(f, spec.xlabel, ctx.css:hl("axis-title"))
+  if not spec.x_top then
+    if spec.x_axis ~= false then
+      x_axis(f)
+    end
+    if spec.xlabel then
+      centered(f, spec.xlabel, ctx.css:hl("axis-title"))
+    end
   end
   local legend = spec.legend or {}
   if spec.legend_position == "bottom" and #legend > 0 then

@@ -1050,6 +1050,8 @@ Line, area, bar, scatter, bubble, histogram and box plot charts take
   soft_min    the axis reaches at least down to it, further when the
   soft_max    data does (Chart.js suggestedMin / suggestedMax)
   centered_zero  true: zero in the middle of the value axis (Grafana)
+  placement   where it goes (Grafana axisPlacement): y left (auto) or
+              right, x bottom (auto) or top; hidden: no ticks, no title
   ticks       about how many ticks
 
 Grid lines are the `grid.x` / `grid.y` elements, hidden by default

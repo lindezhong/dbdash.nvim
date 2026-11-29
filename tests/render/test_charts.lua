@@ -294,11 +294,15 @@ T["frame: a right axis, its labels and title, with and without a legend"] = func
     render = function(_, show, ctx)
       local spec = {
         ylabel = "left",
-        y2label = "right",
         ylabels = { "10", "0" },
         yticks = { { row = 0, label = "10" }, { row = 2, label = "0" } },
-        y2labels = { "100%", "0%" },
-        y2ticks = { { row = 0, label = "100%" }, { row = 2, label = "0%" } },
+        right_axes = {
+          {
+            label = "right",
+            labels = { "100%", "0%" },
+            ticks = { { row = 0, label = "100%" }, { row = 2, label = "0%" } },
+          },
+        },
         height = 3,
         legend = show.legend and { { label = "a", group = "DbDashSeries1" } } or nil,
         legend_position = show.legend and "right" or "none",
@@ -325,6 +329,33 @@ T["frame: a right axis, its labels and title, with and without a legend"] = func
     end
   end)
   assert(ok, err)
+end
+
+T["frame: several right axes, outwards"] = function()
+  local spec = {
+    ylabels = { "1" },
+    yticks = { { row = 0, label = "1" } },
+    right_axes = {
+      {
+        label = "a",
+        labels = { "10", "0" },
+        ticks = { { row = 0, label = "10" }, { row = 2, label = "0" } },
+      },
+      { label = "bb", labels = { "100%" }, ticks = { { row = 1, label = "100%" } } },
+    },
+    height = 3,
+  }
+  local ctx = render.ctx({ width = 30, height = 8 })
+  local cols, rows = ctx.frame.plot_size(ctx, spec)
+  eq(cols, 30 - 2 - 2 - 3 - 5) -- the labels' margins: "1 ", " 10", " 100%"
+  local lines = {}
+  for i = 1, rows do
+    lines[i] = string.rep("x", cols)
+  end
+  local out = ctx.frame.render(ctx, spec, { lines = lines, hl = {} })
+  eq(out.lines[1]:match("a%s+bb$") ~= nil, true)
+  eq(out.lines[3]:match("x│ 10$") ~= nil, true)
+  eq(out.lines[4]:match("x│    100%%$") ~= nil, true)
 end
 
 T["nice ticks"] = function()
@@ -1066,6 +1097,25 @@ T["line: symlog, reverse, soft limits; bar: centered zero"] = function()
     y_columns = { "v" },
     axes = { y_axis = { centered_zero = true } },
   }, profit(), "centered_zero")
+end
+
+T["axes.*.placement: y right, x top, hidden"] = function()
+  local base =
+    { type = "line", x_column = "m", y_columns = { "v" }, y_label = "profit", x_label = "month" }
+  local function placed(x, y)
+    return vim.tbl_extend(
+      "force",
+      base,
+      { axes = { x_axis = { placement = x }, y_axis = { placement = y } } }
+    )
+  end
+  golden(placed("top", "right"), profit(), "placement_top_right")
+  golden(placed("hidden", "hidden"), profit(), "placement_hidden")
+  -- the same plot, moved: as wide as on the left
+  local left = render.render(profit(), base, SIZE)
+  local right = render.render(profit(), placed(nil, "right"), SIZE)
+  eq(#right.lines, #left.lines)
+  eq(left.lines[2]:find("┌", 1, true) > right.lines[2]:find("┌", 1, true), true)
 end
 
 T["bar: times as labels, by their step or axes.x_axis.format"] = function()

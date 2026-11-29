@@ -45,6 +45,7 @@ function M.render(rs, show, ctx)
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
+    placement = axes.placement,
     ylabels = labels,
     height = (#order + 1) * per,
     min_rows = (#order + 1) * per,

@@ -324,6 +324,7 @@ end
 ---@field xnumber dbdash.charts.NumberSpec
 ---@field yscale dbdash.charts.Scale
 ---@field xscale dbdash.charts.Scale
+---@field placement { x: string?, y: string? }
 ---@field ysoft dbdash.charts.Soft
 ---@field xsoft dbdash.charts.Soft
 ---@field yticks table?
@@ -378,6 +379,8 @@ function M.axes(show)
     xscale = S.of(nn(xa.scale), tonumber(nn(xa.linear_threshold)), nn(xa.reverse) == true),
     ysoft = soft_of(ya),
     xsoft = soft_of(xa),
+    -- where the frame puts them (Grafana axisPlacement)
+    placement = { x = nn(xa.placement), y = nn(ya.placement) },
     yticks = tonumber(nn(ya.ticks)),
     xticks = tonumber(nn(xa.ticks)),
   }

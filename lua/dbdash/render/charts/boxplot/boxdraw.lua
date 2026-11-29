@@ -163,6 +163,7 @@ function M.render(rs, show, ctx)
   local rows = #order * 4 - (show_values and 0 or 1)
   local spec = {
     xlabel = axes.xlabel or axes.ylabel,
+    placement = axes.placement,
     ylabels = order,
     height = rows,
     min_rows = rows,

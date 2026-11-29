@@ -116,6 +116,7 @@ dbdash-schema-axis.format	dbdash-schema.txt	/*dbdash-schema-axis.format*
 dbdash-schema-axis.linear_threshold	dbdash-schema.txt	/*dbdash-schema-axis.linear_threshold*
 dbdash-schema-axis.max_value	dbdash-schema.txt	/*dbdash-schema-axis.max_value*
 dbdash-schema-axis.min_value	dbdash-schema.txt	/*dbdash-schema-axis.min_value*
+dbdash-schema-axis.placement	dbdash-schema.txt	/*dbdash-schema-axis.placement*
 dbdash-schema-axis.prefix	dbdash-schema.txt	/*dbdash-schema-axis.prefix*
 dbdash-schema-axis.reverse	dbdash-schema.txt	/*dbdash-schema-axis.reverse*
 dbdash-schema-axis.scale	dbdash-schema.txt	/*dbdash-schema-axis.scale*

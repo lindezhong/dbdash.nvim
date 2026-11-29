@@ -26,7 +26,12 @@ function M.render(rs, show, ctx)
   end
   local axes = C.axes(show)
   lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax, axes.ysoft)
-  local spec = { xlabel = axes.xlabel, ylabel = axes.ylabel, height = ctx.plot_height }
+  local spec = {
+    xlabel = axes.xlabel,
+    ylabel = axes.ylabel,
+    placement = axes.placement,
+    height = ctx.plot_height,
+  }
   local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels
   local _, rows0 = ctx.frame.plot_size(ctx, spec)

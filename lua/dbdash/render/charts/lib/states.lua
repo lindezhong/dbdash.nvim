@@ -100,6 +100,7 @@ function M.spec(ctx, show, things, states)
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
+    placement = axes.placement,
     ylabels = labels,
     yticks = yticks,
     height = #things * rh,

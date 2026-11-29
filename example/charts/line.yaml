@@ -345,3 +345,19 @@ panels:
       y_columns: [seconds]
       axes:
         y_axis: { reverse: true }
+  - query:
+      sql: |
+        SELECT 1 AS lap, 82.4 AS seconds UNION ALL SELECT 2, 80.1 UNION ALL SELECT 3, 79.6
+        UNION ALL SELECT 4, 81.0 UNION ALL SELECT 5, 78.9
+    show:
+      type: line
+      title: "axes.*.placement: y right, x top"
+      description: |
+        `placement` moves an axis (Grafana `axisPlacement`): a y axis `right` (default left),
+        an x axis `top` (default bottom); `hidden` drops its ticks and title.
+      x_column: lap
+      y_columns: [seconds]
+      y_label: seconds
+      axes:
+        x_axis: { placement: top }
+        y_axis: { placement: right }

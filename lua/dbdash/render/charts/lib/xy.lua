@@ -306,6 +306,7 @@ local function frame_spec(plot, axes)
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
+    placement = axes.placement,
     legend = legend,
     legend_position = C.legend_position(ctx, #plot.series),
     height = ctx.plot_height,

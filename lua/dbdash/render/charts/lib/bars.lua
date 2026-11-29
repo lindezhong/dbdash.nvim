@@ -374,6 +374,7 @@ function M.horizontal(ctx, bars, o)
   local spec = {
     xlabel = o.xlabel,
     ylabel = o.ylabel,
+    placement = o.axes and o.axes.placement,
     ylabels = labels,
     x_axis = false,
     height = math.max(#rows, 1),
@@ -514,6 +515,7 @@ function M.vertical(ctx, bars, o)
   local spec = {
     xlabel = o.xlabel,
     ylabel = o.ylabel,
+    placement = o.axes and o.axes.placement,
     height = ctx.plot_height,
     legend = o.legend,
     legend_position = o.legend_position,
