@@ -58,14 +58,16 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
  │║      ║args                      ║args, hidden,║panel:state               ┆                 │ ║
  │║      ║                          ║shown        ║                          ┆                 │ ║
  │║      ▼                          ▼             ║                          ┆                 │ ║
- │║ ┌──────────┐              ┌────────────────────┐        ┌───────────┐    ┆                 │ ║
- │║ │ the clock│═panel:tick══►│ Panel (+ Run)      │db.run─►│ db: db.run│    ┆                 │ ║
- │║ │ timer.lua│              │ queue · consume ·  │        │ pull: the │    ┆                 │ ║
- │║ │ uv timer,│◄═panel:state═│ settle · state     │◄result─│ producer  │    ┆                 │ ║
- │║ │ deadlines│              │ (its one writer)   │        │ push:     │    ┆                 │ ║
- │║ └──────────┘              └────────────────────┘report─►│ produce   │    ┆                 │ ║
- │║      ║                        ▼renders    ║             │ driver    │┄┄┄┄┤                 │ ║
- │║      ║        ┌──────────────────┐        ║             └───────────┘    ┆                 │ ║
+ │║ ┌──────────┐              ┌────────────────────┐        ┌─────────────┐  ┆                 │ ║
+ │║ │ the clock│═panel:tick══►│ Panel (+ Run):     │db.run─►│ db: db.run  │  ┆                 │ ║
+ │║ │ timer.lua│              │ the consumer       │        │ the producer│  ┆                 │ ║
+ │║ │ uv timer,│◄═panel:state═│ queue → consume:   │◄─emit──│ pull: loop, │  ┆                 │ ║
+ │║ │ deadlines│              │ query.transform,   │        │ wait_tick,  │  ┆                 │ ║
+ │║ └──────────┘              │ rows → result set  │report─►│ query, emit │  ┆                 │ ║
+ │║      ║                    │ → settle → state   │        │ push:       │  ┆                 │ ║
+ │║      ║                    └────────────────────┘        │ produce     │  ┆                 │ ║
+ │║      ║                        ▼renders    ║             │ driver      │┄┄┤                 │ ║
+ │║      ║        ┌──────────────────┐        ║             └─────────────┘  ┆                 │ ║
  │║      ║        │ template, Lua    │┄┄┄┄┄┄┄┄╫┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┤                 │ ║
  │║      ║        │ Run:render, its  │        ║                   ▼calls     ┆                 │ ║
  │║      ║        │ require          │        ║             ┌──────────────┐ ┆                 │ ║
@@ -95,9 +97,9 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
 ┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆                   ║
 │ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆                   ║
 │ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘                   ║
-│            │      │              │      │                        │                             ║
-└────────────┘      └──────────────┘      └────────────────────────┘                             ║
-                            │                                                                    ║
+│            │      │              │      │ read show.*_column     │                             ║
+└────────────┘      └──────────────┘      │ of the result set      │                             ║
+                            │             └────────────────────────┘                             ║
                             ▼                                                                    ▼
                     ┌──────────────┐    ┌────────────┐    ┌──────────────────┐    ┌────────────────┐
                     │ paint: the   │───►│ compositor │───►│ view/buffer      │    │ view/notifier  │
