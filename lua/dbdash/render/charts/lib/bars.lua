@@ -39,6 +39,8 @@ end
 ---@field value number
 ---@field group string
 ---@field segments { value: number, group: string, series: string? }[]?
+---@field from number? where the bar starts on the value axis (default 0: floating bars,
+---a waterfall's)
 
 ---Every bar's segments (a plain bar is one segment).
 local function segments(b)
@@ -77,7 +79,7 @@ end
 local function value_range(bars, stacked, axes)
   local lo, hi, all = 0, 0, {}
   for _, b in ipairs(bars) do
-    local pos, neg = 0, 0
+    local pos, neg, from = 0, 0, b.from or 0
     for _, s in ipairs(segments(b)) do
       all[#all + 1] = s.value
       if stacked then
@@ -87,7 +89,7 @@ local function value_range(bars, stacked, axes)
           neg = neg + s.value
         end
       else
-        lo, hi = math.min(lo, s.value), math.max(hi, s.value)
+        lo, hi = math.min(lo, from, from + s.value), math.max(hi, from, from + s.value)
       end
     end
     if stacked then
@@ -183,7 +185,8 @@ end
 ---@return string line
 local function bar_line(ctx, g, r, i, text, o, hl)
   local line = ""
-  local cursor_pos, cursor_neg = g.zero, g.zero
+  local base = r.bar.from and g.col_of(r.bar.from) or g.zero
+  local cursor_pos, cursor_neg = base, base
   local cells = {} -- { start, text, group }
   for _, s in ipairs(r.segs) do
     local len = g.span > 0 and math.abs(s.value) / g.span * g.room or 0
@@ -191,10 +194,10 @@ local function bar_line(ctx, g, r, i, text, o, hl)
     local bw = W.width(bar)
     local start
     if s.value < 0 then
-      start = math.max(0, (g.stacked and cursor_neg or g.zero) - bw)
+      start = math.max(0, (g.stacked and cursor_neg or base) - bw)
       cursor_neg = start
     else
-      start = g.stacked and cursor_pos or g.zero
+      start = g.stacked and cursor_pos or base
       cursor_pos = start + bw
     end
     cells[#cells + 1] = { start, bar, s.group }
@@ -334,6 +337,7 @@ function M.horizontal(ctx, bars, o)
     return g.span > 0 and math.floor((v - minv) / g.span * g.room + 0.5) or 0
   end
   g.zero = col_of(math.max(minv, math.min(0, maxv)))
+  g.col_of = col_of
   local lines, hl, yticks = {}, {}, {}
   for i, r in ipairs(rows) do
     lines[i] = r.segs and bar_line(ctx, g, r, i, texts[i], o, hl) or ""
@@ -395,10 +399,13 @@ local function vertical_bar(ctx, g, v, i, b, o)
   local width_all = v.stacked and bw or bw * #segs
   local c0 = (i - 1) * v.slot + math.floor((v.slot - width_all) / 2)
   local top_h, total = v.height_of(math.max(lo, 0)), 0
+  local from = b.from or 0
   for si, s in ipairs(segs) do
     local start_c = v.stacked and c0 or (c0 + (si - 1) * bw)
-    local base = v.stacked and top_h or v.height_of(math.max(lo, 0))
-    local to = v.stacked and v.height_of(total + s.value) or v.height_of(s.value)
+    -- side by side: from `from` to from + value, whichever way it goes
+    local base = v.stacked and top_h or v.height_of(math.max(lo, math.min(from, from + s.value)))
+    local to = v.stacked and v.height_of(total + s.value)
+      or v.height_of(math.max(from, from + s.value))
     for c = start_c, start_c + bw - 1 do
       if c < g.cols then
         fill(g, c, base, to, s.group)

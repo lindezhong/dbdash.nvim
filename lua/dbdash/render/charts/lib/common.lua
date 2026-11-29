@@ -155,6 +155,20 @@ function M.series_spec(i, name, classes)
   return { index = i, classes = cls, attrs = name and { name = tostring(name) } or nil }
 end
 
+---The threshold classes of a value (show.thresholds, show.thresholds_below): stat, gauge
+---and bar gauge values.
+---@return string[]
+function M.threshold_classes(v, show)
+  local list = nn(show.thresholds)
+  if list then
+    local T = require("dbdash.render.thresholds")
+    local below = nn(show.thresholds_below) == true
+    local _, step = T.level(v, T.steps(list, below), below)
+    return T.classes(step)
+  end
+  return {}
+end
+
 ---Highlight group for the i-th series / named category: the color of its series element
 ---(render/content/chart.lua) in the style sheets, else the palette's i-th color. Without a
 ---context (building the DOM) there is none.

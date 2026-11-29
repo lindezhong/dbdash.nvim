@@ -87,17 +87,6 @@ function M.values(show)
   return out
 end
 
----The threshold classes of a value (show.thresholds).
-function M.classes(v, show)
-  if show.thresholds and show.thresholds ~= vim.NIL then
-    local T = require("dbdash.render.thresholds")
-    local below = show.thresholds_below == true
-    local _, step = T.level(v, T.steps(show.thresholds, below), below)
-    return T.classes(step)
-  end
-  return {}
-end
-
 ---The computed style, group and element of a part of stat `stat` (or of the chart's part).
 local function part_of(ctx, stat, tag)
   local node = require("dbdash.render.content.find").child(stat, tag)
@@ -190,7 +179,7 @@ local function one(rs, show, ctx, history, i)
   -- (Grafana colorMode is a rule: value.danger { background-color: ... })
   local vstyle, group = part_of(ctx, stat, "value")
   if not chart.child(stat, "value") then
-    local classes = M.classes(v, show)
+    local classes = require("dbdash.render.charts.lib.common").threshold_classes(v, show)
     vstyle, group =
       ctx.css:get("value", { classes = classes }), ctx.css:hl("value", { classes = classes })
   end
