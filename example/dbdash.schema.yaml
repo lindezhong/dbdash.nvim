@@ -710,6 +710,7 @@ definitions:
           - funnel
           - gantt
           - combo
+          - bullet
           - text
         default: table
       title:
@@ -890,6 +891,15 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, of the one
           before it, or of all of them (Plotly's textinfo percent).
+      target_column:
+        type: string
+        description: "bullet: the target of each row (its ┃)."
+      ranges:
+        type: array
+        items: { type: number }
+        description: >-
+          bullet: the upper ends of the qualitative bands behind the bars
+          (e.g. [60, 90, 120]: poor, fair, good).
       progress_column:
         type: string
         description: >-
@@ -1035,12 +1045,13 @@ definitions:
       min:
         type: number
         default: 0
-        description: "gauge, bargauge: the value at the start of the bar."
+        description: >-
+          gauge, bargauge, bullet: the value at the start of the bar.
       max:
         type: number
         description: >-
-          gauge, bargauge: the value at its end (more than min; a gauge's
-          default is 100, a bar gauge's the largest value).
+          gauge, bargauge, bullet: the value at its end (more than min; a
+          gauge's default is 100, the others' the largest value).
       delta_mode:
         enum: [percent, absolute]
         default: percent
@@ -1144,7 +1155,7 @@ definitions:
       - if: { properties: { type: { const: timeline } }, required: [type] }
         then: { required: [x_column, series_column, value_column] }
       - if:
-          properties: { type: { enum: [pie, bargauge, funnel] } }
+          properties: { type: { enum: [pie, bargauge, funnel, bullet] } }
           required: [type]
         then: { required: [label_column, value_column] }
 

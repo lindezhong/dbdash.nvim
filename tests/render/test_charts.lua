@@ -1411,6 +1411,47 @@ T["combo: series marks and axes, ranges"] = function()
   eq(text_of(render.render(causes(), PARETO, SIZE)):find("100%", 1, true) ~= nil, true)
 end
 
+local function kpis()
+  return require("dbdash.db.resultset").new({
+    { name = "kpi", type = "string" },
+    { name = "v", type = "number" },
+    { name = "t", type = "number" },
+  }, { { "Revenue", 92, 100 }, { "Profit", 61, 80 }, { "Orders", 104, 90 } })
+end
+
+local BULLET = {
+  type = "bullet",
+  title = "Targets",
+  label_column = "kpi",
+  value_column = "v",
+  target_column = "t",
+  ranges = { 60, 90, 120 },
+  unit = "%",
+  thresholds = { { value = 70, class = "warning" }, { value = 100, class = "success" } },
+}
+
+T["bullet: horizontal and vertical, bands, targets"] = function()
+  golden(BULLET, kpis(), "kpis", { ["range:nth-child(3)"] = { color = "#888888" } })
+  golden(BULLET, kpis(), "kpis", chart("vertical"))
+end
+
+T["bullet: range, bands, levels per row"] = function()
+  local B = require("dbdash.render.charts.bullet.common")
+  local items = B.items(kpis(), BULLET)
+  eq({ #items, items[3].target }, { 3, 90 })
+  eq({ B.range(BULLET, items) }, { 0, 120 })
+  eq({ B.range({}, items) }, { 0, 104 })
+  eq(
+    { B.band_of(50, { 60, 90 }), B.band_of(75, { 60, 90 }), B.band_of(95, { 60, 90 }) },
+    { 1, 2, nil }
+  )
+  local t = assert(require("dbdash.render.registry").type("bullet", realm()))
+  local levels = assert(t.levels)(kpis(), BULLET)
+  eq({ levels.Revenue.level, levels.Profit.level, levels.Orders.level }, { 1, 0, 2 })
+  local text = text_of(render.render(kpis(), BULLET, { width = 56, height = 8 }))
+  eq({ text:find("┃", 1, true) ~= nil, text:find("104 %", 1, true) ~= nil }, { true, true })
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

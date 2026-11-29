@@ -852,6 +852,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - funnel
             - gantt
             - combo
+            - bullet
             - text
           default: table
 <
@@ -1117,6 +1118,19 @@ configs (|dbdash-examples|). Every field has a tag:
             funnel: each stage's percentage of the first stage, of the one
             before it, or of all of them (Plotly's textinfo percent).
 <
+                                      *dbdash-schema-show.target_column* >yaml
+        target_column:
+          type: string
+          description: "bullet: the target of each row (its ┃)."
+<
+                                             *dbdash-schema-show.ranges* >yaml
+        ranges:
+          type: array
+          items: { type: number }
+          description: >-
+            bullet: the upper ends of the qualitative bands behind the bars
+            (e.g. [60, 90, 120]: poor, fair, good).
+<
                                     *dbdash-schema-show.progress_column* >yaml
         progress_column:
           type: string
@@ -1329,14 +1343,15 @@ configs (|dbdash-examples|). Every field has a tag:
         min:
           type: number
           default: 0
-          description: "gauge, bargauge: the value at the start of the bar."
+          description: >-
+            gauge, bargauge, bullet: the value at the start of the bar.
 <
                                                 *dbdash-schema-show.max* >yaml
         max:
           type: number
           description: >-
-            gauge, bargauge: the value at its end (more than min; a gauge's
-            default is 100, a bar gauge's the largest value).
+            gauge, bargauge, bullet: the value at its end (more than min; a
+            gauge's default is 100, the others' the largest value).
 <
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
@@ -1478,7 +1493,7 @@ configs (|dbdash-examples|). Every field has a tag:
         - if: { properties: { type: { const: timeline } }, required: [type] }
           then: { required: [x_column, series_column, value_column] }
         - if:
-            properties: { type: { enum: [pie, bargauge, funnel] } }
+            properties: { type: { enum: [pie, bargauge, funnel, bullet] } }
             required: [type]
           then: { required: [label_column, value_column] }
 

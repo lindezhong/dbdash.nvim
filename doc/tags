@@ -29,6 +29,7 @@ dbdash-chart-bar	dbdash.txt	/*dbdash-chart-bar*
 dbdash-chart-bargauge	dbdash.txt	/*dbdash-chart-bargauge*
 dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
+dbdash-chart-bullet	dbdash.txt	/*dbdash-chart-bullet*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
 dbdash-chart-combo	dbdash.txt	/*dbdash-chart-combo*
@@ -212,6 +213,7 @@ dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
 dbdash-schema-show.progress_column	dbdash-schema.txt	/*dbdash-schema-show.progress_column*
 dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*
+dbdash-schema-show.ranges	dbdash-schema.txt	/*dbdash-schema-show.ranges*
 dbdash-schema-show.reduce	dbdash-schema.txt	/*dbdash-schema-show.reduce*
 dbdash-schema-show.refresh_hidden	dbdash-schema.txt	/*dbdash-schema-show.refresh_hidden*
 dbdash-schema-show.reverse	dbdash-schema.txt	/*dbdash-schema-show.reverse*
@@ -234,6 +236,7 @@ dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
 dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_column*
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
+dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
 dbdash-schema-show.time_format	dbdash-schema.txt	/*dbdash-schema-show.time_format*

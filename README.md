@@ -13,8 +13,8 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   thresholds), timeline (the state of each thing over time), calendar (a value per day,
   a GitHub contribution graph), candlestick (open, high, low and close per period),
   waterfall (how a total is reached), funnel (stages that narrow), gantt (tasks on a time
-  axis), combo (bars and lines, a left and a right axis), text (the result as plain text,
-  e.g. log lines or a command's output),
+  axis), combo (bars and lines, a left and a right axis), bullet (a value against its
+  target), text (the result as plain text, e.g. log lines or a command's output),
   each with alternative renderers (braille / block canvases, vertical bars, round pie, ...).
 - **Style sheets**: all appearance is CSS: selectors (elements, `#id`, `.class`,
   attributes, `:nth-child`, descendants), a cascade from the defaults through `setup()`,
