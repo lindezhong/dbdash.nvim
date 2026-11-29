@@ -1842,6 +1842,40 @@ T["tree: paths and parents, values, layout, errors"] = function()
   eq({ ok, tostring(err):find("its own ancestor", 1, true) ~= nil }, { false, true })
 end
 
+local function places()
+  return require("dbdash.db.resultset").new(
+    { { name = "path", type = "string" }, { name = "n", type = "number" } },
+    {
+      { "Europe/France/Paris", 20 },
+      { "Europe/France/Lyon", 8 },
+      { "Europe/Germany", 25 },
+      { "Asia/Japan/Tokyo", 30 },
+      { "Asia/China", 35 },
+      { "Americas/USA", 40 },
+      { "Americas/Brazil", 15 },
+    }
+  )
+end
+
+local SUNBURST =
+  { type = "sunburst", title = "Users", path_column = "path", value_column = "n", separator = "/" }
+
+T["sunburst: rings by depth, branches' colors, a hole"] = function()
+  golden(SUNBURST, places(), "places")
+  golden(
+    SUNBURST,
+    places(),
+    "hole",
+    { chart = { ["--hole"] = 0.3 }, legend = { ["--position"] = "bottom" } }
+  )
+  local text = text_of(render.render(places(), SUNBURST, { width = 60, height = 12 }))
+  -- the branches by value: Asia 65, Americas 55, Europe 53
+  eq({
+    text:find("Asia", 1, true) < text:find("Americas", 1, true),
+    text:find("Europe", 1, true) ~= nil,
+  }, { true, true })
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

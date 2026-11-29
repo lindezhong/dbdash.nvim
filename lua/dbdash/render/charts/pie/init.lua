@@ -22,9 +22,7 @@ local M = {
     ["percent"] = { color = "DbDashMuted" },
     ["series.other"] = { color = "DbDashMuted" },
   },
-  properties = vim.tbl_extend("error", P.pick({ "position", "angle" }), {
-    -- chart { --hole: 0.6 }: a doughnut, the hole a share of the radius (circle)
-    ["--hole"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" },
+  properties = vim.tbl_extend("error", P.pick({ "position", "angle", "hole" }), {
     -- chart { --rose: radius | area }: a Nightingale rose (circle; ECharts roseType): the
     -- slices' angles equal, their radii (or areas) following their values
     ["--rose"] = {

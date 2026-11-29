@@ -40,6 +40,10 @@ M.angle = {
   damage = "relayout",
 }
 
+---chart { --hole: 0.6 }: a hole in the middle, a share of the radius (a pie's doughnut, a
+---sunburst's center).
+M.hole = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
+
 ---chart { --color-scale: [low, ..., high] }: the colors values go through (heatmap,
 ---calendar).
 M["color-scale"] = {

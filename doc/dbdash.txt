@@ -851,7 +851,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 step-before, step-after, step-middle
   --fill                        line, area: series: true fills under a line;
                                 radar: its polygon
-  --hole                        pie circle: the hole, a share of the radius
+  --hole                        pie circle, sunburst: the hole, a share of the
+                                radius
   --rose                        pie circle: none, radius, area (a rose)
   --angle                       pie circle, gauge arc: 360, 240 or 180 (a
                                 half)
@@ -950,6 +951,7 @@ left out.
   radar      measures of each series on spokes   label_column, y_columns
   violin     the spread per category, a density  value_column, category
   flame      a tree of values as stacked frames  path_column or id, parent
+  sunburst   a tree of values as rings           path_column or id, parent
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -2011,6 +2013,35 @@ name). Style: `frame.<name>` / `frame[name=...] { color }` a name's frames
 `value` (`text-align`, `text-overflow: ellipsis`, `display: none`).
 Renderers: `flame` (default, the root at the bottom) and `icicle` (at the
 top). Example: `example/charts/flame.yaml`.
+
+------------------------------------------------------------------------------
+Sunburst                                              *dbdash-chart-sunburst*
+
+A tree of values as rings, the root in the middle, each node an arc of its
+share of its parent's (ECharts and Plotly sunburst; the colors do not show
+here): >
+     ⢀  ⢀⣤⣶⣾⡇⢸⣷⣶⣤⡀
+     ⢾⡷⣄⡻⢟⣭⣶⡆⢰⣶⣭⡻⣿⣦
+    ⣼⣶⣸⣿⢣⣿⡟⠉  ⠉⢻⣿⡜⣛⣃⣤⣤   ■ Asia
+    ⣿⣿⣿⣿⢾⣿      ⣿⡷⣿⣿⣿⣿   ■ Americas
+    ⠻⠿⢙⣋⡌⣶⣦⣀  ⣀⡸⣿⢣⣿⣏⣿⡟   ■ Europe
+       ⠻⣿⢊⣛⠿⢿⡿⠿⣛⣤⡻⢟⣾⡿⠁
+         ⠛⠿⢿⣿⣿⡿⠿⠛⠁⠈⠛⠁
+<Data: a tree as a flame graph's (|dbdash-chart-flame|): paths
+(`path_column`, `separator`) or an adjacency list (`id_column`,
+`parent_column`, `label_column`), a value per row: >yaml
+  show: { type: sunburst, path_column: path, value_column: users,
+          separator: / }
+<Fields: those of a flame graph (path_column, separator, id_column,
+parent_column, label_column, value_column).
+
+A ring per depth, the arcs clockwise from 12 o'clock, the largest first, a
+pixel's gap between rings and arcs. Style: a branch (a child of the root) is
+a series: `series:nth-child(N) { color }` colors it and its descendants
+(else the palette's); `chart { --hole }` leaves the middle empty, a share of
+the radius; `legend { --position }` (the branches, beside or under it).
+Renderer: `canvas` (braille by default; quadrant, block, halfblock, ascii).
+Example: `example/charts/sunburst.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

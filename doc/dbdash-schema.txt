@@ -876,6 +876,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - radar
             - violin
             - flame
+            - sunburst
             - text
           default: table
 <
@@ -1564,7 +1565,9 @@ configs (|dbdash-examples|). Every field has a tag:
             then: { required: [value_column] }
         - if: { properties: { type: { const: gantt } }, required: [type] }
           then: { required: [label_column, start_column, end_column] }
-        - if: { properties: { type: { const: flame } }, required: [type] }
+        - if:
+            properties: { type: { enum: [flame, sunburst] } }
+            required: [type]
           then:
             anyOf:
               - { required: [path_column] }
@@ -1955,8 +1958,8 @@ configs (|dbdash-examples|). Every field has a tag:
             minimum: 0
             maximum: 0.9
             description: >-
-              chart (pie circle): the hole, a fraction of the radius; 0.5+
-              shows the total.
+              chart (pie circle, sunburst): the hole, a fraction of the
+              radius; a pie's of 0.5 and more shows the total.
           "--rose":
             enum: [none, radius, area]
             default: none
