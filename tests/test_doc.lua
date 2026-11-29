@@ -139,6 +139,22 @@ T["every highlight group is documented"] = function()
   eq(missing_hl, {})
 end
 
+T["every chart type and every driver has its own section"] = function()
+  local r = realm()
+  local missing_tags = {}
+  for _, t in ipairs(require("dbdash.render.registry").type_names(r)) do
+    if not DOC:find("*dbdash-chart-" .. t .. "*", 1, true) then
+      missing_tags[#missing_tags + 1] = "dbdash-chart-" .. t
+    end
+  end
+  for _, name in ipairs(require("dbdash.db").names(r)) do
+    if not DOC:find("*dbdash-" .. name .. "*", 1, true) then
+      missing_tags[#missing_tags + 1] = "dbdash-" .. name
+    end
+  end
+  eq(missing_tags, {})
+end
+
 T["help tags build and lines fit in 78 columns"] = function()
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir .. "/doc", "p")

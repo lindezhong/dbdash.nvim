@@ -11,11 +11,12 @@ CONTENTS                                                     *dbdash-contents*
   3. Commands ................................ |dbdash-commands|
   4. Mappings ................................ |dbdash-mappings|
   5. Config files ............................ |dbdash-config|
-  6. Templates ............................... |dbdash-templates|
-  7. Arguments ............................... |dbdash-arguments|
-  8. Databases ............................... |dbdash-databases|
-  9. Highlights .............................. |dbdash-highlights|
- 10. Lua API ................................. |dbdash-api|
+  6. Charts .................................. |dbdash-charts|
+  7. Templates ............................... |dbdash-templates|
+  8. Arguments ............................... |dbdash-arguments|
+  9. Databases ............................... |dbdash-databases|
+ 10. Highlights .............................. |dbdash-highlights|
+ 11. Lua API ................................. |dbdash-api|
 
 ==============================================================================
 1. INTRODUCTION                                                 *dbdash-intro*
@@ -409,10 +410,11 @@ Durations are numbers of seconds or strings with a unit: "500ms", "30s",
 "5m", "1h".
 
 `show` says what to show: the chart type, its columns, titles and the options
-that change what is drawn (sorting, stacking, thresholds, ...). How it looks,
-the grid included, is in style sheets (|dbdash-css|); a config that still has
-an appearance field (`layout`, `show.span`, `show.height`, `show.canvas`,
-`show.colors`, `show.style`, ...) is an error that says where it went.
+that change what is drawn (sorting, stacking, thresholds, ...); each type and
+its fields are in |dbdash-charts|. How it looks, the grid included, is in
+style sheets (|dbdash-css|); a config that still has an appearance field
+(`layout`, `show.span`, `show.height`, `show.canvas`, `show.colors`,
+`show.style`, ...) is an error that says where it went.
 
 Where a field is written says what it applies to, with one chart or many:
 
@@ -441,18 +443,6 @@ are ignored; invalid values of known fields are reported with their line and
 column. The full list of fields is in `example/dbdash.schema.yaml`
 (|dbdash-examples|).
 
-Table options: `column_list: [{column, alias, width, height, align, format,
-thresholds}]` picks, names, sizes and formats columns (a column's `width`
-fixes its width, `height` the most lines a cell takes; `format` is a Python
-format for numbers: "{:,.2f}", "{:.1%}"); `sort` orders the rows (a column,
-or `{ column, order: asc | desc }`; NULLs last); `row_thresholds: { column,
-steps, below }` gives whole rows a class by one column's value. Long cells
-wrap inside their column; newlines in a value start a new line. When the
-window is narrower than the table, the widest text columns shrink first and
-their cells wrap more. The rest is style: `table { border, line-clamp }`,
-`header`, `row`, `cell { width, height, padding, white-space, word-break,
-vertical-align, text-overflow }`, `cell.null { content }`, `rule`
-(|dbdash-css-elements|). `example/charts/table.yaml` shows each option.
 
 Refresh intervals                                            *dbdash-interval*
 
@@ -676,93 +666,6 @@ are not rectangles, panels that overlap and positions past the last column
 are errors, reported with the line of the rule at fault. A rule added with
 |:DbDashStyle| that breaks the grid shows its error above the panels.
 
-Chart fields:                                                  *dbdash-charts*
-
-`show` holds what to show; the style rules that matter most for each type
-follow the ";" (all of them: |dbdash-css-elements|; the properties starting
-with -- are the type's own: |dbdash-css-custom|).
-
-  line       x_column, y_columns [{column, label}] (or y_column, or
-             series_column for long data), span_gaps, axes.{x_axis,
-             y_axis}.{title, min_value, max_value, format, scale, ticks},
-             mark_lines, mark_points, trend_line; series { color, --curve,
-             --fill }, point { display, content }, grid.x / grid.y, legend
-             { --position }
-  area       the line fields, stacked (true or percent)
-  bar        x_column, y_column (or y_columns, series_column), stacked,
-             sort, top, axes.y_axis.{min_value, max_value, format},
-             mark_lines; series { color }, bar { width, --gap }, value
-             { display, --position }
-  histogram  value_column, bins, bin_width, bin_range, cumulative,
-             normalize, mark_lines; series, value
-  boxplot    category_column, value_column, whiskers; series, outlier,
-             mean, value
-  heatmap    x_column, y_column, value_column, scale_min, scale_max; chart
-             { --color-scale, --color-steps }, value, legend
-  scatter    x_column, y_column, color_column, trend_line, axes,
-             mark_lines; series, point { content }
-  bubble     x_column, y_column, size_column, color_column, label_column,
-             size_range, trend_line; series, point
-  pie        label_column, value_column, format, sort, top, other_label;
-             series, chart { --hole, --angle }, legend { --position },
-             label, value, percent
-  stat       value_column (default: the first numeric column; first row),
-             reduce, format (Python format), prefix, unit, label,
-             thresholds, delta_mode, sparkline_length, value_columns;
-             value { font-size }, delta, sparkline, unit, label
-  text       column_list, separator, reverse, highlight; line, line-number,
-             cell.null, chart { line-clamp }
-  table      column_list, sort, row_thresholds; see above
-
-A stat chart shows one value in large digits (one line when the window is
-too narrow, or with `value { font-size: normal }`), its change since the
-previous refresh (↑ 4.7%, ↓ 3.0%) and a sparkline of the last 20 refreshes;
-the history starts when the dashboard starts. `delta` and `sparkline
-{ display: none }` hide them. `reduce` picks the value of the rows (first,
-last, mean, min, max, sum, count), `delta_mode: absolute` shows the change as
-an amount, and `value_columns` shows several values side by side (names or
-`{ column, label, format, unit, prefix }`).
-
-A text chart shows the result as plain text, without a table: each row is
-its cells joined by `separator` (default a space), so a one-column query
-shows one line per row; strings are shown as they are, newlines in a cell
-start new lines, NULL is `cell.null { content }` (default empty). Lines
-wider than the window wrap at spaces (`line { word-break: break-all }`
-anywhere, `white-space: nowrap` cuts them). `reverse` puts the last row
-first and `highlight: [{ pattern, class }]` gives lines that match a Vim
-regex a class (the first rule wins; default `warning`). The result must
-still be rows (|dbdash-result|): turn a string from `lua://` or HTTP into
-`{ { text = rs } }` with `query.transform` (|dbdash-transform|).
-
-`axes.y_axis.format` takes a Python format such as "{:,.0f}", "{:.1%}" or
-"{:.0f} ms" (text around the field is kept). `subtitle` is a muted line
-under the title.
-
-Line, area, scatter and bubble charts take Chart.js / ECharts options:
-`series_column` turns long data (one row per x and series) into one series
-per value; `span_gaps: false` breaks the line at NULLs; an axis takes
-`scale: log` (one tick per power of ten) and `ticks` (about how many);
-`mark_lines: [{ value, axis, label, class }]` draws reference lines at a
-value or at the data's `mean`, `min` or `max` (on the x axis: a number or a
-category; `mark.<class>` colors one); `mark_points: [max, min]` labels each
-series' extremes; `trend_line: linear` adds a dashed least-squares line;
-`stacked: percent` stacks areas to 100%; bubbles take `size_range: [min,
-max]` (radius in canvas pixels). `example/charts/line.yaml` and the area,
-scatter and bubble files show each option.
-
-Bar charts draw several series (`y_columns` or `series_column`) side by side
-or, with `stacked: true`, on top of each other (the value shown is the
-total). `sort: asc | desc` orders them by value and `top` keeps the first N;
-`axes.y_axis.min_value` / `max_value` set the value axis, and `mark_lines`
-draw reference lines on it. Histograms take `bin_width` and `bin_range:
-[from, to]` (values outside are left out), `cumulative` and `normalize:
-percent | density`; their `mark_lines` are values of the data, and the bin
-each falls in is colored (and labeled when horizontal). Box plots take
-`whiskers` (iqr, the default; minmax; or two percentiles such as [5, 95]).
-Heat maps take `scale_min` / `scale_max` (the range of the data the colors
-span). Pie charts take `sort`, `top` (the rest in one slice named by
-`other_label`, styled as `series.other`) and `format`.
-
 Thresholds                                                 *dbdash-thresholds*
 
 `show.thresholds` (stat), `thresholds` on a `column_list` entry (table) and
@@ -974,6 +877,105 @@ until it runs become one update, at most one every 20 ms, and a hidden
 dashboard renders when it is shown again. |:DbDashInspect| shows what the
 style phase computed for the element under the cursor.
 
+The YAML parser supports a subset: block and flow collections, quoted and
+plain scalars, block scalars, comments. Anchors, tags and multiple documents
+are rejected with a line and column.
+
+==============================================================================
+6. CHARTS                                                      *dbdash-charts*
+
+A panel's `show` says what to show: `show.type` (default `table`) and the
+fields of that type. A chart reads its data from one shape whatever the
+source (|dbdash-result|): a result set, its columns by name, each with a type
+(integer, number, boolean, string, json) and its rows. `show` names the
+columns a chart uses (`x_column`, `y_columns`, `value_column`, ...); a column
+the result does not have is shown in place of the chart, with the columns it
+has: >
+  column 'sales' (show.y_column) not found; available: region, amount
+<A field written wrong (a missing required one, a wrong type) is a config
+error when the config loads; whether the columns are there, and hold
+numbers where numbers are needed, is known once a result comes. Numbers in
+string columns are read as numbers; NULLs and text that is not a number are
+left out.
+
+  type       shows                               reads
+  line       series over an x axis               x_column, y_columns
+  area       the same, filled (stacked)          x_column, y_columns
+  bar        a value per category                x_column, y_column(s)
+  histogram  how values are spread, in bins      value_column
+  boxplot    the spread per category             value_column, category
+  heatmap    a value per x / y cell, as a color  x_column, y_column, value
+  scatter    x / y points                        x_column, y_column
+  bubble     points sized by a value             + size_column
+  pie        shares of a whole                   label_column, value_column
+  stat       one big value, its change           value_column(s)
+  text       rows as lines of text               column_list
+  table      rows as a table                     column_list
+
+Fields of every chart:
+
+  type            the chart type (default table)
+  title           its title line; without one "Panel N" when the dashboard
+                  has several panels, none when it has one
+  subtitle        a muted line under the title (Chart.js subtitle)
+  description     a template shown as Markdown by K (|dbdash-description|)
+  interval        its period (|dbdash-interval|)
+  refresh_hidden  keep querying while the dashboard is hidden
+                  (|dbdash-pause|)
+  args_show       the argument line above the chart (|dbdash-arguments|)
+
+How a chart looks (colors, sizes, which parts show) is style
+(|dbdash-css|): each chart is a `chart` element of its type
+(`chart.line`), its parts elements under it (|dbdash-css-elements|); a
+type's own settings are custom properties (`--hole`,
+|dbdash-css-custom|). The renderer and the canvas are style too
+(|dbdash-styles|). Each type's example file draws every option it has
+(`example/charts/<type>.yaml`, |dbdash-examples|).
+
+Axes                                                      *dbdash-chart-axes*
+
+Line, area, bar, scatter, bubble, histogram and box plot charts take
+`axes.x_axis` / `axes.y_axis` (Chart.js scales):
+
+  title       the axis title (also `x_label` / `y_label`)
+  min_value   where the axis starts (default: the data's, rounded)
+  max_value   where it ends
+  format      a Python format of its labels: "{:,.0f}", "{:.1%}",
+              "{:.0f} ms" (text around the field is kept)
+  scale       linear (default) or log (one tick per power of ten)
+  ticks       about how many ticks
+
+Grid lines are the `grid.x` / `grid.y` elements, hidden by default
+(`grid.y { display: block }`). Reference lines and points:
+
+  mark_lines   `[{ value, axis, label, class }]` (ECharts markLine): a line
+               at a value, or at the data's `mean`, `min` or `max`; on the
+               x axis a number or a category; `mark.<class>` colors one
+  mark_points  `[max, min]` (ECharts markPoint): label each series'
+               extremes (line, area, scatter, bubble)
+  trend_line   `linear`: a dashed least-squares line per series (line,
+               scatter, bubble)
+
+Series                                                  *dbdash-chart-series*
+
+Line, area and bar charts take their series in one of two shapes:
+
+- wide: one column per series, `y_columns: [visits, orders]` (each a name
+  or `{ column, label }`), or one, `y_column: visits`; the x values are
+  `x_column`;
+- long: one row per x and series, `x_column`, `y_column` and
+  `series_column`, whose values name the series (one per distinct value,
+  in order of appearance): >sql
+    SELECT day, region, sum(amount) AS total FROM sales GROUP BY 1, 2
+<  with `x_column: day`, `y_column: total`, `series_column: region`.
+
+An x column of numbers is a numeric axis; anything else is categories in the
+order of the rows. A series is the `series` element `series:nth-child(N)`
+(`series.<name>` when its name is an identifier): its color is its
+`color`, else the palette's Nth (`palette`: theme or tableau, |dbdash-css|).
+The legend shows with two series or more (`legend { display: none }` hides
+it, `legend { --position: bottom }` moves it under the chart).
+
 Renderers                                                      *dbdash-styles*
 
   type       renderer (first is the default)    canvas
@@ -1015,12 +1017,407 @@ lua/dbdash/render/types.lua. Names in style sheets (`renderer`, `canvas`,
 `palette`) are checked when a config loads. A chart type of your own (its
 renderers, its parts, its checks) is a directory: |dbdash-extend|.
 
-The YAML parser supports a subset: block and flow collections, quoted and
-plain scalars, block scalars, comments. Anchors, tags and multiple documents
-are rejected with a line and column.
+------------------------------------------------------------------------------
+Line                                                      *dbdash-chart-line*
+
+Series over an x axis: >
+        ┌───────────────────────────────────┐
+    200 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│ ■ visits
+        │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⡠⠤⠔⠒⠒⠊⠑⠒⠢⠤⣀⣀⠀⠀⠀⠀⠀⠀│ ■ orders
+    150 │⠀⠀⢀⣀⣀⠤⠤⠤⣀⣀⣀⣀⡠⠤⠒⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⠤⡀⠀⠀⠀│
+    100 │⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠑⠤⡀│
+        │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈│
+     50 │⠀⠀⠀⠀⢀⣀⣀⣀⣀⣀⠀⠀⢀⣀⣀⠤⠤⠴⠒⠒⠒⠊⠉⠉⠉⠉⠑⠒⠒⠢⠤⣀⠀⠀⠀│
+        │⠒⠉⠉⠉⠁⠀⠀⠀⠀⠀⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠑⠢│
+      0 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+        └───────────────────────────────────┘
+         Mon  Tue  Wed   Thu   Fri  Sat   Sun
+<Data: an x column and one or more value columns (wide), or x, value and
+series columns (long, |dbdash-chart-series|): >sql
+  SELECT day, visits, orders FROM traffic ORDER BY day
+<>yaml
+  show: { type: line, x_column: day, y_columns: [visits, orders] }
+<Fields:
+
+  x_column       the x values (required)
+  y_column       one series' values; or
+  y_columns      several: names or `{ column, label }`
+  series_column  long data: the series of each row
+  span_gaps      false: a NULL breaks the line (default true, Chart.js
+                 spanGaps)
+  axes, x_label, y_label, mark_lines, mark_points, trend_line
+                 |dbdash-chart-axes|
+
+Style: `series { color, --curve, --fill }` (`--curve`: linear, step,
+step-before, step-after, step-middle; `--fill: true` fills under the line),
+`point { display, content }` (markers, hidden by default), `grid.x` /
+`grid.y`, `legend { --position }`, `plot { height, min-height }`.
+Renderers: `canvas` (default, on the `braille` canvas; also quadrant, block,
+halfblock, ascii) and `asciichart` (box-drawing lines). Example:
+`example/charts/line.yaml`.
+
+------------------------------------------------------------------------------
+Area                                                      *dbdash-chart-area*
+
+A line chart filled down to the axis, the series stacked or not: >
+        ┌───────────────────────────────────┐
+        │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣀⣤⣤⣶⣶⣤⣤⣀⣀⠀⠀⠀⠀⠀⠀⠀│ ■ visits
+    200 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣧⣄⠀⠀⠀⠀│ ■ orders
+        │⣀⣠⣤⣶⣶⣿⣿⣿⣷⣶⣶⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄⠀⠀│
+        │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄│
+    100 │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+        │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+        │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+      0 │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+        └───────────────────────────────────┘
+         Mon  Tue  Wed   Thu   Fri  Sat   Sun
+<Data and fields: those of a line chart (|dbdash-chart-line|), and
+
+  stacked        true: each series on the ones before it; percent: stacked
+                 to 100%
+
+Style as a line chart (`point` hidden, always filled). Renderer: `canvas`.
+Example: `example/charts/area.yaml`.
+
+------------------------------------------------------------------------------
+Bar                                                        *dbdash-chart-bar*
+
+A value per category, several series side by side or stacked: >
+          ┌──────────────────────────────────────────┐
+    North │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 120│
+    South │■■■■■■■■■■■■■■■■■■■■■■■■■ 80              │
+     East │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 95         │
+     West │■■■■■■■■■■■■■■■■■■■ 60                    │
+          └──────────────────────────────────────────┘
+<Data: a category column and one or more value columns (wide), or category,
+value and series columns (long, |dbdash-chart-series|): >sql
+  SELECT region, sum(amount) AS sales FROM orders GROUP BY region
+<>yaml
+  show: { type: bar, x_column: region, y_column: sales }
+<Fields:
+
+  x_column       the categories (required)
+  y_column, y_columns, series_column   the values (|dbdash-chart-series|)
+  stacked        true: a category's segments on top of each other (the
+                 value shown is the total)
+  sort           asc or desc: by value
+  top            keep the first N bars (after sort; ECharts dataZoom
+                 without the zoom)
+  axes.y_axis    min_value, max_value, format; mark_lines on the value
+                 axis (|dbdash-chart-axes|)
+
+Style: `series { color }`, `bar { width, --gap }` (`width`: columns or
+lines per bar; `--gap`: blank ones between categories), `value { display,
+--position }` (`--position: inside` writes the value inside the end of the
+bar), `bar[category=Food]` / `bar.<category>` one bar, `legend`.
+Renderers: `horizontal` (default) and `vertical`. Example:
+`example/charts/bar.yaml`.
+
+------------------------------------------------------------------------------
+Histogram                                            *dbdash-chart-histogram*
+
+How the values of one column are spread, counted in bins: >
+                   ┌─────────────────────────────────┐
+       [33, 46.67) │██████████████████████▌ 12       │
+    [46.67, 60.33) │██████████████████████████████ 16│
+       [60.33, 74) │███████▌ 4                       │
+       [74, 87.67) │██████████████████▊ 10           │
+    [87.67, 101.3) │██████████████████████████████ 16│
+      [101.3, 115] │███▊ 2                           │
+                   └─────────────────────────────────┘
+<Data: one numeric column, one row per value: >sql
+  SELECT duration_ms FROM requests WHERE ts > now() - interval '1 hour'
+<>yaml
+  show: { type: histogram, value_column: duration_ms }
+<Fields:
+
+  value_column   the values (required)
+  bins           how many bins (default: Sturges' rule)
+  bin_width      the width of every bin (Vega-Lite bin.step)
+  bin_range      `[from, to]`: where the bins start and end; values outside
+                 are left out (Vega-Lite bin.extent)
+  cumulative     true: add the bins up
+  normalize      count (default), percent (of all values) or density (per
+                 unit of the value)
+  mark_lines     values of the data: the bin each falls in is colored (and
+                 labeled when horizontal)
+
+Style as a bar chart (`bar`, `value`). Renderers: `horizontal` (default) and
+`vertical`. Example: `example/charts/histogram.yaml`.
+
+------------------------------------------------------------------------------
+Box plot                                               *dbdash-chart-boxplot*
+
+The spread of values per category: median, quartiles, whiskers, outliers: >
+        ┌────────────────────────────────────────────┐
+        │       ╷ ┌─┬─┐ ╷                            │
+    api │       ├─┤ │ ├─┤                            │
+        │       ╵ └─┴─┘ ╵                            │
+        │                                            │
+        │             ╷ ┌──┬─┐ ╷                     │
+    web │             ├─┤  │ ├─┤                  •  │
+        │             ╵ └──┴─┘ ╵                     │
+        └────────────────────────────────────────────┘
+         0               100              200
+<Data: a value column, one row per value, and optionally a category column
+(one box per category; without it one box): >sql
+  SELECT service, duration_ms FROM requests
+<>yaml
+  show: { type: boxplot, category_column: service,
+          value_column: duration_ms }
+<Fields:
+
+  value_column     the values (required)
+  category_column  one box per value of it
+  whiskers         iqr (default: 1.5 IQR), minmax (the extremes), or two
+                   percentiles such as `[5, 95]`; values beyond them are
+                   outliers
+  axes             |dbdash-chart-axes|
+
+Style: `series` (a box, `series:nth-child(N)`), `outlier`, `mean` (hidden by
+default), `value` (the numbers in a box, hidden by default). Renderers:
+`boxdraw` (default, horizontal) and `vertical`. Example:
+`example/charts/boxplot.yaml`.
+
+------------------------------------------------------------------------------
+Heat map                                               *dbdash-chart-heatmap*
+
+A value per x / y cell, as a color (colors do not show here): >
+            ┌────────────────────────────────┐
+    Mon/Tue │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+    Wed/Thu │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+        Fri │▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀│
+            └────────────────────────────────┘
+              00  03  06  09  12  15  18  21
+             0 █████████ 39
+<Data: an x column, a y column and a value column, one row per cell: >sql
+  SELECT hour, weekday, count(*) AS n FROM events GROUP BY 1, 2
+<>yaml
+  show: { type: heatmap, x_column: hour, y_column: weekday,
+          value_column: n }
+<Fields:
+
+  x_column, y_column, value_column   the cells (all required)
+  scale_min      the value at the low end of the colors (default: the
+                 smallest)
+  scale_max      the value at the high end (default: the largest)
+
+Style: `chart { --color-scale, --color-steps }` (`--color-scale`: the colors
+from low to high, "#rrggbb" stops, ECharts visualMap inRange.color;
+`--color-steps: [{ value, color }]`: piecewise, a value takes the color of
+the highest step it reaches), `cell[x][y]`, `value` (numbers in cells,
+hidden by default), `legend` (the scale under the chart; `display: none`
+hides it). Renderers: `halfblock` (default: two rows per line, as above) and
+`block`. Example: `example/charts/heatmap.yaml`.
+
+------------------------------------------------------------------------------
+Scatter                                                *dbdash-chart-scatter*
+
+x / y points, one series per value of a color column: >
+       ┌─────────────────────────────────────┐
+    80 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠄⠀│ ■ write
+       │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠄⠀⠐⠀⡀⠁⠠⠀⠀⠂⠀⠈│ ■ read
+    60 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠂⢀⠀⠀⠄⠀⠐⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+    40 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠄⠀⠐⢀⠀⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+       │⠀⠀⠀⠀⡀⠀⠠⠀⠀⠂⡀⠀⠠⠀⠀⠂⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+    20 │⠀⠈⠠⠀⠀⠂⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+       │⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+     0 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+       └─────────────────────────────────────┘
+                          50
+<Data: two numeric columns, and optionally one whose values are the
+series: >sql
+  SELECT bytes, duration_ms, kind FROM requests
+<>yaml
+  show: { type: scatter, x_column: bytes, y_column: duration_ms,
+          color_column: kind }
+<Fields:
+
+  x_column, y_column   the points (both required, numbers)
+  color_column   one series per value of it (Chart.js datasets)
+  axes, mark_lines, mark_points, trend_line   |dbdash-chart-axes|
+
+Style: `series { color }`, `point { content }` (the marker; a braille dot by
+default), `legend`. Renderer: `canvas`. Example:
+`example/charts/scatter.yaml`.
+
+------------------------------------------------------------------------------
+Bubble                                                  *dbdash-chart-bubble*
+
+Scatter points sized by a value: >
+      ┌──────────────────────────────────────────┐
+    6 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⡀⠀⠈│ ■ a
+      │⠀⠀⠀⠀⠀⠀⠀⠀⡖⠁⠀⠈⠱⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠒⠤│ ■ b
+    5 │⠀⠀⠀⠀⠀⠀⠀⠀⢇⠀⠈⠀⣠⠃⠀⠀⠀⠀⠀⠀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+    4 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠑⠉⠀⠀⠀⠀⠀⠀⢀⠎⠀⡈⠱⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢆⠀⢀⡰⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+    3 │⡒⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+      │⠤⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+    2 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⠉⡉⠙⡄⠀⠀⠀⠀⠀⠀⠀⠀│
+      └──────────────────────────────────────────┘
+                 2                    4
+<Data: x, y and size columns (numbers), optionally color and label
+columns: >sql
+  SELECT x, y, population, continent, name FROM cities
+<>yaml
+  show: { type: bubble, x_column: x, y_column: y,
+          size_column: population, color_column: continent }
+<Fields: those of a scatter chart (|dbdash-chart-scatter|), and
+
+  size_column    the size of each point (its radius follows the value)
+  label_column   a label next to each bubble
+  size_range     `[min, max]`: smallest and largest radius, in canvas
+                 pixels
+
+Style as a scatter chart. Renderer: `canvas`. Example:
+`example/charts/bubble.yaml`.
+
+------------------------------------------------------------------------------
+Pie                                                        *dbdash-chart-pie*
+
+Shares of a whole, as a proportional bar (default) or a circle: >
+     ████████████████████████████████████████████████
+     ████████████████████████████████████████████████
+     ■ Engineering  52   48.1%
+     ■ Sales        31   28.7%
+     ■ Support      17   15.7%
+     ■ Admin         8    7.4%
+<Data: a label column and a value column, one row per slice: >sql
+  SELECT dept, count(*) AS n FROM staff GROUP BY dept
+<>yaml
+  show: { type: pie, label_column: dept, value_column: n }
+<Fields:
+
+  label_column, value_column   the slices (both required)
+  sort           asc or desc: by value
+  top            the first N slices, the rest in one
+  other_label    that slice's name (default "Other"; styled `series.other`)
+  format         a Python format of the values: "{:,}", "{:.1f}"
+
+Style: `series` (a slice), `series.other`, `chart { --hole, --angle }`
+(circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut,
+0.5 and more shows the total; `--angle: 180` draws the upper half),
+`legend { --position }`, `legend-item label`, `value`, `percent`.
+Renderers: `bar` (default) and `circle` (on a canvas). Example:
+`example/charts/pie.yaml`.
+
+------------------------------------------------------------------------------
+Stat                                                      *dbdash-chart-stat*
+
+One value in large digits, its change and a sparkline (a Grafana stat): >
+    ▄█  ▀▀█ █▀█ █ █
+     █  █▀▀ █▀█ ▀▀█
+    ▄█▄ █▄▄ █▄█   █
+    active users
+<Data: a numeric column (by default the first one; the first row): >sql
+  SELECT count(*) AS active FROM sessions WHERE seen > now() - '5m'
+<>yaml
+  show: { type: stat, value_column: active, label: active users }
+<Fields:
+
+  value_column      the value (default: the first numeric column)
+  reduce            which value of the rows: first (default), last, mean,
+                    min, max, sum, count (Grafana reduceOptions.calcs)
+  format            a Python format: "{:,}", "{:.1%}", "{:.0f} ms"
+  prefix, unit      text before / after the value ("$", "ms")
+  label             a muted line under the value
+  thresholds        a class on the value by steps (|dbdash-thresholds|);
+  thresholds_below  steps apply at or below their value
+  delta_mode        percent (default) or absolute: how the change since the
+                    previous refresh shows (↑ 4.7%, ↓ 3.0%)
+  sparkline_length  how many refreshes the sparkline shows (default 20)
+  value_columns     several values side by side: names or `{ column, label,
+                    format, unit, prefix }`
+
+The value is in large digits, one line when the window is too narrow (or
+with `value { font-size: normal }`); the change and the sparkline follow the
+values of the refreshes since the dashboard started. Style: `value
+{ font-size }` (with the threshold class: `value.danger`), `unit`, `label`,
+`delta` (`.up`, `.down`, `.same`; `display: none` hides it), `sparkline`;
+its highlight groups DbDashStatValue, DbDashStatUp, DbDashStatDown
+(|dbdash-highlights|). Renderer: `big`. Example: `example/charts/stat.yaml`.
+
+------------------------------------------------------------------------------
+Text                                                      *dbdash-chart-text*
+
+The rows as plain text, one line per row (logs, messages): >
+    12:01:03 INFO request 1 took 31 ms
+    12:01:04 ERROR timeout after 5000 ms
+    12:01:05 INFO request 3 took 28 ms
+<Data: any rows; each is its cells joined by `separator`, so a one-column
+query shows one line per row: >sql
+  SELECT line FROM logs ORDER BY ts DESC LIMIT 100
+<>yaml
+  show: { type: text, highlight: [{ pattern: ERROR, class: danger }] }
+<Fields:
+
+  column_list    the columns, in order (default: all)
+  separator      between the cells of a row (default a space)
+  reverse        true: the last row first (newest on top)
+  highlight      `[{ pattern, class }]`: lines that match a Vim regex get a
+                 class (`line.<class>`; the first rule that matches wins;
+                 default warning)
+
+Strings are shown as they are, newlines in a cell start new lines, NULL is
+`cell.null { content }` (default empty). Lines wider than the window wrap
+at spaces (`line { word-break: break-all }` anywhere, `white-space:
+nowrap` cuts them). The result must still be rows (|dbdash-result|): turn a
+string from `lua://` or HTTP into `{ { text = rs } }` with
+`query.transform` (|dbdash-transform|). Style: `line` (`.<class>`),
+`line-number` (hidden by default), `cell.null`, `chart { line-clamp }`
+(the most lines shown). Renderer: `plain`. Example:
+`example/charts/text.yaml`.
+
+------------------------------------------------------------------------------
+Table                                                    *dbdash-chart-table*
+
+The rows as a table (the default chart): >
+    ┏━━━━━━━┳━━━━━┳━━━━━━━━━━┓
+    ┃ name  ┃ age ┃ city     ┃
+    ┡━━━━━━━╇━━━━━╇━━━━━━━━━━┩
+    │ Ada   │  36 │ London   │
+    │ Linus │  54 │ NULL     │
+    │ Grace │  85 │ New York │
+    └───────┴─────┴──────────┘
+<Data: any rows: >sql
+  SELECT name, age, city FROM people ORDER BY name
+<>yaml
+  show: { type: table, column_list: [name, { column: age, align: right }] }
+<Fields:
+
+  column_list     the columns, in order (default: all): names or
+                  `{ column, alias, width, height, align, format,
+                  thresholds, thresholds_below }`; `width` fixes a column's
+                  width, `height` the most lines a cell takes, `align`
+                  left, center or right (numbers right by default),
+                  `format` a Python format of numbers ("{:,.2f}",
+                  "{:.1%}"), `thresholds` a class on its cells
+                  (|dbdash-thresholds|)
+  sort            order the rows: a column, or `{ column, order: asc |
+                  desc }` (NULLs last; DataTables order)
+  row_thresholds  `{ column, steps, below }`: a class on whole rows by one
+                  column's value (AG Grid rowStyle; `row.<class>`)
+
+Long cells wrap inside their column; newlines in a value start a new line.
+When the window is narrower than the table, the widest text columns shrink
+first and their cells wrap more. Style: `table { border, line-clamp }`,
+`header`, `row` (`row:nth-child(even)`, `.<class>`), `cell { width,
+height, padding, white-space, word-break, vertical-align, text-overflow }`
+(`cell.null { content }`, `.<class>`), `rule` (lines between rows, hidden
+by default). Renderer: `box`. Example: `example/charts/table.yaml`.
+
+------------------------------------------------------------------------------
+Chart types of your own                            *dbdash-charts-your-own*
+
+A chart type is a directory, `lua/dbdash/render/charts/<type>/`, with its
+renderers, the elements of its content, its style, its own properties and
+highlight groups, and its checks: put one in your Neovim config (every
+dashboard has it) or in a config's `runtimepath` (that config only), and
+`show.type: <type>` draws it. See |dbdash-extend-chart|; `example/extend/`
+has one (the progress chart).
 
 ==============================================================================
-6. TEMPLATES                                                *dbdash-templates*
+7. TEMPLATES                                                *dbdash-templates*
 
 `query.sql` and `query.transform` are templates rendered before every run,
 both the same way (the transform is never autoescaped); descriptions
@@ -1527,7 +1924,7 @@ Numbers are ints and floats as in Python: `{{ 4 / 2 }}` is `2.0`. Numbers
 from the database and from Lua are ints when they have no fraction.
 
 ==============================================================================
-7. ARGUMENTS                                                *dbdash-arguments*
+8. ARGUMENTS                                                *dbdash-arguments*
 
 Arguments are the variables of the query template, written `args.<name>` in
 templates and Lua code. The top-level `args` are shared: every panel can use
@@ -1597,7 +1994,7 @@ Local arguments are highlighted with `DbDashArgLocal`. The top-level
 default when the value differs).
 
 ==============================================================================
-8. DATABASES                                                *dbdash-databases*
+9. DATABASES                                                *dbdash-databases*
 
 URL: `<scheme>://[user[:password]@]host[:port][/database][?param=value]`
 
@@ -1617,11 +2014,125 @@ verify-full), `fingerprint` (sha256:AB:CD:..., required for pin), `ca`
 verify instead of the URL host), `connect_timeout` and `timeout` (default
 10s and 30s, see `defaults` in |dbdash-setup|), `application_name`.
 
-SQLite options (`database.options`): `lib_path`, `readonly`, `create`
-(create a missing file; off by default). On Windows put sqlite3.dll (from
-https://sqlite.org/download.html) next to nvim.exe or on PATH, or point
-`lib_path` at it; winsqlite3.dll of newer Windows versions is used
-otherwise. `sqlite:///C:/data/app.db` is a drive path there.
+Each database below has its own section: its URL, how it authenticates, its
+options, what `query.sql` is, the result, TLS and cancelling. Every one opens
+a connection on each refresh, runs the query and closes it; its rows are a
+result set (|dbdash-result|) whose column types follow the server's
+(integer, number, boolean, string; json for documents and lists; other
+types as text). `:checkhealth dbdash.<name>` checks a driver
+(|dbdash-health|); each has an example in `example/databases/`.
+
+------------------------------------------------------------------------------
+SQLite                                                         *dbdash-sqlite*
+
+URL: `sqlite:///absolute/path.db`, `sqlite://relative/to/config.db`,
+`sqlite:///:memory:`; also `sqlite3://`. `sqlite:///C:/data/app.db` is a
+drive path on Windows. The query is SQL; values come from the template
+(|dbdash-template-filters|).
+
+Options (`database.options`): `lib_path` (the SQLite library to load),
+`readonly` (open read-only), `create` (create a missing file; off by
+default). SQLite is used through LuaJIT FFI and the system `libsqlite3`; on
+Windows put sqlite3.dll (from https://sqlite.org/download.html) next to
+nvim.exe or on PATH, or point `lib_path` at it; winsqlite3.dll of newer
+Windows versions is used otherwise. It runs in a worker thread, so a long
+query does not block Neovim. Column types follow the declared type, else
+the value (INTEGER, REAL, TEXT; a column declared JSON is json, BOOLEAN is
+boolean). No TLS, no password. Cancelling interrupts the query. Example:
+`example/databases/sqlite_file.yaml`.
+
+------------------------------------------------------------------------------
+PostgreSQL                                                   *dbdash-postgres*
+
+URL: `postgres://user:pass@host:5432/db` (also `postgresql://`; port 5432 by
+default). Authentication: cleartext, md5 and SCRAM-SHA-256; the `options` URL
+parameter is sent as the startup `options`, `application_name` as the
+application's name. The query is SQL. TLS is negotiated on the normal port
+(|dbdash-tls|). Cancelling sends a CancelRequest on a new connection.
+Dialect: 'it''s', "ident", TRUE/FALSE (|dbdash-template-dialects|). Health:
+`:checkhealth dbdash.postgres`. Example: `example/databases/postgres.yaml`.
+
+------------------------------------------------------------------------------
+MySQL                                                           *dbdash-mysql*
+
+URL: `mysql://user:pass@host:3306/db` (also `mariadb://`; port 3306).
+Authentication: mysql_native_password and caching_sha2_password (without TLS
+the password is sent RSA-encrypted with the server's public key). The query
+is SQL. TLS is negotiated on the normal port (|dbdash-tls|). Cancelling sends
+KILL QUERY on a new connection (a user can kill the queries of its own
+connections). Dialect: 'it\'s'-style backslash escapes, `ident`. Health:
+`:checkhealth dbdash.mysql`. Example: `example/databases/mysql.yaml`.
+
+------------------------------------------------------------------------------
+SQL Server                                                      *dbdash-mssql*
+
+URL: `mssql://user:pass@host:1433/db` (also `sqlserver://`; port 1433). SQL
+authentication. The query is T-SQL. With `tls=require|pin|verify-*` the
+connection is encrypted with TLS negotiated inside TDS (TLS 1.2);
+`&encrypt=strict` uses TDS 8 (SQL Server 2022+: TLS first, may be TLS 1.3).
+SQL Server sends only its leaf certificate, so `ca=` should include
+intermediates (|dbdash-tls|). Cancelling sends an attention packet on the
+query's connection. Dialect: N'...' for non-ASCII text, [ident], 1/0.
+Health: `:checkhealth dbdash.mssql`. Example: `example/databases/mssql.yaml`.
+
+------------------------------------------------------------------------------
+Redis                                                           *dbdash-redis*
+
+URL: `redis://[user]:pass@host:6379/0` (the database number is the path;
+`rediss://` is Redis over TLS). The query is one command, e.g.
+`HGETALL "user:1001"`; replies become rows:
+
+  GET                   key, value
+  HGETALL               field, value
+  ZRANGE ... WITHSCORES member, score
+  INFO                  section, key, value
+  SCAN                  the cursor is iterated to the end
+  others                value; index, value (lists); key, value (maps)
+
+TLS starts right away: use the server's TLS port (`rediss://` implies
+`tls=require`, |dbdash-tls|). Cancelling closes the connection. Dialect:
+"double quoted" with backslash escapes, 1/0. Health:
+`:checkhealth dbdash.redis`. Example: `example/databases/redis.yaml`.
+
+------------------------------------------------------------------------------
+MongoDB                                                       *dbdash-mongodb*
+
+URL: `mongodb://user:pass@host:27017/db?authSource=admin`, or
+`mongodb+srv://cluster.example.net/db`. Authentication: SCRAM-SHA-256 (or
+`authMechanism=SCRAM-SHA-1`). The query is a JSON document: >json
+  {"collection": "orders", "operation": "find",
+   "filter": {"status": "paid"}, "projection": {"_id": 0},
+   "sort": {"created_at": -1}, "limit": 100, "flatten": 1}
+<`operation`: find | aggregate (`pipeline`; omit `collection` for
+database-level stages such as $documents) | count | distinct (`field`) |
+command (`"command": {...}`, the reply as one row). Use Extended JSON for
+special values ({"$oid": ...}, {"$date": "2026-01-01T00:00:00Z"},
+{"$numberLong": "1"}) and `| tojson` in templates. Columns are the union of
+the top-level keys; `flatten` expands nested documents to a.b columns.
+
+Seed lists (`mongodb://h1:27017,h2:27017/db`) are tried in order; the driver
+follows hello's `primary` to the writable member, or with
+`readPreference=secondary|secondaryPreferred|nearest|primaryPreferred` uses
+the first reachable member. `mongodb+srv://` resolves the `_mongodb._tcp`
+SRV records (targets must be in the same domain) and the TXT options
+`authSource`, `replicaSet`, and defaults to `tls=verify-full`. Name servers
+come from /etc/resolv.conf (or DnsQuery on Windows); `dns=host:port` picks
+one. TLS starts right away (`tls=true` implies `require`, |dbdash-tls|).
+Cancelling runs killOp on the operation, found by its comment with
+$currentOp (servers 4.4 and newer; users can kill their own operations;
+`operation: command` is only disconnected). Dialect: JSON values ("text",
+[1, 2], {"k": 1}, true, null). Health: `:checkhealth dbdash.mongodb` (also
+the DNS name servers). Example: `example/databases/mongodb.yaml`.
+
+------------------------------------------------------------------------------
+Cassandra                                                   *dbdash-cassandra*
+
+URL: `cassandra://user:pass@host:9042/keyspace?consistency=LOCAL_ONE` (also
+`cql://`; port 9042). Authentication: PasswordAuthenticator. The query is
+CQL, read with paging; `consistency` sets the consistency level. TLS starts
+right away: use the server's TLS port (|dbdash-tls|). Cancelling closes the
+connection. Dialect: 'it''s', "ident", TRUE/FALSE. Health:
+`:checkhealth dbdash.cassandra`. Example: `example/databases/cassandra.yaml`.
 
 Cancelling queries                                           *dbdash-cancel*
 
@@ -1679,53 +2190,10 @@ wins, then `database.password_cmd`, then `passwords.json`:
 <  Keep it readable by you only (chmod 600; `:checkhealth dbdash` warns
   otherwise). Changes are picked up without restarting.
 
-PostgreSQL  `postgres://user:pass@host:5432/db`  cleartext, md5 and
-            SCRAM-SHA-256 authentication; `options` URL parameter is sent as
-            the startup `options`.
-MySQL       `mysql://user:pass@host:3306/db`  mysql_native_password and
-            caching_sha2_password (without TLS the password is sent
-            RSA-encrypted with the server's public key).
-Redis       `redis://[user]:pass@host:6379/0`  the query is one command,
-            e.g. `HGETALL "user:1001"`; replies become tables (GET: key,value;
-            HGETALL: field,value; ZRANGE ... WITHSCORES: member,score; INFO:
-            section,key,value; SCAN iterates the cursor; others: value,
-            index,value or key,value).
-
-MongoDB     `mongodb://user:pass@host:27017/db?authSource=admin`
-            SCRAM-SHA-256 (or `authMechanism=SCRAM-SHA-1`). The query is a
-            JSON document: >json
-              {"collection": "orders", "operation": "find",
-               "filter": {"status": "paid"}, "projection": {"_id": 0},
-               "sort": {"created_at": -1}, "limit": 100, "flatten": 1}
-<           operation: find | aggregate (`pipeline`; omit `collection` for
-            database-level stages such as $documents) | count | distinct
-            (`field`) | command (`"command": {...}`, the reply as one
-            row). Use Extended JSON for special values ({"$oid": ...},
-            {"$date": "2026-01-01T00:00:00Z"}, {"$numberLong": "1"}) and
-            `| tojson` in templates. Columns are the union of top-level keys;
-            `flatten` expands nested documents to a.b columns.
-            Seed lists (`mongodb://h1:27017,h2:27017/db`) are tried in order;
-            the driver follows hello's `primary` to the writable member, or
-            with `readPreference=secondary|secondaryPreferred|nearest|
-            primaryPreferred` uses the first reachable member.
-            `mongodb+srv://cluster.example.net/db` resolves the
-            `_mongodb._tcp` SRV records (targets must be in the same domain)
-            and the TXT options `authSource`, `replicaSet`, and defaults to
-            `tls=verify-full`. Name servers come from /etc/resolv.conf (or
-            DnsQuery on Windows); `dns=host:port` picks one.
-Cassandra   `cassandra://user:pass@host:9042/keyspace?consistency=LOCAL_ONE`
-            CQL with paging; PasswordAuthenticator.
-SQL Server  `mssql://user:pass@host:1433/db`  SQL authentication. With
-            `tls=require|pin|verify-*` the connection is encrypted with TLS
-            negotiated inside TDS (TLS 1.2); `&encrypt=strict` uses TDS 8
-            (SQL Server 2022+: TLS first, may be TLS 1.3). SQL Server sends
-            only its leaf certificate, so `ca=` should include intermediates.
-
-Lua         `lua://`  the query is Lua code, see |dbdash-lua|.
-HTTP        `https://api.example.com/v1` (or `http://`)  the query is a
-            curl command whose URL is a path under it, see |dbdash-http|.
-
-Each refresh opens a connection, runs the query and closes it.
+How each database signs in is in its section: |dbdash-sqlite|,
+|dbdash-postgres|, |dbdash-mysql|, |dbdash-mssql|, |dbdash-redis|,
+|dbdash-mongodb|, |dbdash-cassandra|; `lua://` runs Lua (|dbdash-lua|),
+`http(s)://` calls an HTTP API (|dbdash-http|).
 
 Result format                                                 *dbdash-result*
 
@@ -2276,8 +2744,18 @@ networks.
 
 Oracle is not supported.
 
+------------------------------------------------------------------------------
+Drivers of your own                                *dbdash-drivers-your-own*
+
+A driver is a directory, `lua/dbdash/db/drivers/<name>/`: what it connects to
+(a database it queries, or a source that sends data), its URL schemes, the
+options it reads, how template values are written in its queries, and its
+checks. Put one in your Neovim config (every dashboard has it) or in a
+config's `runtimepath` (that config only), and `<name>://` URLs use it. See
+|dbdash-extend-driver|; `example/extend/` has one (numbers://).
+
 ==============================================================================
-9. HIGHLIGHTS                                              *dbdash-highlights*
+10. HIGHLIGHTS                                             *dbdash-highlights*
 
 All groups link to standard groups by default:
 
@@ -2310,7 +2788,7 @@ Colors in configs may be hex ("#3498db"), names ("blue", "bold blue"),
 or existing highlight groups ("DiagnosticOk").
 
 ==============================================================================
-10. LUA API                                                       *dbdash-api*
+11. LUA API                                                       *dbdash-api*
 
 require("dbdash").start({config}, {tokens})   start a dashboard
 require("dbdash").stop({config})              stop it
@@ -2365,6 +2843,7 @@ module (lua/helpers.lua), with extend.yaml (`runtimepath: [.]`):
 Highlight groups are Neovim's, one set for all: a chart type's are named after
 it (`DbDash<Type>...`, e.g. DbDashProgressBar); the first to define one wins.
 
+                                                        *dbdash-extend-driver*
 A driver: lua/dbdash/db/drivers/{name}/ >
   init.lua       the driver (required)
   validate.lua   its checks (required)
@@ -2388,6 +2867,7 @@ returning an error message; `dialect`, how template values are written
 rules)`, standard SQL without one); `parse_url(info)`; `query_optional` (a
 config may leave `query.sql` out). The types are in lua/dbdash/db/types.lua.
 
+                                                         *dbdash-extend-chart*
 A chart type: lua/dbdash/render/charts/{type}/ >
   init.lua       the type (required)
   {renderer}.lua its renderers (one at least)
@@ -2419,6 +2899,5 @@ checks its part: the databases of its driver (`require("dbdash.db.checks")`:
 those), the panels of its chart type (`cfg.panels[i].show`). `ctx:fail(path,
 msg, ...)` reports a problem at the line of `path`, `ctx:expect(path, value,
 kind, optional)` checks a type.
-
 
  vim:tw=78:ts=8:ft=help:norl:
