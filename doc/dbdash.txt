@@ -940,6 +940,7 @@ left out.
   gantt      tasks from their start to their end label, start, end_column
   combo      bars and lines, a left and right axis x_column, y_columns
   bullet     a value against its target          label, value, target_column
+  treemap    shares as nested rectangles         label_column, value_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1836,6 +1837,45 @@ Style: `bullet[name]` (one per row) > `label`, `bar` (`.<class>`), `target`,
 `value` (`.<class>`); `range:nth-child(N)` a band's color (muted by
 default). Renderers: `horizontal` (default) and `vertical` (columns from
 min up, the target as ━). Example: `example/charts/bullet.yaml`.
+
+------------------------------------------------------------------------------
+Treemap                                                *dbdash-chart-treemap*
+
+Shares of a whole as rectangles as large as their values, grouped one level
+deep (ECharts and Plotly treemap; the colors do not show here): >
+    orders 420███ items██ events 380██ ████ users███
+    █████████████ ███████ ████████████ ████ ████████
+    █████████████ ███████ ████████████ ████ ████████
+    █████████████ ███████ ████████████ ████
+    █████████████ ███████ ████████████ ████ sessions
+    █████████████ ███████ ████████████ ████ ████████
+    █████████████         ████████████ ████
+    █████████████ refunds ████████████ ████ tags 25█
+    ■ sales  ■ logs  ■ core
+<Data: a label column and a value column, one row per rectangle, and
+optionally a group column: >sql
+  SELECT relname, pg_total_relation_size(oid) / 1048576 AS mb, nspname
+  FROM pg_class JOIN pg_namespace n ON n.oid = relnamespace
+  WHERE relkind = 'r'
+<>yaml
+  show: { type: treemap, label_column: relname, value_column: mb,
+          group_column: nspname }
+<Rows without a positive value are left out; the largest come first. The
+squarified layout (Bruls, Huizing, van Wijk) keeps the rectangles near square,
+a cell counting one column wide and two tall; a rectangle keeps a blank
+column and line from the next. Fields:
+
+  label_column, value_column   the rectangles (both required)
+  group_column   the group of each row: the groups' rectangles first, their
+                 rows inside
+  format         a Python format of the values
+
+Style: each group (else each row) is a series: `series:nth-child(N)
+{ color }` (else the palette's) > `value`, the name and value written on a
+rectangle's first line when they fit (else the name alone; `text-align`,
+`text-overflow: ellipsis`, `display: none`); `legend` (the groups; `display:
+none` hides it). Renderer: `squarified`. Example:
+`example/charts/treemap.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

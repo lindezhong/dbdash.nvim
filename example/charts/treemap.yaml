@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Treemap: every option, one panel each (press K on a panel). After ECharts' and Plotly's
+# treemap: shares of a whole as rectangles as large as their values, grouped one level.
+
+title: "Treemap"
+description: |
+  A treemap shows each row as a rectangle as large as its value (`value_column`), named
+  by `label_column`, laid out near square (the squarified algorithm). With `group_column`
+  the groups' rectangles come first, their rows inside. See `:help dbdash-chart-treemap`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380
+        UNION ALL SELECT 'items', 210 UNION ALL SELECT 'audit', 160
+        UNION ALL SELECT 'users', 120 UNION ALL SELECT 'sessions', 90
+        UNION ALL SELECT 'refunds', 40 UNION ALL SELECT 'tags', 25
+    show:
+      type: treemap
+      title: "squarified (default): a rectangle per row"
+      description: |
+        Each row is a series (the palette's colors); its name and value are written on its
+        first line when they fit (`value { display: none }` hides them).
+      label_column: tbl
+      value_column: mb
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb, 'sales' AS schema UNION ALL SELECT 'events', 380, 'logs'
+        UNION ALL SELECT 'items', 210, 'sales' UNION ALL SELECT 'audit', 160, 'logs'
+        UNION ALL SELECT 'users', 120, 'core' UNION ALL SELECT 'sessions', 90, 'core'
+        UNION ALL SELECT 'refunds', 40, 'sales' UNION ALL SELECT 'tags', 25, 'core'
+    show:
+      type: treemap
+      title: "group_column, format, colors"
+      description: |
+        The groups' rectangles first, their rows inside, a group's in one color
+        (`series:nth-child(N)`, the legend names them). `format` writes the values;
+        `value { text-overflow: ellipsis }` writes a name cut when it does not fit.
+      label_column: tbl
+      value_column: mb
+      group_column: schema
+      format: "{:,} MB"
+    style:
+      "series:nth-child(1)": { color: "#5470c6" }
+      "series:nth-child(2)": { color: "#91cc75" }
+      "series:nth-child(3)": { color: "#fac858" }
+      value: { text-overflow: ellipsis }

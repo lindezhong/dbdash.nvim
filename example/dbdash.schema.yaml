@@ -712,6 +712,7 @@ definitions:
           - combo
           - bullet
           - status
+          - treemap
           - text
         default: table
       title:
@@ -892,6 +893,11 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, of the one
           before it, or of all of them (Plotly's textinfo percent).
+      group_column:
+        type: string
+        description: >-
+          treemap: the group of each row: the groups' rectangles first,
+          their rows inside (one level).
       target_column:
         type: string
         description: "bullet: the target of each row (its ┃)."
@@ -1159,7 +1165,8 @@ definitions:
           required: [type]
         then: { required: [x_column, series_column, value_column] }
       - if:
-          properties: { type: { enum: [pie, bargauge, funnel, bullet] } }
+          properties:
+            type: { enum: [pie, bargauge, funnel, bullet, treemap] }
           required: [type]
         then: { required: [label_column, value_column] }
 

@@ -854,6 +854,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - combo
             - bullet
             - status
+            - treemap
             - text
           default: table
 <
@@ -1118,6 +1119,13 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             funnel: each stage's percentage of the first stage, of the one
             before it, or of all of them (Plotly's textinfo percent).
+<
+                                       *dbdash-schema-show.group_column* >yaml
+        group_column:
+          type: string
+          description: >-
+            treemap: the group of each row: the groups' rectangles first,
+            their rows inside (one level).
 <
                                       *dbdash-schema-show.target_column* >yaml
         target_column:
@@ -1497,7 +1505,8 @@ configs (|dbdash-examples|). Every field has a tag:
             required: [type]
           then: { required: [x_column, series_column, value_column] }
         - if:
-            properties: { type: { enum: [pie, bargauge, funnel, bullet] } }
+            properties:
+              type: { enum: [pie, bargauge, funnel, bullet, treemap] }
             required: [type]
           then: { required: [label_column, value_column] }
 

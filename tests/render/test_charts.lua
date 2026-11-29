@@ -1517,6 +1517,54 @@ T["status: states by threshold; timeline and status share lib/states"] = functio
   )
 end
 
+local function tables()
+  return require("dbdash.db.resultset").new({
+    { name = "tbl", type = "string" },
+    { name = "mb", type = "number" },
+    { name = "schema", type = "string" },
+  }, {
+    { "orders", 420, "sales" },
+    { "events", 380, "logs" },
+    { "users", 120, "core" },
+    { "items", 210, "sales" },
+    { "audit", 160, "logs" },
+    { "sessions", 90, "core" },
+    { "refunds", 40, "sales" },
+    { "tags", 25, "core" },
+    { "empty", 0, "core" },
+  })
+end
+
+local TREEMAP = { type = "treemap", title = "Tables", label_column = "tbl", value_column = "mb" }
+
+T["treemap: squarified, grouped, values in rectangles"] = function()
+  golden(TREEMAP, tables(), "tables")
+  golden(
+    vim.tbl_extend("force", TREEMAP, { group_column = "schema", format = "{:,} MB" }),
+    tables(),
+    "schemas",
+    {
+      ["series:nth-child(1)"] = { color = "#5470c6" },
+    }
+  )
+end
+
+T["treemap: the layout covers the area, near square; items and groups"] = function()
+  local Tm = require("dbdash.render.charts.treemap.squarified")
+  local rects = Tm.layout({ 6, 6, 4, 3, 2, 2, 1 }, 0, 0, 6, 4) -- Bruls et al.'s example
+  local area = 0
+  for i, r in ipairs(rects) do
+    area = area + r.w * r.h
+    eq(math.abs(r.w * r.h - ({ 6, 6, 4, 3, 2, 2, 1 })[i]) < 1e-9, true)
+  end
+  eq(math.abs(area - 24) < 1e-9, true)
+  local items, groups =
+    Tm.items(tables(), vim.tbl_extend("force", TREEMAP, { group_column = "schema" }))
+  eq({ #items, items[1].label, groups }, { 8, "orders", { "sales", "logs", "core" } }) -- 0 left out
+  local text = text_of(render.render(tables(), TREEMAP, { width = 56, height = 10 }))
+  eq(text:find("orders 420", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },
