@@ -40,6 +40,39 @@ M.angle = {
   damage = "relayout",
 }
 
+---chart { --color-scale: [low, ..., high] }: the colors values go through (heatmap,
+---calendar).
+M["color-scale"] = {
+  inherited = false,
+  initial = nil,
+  parse = syntax.list_of_strings,
+  damage = "repaint",
+}
+
+---chart { --color-steps: [{ value, color }, ...] }: a color from each value up (heatmap,
+---calendar).
+M["color-steps"] = {
+  inherited = false,
+  initial = nil,
+  parse = function(v)
+    local nn = require("dbdash.util.null").nn
+    if type(v) ~= "table" or #v == 0 then
+      return nil, "expected a list of { value, color }"
+    end
+    for i, st in ipairs(v) do
+      if
+        type(st) ~= "table"
+        or type(nn(st.value)) ~= "number"
+        or type(nn(st.color)) ~= "string"
+      then
+        return nil, ("step %d: expected { value: number, color: string }"):format(i)
+      end
+    end
+    return v
+  end,
+  damage = "repaint",
+}
+
 ---The properties of `names` (keys of M), as a chart type's `properties`.
 ---@param names string[]
 ---@return table<string, dbdash.css.Property>

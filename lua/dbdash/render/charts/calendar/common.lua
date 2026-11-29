@@ -1,0 +1,105 @@
+-- A calendar's days: the value of each day of the machine's calendar (the rows of a day
+-- added up), the weeks they are in, and their labels.
+local C = require("dbdash.render.charts.lib.common")
+local X = require("dbdash.render.charts.lib.timeaxis")
+local time = require("dbdash.util.time")
+local nn = require("dbdash.util.null").nn
+
+local M = {}
+
+local DAY = 86400
+
+---The day of time `t` on the machine's calendar: days since 1970-01-01.
+function M.day_of(t)
+  return math.floor((t + time.local_offset(t)) / DAY)
+end
+
+---The weekday of a day: 0 Monday ... 6 Sunday (1970-01-01 was a Thursday).
+function M.weekday(d)
+  return (d + 3) % 7
+end
+
+---@class dbdash.render.charts.calendar.Days
+---@field values table<integer, number> the value of each day with data
+---@field first integer the first day shown
+---@field last integer the last day shown
+---@field lo number the smallest value
+---@field hi number the largest value
+---@field start integer the first day of the first week
+
+---The days of the rows: x_column (a time; the day it is in) and value_column (added up per
+---day), from the first to the last (show.range: [from, to]); nil without rows.
+---@return dbdash.render.charts.calendar.Days?
+function M.days(rs, show)
+  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local values, first, last = {}, nil, nil
+  for _, row in ipairs(rs.rows) do
+    local t, v = X.parse(row[xi], show), C.num(row[vi])
+    if t and v then
+      local d = M.day_of(t)
+      values[d] = (values[d] or 0) + v
+      first, last = math.min(first or d, d), math.max(last or d, d)
+    end
+  end
+  local range = nn(show.range)
+  if type(range) == "table" then
+    local from, to = X.value(nn(range[1]), show), X.value(nn(range[2]), show)
+    first = from and M.day_of(from) or first
+    last = to and M.day_of(to) or last
+  end
+  if not first or not last or last < first then
+    return nil
+  end
+  local lo, hi
+  for d, v in pairs(values) do
+    if d >= first and d <= last then
+      lo, hi = math.min(lo or v, v), math.max(hi or v, v)
+    end
+  end
+  local week_start = nn(show.week_start) == "sunday" and 6 or 0
+  local start = first - (M.weekday(first) - week_start) % 7
+  return {
+    values = values,
+    first = first,
+    last = last,
+    lo = lo or 0,
+    hi = hi or 0,
+    start = start,
+    week_start = week_start,
+  }
+end
+
+---How many weeks from the first's to the last's.
+function M.weeks(days)
+  return math.floor((days.last - days.start) / 7) + 1
+end
+
+---The labels of the rows (Mon, Wed, Fri; with Sunday first Sun, Tue, Thu, Sat... every
+---other day), in the machine's language of os.date.
+function M.weekday_label(days, r)
+  local d = days.start + r -- a day of that row
+  return os.date("!%a", d * DAY) --[[@as string]]
+end
+
+---The month whose 1st is in the week at column `w` ("Nov"), else for the first week shown
+---its own month (and true: it gives way to the next label), else nil.
+---@return string? label, boolean? fallback
+function M.month_label(days, w, first_week)
+  local function month(d)
+    return tostring(os.date("!%b", d * DAY))
+  end
+  local d0 = days.start + w * 7
+  for k = 0, 6 do
+    local f = os.date("!*t", (d0 + k) * DAY) --[[@as osdate]]
+    if f.day == 1 then
+      return month(d0 + k), false
+    end
+  end
+  if w == first_week then
+    return month(math.max(d0, days.first)), true
+  end
+  return nil, nil
+end
+
+return M

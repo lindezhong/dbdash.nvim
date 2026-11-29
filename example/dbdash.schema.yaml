@@ -695,6 +695,7 @@ definitions:
           - gauge
           - bargauge
           - timeline
+          - calendar
           - text
         default: table
       title:
@@ -796,13 +797,13 @@ definitions:
       scale_min:
         type: number
         description: >-
-          heatmap: the value at the low end of the colors (default the
-          smallest value).
+          heatmap, calendar: the value at the low end of the colors
+          (default the smallest value).
       scale_max:
         type: number
         description: >-
-          heatmap: the value at the high end of the colors (default the
-          largest value).
+          heatmap, calendar: the value at the high end of the colors
+          (default the largest value).
       trend_line:
         const: linear
         description: >-
@@ -860,15 +861,27 @@ definitions:
       time_format:
         type: string
         description: >-
-          timeline: how strings of the time column are read, a strftime
-          format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default ISO
-          8601. Numbers are seconds since the epoch.
+          timeline, calendar: how strings of the time column are read, a
+          strftime format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%);
+          default ISO 8601. Numbers are seconds since the epoch.
+      range:
+        type: array
+        minItems: 2
+        maxItems: 2
+        items: { type: [string, number] }
+        description: >-
+          calendar: [from, to], the days shown (times as the column's, or
+          now); default the data's.
+      week_start:
+        enum: [monday, sunday]
+        default: monday
+        description: "calendar: the first day of a week (the top row)."
       time_zone:
         type: string
         description: >-
-          timeline: the zone of times without one: UTC (default), an offset
-          such as +08:00, or local (the machine's). Times are shown in the
-          machine's zone.
+          timeline, calendar: the zone of times without one: UTC
+          (default), an offset such as +08:00, or local (the machine's).
+          Times are shown in the machine's zone.
       y_columns:
         type: array
         items: { $ref: "#/definitions/series" }
@@ -1040,6 +1053,8 @@ definitions:
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
         then: { required: [x_column, y_column, value_column] }
+      - if: { properties: { type: { const: calendar } }, required: [type] }
+        then: { required: [x_column, value_column] }
       - if: { properties: { type: { const: timeline } }, required: [type] }
         then: { required: [x_column, series_column, value_column] }
       - if:

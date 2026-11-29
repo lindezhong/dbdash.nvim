@@ -774,6 +774,8 @@ Elements                                                 *dbdash-css-elements*
                      class>), unit, label, scale (min and max), threshold
                      (.<class>: the steps' bands)
         gauge[name]  bar gauges: one per row > label, bar, track, value
+        month, weekday, cell.empty   a calendar's labels, its days without
+                     data
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
                      (.null, .<threshold class>)
@@ -920,6 +922,7 @@ left out.
   gauge      one value between min and max       value_column, min, max
   bargauge   a bar per row between min and max   label_column, value_column
   timeline   the state of each thing over time   x_column, series, value
+  calendar   a value per day, as a color         x_column, value_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -969,11 +972,11 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
 
 Time axes                                            *dbdash-chart-time-axes*
 
-The x axis of a timeline is a time axis. Its column holds times: numbers
-are seconds since the epoch, strings are ISO 8601 ("2026-11-29",
-"2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read with
-`time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions of a
-second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose
+The x axis of a timeline and the days of a calendar are times. Their column
+holds times: numbers are seconds since the epoch, strings are ISO 8601
+("2026-11-29", "2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read
+with `time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions
+of a second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose
 time cannot be read is left out.
 
   time_format  how strings are read (default ISO 8601)
@@ -1490,6 +1493,43 @@ Style: a state is a series: `series.<state> { color }` (or
 `series:nth-child(N)`, in order of appearance; else the palette's), `legend
 { --position }` (under the chart when there are more states than things),
 `mark.<class>`. Renderer: `blocks`. Example: `example/charts/timeline.yaml`.
+
+------------------------------------------------------------------------------
+Calendar                                              *dbdash-chart-calendar*
+
+A value per day as a color, a column per week and a row per weekday (a
+GitHub contribution graph; the colors do not show here): >
+          Sep     Oct     Nov       Dec
+    Mon   ■ ■ ■ ■ ■ ■ ■ ■ · ■ ■ ■ ■ ■ ■
+          ■ ■ ■ ■ · ■ ■ ■ ■ ■ ■ ■ ■ ·
+    Wed   · ■ ■ ■ ■ ■ ■ ■ ■ · ■ ■ ■ ■
+          ■ ■ ■ ■ ■ · ■ ■ ■ ■ ■ ■ ■ ■
+    Fri   ■ · ■ ■ ■ ■ ■ ■ ■ ■ · ■ ■ ■
+        ■ ■ ■ ■ ■ ■ ■ · ■ ■ ■ ■ ■ ■ ■
+        ■ ■ ■ · ■ ■ ■ ■ ■ ■ ■ ■ · ■ ■
+        0 █████████ 12
+<Data: a time column and a value column; the rows of a day are added up: >sql
+  SELECT committed_at, 1 AS commits FROM commits
+<>yaml
+  show: { type: calendar, x_column: committed_at, value_column: commits }
+<A day is a day of the machine's calendar (a time at 23:00 UTC is the next
+day 8 hours east). When the weeks do not fit, the latest ones show. Fields:
+
+  x_column, value_column   the days (both required)
+  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  range          `[from, to]`: the days shown (times, or `now`; default the
+                 data's)
+  week_start     monday (default) or sunday: the top row
+  scale_min      the value at the low end of the colors (default the
+                 smallest)
+  scale_max      the value at the high end (default the largest)
+
+Style: the colors as a heat map's (|dbdash-chart-heatmap|): `chart
+{ --color-scale, --color-steps }`, `legend` (the scale; `display: none`
+hides it); `month` (the labels over the weeks), `weekday` (Mon, Wed, Fri),
+`cell.empty` (a day without data; `content`, ·). Renderers: `block` (default,
+a block per day) and `halfblock` (two days per character: twice the weeks
+fit). Example: `example/charts/calendar.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

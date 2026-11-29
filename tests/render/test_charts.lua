@@ -889,6 +889,76 @@ T["timeline: spans, thresholds as states, time_format and time_zone, now"] = fun
   eq(text:find("no rows with a time", 1, true) ~= nil, true)
 end
 
+---A day per row from 2026-08-29 for 100 days (every 9th missing), its value 0..12.
+local function daily()
+  local rows = {}
+  for i = 0, 100 do
+    if i % 9 ~= 4 then
+      rows[#rows + 1] = { os.date("!%Y-%m-%d", 1787961600 + i * 86400), (i * 7) % 13 }
+    end
+  end
+  return require("dbdash.db.resultset").new(
+    { { name = "day", type = "string" }, { name = "n", type = "integer" } },
+    rows
+  )
+end
+
+local CALENDAR = { type = "calendar", title = "Commits", x_column = "day", value_column = "n" }
+
+T["calendar: block and halfblock, week_start, color-steps"] = function()
+  in_zone(0, function()
+    golden(CALENDAR, daily(), "days")
+    golden(
+      vim.tbl_extend("force", CALENDAR, { week_start = "sunday" }),
+      daily(),
+      "sunday",
+      chart("halfblock")
+    )
+    golden(CALENDAR, daily(), "steps", {
+      chart = {
+        ["--color-steps"] = { { value = 0, color = "#ebedf0" }, { value = 6, color = "#216e39" } },
+      },
+      ["cell.empty"] = { content = " " },
+    })
+  end)
+end
+
+T["calendar: days of the machine's calendar, sums, range, the latest weeks"] = function()
+  local K = require("dbdash.render.charts.calendar.common")
+  in_zone(0, function()
+    eq(K.weekday(K.day_of(require("dbdash.util.time").parse("2026-11-30"))), 0) -- a Monday
+    local rs = require("dbdash.db.resultset").new(
+      { { name = "t", type = "string" }, { name = "n", type = "integer" } },
+      { { "2026-11-02 10:00", 2 }, { "2026-11-02 23:00", 3 }, { "2026-11-05", 1 } }
+    )
+    local days = assert(K.days(rs, { x_column = "t", value_column = "n" }))
+    local nov2 = K.day_of(require("dbdash.util.time").parse("2026-11-02"))
+    eq({ days.values[nov2], days.lo, days.hi, days.last - days.first }, { 5, 1, 5, 3 })
+    eq(days.start, nov2) -- a Monday: its week starts on it
+    days = assert(K.days(rs, {
+      x_column = "t",
+      value_column = "n",
+      range = { "2026-10-01", "2026-11-30" },
+      week_start = "sunday",
+    }))
+    eq({ days.last - days.first, K.weekday(days.start) }, { 60, 6 })
+  end)
+  -- 23:00 UTC is the next day 8 hours east
+  in_zone(8 * 3600, function()
+    local rs = require("dbdash.db.resultset").new(
+      { { name = "t", type = "string" }, { name = "n", type = "integer" } },
+      { { "2026-11-02 23:00", 3 } }
+    )
+    local days = assert(K.days(rs, { x_column = "t", value_column = "n" }))
+    eq(days.first, K.day_of(require("dbdash.util.time").parse("2026-11-03 12:00")))
+  end)
+  -- narrow: the latest weeks, the months over them
+  in_zone(0, function()
+    local out = render.render(daily(), CALENDAR, { width = 24, height = 12 })
+    eq(out.lines[1]:find("Dec", 1, true) ~= nil and out.lines[1]:find("Aug", 1, true) == nil, true)
+  end)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

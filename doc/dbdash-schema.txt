@@ -833,6 +833,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - gauge
             - bargauge
             - timeline
+            - calendar
             - text
           default: table
 <
@@ -972,15 +973,15 @@ configs (|dbdash-examples|). Every field has a tag:
         scale_min:
           type: number
           description: >-
-            heatmap: the value at the low end of the colors (default the
-            smallest value).
+            heatmap, calendar: the value at the low end of the colors
+            (default the smallest value).
 <
                                           *dbdash-schema-show.scale_max* >yaml
         scale_max:
           type: number
           description: >-
-            heatmap: the value at the high end of the colors (default the
-            largest value).
+            heatmap, calendar: the value at the high end of the colors
+            (default the largest value).
 <
                                          *dbdash-schema-show.trend_line* >yaml
         trend_line:
@@ -1074,17 +1075,33 @@ configs (|dbdash-examples|). Every field has a tag:
         time_format:
           type: string
           description: >-
-            timeline: how strings of the time column are read, a strftime
-            format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default ISO
-            8601. Numbers are seconds since the epoch.
+            timeline, calendar: how strings of the time column are read, a
+            strftime format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%);
+            default ISO 8601. Numbers are seconds since the epoch.
+<
+                                              *dbdash-schema-show.range* >yaml
+        range:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items: { type: [string, number] }
+          description: >-
+            calendar: [from, to], the days shown (times as the column's, or
+            now); default the data's.
+<
+                                         *dbdash-schema-show.week_start* >yaml
+        week_start:
+          enum: [monday, sunday]
+          default: monday
+          description: "calendar: the first day of a week (the top row)."
 <
                                           *dbdash-schema-show.time_zone* >yaml
         time_zone:
           type: string
           description: >-
-            timeline: the zone of times without one: UTC (default), an offset
-            such as +08:00, or local (the machine's). Times are shown in the
-            machine's zone.
+            timeline, calendar: the zone of times without one: UTC
+            (default), an offset such as +08:00, or local (the machine's).
+            Times are shown in the machine's zone.
 <
                                           *dbdash-schema-show.y_columns* >yaml
         y_columns:
@@ -1338,6 +1355,8 @@ configs (|dbdash-examples|). Every field has a tag:
           then: { required: [value_column] }
         - if: { properties: { type: { const: heatmap } }, required: [type] }
           then: { required: [x_column, y_column, value_column] }
+        - if: { properties: { type: { const: calendar } }, required: [type] }
+          then: { required: [x_column, value_column] }
         - if: { properties: { type: { const: timeline } }, required: [type] }
           then: { required: [x_column, series_column, value_column] }
         - if:

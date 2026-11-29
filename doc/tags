@@ -29,6 +29,7 @@ dbdash-chart-bar	dbdash.txt	/*dbdash-chart-bar*
 dbdash-chart-bargauge	dbdash.txt	/*dbdash-chart-bargauge*
 dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
+dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
@@ -192,6 +193,7 @@ dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
+dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*
 dbdash-schema-show.reduce	dbdash-schema.txt	/*dbdash-schema-show.reduce*
 dbdash-schema-show.refresh_hidden	dbdash-schema.txt	/*dbdash-schema-show.refresh_hidden*
 dbdash-schema-show.reverse	dbdash-schema.txt	/*dbdash-schema-show.reverse*
@@ -228,6 +230,7 @@ dbdash-schema-show.value_columns.format	dbdash-schema.txt	/*dbdash-schema-show.v
 dbdash-schema-show.value_columns.label	dbdash-schema.txt	/*dbdash-schema-show.value_columns.label*
 dbdash-schema-show.value_columns.prefix	dbdash-schema.txt	/*dbdash-schema-show.value_columns.prefix*
 dbdash-schema-show.value_columns.unit	dbdash-schema.txt	/*dbdash-schema-show.value_columns.unit*
+dbdash-schema-show.week_start	dbdash-schema.txt	/*dbdash-schema-show.week_start*
 dbdash-schema-show.whiskers	dbdash-schema.txt	/*dbdash-schema-show.whiskers*
 dbdash-schema-show.x_column	dbdash-schema.txt	/*dbdash-schema-show.x_column*
 dbdash-schema-show.x_label	dbdash-schema.txt	/*dbdash-schema-show.x_label*
