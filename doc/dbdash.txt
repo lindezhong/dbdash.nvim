@@ -1040,7 +1040,8 @@ Line, area, bar, scatter, bubble, histogram and box plot charts take
   unit, decimals, prefix
               the labels' unit, decimals and prefix
               (|dbdash-chart-numbers|; a y axis: else the show's)
-  scale       linear (default) or log (one tick per power of ten)
+  scale       linear (default), log (one tick per power of ten) or time
+              (the x column's times, |dbdash-chart-time-axes|)
   ticks       about how many ticks
 
 Grid lines are the `grid.x` / `grid.y` elements, hidden by default
@@ -1057,7 +1058,12 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
 Time axes                                            *dbdash-chart-time-axes*
 
 The x axis of a timeline, a status history and a gantt chart, the days of a
-calendar and the periods of a candlestick are times. Their column holds times:
+calendar and the periods of a candlestick are times; so is the x axis of a
+line, area, bar, scatter and bubble chart when its column is a date or a
+datetime, `time_format` is set, or `axes.x_axis.scale` is `time` (Chart.js
+type: time; SQLite's times are strings): the points are at their times, a
+bar's label is its time (`axes.x_axis.format`, else by the smallest step
+between them). Their column holds times:
 numbers are seconds since the epoch, strings are ISO 8601 ("2026-11-29",
 "2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read with
 `time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions of a

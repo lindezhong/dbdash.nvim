@@ -2,7 +2,6 @@
 --   ╭─╮
 --  ─╯ ╰──
 local C = require("dbdash.render.charts.lib.common")
-local nn = require("dbdash.util.null").nn
 
 local M = { name = "asciichart" }
 
@@ -66,7 +65,7 @@ end
 
 function M.render(rs, show, ctx)
   local axes = C.axes(show)
-  local xaxis = C.x_axis(rs, nn(show.x_column))
+  local xaxis = C.x_axis(rs, show)
   local data, ylo, yhi = series_values(rs, show, ctx)
   if not ylo then
     return { lines = { "(no data to plot)" }, hl = {} }

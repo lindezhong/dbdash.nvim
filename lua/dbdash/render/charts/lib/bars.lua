@@ -608,7 +608,7 @@ function M.from_show(rs, show, ctx)
       bars[ci] = { label = label, segments = segs }
     end
   else
-    local xi = C.col(rs, nn(show.x_column), "x_column")
+    local xaxis = C.x_axis(rs, show) -- its labels: a time axis' are times (C.time_labels)
     local series = C.series(rs, show)
     local fi = nn(show.from_column) and C.col(rs, show.from_column, "from_column")
     local vf = C.axes(show).ynumber
@@ -623,8 +623,11 @@ function M.from_show(rs, show, ctx)
       end
       legend = entries
     end
-    for _, row in ipairs(rs.rows) do
-      local label = C.text(row[xi])
+    for r, row in ipairs(rs.rows) do
+      local label = xaxis.labels[r]
+      if xaxis.time and not xaxis.values[r] then
+        goto continue -- a time that does not read
+      end
       if #series == 1 then
         local v = C.num(row[series[1].index])
         local from = fi and C.num(row[fi])
@@ -659,6 +662,7 @@ function M.from_show(rs, show, ctx)
         end
         bars[#bars + 1] = { label = label, segments = segs }
       end
+      ::continue::
     end
   end
   return ordered(bars, show), legend

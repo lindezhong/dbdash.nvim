@@ -1006,10 +1006,11 @@ definitions:
       time_format:
         type: string
         description: >-
-          timeline, status, calendar, candlestick, gantt: how strings
-          of the time columns are read, a strftime format (%Y %y %m %d
-          %e %H %M %S %f %j %b %B %z %T %%); default ISO 8601. Numbers
-          are seconds since the epoch.
+          timeline, status, calendar, candlestick, gantt, and line,
+          area, bar, scatter, bubble with a time x axis (set, it is
+          one): how strings of the time columns are read, a strftime
+          format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default
+          ISO 8601. Numbers are seconds since the epoch.
       range:
         type: array
         minItems: 2
@@ -1025,10 +1026,9 @@ definitions:
       time_zone:
         type: string
         description: >-
-          timeline, status, calendar, candlestick, gantt: the zone of
-          times without one: UTC (default), an offset such as +08:00,
-          or local (the machine's). Times are shown in the machine's
-          zone.
+          The time columns' (time_format's types): the zone of times
+          without one: UTC (default), an offset such as +08:00, or
+          local (the machine's). Times are shown in the machine's zone.
       y_columns:
         type: array
         items: { $ref: "#/definitions/series" }
@@ -1378,10 +1378,12 @@ definitions:
         type: [number, string]
         description: "Where it ends; on a time axis a time or now."
       scale:
-        enum: [linear, log]
+        enum: [linear, log, time]
         default: linear
         description: >-
-          log: one tick per power of ten (Chart.js type: logarithmic).
+          log: one tick per power of ten (Chart.js type: logarithmic);
+          time: the x column holds times (Chart.js type: time; a date or
+          datetime column is one without it), |dbdash-chart-time-axes|.
       ticks:
         type: integer
         minimum: 2

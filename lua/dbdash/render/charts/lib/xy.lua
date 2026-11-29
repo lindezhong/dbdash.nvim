@@ -72,8 +72,10 @@ local function collect(rs, show, ctx, kind)
     local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
     local li = nn(show.label_column) and C.col(rs, show.label_column, "label_column")
     local by_cat, order = {}, {}
+    local is_time = C.is_time(rs, xi, show)
     for _, row in ipairs(rs.rows) do
-      local x, y = C.num(row[xi]), C.num(row[yi])
+      local x = is_time and C.time_of(row[xi], show) or (not is_time and C.num(row[xi])) or nil
+      local y = C.num(row[yi])
       if x and y then
         local cat = ci and C.text(row[ci]) or ""
         if not by_cat[cat] then
@@ -95,7 +97,7 @@ local function collect(rs, show, ctx, kind)
         points = by_cat[cat],
       }
     end
-    return series, { numeric = true }
+    return series, { numeric = true, time = is_time }
   end
 
   if nn(show.series_column) then -- long data: one series per value of series_column
@@ -112,7 +114,7 @@ local function collect(rs, show, ctx, kind)
     return series, xaxis
   end
   local span_gaps = nn(show.span_gaps) ~= false
-  local xaxis = C.x_axis(rs, nn(show.x_column))
+  local xaxis = C.x_axis(rs, show)
   for i, s in ipairs(C.series(rs, show)) do
     local pts, gap = {}, false
     for r, row in ipairs(rs.rows) do
@@ -274,7 +276,9 @@ local function ranges(plot, axes)
   else
     ylo, yhi = C.limits(plot.ctx, ylo, yhi, axes.ymin, axes.ymax)
   end
-  if plot.xaxis.numeric then
+  if plot.xaxis.time then -- min_value / max_value are times (or now)
+    xlo, xhi = require("dbdash.render.charts.lib.timeaxis").range(plot.show, xlo, xhi)
+  elseif plot.xaxis.numeric then
     if plot.xlog then
       xlo = axes.xmin and log10(axes.xmin) or math.floor(xlo)
       xhi = axes.xmax and log10(axes.xmax) or math.ceil(xhi)
@@ -318,7 +322,10 @@ local function frame_spec(plot, axes)
   local cols
   cols, rows = ctx.frame.plot_size(ctx, spec)
   local xaxis = plot.xaxis
-  if xaxis.numeric then
+  if xaxis.time then -- round times in the machine's zone (lib/timeaxis)
+    spec.xticks =
+      require("dbdash.render.charts.lib.timeaxis").ticks(plot.show, plot.xlo, plot.xhi, cols)
+  elseif xaxis.numeric then
     spec.xticks = numeric_ticks(ctx, plot.xlo, plot.xhi, cols, axes.xnumber, axes.xticks, plot.xlog)
   else
     spec.xticks = category_ticks(xaxis.labels, cols, #xaxis.labels)
@@ -499,7 +506,9 @@ end
 local function mark_x(plot, m, v, group)
   local canvas, xaxis = plot.canvas, plot.xaxis
   local x
-  if not xaxis.numeric then -- a category: its label
+  if xaxis.time then -- a time, or now
+    x = require("dbdash.render.charts.lib.timeaxis").value(v, plot.show)
+  elseif not xaxis.numeric then -- a category: its label
     for i, l in ipairs(xaxis.labels or {}) do
       if l == tostring(v) then
         x = i

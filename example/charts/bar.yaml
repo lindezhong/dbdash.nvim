@@ -224,3 +224,22 @@ panels:
         - { column: ms, label: latency, error_low_column: below, error_high_column: above }
     style:
       chart: { renderer: vertical }
+  - query:
+      sql: |
+        WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6)
+        SELECT date('now', '-' || (6 - i) || ' days') AS day, 20 + abs(random() % 60) AS orders
+        FROM d
+    show:
+      type: bar
+      title: "times as labels: axes.x_axis.scale: time, format"
+      description: |
+        On a time x axis (`axes.x_axis.scale: time`, a date or datetime column, or
+        `time_format`) each bar is labeled with its time in the machine's zone:
+        `axes.x_axis.format` (an os.date format, here `%a %d`), else by the smallest step
+        between the times (days: `%Y-%m-%d`).
+      x_column: day
+      y_columns: [orders]
+      axes:
+        x_axis: { scale: time, format: "%a %d" }
+    style:
+      chart: { renderer: vertical }

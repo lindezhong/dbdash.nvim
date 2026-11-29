@@ -1,0 +1,22 @@
+│           ┌───────────────────────────────────────────────────────────┐
+  ^ 11-194 DbDashBorder
+│2026-11-27 │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 5                         │
+  ^ 0-10 DbDashAxis
+  ^ 11-14 DbDashBorder
+  ^ 14-110 DbDashSeries1
+  ^ 111-112 DbDashNumber
+  ^ 137-140 DbDashBorder
+│2026-11-28 │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 9│
+  ^ 0-10 DbDashAxis
+  ^ 11-14 DbDashBorder
+  ^ 14-185 DbDashSeries1
+  ^ 186-187 DbDashNumber
+  ^ 187-190 DbDashBorder
+│2026-11-29 │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 7             │
+  ^ 0-10 DbDashAxis
+  ^ 11-14 DbDashBorder
+  ^ 14-146 DbDashSeries1
+  ^ 147-148 DbDashNumber
+  ^ 161-164 DbDashBorder
+│           └───────────────────────────────────────────────────────────┘
+  ^ 11-194 DbDashBorder

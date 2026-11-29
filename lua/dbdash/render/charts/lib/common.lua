@@ -56,25 +56,84 @@ local NUMERIC = { integer = true, number = true, decimal = true }
 
 ---@class dbdash.render.XAxis
 ---@field numeric boolean
+---@field time boolean? a time axis: values are seconds since the epoch
 ---@field values number[] x position of each row (row index for categories)
 ---@field labels string[] label of each row
 
----X positions for the rows: numeric columns map directly, others become categories.
+---X positions for the rows: numeric columns map directly, times (C.is_time) to seconds
+---since the epoch, others become categories.
 ---@return dbdash.render.XAxis
-function M.x_axis(rs, name)
-  local i = M.col(rs, name, "x_column")
-  local numeric = NUMERIC[rs.columns[i].type] == true
+function M.x_axis(rs, show)
+  local i = M.col(rs, nn(show.x_column), "x_column")
+  local is_time = M.is_time(rs, i, show)
+  local numeric = is_time or NUMERIC[rs.columns[i].type] == true
   local values, labels = {}, {}
   for r, row in ipairs(rs.rows) do
     local v = row[i]
     labels[r] = M.text(v)
-    if numeric then
+    if is_time then
+      values[r] = M.time_of(v, show)
+    elseif numeric then
       values[r] = M.num(v)
     else
       values[r] = r
     end
   end
-  return { numeric = numeric, values = values, labels = labels }
+  if is_time then
+    labels = M.time_labels(values, #rs.rows, show)
+  end
+  return { numeric = numeric, time = is_time, values = values, labels = labels }
+end
+
+local TIME_TYPES = { date = true, datetime = true }
+
+---Whether column `i` is a time axis': a date or datetime column, show.time_format, or
+---axes.x_axis.scale: time (Chart.js type: time; strings such as SQLite's).
+function M.is_time(rs, i, show)
+  local xa = nn((nn(show.axes) or {}).x_axis) or {}
+  return TIME_TYPES[rs.columns[i].type] == true
+    or nn(show.time_format) ~= nil
+    or nn(xa.scale) == "time"
+end
+
+---Seconds since the epoch of a time cell (util/time: show.time_format, show.time_zone),
+---or nil.
+---@return number?
+function M.time_of(v, show)
+  if v == nil or v == vim.NIL then
+    return nil
+  end
+  return (require("dbdash.util.time").parse(v, nn(show.time_format), nn(show.time_zone)))
+end
+
+---Labels of the `n` times (nil: ""), in the machine's zone: axes.x_axis.format (os.date), else
+---by the smallest step between them (days: %Y-%m-%d, minutes: %m-%d %H:%M, else
+---%H:%M:%S).
+---@param times (number?)[]
+---@param n integer
+---@return string[]
+function M.time_labels(times, n, show)
+  local time = require("dbdash.util.time")
+  local f = nn((nn(nn(show.axes) or {}).x_axis or {}).format)
+  if not f then
+    local sorted = {}
+    for _, t in pairs(times) do
+      sorted[#sorted + 1] = t
+    end
+    table.sort(sorted)
+    local step = math.huge
+    for k = 2, #sorted do
+      if sorted[k] > sorted[k - 1] then
+        step = math.min(step, sorted[k] - sorted[k - 1])
+      end
+    end
+    f = step >= 86400 and "%Y-%m-%d" or step >= 60 and "%m-%d %H:%M" or "%H:%M:%S"
+  end
+  local out = {}
+  for r = 1, n do
+    out[r] = times[r] and time.format(times[r], f) or ""
+  end
+  return out
 end
 
 ---@class dbdash.render.LongSeries
@@ -89,14 +148,16 @@ function M.long(rs, show)
   local xi = M.col(rs, nn(show.x_column), "x_column")
   local yi = M.col(rs, nn(show.y_column), "y_column")
   local si = M.col(rs, nn(show.series_column), "series_column")
-  local numeric = NUMERIC[rs.columns[xi].type] == true
+  local is_time = M.is_time(rs, xi, show)
+  local numeric = is_time or NUMERIC[rs.columns[xi].type] == true
   local xs, labels, index = {}, {}, {}
   local series, by_name = {}, {}
   for _, row in ipairs(rs.rows) do
     local label = M.text(row[xi])
-    if index[label] == nil then
+    local t = is_time and M.time_of(row[xi], show)
+    if index[label] == nil and (t or not is_time) then -- a time that does not read: no x
       labels[#labels + 1] = label
-      index[label] = numeric and M.num(row[xi]) or #labels
+      index[label] = t or (numeric and M.num(row[xi])) or #labels
       xs[#xs + 1] = index[label]
     end
     local name = M.text(row[si])
@@ -111,7 +172,10 @@ function M.long(rs, show)
       s.points[#s.points + 1] = { x = x, y = y }
     end
   end
-  return { numeric = numeric, values = xs, labels = labels }, series
+  if is_time then
+    labels = M.time_labels(xs, #xs, show)
+  end
+  return { numeric = numeric, time = is_time, values = xs, labels = labels }, series
 end
 
 ---@class dbdash.render.Series

@@ -987,6 +987,68 @@ T["timeline: states over time, marks, the machine's zone"] = function()
   end)
 end
 
+local function latency(typ)
+  local rows = {}
+  for h = 0, 23 do
+    rows[#rows + 1] = { ("2026-11-29 %02d:00"):format(h), 100 + (h * 37) % 90, (h * 13) % 40 }
+  end
+  rows[#rows + 1] = { "not a time", 500, 500 } -- left out
+  return require("dbdash.db.resultset").new({
+    { name = "ts", type = typ or "string" },
+    { name = "p50", type = "integer" },
+    { name = "errors", type = "integer" },
+  }, rows)
+end
+
+T["line, area, scatter: a time x axis (scale: time, a datetime column, time_format)"] = function()
+  in_zone(0, function()
+    local show = {
+      type = "line",
+      x_column = "ts",
+      y_columns = { "p50" },
+      axes = { x_axis = { scale = "time" } },
+      mark_lines = { { value = "2026-11-29 12:00", axis = "x", label = "deploy" } },
+    }
+    golden(show, latency(), "time_axis")
+    -- a datetime column is a time axis without scale: time; the same chart
+    local typed =
+      render.render(latency("datetime"), vim.tbl_extend("force", show, { axes = {} }), SIZE)
+    local strings = render.render(latency(), show, SIZE)
+    eq(typed.lines, strings.lines)
+    golden({
+      type = "area",
+      x_column = "ts",
+      y_columns = { "p50", "errors" },
+      time_format = "%Y-%m-%d %H:%M",
+      time_zone = "+02:00",
+      axes = { x_axis = { min_value = "2026-11-29 06:00", max_value = "2026-11-29 20:00" } },
+    }, latency(), "time_axis")
+    golden({
+      type = "scatter",
+      x_column = "ts",
+      y_column = "p50",
+      axes = { x_axis = { scale = "time", format = "%Hh" } },
+    }, latency(), "time_axis")
+  end)
+end
+
+T["bar: times as labels, by their step or axes.x_axis.format"] = function()
+  in_zone(0, function()
+    local days = require("dbdash.db.resultset").new(
+      { { name = "day", type = "date" }, { name = "n", type = "integer" } },
+      { { "2026-11-27", 5 }, { "2026-11-28", 9 }, { "2026-11-29", 7 } }
+    )
+    golden({ type = "bar", x_column = "day", y_columns = { "n" } }, days, "time_labels")
+    local C = require("dbdash.render.charts.lib.common")
+    eq(C.time_labels({ 0, 3600 }, 2, {}), { "01-01 00:00", "01-01 01:00" })
+    eq(C.time_labels({ 0, 30 }, 2, {}), { "00:00:00", "00:00:30" })
+    eq(
+      C.time_labels({ 0, nil, 86400 }, 3, { axes = { x_axis = { format = "%d" } } }),
+      { "01", "", "02" }
+    )
+  end)
+end
+
 T["timeline: mappings name and class the states"] = function()
   in_zone(0, function()
     golden(
