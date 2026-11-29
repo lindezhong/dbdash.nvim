@@ -56,6 +56,10 @@ T["shown in the machine's zone"] = function()
     eq(days, { "07-16", "07-17", "07-18" })
     local _, months = time.ticks(JUL, JUL + 120 * 86400, 4)
     eq(months, { "2026-08", "2026-09", "2026-10", "2026-11" })
+    -- 25 days without a first of a month: weeks (Mondays) instead
+    local _, weeks =
+      time.ticks(assert(time.parse("2026-11-02")) - 8 * 3600, assert(time.parse("2026-11-27")), 3)
+    eq(weeks, { "11-02", "11-09", "11-16", "11-23" })
   end)
   time.local_offset = real
   assert(ok, err)

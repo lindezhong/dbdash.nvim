@@ -362,21 +362,36 @@ end
 function M.ticks(lo, hi, n, fmt)
   n = math.max(n, 1)
   local span = hi - lo
-  local step = STEPS[#STEPS]
-  for _, s in ipairs(STEPS) do
+  local k = #STEPS
+  for i, s in ipairs(STEPS) do
     if span / s[1] <= n then
-      step = s
+      k = i
       break
     end
   end
-  fmt = fmt or tick_format(step, span)
+  -- a step that falls on fewer than two round times in the range gives way to a finer one
+  -- (25 days without a first of a month: weeks)
+  local values = M.tick_values(lo, hi, STEPS[k])
+  while #values < 2 and k > 1 do
+    k = k - 1
+    values = M.tick_values(lo, hi, STEPS[k])
+  end
+  fmt = fmt or tick_format(STEPS[k], span)
+  local labels = {}
+  for i, t in ipairs(values) do
+    labels[i] = M.format(t, fmt)
+  end
+  return values, labels
+end
+
+---The round times of `step` from lo to hi.
+---@return number[]
+function M.tick_values(lo, hi, step)
   local values = {}
   if step.months then
     local f = wall_fields(lo)
-    local y, m = f.year, f.month
     -- the first month on the step at or after lo
-    local idx = y * 12 + (m - 1)
-    idx = math.ceil(idx / step.months) * step.months
+    local idx = math.ceil((f.year * 12 + (f.month - 1)) / step.months) * step.months
     while true do
       local t = in_zone(civil(math.floor(idx / 12), idx % 12 + 1, 1), "local")
       if t > hi then
@@ -387,29 +402,22 @@ function M.ticks(lo, hi, n, fmt)
       end
       idx = idx + step.months
     end
-  else
-    local s = step[1]
-    local _, w = wall_fields(lo)
-    local base = 0
-    if step.week then
-      base = 4 * DAY -- 1970-01-05 was a Monday
-    end
-    local wall = math.ceil((w - base) / s) * s + base
-    local off = lo - w
-    while wall + off <= hi do
-      -- each tick on the wall clock: its own offset (daylight saving time)
-      local t = s >= DAY and in_zone(wall, "local") or wall + off
-      if t >= lo and t <= hi then
-        values[#values + 1] = t
-      end
-      wall = wall + s
-    end
+    return values
   end
-  local labels = {}
-  for i, t in ipairs(values) do
-    labels[i] = M.format(t, fmt)
+  local s = step[1]
+  local _, w = wall_fields(lo)
+  local base = step.week and 4 * DAY or 0 -- 1970-01-05 was a Monday
+  local wall = math.ceil((w - base) / s) * s + base
+  local off = lo - w
+  while wall + off <= hi do
+    -- each tick on the wall clock: its own offset (daylight saving time)
+    local t = s >= DAY and in_zone(wall, "local") or wall + off
+    if t >= lo and t <= hi then
+      values[#values + 1] = t
+    end
+    wall = wall + s
   end
-  return values, labels
+  return values
 end
 
 return M

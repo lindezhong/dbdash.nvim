@@ -32,6 +32,7 @@ dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
 dbdash-chart-funnel	dbdash.txt	/*dbdash-chart-funnel*
+dbdash-chart-gantt	dbdash.txt	/*dbdash-chart-gantt*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
@@ -179,6 +180,7 @@ dbdash-schema-show.column_list.width	dbdash-schema.txt	/*dbdash-schema-show.colu
 dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.delta_mode	dbdash-schema.txt	/*dbdash-schema-show.delta_mode*
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
+dbdash-schema-show.end_column	dbdash-schema.txt	/*dbdash-schema-show.end_column*
 dbdash-schema-show.format	dbdash-schema.txt	/*dbdash-schema-show.format*
 dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
@@ -222,6 +224,7 @@ dbdash-schema-show.sort.order	dbdash-schema.txt	/*dbdash-schema-show.sort.order*
 dbdash-schema-show.span_gaps	dbdash-schema.txt	/*dbdash-schema-show.span_gaps*
 dbdash-schema-show.sparkline_length	dbdash-schema.txt	/*dbdash-schema-show.sparkline_length*
 dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
+dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*

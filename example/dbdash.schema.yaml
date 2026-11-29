@@ -699,6 +699,7 @@ definitions:
           - candlestick
           - waterfall
           - funnel
+          - gantt
           - text
         default: table
       title:
@@ -875,6 +876,12 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, or of the one
           before it.
+      start_column:
+        type: string
+        description: "gantt: when each task starts (a time)."
+      end_column:
+        type: string
+        description: "gantt: when it ends (a time, not before its start)."
       measure_column:
         type: string
         description: >-
@@ -884,13 +891,15 @@ definitions:
         type: string
         description: >-
           line, area, bar: long data, the series of each row; timeline: the
-          thing of each row (a row of blocks each).
+          thing of each row (a row of blocks each); gantt: the group of each
+          task (its color).
       time_format:
         type: string
         description: >-
-          timeline, calendar, candlestick: how strings of the time column
-          are read, a strftime format (%Y %y %m %d %e %H %M %S %f %j %b %B
-          %z %T %%); default ISO 8601. Numbers are seconds since the epoch.
+          timeline, calendar, candlestick, gantt: how strings of the time
+          columns are read, a strftime format (%Y %y %m %d %e %H %M %S %f %j
+          %b %B %z %T %%); default ISO 8601. Numbers are seconds since the
+          epoch.
       range:
         type: array
         minItems: 2
@@ -906,9 +915,9 @@ definitions:
       time_zone:
         type: string
         description: >-
-          timeline, calendar, candlestick: the zone of times without one:
-          UTC (default), an offset such as +08:00, or local (the machine's).
-          Times are shown in the machine's zone.
+          timeline, calendar, candlestick, gantt: the zone of times without
+          one: UTC (default), an offset such as +08:00, or local (the
+          machine's). Times are shown in the machine's zone.
       y_columns:
         type: array
         items: { $ref: "#/definitions/series" }
@@ -1080,6 +1089,8 @@ definitions:
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
         then: { required: [x_column, y_column, value_column] }
+      - if: { properties: { type: { const: gantt } }, required: [type] }
+        then: { required: [label_column, start_column, end_column] }
       - if: { properties: { type: { const: waterfall } }, required: [type] }
         then: { required: [x_column, y_column] }
       - if:

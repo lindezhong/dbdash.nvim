@@ -1128,6 +1128,59 @@ T["funnel: sort, percent of the first or the previous"] = function()
   eq(text:find("1,000  100%", 1, true) ~= nil and text:find("180   18%", 1, true) ~= nil, true)
 end
 
+local function project()
+  return require("dbdash.db.resultset").new({
+    { name = "task", type = "string" },
+    { name = "s", type = "string" },
+    { name = "e", type = "string" },
+    { name = "phase", type = "string" },
+  }, {
+    { "design", "2026-11-02", "2026-11-09", "plan" },
+    { "build", "2026-11-07", "2026-11-20", "make" },
+    { "test", "2026-11-16", "2026-11-25", "make" },
+    { "release", "2026-11-25", "2026-11-27", "ship" },
+    { "broken", "2026-11-20", "2026-11-10", "ship" },
+  })
+end
+
+local GANTT = {
+  type = "gantt",
+  title = "Project",
+  label_column = "task",
+  start_column = "s",
+  end_column = "e",
+  series_column = "phase",
+}
+
+T["gantt: tasks by group, marks"] = function()
+  in_zone(0, function()
+    golden(GANTT, project(), "phases")
+    golden(
+      vim.tbl_extend("force", GANTT, {
+        series_column = vim.NIL,
+        mark_lines = { { value = "2026-11-18", label = "review", class = "info" } },
+      }),
+      project(),
+      "marks"
+    )
+  end)
+end
+
+T["gantt: tasks in row order, ends before starts left out, groups"] = function()
+  local Gt = require("dbdash.render.charts.gantt.bars")
+  local tasks, groups, lo, hi = Gt.tasks(project(), GANTT)
+  eq(
+    vim.tbl_map(function(t)
+      return t.label
+    end, tasks),
+    { "design", "build", "test", "release" }
+  )
+  eq(groups, { "plan", "make", "ship" })
+  eq(hi - lo, 25 * 86400)
+  local _, one = Gt.tasks(project(), vim.tbl_extend("force", GANTT, { series_column = vim.NIL }))
+  eq(one, { "tasks" })
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

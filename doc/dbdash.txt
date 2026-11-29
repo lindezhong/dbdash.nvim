@@ -930,6 +930,7 @@ left out.
   candlestick  open, high, low, close per period x_column, open_column, ...
   waterfall  how a total is reached              x_column, y_column
   funnel     stages that narrow                  label_column, value_column
+  gantt      tasks from their start to their end label, start, end_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -979,12 +980,13 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
 
 Time axes                                            *dbdash-chart-time-axes*
 
-The x axis of a timeline, the days of a calendar and the periods of a
-candlestick are times. Their column holds times: numbers are seconds since the
-epoch, strings are ISO 8601 ("2026-11-29", "2026-11-29 12:00",
-"2026-11-29T12:00:00.5+08:00"), or read with `time_format`, a strftime format:
-%Y %y %m %d %e %H %M %S %f (fractions of a second) %j %b %B (month names) %z
-(a zone) %T (%H:%M:%S) %%. A row whose time cannot be read is left out.
+The x axis of a timeline and of a gantt chart, the days of a calendar and the
+periods of a candlestick are times. Their column holds times: numbers are
+seconds since the epoch, strings are ISO 8601 ("2026-11-29", "2026-11-29
+12:00", "2026-11-29T12:00:00.5+08:00"), or read with `time_format`, a strftime
+format: %Y %y %m %d %e %H %M %S %f (fractions of a second) %j %b %B (month
+names) %z (a zone) %T (%H:%M:%S) %%. A row whose time cannot be read is left
+out.
 
   time_format  how strings are read (default ISO 8601)
   time_zone    the zone of strings without one: UTC (default), an offset
@@ -1640,6 +1642,38 @@ funnel): >
 Style: each stage is a series (`series:nth-child(N) { color }`,
 `series.<name>`; else the palette's) > `label`, `value`, `percent`.
 Renderer: `centered`. Example: `example/charts/funnel.yaml`.
+
+------------------------------------------------------------------------------
+Gantt                                                    *dbdash-chart-gantt*
+
+Tasks on a time axis, a bar each from its start to its end, in the color of
+its group (Mermaid gantt; the colors do not show here): >
+            ┌───────────────────────────────────────┐
+     design │███████████             ┆              │ ■ plan
+      build │       ██████████████████████          │ ■ make
+       test │                     ███████████████   │ ■ ship
+    release │                        ┆          ████│
+            └───────────────────────────────────────┘
+             11-02   11-09        review   11-23
+<Data: a task column and two time columns, one row per task, and optionally
+a group column: >sql
+  SELECT title, started_at, due_at, team FROM tasks ORDER BY started_at
+<>yaml
+  show: { type: gantt, label_column: title, start_column: started_at,
+          end_column: due_at, series_column: team }
+<The tasks are in row order; a row whose start or end is not a time, or that
+ends before it starts, is left out. Fields:
+
+  label_column, start_column, end_column   the tasks (all required)
+  series_column  the group of each task (its color, the legend)
+  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  axes.x_axis    title, min_value, max_value, format, ticks
+  mark_lines     lines at times (`now`: today, as a column of ┆ over the
+                 empty cells)
+
+Style: a group is a series: `series.<group> { color }` (else the
+palette's), `legend { --position }` (shown with two groups or more),
+`mark.<class>`. Renderer: `bars`. Example: `example/charts/gantt.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
