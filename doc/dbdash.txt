@@ -1880,15 +1880,16 @@ of the files first (new, changed), then the config (named in the title), then
 each other file after a separator line with its path; `a` allows (and starts
 it), `d` denies, `q` closes without deciding; <CR> on a line of the list goes
 to that file, `]f` / `[f` to the next / previous file, `gO` back to the list.
-Decisions are kept in `stdpath("state")/dbdash/trust.json`: a config's for it and those contents
-(two configs sharing a `.lua` file are asked about separately), a directory's
-on its own for every config that has it. When a file changes, or a directory's
-files are not the same any more, it is asked about again; a directory's file
-changed after it was allowed is refused when it is loaded. A file with Lua
-loaded while rendering that the decision does not cover (an import with a
-computed path, or a file changed since the dashboard started) asks again right
-away, listing all the files; until it is allowed that refresh fails, and
-allowing it from the View float refreshes the panel.
+Decisions are kept in `stdpath("state")/dbdash/trust.json`: a config's for it
+and those contents (two configs sharing a `.lua` file are asked about
+separately), a directory's on its own for every config that has it. When a
+file changes, or a directory's files are not the same any more, it is asked
+about again; a directory's file changed after it was allowed is refused when
+it is loaded. A file with Lua loaded while rendering that the decision does
+not cover (an import with a computed path, or a file changed since the
+dashboard started) asks again right away, listing all the files; until it is
+allowed that refresh fails, and allowing it from the View float refreshes the
+panel.
 `setup({ lua = { confirm = false } })` turns the question off, and
 `lua = { trusted_dirs = { "~/dashboards" } }` skips it for configs under those
 directories. A config cannot skip it itself.
