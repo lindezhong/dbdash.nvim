@@ -760,6 +760,7 @@ Elements                                                 *dbdash-css-elements*
         plot         the plot area (border, height, min-height)
         axis, axis-title, label, grid (.x, .y), rule, note
         legend       > legend-item[name] (> label, value, percent: pie)
+                     (a funnel's series > label, value, percent)
         series[name] one per series, slice or box, in order:
                      series:nth-child(N), series.<name>, series.other;
                      > point (lines, scatter: the markers), > value,
@@ -928,6 +929,7 @@ left out.
   calendar   a value per day, as a color         x_column, value_column
   candlestick  open, high, low, close per period x_column, open_column, ...
   waterfall  how a total is reached              x_column, y_column
+  funnel     stages that narrow                  label_column, value_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1612,6 +1614,32 @@ Style: `bar.increase`, `bar.decrease`, `bar.total` (their groups below,
 `value { display, --position }` as a bar chart's (|dbdash-chart-bar|).
 Renderers: `vertical` (default) and `horizontal`. Example:
 `example/charts/waterfall.yaml`.
+
+------------------------------------------------------------------------------
+Funnel                                                  *dbdash-chart-funnel*
+
+Stages that narrow, a centered bar each, with the share each keeps (ECharts
+funnel): >
+     Visits  ██████████████████████████████████  1,000  100%
+    Signups        ██████████████████████          640   64%
+     Trials            ██████████████              410   41%
+     Orders                ██████                  180   18%
+<Data: a label column and a value column, one row per stage: >sql
+  SELECT stage, count(DISTINCT user_id) AS users FROM events GROUP BY stage
+<>yaml
+  show: { type: funnel, label_column: stage, value_column: users }
+<Fields:
+
+  label_column, value_column   the stages (both required)
+  sort           desc (default: the largest first), asc, or none (the rows'
+                 order)
+  percent        first (default): each stage's share of the first; previous:
+                 of the one before it
+  format         a Python format of the values
+
+Style: each stage is a series (`series:nth-child(N) { color }`,
+`series.<name>`; else the palette's) > `label`, `value`, `percent`.
+Renderer: `centered`. Example: `example/charts/funnel.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

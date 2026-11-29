@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Funnel: every option, one panel each (press K on a panel). After ECharts' funnel: stages
+# that narrow, a centered bar each, and the share each keeps.
+
+title: "Funnel"
+description: |
+  A funnel shows a stage per row (`label_column`), its bar centered and as wide as its
+  share of the widest (`value_column`), with its value and its percentage. See
+  `:help dbdash-chart-funnel`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'Signups' AS stage, 640 AS users UNION ALL SELECT 'Visits', 1000
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "centered (default): sorted, percent of the first, format"
+      description: |
+        The stages from the largest (`sort: desc`, the default); each percentage is of the
+        first stage. `format` writes the values; each stage is a series (the palette's).
+      label_column: stage
+      value_column: users
+      format: "{:,}"
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "percent: previous, sort: none, colors"
+      description: |
+        `percent: previous` gives each stage's share of the one before it; `sort: none`
+        keeps the rows' order. `series:nth-child(N) { color }` colors a stage, `percent`
+        its percentage.
+      label_column: stage
+      value_column: users
+      percent: previous
+      sort: none
+    style:
+      "series:nth-child(1)": { color: "#5470c6" }
+      "series:nth-child(2)": { color: "#91cc75" }
+      "series:nth-child(3)": { color: "#fac858" }
+      "series:nth-child(4)": { color: "#ee6666" }
+      percent: { color: DbDashAxis }

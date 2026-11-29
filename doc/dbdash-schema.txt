@@ -836,6 +836,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - calendar
             - candlestick
             - waterfall
+            - funnel
             - text
           default: table
 <
@@ -922,7 +923,8 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             table: order the rows (DataTables order): a column name, or {
             column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc
-            or desc by value.
+            or desc by value; funnel: desc (default), asc or none (the rows'
+            order).
           oneOf:
             - type: string
             - type: object
@@ -1085,6 +1087,14 @@ configs (|dbdash-examples|). Every field has a tag:
         close_column:
           type: string
           description: "candlestick: the price at the end of each period."
+<
+                                            *dbdash-schema-show.percent* >yaml
+        percent:
+          enum: [first, previous]
+          default: first
+          description: >-
+            funnel: each stage's percentage of the first stage, or of the one
+            before it.
 <
                                      *dbdash-schema-show.measure_column* >yaml
         measure_column:
@@ -1397,7 +1407,7 @@ configs (|dbdash-examples|). Every field has a tag:
         - if: { properties: { type: { const: timeline } }, required: [type] }
           then: { required: [x_column, series_column, value_column] }
         - if:
-            properties: { type: { enum: [pie, bargauge] } }
+            properties: { type: { enum: [pie, bargauge, funnel] } }
             required: [type]
           then: { required: [label_column, value_column] }
 

@@ -1093,6 +1093,41 @@ T["waterfall: steps float from the running total, classes"] = function()
   )
 end
 
+local function stages()
+  return require("dbdash.db.resultset").new(
+    { { name = "stage", type = "string" }, { name = "n", type = "integer" } },
+    { { "Signups", 640 }, { "Visits", 1000 }, { "Trials", 410 }, { "Orders", 180 } }
+  )
+end
+
+local FUNNEL = {
+  type = "funnel",
+  title = "Conversion",
+  label_column = "stage",
+  value_column = "n",
+  format = "{:,}",
+}
+
+T["funnel: centered stages, colors"] = function()
+  golden(FUNNEL, stages(), "stages", { ["series:nth-child(1)"] = { color = "#ff0000" } })
+end
+
+T["funnel: sort, percent of the first or the previous"] = function()
+  local F = require("dbdash.render.charts.funnel.centered")
+  local list = F.stages(stages(), FUNNEL)
+  eq(
+    vim.tbl_map(function(st)
+      return st.label
+    end, list),
+    { "Visits", "Signups", "Trials", "Orders" }
+  )
+  eq(F.stages(stages(), vim.tbl_extend("force", FUNNEL, { sort = "none" }))[1].label, "Signups")
+  eq(F.percent(list, 3, FUNNEL), 0.41)
+  eq(F.percent(list, 3, { percent = "previous" }), 410 / 640)
+  local text = text_of(render.render(stages(), FUNNEL, { width = 56, height = 8 }))
+  eq(text:find("1,000  100%", 1, true) ~= nil and text:find("180   18%", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

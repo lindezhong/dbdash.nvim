@@ -698,6 +698,7 @@ definitions:
           - calendar
           - candlestick
           - waterfall
+          - funnel
           - text
         default: table
       title:
@@ -762,7 +763,8 @@ definitions:
         description: >-
           table: order the rows (DataTables order): a column name, or {
           column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc
-          or desc by value.
+          or desc by value; funnel: desc (default), asc or none (the rows'
+          order).
         oneOf:
           - type: string
           - type: object
@@ -867,6 +869,12 @@ definitions:
       close_column:
         type: string
         description: "candlestick: the price at the end of each period."
+      percent:
+        enum: [first, previous]
+        default: first
+        description: >-
+          funnel: each stage's percentage of the first stage, or of the one
+          before it.
       measure_column:
         type: string
         description: >-
@@ -1085,7 +1093,7 @@ definitions:
       - if: { properties: { type: { const: timeline } }, required: [type] }
         then: { required: [x_column, series_column, value_column] }
       - if:
-          properties: { type: { enum: [pie, bargauge] } }
+          properties: { type: { enum: [pie, bargauge, funnel] } }
           required: [type]
         then: { required: [label_column, value_column] }
 
