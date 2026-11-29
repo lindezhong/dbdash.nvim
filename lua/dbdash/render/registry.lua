@@ -52,6 +52,10 @@ end
 ---  registered with css
 ---@field highlights table<string, table>? its highlight groups (name -> attributes), base
 ---  groups of css (default=true)
+---@field levels (fun(rs: dbdash.db.ResultSet, show: table): table<string, table>)? what its
+---  thresholds reach in a result, by source (render/thresholds.lua)
+---@field track (fun(rs: dbdash.db.ResultSet, show: table): any, integer?)? a value of each
+---  result its panel keeps, and how many (ctx.history of its renderers)
 
 ---@class dbdash.render.ChartParts
 ---@field key fun(show: table): table the show fields the content depends on
@@ -71,6 +75,11 @@ local function check_type(name, t)
   for _, field in ipairs({ "style", "properties", "highlights" }) do
     if t[field] ~= nil and type(t[field]) ~= "table" then
       error(("chart type %s: %s must be a table"):format(name, field), 0)
+    end
+  end
+  for _, field in ipairs({ "levels", "track" }) do
+    if t[field] ~= nil and type(t[field]) ~= "function" then
+      error(("chart type %s: %s must be a function"):format(name, field), 0)
     end
   end
 end

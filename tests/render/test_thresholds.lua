@@ -77,11 +77,49 @@ S["table cells: classes per column"] = function()
     },
   }
   helpers.golden("table/box/thresholds", render.render(rs, show, { width = 60, height = 20 }))
-  local levels = T.levels(rs, show)
+  local levels = T.levels(rs, show, require("dbdash.util.realm").new({}))
   eq(
     { levels.errors.level, levels.errors.value, levels.free_gb.level, levels.free_gb.value },
     { 2, 900, 2, 5 }
   )
+end
+
+S["a chart type's levels notify and its tracked values reach its renderers"] = function()
+  -- a realm of its own: the stand-in type stays out of the others
+  local realm = require("dbdash.util.realm").new({ vim.fn.tempname() })
+  local seen = {}
+  require("dbdash.render.registry").add("meter", {
+    renderers = { "plain" },
+    parts = require("dbdash.render.content.chart").parts(function()
+      return {}
+    end, {}),
+    levels = function(rs, show)
+      return T.value_levels(rs.rows[1][1], show)
+    end,
+    track = function(rs)
+      return rs.rows[1][1], 2
+    end,
+  }, realm)
+  -- a dashboard's panel of that type, as dashboard/thresholds.lua and track.lua see it
+  local d = { events = require("dbdash.util.emitter").new(), realm = realm }
+  local p = {
+    d = d,
+    cfg = { show = { type = "meter", thresholds = { { value = 500, notify = true } } } },
+  }
+  function p:emit(event, ...)
+    d.events:emit(event, self, ...)
+  end
+  require("dbdash.dashboard.thresholds").attach(d)
+  require("dbdash.dashboard.track").attach(d)
+  d.events:on("panel:threshold", function(_, cur)
+    seen[#seen + 1] = cur.value
+  end)
+  local rs = resultset.new({ { name = "n", type = "integer" } }, { { 600 } })
+  for _ = 1, 3 do
+    p:emit("panel:state", { result = rs }, { result = true })
+  end
+  eq(seen, { 600 }) -- once: it stays on the step
+  eq(p.values, { 600, 600 }) -- the last 2 kept
 end
 
 S["config reports invalid thresholds with their line"] = function()

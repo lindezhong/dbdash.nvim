@@ -2,6 +2,29 @@
 -- the rows as they are, sorted, formatted, colored by thresholds.
 local M = {
   renderers = { "box" },
+  -- what its thresholds reach: each column with thresholds, its most severe cell
+  levels = function(rs, show)
+    local T = require("dbdash.render.thresholds")
+    local nn = require("dbdash.util.null").nn
+    local out = {}
+    for _, spec in ipairs(nn(show.column_list) or {}) do
+      if type(spec) == "table" and nn(spec.thresholds) and nn(spec.column) then
+        local below = nn(spec.thresholds_below) == true
+        local steps = T.steps(spec.thresholds, below)
+        local idx = rs:col_index(spec.column)
+        local best = { level = 0, below = below, column = spec.column }
+        for _, row in ipairs(idx and rs.rows or {}) do
+          local level, step = T.level(row[idx], steps, below)
+          if level > best.level then
+            best =
+              { level = level, step = step, value = row[idx], below = below, column = spec.column }
+          end
+        end
+        out[spec.column] = best
+      end
+    end
+    return out
+  end,
   -- table > header[column], row > cell[column] (charts/table/content.lua)
   parts = require("dbdash.render.charts.table.content"),
   style = {

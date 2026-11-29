@@ -683,8 +683,9 @@ modes are rules too: `value.danger { background-color: DiagnosticError }`).
 With `notify: true`, the refresh where a value rises to that step notifies
 once (vim.notify WARN, e.g. "Errors: 650 ≥ 500"); it notifies again after
 falling back and crossing it again. For a table column the most severe cell
-counts. Query failures are not thresholds: they show in the dashboard and
-notify once.
+counts. Which values a chart's thresholds judge is its type's (`levels`,
+|dbdash-extend-chart|). Query failures are not thresholds: they show in the
+dashboard and notify once.
 
 Style sheets                                                      *dbdash-css*
 
@@ -2883,11 +2884,20 @@ bars), `style` (the default style of its parts, |dbdash-css-elements|),
 `properties` (its custom properties, |dbdash-css-custom|: `["--name"] = {
 parse = fn, inherited = false, initial = value, damage = "repaint" |
 "relayout" | "rebuild" }`, `require("dbdash.css.properties").syntax` has the
-usual parses) and `highlights` (its highlight groups, `DbDash<Type>... = {
-link = ... }`: the user's :highlight wins). A renderer is `{ render = fn }`
-(|dbdash-styles|); it reads its parts' computed styles, custom properties too
-(`ctx.css:get("chart")["--name"]`). The types are in
+usual parses), `highlights` (its highlight groups, `DbDash<Type>... = { link =
+... }`: the user's :highlight wins), `levels` and `track`. A renderer is `{
+render = fn }` (|dbdash-styles|); it reads its parts' computed styles, custom
+properties too (`ctx.css:get("chart")["--name"]`). The types are in
 lua/dbdash/render/registry.lua.
+
+`levels(rs, show)` (optional) says what its thresholds reach in a result:
+`{ [source] = { level, step, value, below, column } }`, from
+`require("dbdash.render.thresholds")`: `steps(list, below)`, `level(v, steps,
+below)`, or `value_levels(v, show)` for one value of `show.thresholds`. A
+source that rises to a step with `notify: true` notifies
+(|dbdash-thresholds|). `track(rs, show)` (optional) returns a value of each
+result and how many to keep (`value, keep`): its renderers get the last ones
+as `ctx.history` (a stat's change and sparkline).
 
 validate.lua is a validator: a table with `name` (in its errors: "db numbers",
 "chart progress"), `checks` (what it checks), `after` (the validators that run

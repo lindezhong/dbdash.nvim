@@ -5,6 +5,17 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "big" },
+  -- what its thresholds reach: the (first) value
+  levels = function(rs, show)
+    local v = require("dbdash.render.charts.stat.common").value(rs, show)
+    return require("dbdash.render.thresholds").value_levels(v, show)
+  end,
+  -- its values over the refreshes: the change and the sparkline (ctx.history)
+  track = function(rs, show)
+    local common = require("dbdash.render.charts.stat.common")
+    local length = tonumber(require("dbdash.util.null").nn(show.sparkline_length))
+    return common.track(rs, show), math.max(common.HISTORY, length or 0)
+  end,
   -- stat (one per value) > value (.<threshold class>), unit, label, delta, sparkline
   parts = content.parts(function(rs, show)
     local big = require("dbdash.render.charts.stat.big")

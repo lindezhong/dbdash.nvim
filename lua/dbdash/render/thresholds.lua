@@ -1,5 +1,6 @@
--- Thresholds on values: show.thresholds for stat charts, column_list[].thresholds for
--- tables, show.row_thresholds for table rows. A list of { value, class, notify? } steps; a
+-- Thresholds on values: show.thresholds of a value (stat, gauge, ...), column_list[].thresholds
+-- of table columns, show.row_thresholds of table rows; what a chart type's thresholds reach
+-- is its `levels`. A list of { value, class, notify? } steps; a
 -- value at or above a step's value (at or below with thresholds_below) reaches it, and the
 -- most severe step reached wins. The step's class goes on the element (value, cell, row)
 -- and style sheets color it: the UA sheet colors success, info, warning and danger.
@@ -88,36 +89,28 @@ function M.check(list)
   end
 end
 
----Levels for a panel's result, keyed by source: "value" for stat charts, the column name
----for table columns with thresholds. Each entry: { level, step, value, below, column }.
+---What the thresholds of a panel's chart reach in a result, by source (its chart type's
+---`levels`; none when it has no thresholds). Each entry: { level, step, value, below,
+---column }.
+---@param rs dbdash.db.ResultSet
+---@param show table
+---@param realm dbdash.Realm where its chart type is found
 ---@return table<string, table>
-function M.levels(rs, show)
-  local out = {}
-  if show.type == "stat" and nn(show.thresholds) then
-    local below = nn(show.thresholds_below) == true
-    local steps = M.steps(show.thresholds, below)
-    local v = require("dbdash.render.charts.stat.common").value(rs, show)
-    local level, step = M.level(v, steps, below)
-    out.value = { level = level, step = step, value = v, below = below }
-  elseif show.type == "table" then
-    for _, spec in ipairs(nn(show.column_list) or {}) do
-      if type(spec) == "table" and nn(spec.thresholds) and nn(spec.column) then
-        local below = nn(spec.thresholds_below) == true
-        local steps = M.steps(spec.thresholds, below)
-        local idx = rs:col_index(spec.column)
-        local best = { level = 0, below = below, column = spec.column }
-        for _, row in ipairs(idx and rs.rows or {}) do
-          local level, step = M.level(row[idx], steps, below)
-          if level > best.level then
-            best =
-              { level = level, step = step, value = row[idx], below = below, column = spec.column }
-          end
-        end
-        out[spec.column] = best
-      end
-    end
+function M.levels(rs, show, realm)
+  local t = require("dbdash.render.registry").type(nn(show.type) or "table", realm)
+  return t and t.levels and t.levels(rs, show) or {}
+end
+
+---The level of one value (show.thresholds, show.thresholds_below) as levels' entry `value`:
+---stat, gauge.
+---@return table<string, table>
+function M.value_levels(v, show)
+  if not nn(show.thresholds) then
+    return {}
   end
-  return out
+  local below = nn(show.thresholds_below) == true
+  local level, step = M.level(v, M.steps(show.thresholds, below), below)
+  return { value = { level = level, step = step, value = v, below = below } }
 end
 
 return M

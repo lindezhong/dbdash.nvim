@@ -5,7 +5,7 @@ local M = {}
 ---@param p dbdash.Panel
 ---@param rs dbdash.db.ResultSet
 local function check(p, rs)
-  local ok, levels = pcall(require("dbdash.render.thresholds").levels, rs, p.cfg.show)
+  local ok, levels = pcall(require("dbdash.render.thresholds").levels, rs, p.cfg.show, p.d.realm)
   if not ok then
     return -- the chart reports what is wrong with its data
   end

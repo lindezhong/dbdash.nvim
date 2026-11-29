@@ -1,28 +1,28 @@
--- The values of stat panels (the change since the previous refresh, the sparkline), kept
--- from their results (each new one their state tells: panel:state).
+-- The values chart types keep from their panels' results (their `track`: stat's change and
+-- sparkline), each new result their state tells (panel:state); renderers get them as
+-- ctx.history.
 local M = {}
 
 ---@param p dbdash.Panel
 ---@param rs dbdash.db.ResultSet
 local function track(p, rs)
   local show = p.cfg.show
-  if show.type ~= "stat" then
+  local nn = require("dbdash.util.null").nn
+  local t = require("dbdash.render.registry").type(nn(show.type) or "table", p.d.realm)
+  if not (t and t.track) then
     return
   end
-  local C = require("dbdash.render.charts.stat.common")
-  local v = C.track(rs, show)
-  if v then
+  local ok, v, keep = pcall(t.track, rs, show)
+  if ok and v ~= nil then
     p.values = p.values or {}
     table.insert(p.values, v)
-    local length = show.sparkline_length ~= vim.NIL and show.sparkline_length or nil
-    local keep = math.max(C.HISTORY, tonumber(length) or 0)
-    while #p.values > keep do
+    while #p.values > math.max(1, tonumber(keep) or 1) do
       table.remove(p.values, 1)
     end
   end
 end
 
----Keep the values of the stat panels of dashboard `d`.
+---Keep the values of the panels of dashboard `d`.
 ---@param d dbdash.Dashboard
 function M.attach(d)
   d.events:on("panel:state", function(p, st, changed)
