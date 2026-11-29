@@ -155,6 +155,193 @@ T["every chart type and every driver has its own section"] = function()
   eq(missing_tags, {})
 end
 
+---The show fields the chart types read (show.<name>, nn(show.<name>)), by the type whose
+---directory reads them ("lib" for render/charts/lib).
+local function chart_fields()
+  local by = {}
+  for _, f in ipairs(vim.fn.globpath("lua/dbdash/render/charts", "**/*.lua", false, true)) do
+    local dir = f:gsub("\\", "/"):match("render/charts/([^/]+)/")
+    local text = table.concat(vim.fn.readfile(f), "\n")
+    for name in text:gmatch("show%.([%a_][%w_]*)") do
+      by[name] = by[name] or {}
+      by[name][dir] = true
+    end
+  end
+  return by
+end
+
+---The properties of the schema's show definition.
+local function schema_show()
+  local schema = require("dbdash.yaml").parse_file("example/dbdash.schema.yaml")
+  return schema.definitions.show.properties, schema.definitions.show
+end
+
+---A help section from its tag to the next section's ruler.
+local function help_section(tag)
+  local from = DOC:find("*" .. tag .. "*", 1, true)
+  if not from then
+    return ""
+  end
+  local to = DOC:find("\n%-%-%-%-%-%-%-%-%-%-", from) or #DOC
+  return DOC:sub(from, to)
+end
+
+-- fields of every panel, or read outside the chart types (render, dashboard, config)
+local SHARED = {
+  type = true,
+  title = true,
+  subtitle = true,
+  description = true,
+  interval = true,
+  refresh_hidden = true,
+  args_show = true,
+}
+
+T["every show field a chart reads is in the schema and in its type's help section"] = function()
+  local props = schema_show()
+  local charts = DOC:match("%*dbdash%-charts%*(.-)%*dbdash%-templates%*")
+  local shared_sections = help_section("dbdash-chart-axes")
+    .. help_section("dbdash-chart-time-axes")
+    .. help_section("dbdash-chart-series")
+  local not_in_schema, not_in_help = {}, {}
+  for name, dirs in pairs(chart_fields()) do
+    if not props[name] and not SHARED[name] then
+      not_in_schema[#not_in_schema + 1] = name
+    end
+    for dir in pairs(dirs) do
+      -- a type's own section, or the sections every type shares (axes, series, time
+      -- axes); lib's fields anywhere in the chapter
+      local text = dir == "lib" and charts
+        or (help_section("dbdash-chart-" .. dir) .. shared_sections)
+      if not text:find(name, 1, true) then
+        not_in_help[#not_in_help + 1] = dir .. ": " .. name
+      end
+    end
+  end
+  table.sort(not_in_schema)
+  table.sort(not_in_help)
+  eq(not_in_schema, {})
+  eq(not_in_help, {})
+end
+
+T["the schema's show fields are all read by a chart (or are every panel's)"] = function()
+  local read = chart_fields()
+  local unread = {}
+  for name in pairs(schema_show()) do
+    if not read[name] and not SHARED[name] then
+      unread[#unread + 1] = name
+    end
+  end
+  table.sort(unread)
+  eq(unread, {})
+end
+
+T["the charts' overview lists every type; each section names its renderers"] = function()
+  local reg = require("dbdash.render.registry")
+  local table_text = DOC:match("  type       shows(.-)\n\n")
+  local not_listed, no_renderer = {}, {}
+  for _, t in ipairs(reg.type_names(realm())) do
+    if not table_text:find("\n  " .. t .. " ", 1, true) then
+      not_listed[#not_listed + 1] = t
+    end
+    local text = help_section("dbdash-chart-" .. t)
+    for _, r in ipairs(reg.type(t, realm()).renderers) do
+      if not text:find("`" .. r .. "`", 1, true) then
+        no_renderer[#no_renderer + 1] = t .. ": " .. r
+      end
+    end
+  end
+  eq(not_listed, {})
+  eq(no_renderer, {})
+end
+
+T["the schema has no key twice in a mapping"] = function()
+  local lines = vim.fn.readfile("example/dbdash.schema.yaml")
+  local stack, dups = {}, {} -- per indentation: the keys seen in the open mapping
+  local block -- the indentation of a block scalar's key (its text is not keys)
+  for n, l in ipairs(lines) do
+    local ind, key = l:match('^(%s*)"?([%w_%-$]+)"?:')
+    if block and (l:match("^%s*$") or #l:match("^(%s*)") > block) then
+      key = nil -- a line of a block scalar
+    else
+      block = nil
+    end
+    if key and l:match(":%s*[>|][-+]?%s*$") then
+      block = #ind
+    end
+    if key and not l:match("^%s*#") and not l:match("^%s*%-") then
+      local d = #ind
+      for k in pairs(stack) do
+        if k > d then
+          stack[k] = nil
+        end
+      end
+      stack[d] = stack[d] or {}
+      if stack[d][key] then
+        dups[#dups + 1] = ("%d: %s"):format(n, key)
+      end
+      stack[d][key] = true
+    elseif l:match("^%s*%-") then
+      local d = #l:match("^(%s*)")
+      for k in pairs(stack) do
+        if k > d then
+          stack[k] = nil
+        end
+      end
+    end
+  end
+  eq(dups, {})
+end
+
+T["each chart type draws with just the columns its schema requires"] = function()
+  local _, show_def = schema_show()
+  local reg = require("dbdash.render.registry")
+  local failed = {}
+  for _, rule in ipairs(show_def.allOf or {}) do
+    local t = rule["if"].properties.type
+    local types = t.const and { t.const } or t.enum
+    local fields = vim.deepcopy(rule["then"].required or {})
+    local any = rule["then"].anyOf
+    if any then
+      vim.list_extend(fields, any[1].required)
+    end
+    -- a rule within: its fields when its condition is not met by these (heatmap's bins)
+    local inner = rule["then"]["then"]
+    if inner and inner.required then
+      vim.list_extend(fields, inner.required)
+    end
+    for _, ty in ipairs(types) do
+      local show = { type = ty }
+      local cols = {}
+      for _, f in ipairs(fields) do
+        local name = f:gsub("_columns?$", "")
+        show[f] = f == "y_columns" and { name } or name
+        cols[#cols + 1] = { name = name, type = "integer" }
+      end
+      local rows = {}
+      for i = 1, 6 do
+        local row = {}
+        for k = 1, #cols do
+          row[k] = (i * 7 + k * 3) % 11 + 1
+        end
+        if ty == "flame" or ty == "sunburst" then
+          row[1] = "a;b" .. i
+        end
+        rows[i] = row
+      end
+      local rs = require("dbdash.db.resultset").new(cols, rows)
+      local ok, out = pcall(require("dbdash.render").render, rs, show, { width = 60, height = 14 })
+      local first = ok and out.lines[1] or tostring(out)
+      if not ok or first:find("not found", 1, true) or first:find("required", 1, true) then
+        failed[#failed + 1] = ty .. ": " .. first
+      end
+    end
+  end
+  table.sort(failed)
+  eq(failed, {})
+  eq(#reg.type_names(realm()) > 0, true)
+end
+
 T["help tags build and lines fit in 78 columns"] = function()
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir .. "/doc", "p")

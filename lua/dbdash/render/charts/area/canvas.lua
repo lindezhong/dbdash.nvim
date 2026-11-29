@@ -1,4 +1,4 @@
--- area chart on a pixel canvas (braille by default; see show.canvas).
+-- area chart on a pixel canvas (braille by default; chart { canvas } picks another).
 local M = {
   name = "canvas",
   render = function(rs, show, ctx)

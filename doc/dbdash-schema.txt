@@ -1061,7 +1061,9 @@ configs (|dbdash-examples|). Every field has a tag:
                                           *dbdash-schema-show.separator* >yaml
         separator:
           type: string
-          description: 'text: between the cells of a row (default " ").'
+          description: >-
+            text: between the cells of a row (default " "); flame, sunburst:
+            between the steps of path_column (default ";").
 <
                                             *dbdash-schema-show.reverse* >yaml
         reverse:
@@ -1166,10 +1168,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             flame, sunburst: each row's path from the root (folded stacks:
             main;query;parse), its steps split by separator.
-        separator:
-          type: string
-          default: ";"
-          description: "flame, sunburst: between the steps of path_column."
 <
                                           *dbdash-schema-show.id_column* >yaml
         id_column:

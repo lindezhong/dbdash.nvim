@@ -863,7 +863,9 @@ definitions:
           line, area: false: a NULL breaks the line (Chart.js spanGaps).
       separator:
         type: string
-        description: 'text: between the cells of a row (default " ").'
+        description: >-
+          text: between the cells of a row (default " "); flame, sunburst:
+          between the steps of path_column (default ";").
       reverse:
         type: boolean
         description: "text: the last row first (newest on top)."
@@ -928,10 +930,6 @@ definitions:
         description: >-
           flame, sunburst: each row's path from the root (folded stacks:
           main;query;parse), its steps split by separator.
-      separator:
-        type: string
-        default: ";"
-        description: "flame, sunburst: between the steps of path_column."
       id_column:
         type: string
         description: >-
