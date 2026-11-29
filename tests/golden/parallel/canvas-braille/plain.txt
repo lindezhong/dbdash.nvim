@@ -1,0 +1,71 @@
+│cpu                    mem                     disk                  net
+  ^ 0-3 DbDashAxis
+  ^ 23-26 DbDashAxis
+  ^ 47-51 DbDashAxis
+  ^ 69-72 DbDashAxis
+│96%                    83%                     90%                   88%
+  ^ 0-3 DbDashGrid
+  ^ 23-26 DbDashGrid
+  ^ 47-50 DbDashGrid
+  ^ 69-72 DbDashGrid
+│⠑⠢⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠤⢊⣒⢄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣠⠤⠶⠓⠶⡒⠒⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⢤⡤⠴⠮⠀
+  ^ 0-9 DbDashSeries1
+  ^ 63-81 DbDashSeries1
+  ^ 126-213 DbDashSeries1
+│⠒⠒⠒⠛⠦⢤⡤⠤⠤⢄⣀⣀⣀⣀⡀⠀⠀⠀⠀⣠⣴⣕⣊⠥⣀⠉⠉⠓⢖⡢⠤⠤⣀⣀⣀⣀⠤⠤⠒⠒⢉⡩⠕⠉⠀⠀⠀⣀⣀⡈⠒⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⠔⠊⠁⠀⠀⠀⠀
+  ^ 0-45 DbDashSeries1
+  ^ 57-132 DbDashSeries1
+  ^ 141-156 DbDashSeries1
+  ^ 192-204 DbDashSeries1
+│⡤⣀⠀⠀⠀⠀⠈⠒⢄⡀⠀⢀⣀⡠⠬⢝⣻⡿⠋⠉⠑⠒⠒⠒⠀⣑⣤⡠⠤⠜⠒⢖⡉⠉⠈⠉⠑⣒⠶⠮⠥⣀⣀⣀⠤⠒⠉⠀⠀⠈⠉⠉⠉⠫⣉⠉⠉⠑⠒⠒⣒⠶⠒⠛⠢⠤⠤⣤⠤⠶⠭⠀
+  ^ 0-6 DbDashSeries1
+  ^ 18-30 DbDashSeries1
+  ^ 33-72 DbDashSeries1
+  ^ 75-141 DbDashSeries1
+  ^ 147-213 DbDashSeries1
+│⠈⠉⣓⣢⣤⣤⡔⠒⠒⠉⠙⠥⡠⠔⣊⠕⠁⠀⠀⠀⢀⡠⠔⣊⡉⠀⠀⠈⠑⠤⡀⠀⠈⠒⣄⡔⠉⠀⠀⢀⡠⠔⠊⠈⠉⠉⣒⢖⣒⠢⠤⠤⠤⠤⣀⣑⣄⣀⡤⠋⠀⠀⠀⣀⠤⠒⣉⣀⠤⠔⠒⠀
+  ^ 0-51 DbDashSeries1
+  ^ 60-75 DbDashSeries1
+  ^ 81-93 DbDashSeries1
+  ^ 96-111 DbDashSeries1
+  ^ 117-180 DbDashSeries1
+  ^ 189-213 DbDashSeries1
+│⠉⠉⠀⠀⠀⠉⠪⢍⣒⠦⠶⢍⡩⠚⣄⣀⣠⡤⠔⠚⠓⠉⠉⠀⠈⠉⠑⠒⠢⠤⢌⣵⡶⡉⠀⠘⡢⣔⠊⠁⠀⠀⣀⠤⣒⣉⣀⣀⣀⡉⠑⠒⠤⣀⡤⠒⠉⠈⠪⣍⣭⠿⠽⠒⠚⠛⠒⠤⠤⠤⠤⠀
+  ^ 0-6 DbDashSeries1
+  ^ 15-69 DbDashSeries1
+  ^ 72-102 DbDashSeries1
+  ^ 105-120 DbDashSeries1
+  ^ 126-213 DbDashSeries1
+│⣒⣤⣄⣀⣀⣤⣒⣉⣬⣶⣶⣚⣋⣉⣶⣺⡷⣤⡀⠀⠀⠀⠀⠀⠀⣀⣀⣠⣔⣊⠥⠤⢬⡭⠷⢾⠶⢖⣓⡫⣝⠋⠉⠉⠀⠀⠀⠀⠀⢈⡩⠝⠛⢒⣚⢿⡶⠶⠮⣉⣒⣄⠀⠀⠀⢀⣀⠤⠤⠒⠒⠀
+  ^ 0-57 DbDashSeries1
+  ^ 75-132 DbDashSeries1
+  ^ 147-186 DbDashSeries1
+  ^ 195-213 DbDashSeries1
+│⢤⡲⠖⠊⠉⠉⠒⢢⠴⣉⡠⠜⠫⢄⡀⠀⠈⠉⠉⠙⠿⣫⠭⣉⠭⠒⠁⠀⠀⡠⠔⠊⠁⠀⠀⣠⠕⠪⣁⣈⣉⣑⣲⣢⠤⢤⣤⣔⡪⠥⠔⢒⡩⠕⠊⠁⠀⠀⣀⡠⠭⠝⠛⠯⣍⡓⠒⠒⠤⠤⠤⠀
+  ^ 0-45 DbDashSeries1
+  ^ 48-81 DbDashSeries1
+  ^ 87-99 DbDashSeries1
+  ^ 105-168 DbDashSeries1
+  ^ 174-213 DbDashSeries1
+│⠁⠀⠀⠀⠀⣠⡪⠕⠊⠁⠈⠉⠓⠢⠬⣒⡤⡀⠀⠀⠀⠀⠑⠢⠤⣤⠶⠒⠛⠒⠒⣒⠮⠛⠉⠉⠉⠉⠀⠑⠢⣀⠀⠀⠑⠢⣀⢀⡠⠔⢊⣁⡠⠤⠔⠒⠉⠉⠀⠀⠀⠀⠀⠀⣀⣙⣭⡶⠦⠶⣒⠀
+  ^ 0-3 DbDashSeries1
+  ^ 15-54 DbDashSeries1
+  ^ 66-114 DbDashSeries1
+  ^ 117-126 DbDashSeries1
+  ^ 132-174 DbDashSeries1
+  ^ 192-213 DbDashSeries1
+│⠉⠉⣉⠽⠛⠓⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠚⠛⠓⠲⣶⢖⣒⠒⠉⠀⠀⣀⣤⣒⣉⣀⣀⣀⣀⣀⠤⠤⠤⠤⠤⠤⠵⠤⡔⠒⠒⠓⠊⠉⠁⠀⠀⠀⠀⢀⣀⡠⠤⠔⠒⠒⠉⠉⠀⠀⠀⠈⠢⢄⠀⠀
+  ^ 0-75 DbDashSeries1
+  ^ 81-153 DbDashSeries1
+  ^ 165-192 DbDashSeries1
+  ^ 201-210 DbDashSeries1
+│⡲⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⠢⢍⠭⠛⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠑⠤⣀⡠⠤⠔⠒⠒⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⠀
+  ^ 0-9 DbDashSeries1
+  ^ 63-84 DbDashSeries1
+  ^ 132-168 DbDashSeries1
+  ^ 210-213 DbDashSeries1
+│7%                     6%                      3%                     5%
+  ^ 0-2 DbDashGrid
+  ^ 23-25 DbDashGrid
+  ^ 47-49 DbDashGrid
+  ^ 70-72 DbDashGrid

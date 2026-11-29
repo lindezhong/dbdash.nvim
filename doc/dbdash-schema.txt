@@ -877,6 +877,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - violin
             - flame
             - sunburst
+            - parallel
             - text
           default: table
 <
@@ -1358,7 +1359,11 @@ configs (|dbdash-examples|). Every field has a tag:
         size_column: { type: string }
 <
                                        *dbdash-schema-show.color_column* >yaml
-        color_column: { type: string }
+        color_column:
+          type: string
+          description: >-
+            scatter, bubble, parallel: a series per value of this column (its
+            color, the legend).
 <
                                                *dbdash-schema-show.bins* >yaml
         bins:
@@ -1572,6 +1577,8 @@ configs (|dbdash-examples|). Every field has a tag:
             anyOf:
               - { required: [path_column] }
               - { required: [id_column, parent_column] }
+        - if: { properties: { type: { const: parallel } }, required: [type] }
+          then: { required: [y_columns] }
         - if: { properties: { type: { const: radar } }, required: [type] }
           then:
             required: [label_column]

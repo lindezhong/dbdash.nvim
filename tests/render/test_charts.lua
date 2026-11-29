@@ -1876,6 +1876,56 @@ T["sunburst: rings by depth, branches' colors, a hole"] = function()
   }, { true, true })
 end
 
+local function hosts()
+  local rows = {}
+  for i = 1, 12 do
+    rows[#rows + 1] = {
+      ("h%d"):format(i),
+      (i * 37) % 100 / 100,
+      (i * 53) % 100 / 100,
+      i == 5 and vim.NIL or (i * 29) % 100 / 100,
+      (i * 61) % 100 / 100,
+      i % 3 == 0 and "db" or "web",
+    }
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "host", type = "string" },
+    { name = "cpu", type = "number" },
+    { name = "mem", type = "number" },
+    { name = "disk", type = "number" },
+    { name = "net", type = "number" },
+    { name = "role", type = "string" },
+  }, rows)
+end
+
+local PARALLEL = {
+  type = "parallel",
+  title = "Hosts",
+  y_columns = { "cpu", "mem", "disk", "net" },
+  color_column = "role",
+  axes = { y_axis = { format = "{:.0%}" } },
+}
+
+T["parallel: an axis per measure, a line per row, groups"] = function()
+  golden(PARALLEL, hosts(), "hosts")
+  golden(
+    vim.tbl_extend("force", PARALLEL, { color_column = vim.NIL }),
+    hosts(),
+    "plain",
+    { axis = { display = "none" } }
+  )
+end
+
+T["parallel: axes' ranges, groups, too few measures"] = function()
+  local Pc = require("dbdash.render.charts.parallel.canvas")
+  local axes, lines, groups = Pc.data(hosts(), PARALLEL)
+  eq({ #axes, axes[1].label, #lines, groups }, { 4, "cpu", 12, { "web", "db" } })
+  eq({ axes[1].lo, axes[1].hi }, { 0.07, 0.96 })
+  eq(lines[5].values[3], nil) -- a missing value breaks the line
+  local text = text_of(render.render(hosts(), { type = "parallel", y_columns = { "cpu" } }, SIZE))
+  eq(text:find("two y_columns", 1, true) ~= nil, true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },
