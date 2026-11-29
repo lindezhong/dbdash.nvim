@@ -204,6 +204,7 @@ dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_colum
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
+dbdash-schema-show.progress_column	dbdash-schema.txt	/*dbdash-schema-show.progress_column*
 dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*
 dbdash-schema-show.reduce	dbdash-schema.txt	/*dbdash-schema-show.reduce*
 dbdash-schema-show.refresh_hidden	dbdash-schema.txt	/*dbdash-schema-show.refresh_hidden*
@@ -225,6 +226,7 @@ dbdash-schema-show.span_gaps	dbdash-schema.txt	/*dbdash-schema-show.span_gaps*
 dbdash-schema-show.sparkline_length	dbdash-schema.txt	/*dbdash-schema-show.sparkline_length*
 dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
 dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_column*
+dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*

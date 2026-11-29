@@ -1166,6 +1166,50 @@ T["gantt: tasks by group, marks"] = function()
   end)
 end
 
+T["gantt: progress, milestones, status classes"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "task", type = "string" },
+    { name = "s", type = "string" },
+    { name = "e", type = "string" },
+    { name = "p", type = "number" },
+    { name = "st", type = "string" },
+  }, {
+    { "design", "2026-11-02", "2026-11-09", 1, "done" },
+    { "build", "2026-11-07", "2026-11-20", 0.6, "active" },
+    { "test", "2026-11-16", "2026-11-25", 1.5, "crit" },
+    { "launch", "2026-11-26", "2026-11-26", vim.NIL, vim.NIL },
+  })
+  local show = {
+    type = "gantt",
+    label_column = "task",
+    start_column = "s",
+    end_column = "e",
+    progress_column = "p",
+    status_column = "st",
+  }
+  in_zone(0, function()
+    golden(show, rs, "progress", { ["task.active progress"] = { color = "#00ff00" } })
+  end)
+  local tasks = require("dbdash.render.charts.gantt.bars").tasks(rs, show)
+  eq(
+    vim.tbl_map(function(t)
+      return { t.progress or false, t.status or false }
+    end, tasks),
+    { { 1, "done" }, { 0.6, "active" }, { 1, "crit" }, { false, false } }
+  )
+  in_zone(0, function()
+    local out = render.render(rs, show, SIZE)
+    local text = text_of(out)
+    eq({ text:find("◆", 1, true) ~= nil, text:find("▒", 1, true) ~= nil }, { true, true })
+    local by_row = {}
+    for _, h in ipairs(out.hl) do
+      by_row[h.row] = by_row[h.row] or {}
+      by_row[h.row][h.group] = true
+    end
+    eq({ by_row[1].DbDashMuted, by_row[3].DiagnosticError }, { true, true }) -- done, crit
+  end)
+end
+
 T["gantt: tasks in row order, ends before starts left out, groups"] = function()
   local Gt = require("dbdash.render.charts.gantt.bars")
   local tasks, groups, lo, hi = Gt.tasks(project(), GANTT)

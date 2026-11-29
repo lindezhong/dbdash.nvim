@@ -876,6 +876,15 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, or of the one
           before it.
+      progress_column:
+        type: string
+        description: >-
+          gantt: the share of each task done, 0 to 1 (Highcharts completed).
+      status_column:
+        type: string
+        description: >-
+          gantt: a class on each task (task.<status>; done and crit are
+          styled by default, Mermaid's tags).
       start_column:
         type: string
         description: "gantt: when each task starts (a time)."

@@ -6,16 +6,37 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "bars" },
-  -- series[name] (one per group of series_column, else one), legend > legend-item, mark
+  -- series[name] (one per group of series_column, else one), legend > legend-item, mark,
+  -- task[name] (one per task, .<status>) > progress, milestone
   parts = content.parts(function(rs, show)
-    local _, groups = require("dbdash.render.charts.gantt.bars").tasks(rs, show)
+    local tasks, groups = require("dbdash.render.charts.gantt.bars").tasks(rs, show)
     return {
       series = groups,
       legend = #groups > 1 and groups or {},
       marks = nn(show.mark_lines) or {},
+      tasks = tasks,
     }
-  end, { G.series({}), G.legend(), G.marks() }),
-  style = {},
+  end, {
+    G.series({}),
+    G.legend(),
+    G.marks(),
+    {
+      kind = "tasks",
+      tag = "task",
+      fields = function(t)
+        return content.named(t.label, t.status and { t.status } or nil)
+      end,
+      parts = content.with_parts({ "progress", "milestone" }),
+      sig = function(t)
+        return t.label .. "\2" .. tostring(t.status)
+      end,
+    },
+  }),
+  style = {
+    -- Mermaid's task tags: done and crit (active and any other status are yours to style)
+    ["chart.gantt task.done"] = { color = "DbDashMuted" },
+    ["chart.gantt task.crit"] = { color = "DiagnosticError" },
+  },
 }
 
 return M

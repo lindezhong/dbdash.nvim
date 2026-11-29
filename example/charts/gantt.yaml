@@ -44,6 +44,29 @@ panels:
       series.ship: { color: DiagnosticOk }
   - query:
       sql: |
+        SELECT 'design' AS task, '2026-11-02' AS starts, '2026-11-09' AS ends,
+               1.0 AS done, 'done' AS status
+        UNION ALL SELECT 'build', '2026-11-07', '2026-11-20', 0.6, 'active'
+        UNION ALL SELECT 'test', '2026-11-16', '2026-11-25', 0.1, 'crit'
+        UNION ALL SELECT 'launch', '2026-11-26', '2026-11-26', NULL, NULL
+    show:
+      type: gantt
+      title: "progress_column, status_column, a milestone"
+      description: |
+        `progress_column` (0 to 1) fills the done part of a bar (█, the rest ▒);
+        `status_column` puts a class on each task: `task.done` and `task.crit` are styled by
+        default, the others are yours. A task that ends when it starts is a milestone (◆).
+      label_column: task
+      start_column: starts
+      end_column: ends
+      progress_column: done
+      status_column: status
+    style:
+      task.active: { color: DiagnosticInfo }
+      task progress: { color: DiagnosticOk }
+      task milestone: { color: DiagnosticWarn }
+  - query:
+      sql: |
         SELECT 'backup' AS job, '2026-11-29 01:00' AS s, '2026-11-29 02:30' AS e
         UNION ALL SELECT 'reindex', '2026-11-29 02:00', '2026-11-29 04:15'
         UNION ALL SELECT 'report', '2026-11-29 05:00', '2026-11-29 05:20'

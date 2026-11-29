@@ -778,6 +778,7 @@ Elements                                                 *dbdash-css-elements*
         month, weekday, cell.empty   a calendar's labels, its days without
                      data
         candle       candlesticks: candle.up, candle.down
+        task[name]   gantt tasks (.<status>) > progress, milestone
                      (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
@@ -1666,14 +1667,21 @@ ends before it starts, is left out. Fields:
 
   label_column, start_column, end_column   the tasks (all required)
   series_column  the group of each task (its color, the legend)
+  progress_column  the share of each task done, 0 to 1: the done part █, the
+                 rest ▒ (Highcharts completed)
+  status_column  a class on each task: `task.<status>` (Mermaid's tags:
+                 `done` and `crit` are styled by default)
   time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
   axes.x_axis    title, min_value, max_value, format, ticks
   mark_lines     lines at times (`now`: today, as a column of ┆ over the
                  empty cells)
 
-Style: a group is a series: `series.<group> { color }` (else the
-palette's), `legend { --position }` (shown with two groups or more),
-`mark.<class>`. Renderer: `bars`. Example: `example/charts/gantt.yaml`.
+A task that ends when it starts is a milestone, drawn as ◆. Style: a group is
+a series: `series.<group> { color }` (else the palette's); a task is
+`task[name]` (`.<status>`; its own color wins over its group's) > `progress`
+(the done part's color) and `milestone`; `legend { --position }` (shown with
+two groups or more), `mark.<class>`. Renderer: `bars`. Example:
+`example/charts/gantt.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
