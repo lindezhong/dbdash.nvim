@@ -875,6 +875,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - treemap
             - radar
             - violin
+            - flame
             - text
           default: table
 <
@@ -1147,6 +1148,30 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             violin: the kernel density's bandwidth, in the values' units
             (default Silverman's rule of thumb).
+<
+                                        *dbdash-schema-show.path_column* >yaml
+        path_column:
+          type: string
+          description: >-
+            flame, sunburst: each row's path from the root (folded stacks:
+            main;query;parse), its steps split by separator.
+        separator:
+          type: string
+          default: ";"
+          description: "flame, sunburst: between the steps of path_column."
+<
+                                          *dbdash-schema-show.id_column* >yaml
+        id_column:
+          type: string
+          description: >-
+            flame, sunburst: each row's id, with parent_column (an adjacency
+            list) instead of path_column.
+<
+                                      *dbdash-schema-show.parent_column* >yaml
+        parent_column:
+          type: string
+          description: >-
+            flame, sunburst: the id of each row's parent; empty for a root.
 <
                                        *dbdash-schema-show.group_column* >yaml
         group_column:
@@ -1539,6 +1564,11 @@ configs (|dbdash-examples|). Every field has a tag:
             then: { required: [value_column] }
         - if: { properties: { type: { const: gantt } }, required: [type] }
           then: { required: [label_column, start_column, end_column] }
+        - if: { properties: { type: { const: flame } }, required: [type] }
+          then:
+            anyOf:
+              - { required: [path_column] }
+              - { required: [id_column, parent_column] }
         - if: { properties: { type: { const: radar } }, required: [type] }
           then:
             required: [label_column]

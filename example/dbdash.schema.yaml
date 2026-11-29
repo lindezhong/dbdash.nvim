@@ -727,6 +727,7 @@ definitions:
           - treemap
           - radar
           - violin
+          - flame
           - text
         default: table
       title:
@@ -913,6 +914,24 @@ definitions:
         description: >-
           violin: the kernel density's bandwidth, in the values' units
           (default Silverman's rule of thumb).
+      path_column:
+        type: string
+        description: >-
+          flame, sunburst: each row's path from the root (folded stacks:
+          main;query;parse), its steps split by separator.
+      separator:
+        type: string
+        default: ";"
+        description: "flame, sunburst: between the steps of path_column."
+      id_column:
+        type: string
+        description: >-
+          flame, sunburst: each row's id, with parent_column (an adjacency
+          list) instead of path_column.
+      parent_column:
+        type: string
+        description: >-
+          flame, sunburst: the id of each row's parent; empty for a root.
       group_column:
         type: string
         description: >-
@@ -1189,6 +1208,11 @@ definitions:
           then: { required: [value_column] }
       - if: { properties: { type: { const: gantt } }, required: [type] }
         then: { required: [label_column, start_column, end_column] }
+      - if: { properties: { type: { const: flame } }, required: [type] }
+        then:
+          anyOf:
+            - { required: [path_column] }
+            - { required: [id_column, parent_column] }
       - if: { properties: { type: { const: radar } }, required: [type] }
         then:
           required: [label_column]

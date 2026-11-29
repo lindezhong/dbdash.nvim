@@ -783,6 +783,7 @@ Elements                                                 *dbdash-css-elements*
         bullet[name] bullets: one per row > label, bar, target, value; range
                      (one per band: range:nth-child(N))
         ring, spoke  a radar's grid
+        frame        a flame graph's frames (frame.<name>, frame[name=...])
                      (a violin's series > median, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -948,6 +949,7 @@ left out.
   treemap    shares as nested rectangles         label_column, value_column
   radar      measures of each series on spokes   label_column, y_columns
   violin     the spread per category, a density  value_column, category
+  flame      a tree of values as stacked frames  path_column or id, parent
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1970,6 +1972,45 @@ default: `box { display: block }`). Renderers: `vertical` (default),
 `horizontal` and `ridgeline` (a joy plot: each category's density as a hill
 along a shared x axis, a band each from the top down, a lower hill over the
 one above it), on a canvas (braille). Example: `example/charts/violin.yaml`.
+
+------------------------------------------------------------------------------
+Flame                                                    *dbdash-chart-flame*
+
+A tree of values as stacked frames, each as wide as its value, its children
+above it (Brendan Gregg's flame graph; Grafana's; the colors do not show
+here): >
+    scan 35██████ sort█
+    exec 50████████████ parse 30███ plan 20 fsync 25█
+    query 100██████████████████████████████ write 30███
+    main 140████████████████████████████████████████████████
+    all 140█████████████████████████████████████████████████
+<Data: folded stacks, a path from the root and a value per row (the same
+path's rows add up): >sql
+  SELECT 'main;query;' || step AS stack, sum(ms) AS ms FROM spans GROUP BY 1
+<>yaml
+  show: { type: flame, path_column: stack, value_column: ms }
+<or an adjacency list, an id and its parent's id per row (empty for a root):
+>yaml
+  show: { type: flame, id_column: id, parent_column: parent,
+          label_column: name, value_column: n }
+<A node's value is its own (value_column, else 1 per row) plus its
+children's; the root is "all". A parent that is not an id of the rows, or a
+node that is its own ancestor, is an error naming the row. Fields:
+
+  path_column     the path of each row, its steps split by separator
+  separator       between the steps (default ";")
+  id_column, parent_column   instead of path_column: an adjacency list
+  label_column    a node's name (default its id)
+  value_column    a node's own value (default 1 per row)
+  format          a Python format of the values
+
+The frames of a depth are in name order; a frame keeps a blank column from
+the next; its name and value are written in it when they fit (else its
+name). Style: `frame.<name>` / `frame[name=...] { color }` a name's frames
+(else a palette color picked by the name: the same name, the same color),
+`value` (`text-align`, `text-overflow: ellipsis`, `display: none`).
+Renderers: `flame` (default, the root at the bottom) and `icicle` (at the
+top). Example: `example/charts/flame.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

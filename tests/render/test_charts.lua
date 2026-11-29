@@ -1779,6 +1779,69 @@ T["violin: bandwidth, density"] = function()
   )
 end
 
+local function stacks()
+  return require("dbdash.db.resultset").new(
+    { { name = "stack", type = "string" }, { name = "ms", type = "number" } },
+    {
+      { "main;query;parse", 30 },
+      { "main;query;plan", 20 },
+      { "main;query;exec;scan", 35 },
+      { "main;query;exec;sort", 15 },
+      { "main;write;fsync", 25 },
+      { "main;write", 5 },
+      { "main", 10 },
+    }
+  )
+end
+
+local FLAME = { type = "flame", title = "CPU", path_column = "stack", value_column = "ms" }
+
+T["flame: folded stacks, flame and icicle, a name's color"] = function()
+  golden(FLAME, stacks(), "stacks")
+  golden(
+    FLAME,
+    stacks(),
+    "stacks",
+    { chart = { renderer = "icicle" }, ["frame.exec"] = { color = "#ff0000" } }
+  )
+end
+
+T["tree: paths and parents, values, layout, errors"] = function()
+  local Tr = require("dbdash.render.charts.lib.tree")
+  local root = Tr.build(stacks(), FLAME)
+  local main = root.children[1]
+  eq({ root.value, main.name, main.value, main.self, #main.children }, { 140, "main", 140, 10, 2 })
+  Tr.layout(root)
+  local query = main.children[1]
+  eq({ query.from, query.to }, { 0, 100 / 140 })
+  -- an adjacency list: the same tree
+  local rs = require("dbdash.db.resultset").new({
+    { name = "id", type = "integer" },
+    { name = "parent", type = "integer" },
+    { name = "name", type = "string" },
+    { name = "n", type = "integer" },
+  }, { { 1, vim.NIL, "ceo", 1 }, { 2, 1, "cto", 1 }, { 3, 2, "dev", 5 }, { 4, 1, "cfo", 2 } })
+  local org = Tr.build(
+    rs,
+    { id_column = "id", parent_column = "parent", label_column = "name", value_column = "n" }
+  )
+  local _, deepest = Tr.nodes(org)
+  eq({ org.value, org.children[1].name, org.children[1].value, deepest }, { 9, "ceo", 9, 3 })
+  -- a missing parent and a cycle are render errors naming the row
+  local bad = require("dbdash.db.resultset").new(
+    { { name = "id", type = "integer" }, { name = "parent", type = "integer" } },
+    { { 1, 9 } }
+  )
+  local ok, err = pcall(Tr.build, bad, { id_column = "id", parent_column = "parent" })
+  eq({ ok, tostring(err):find("row 1: parent", 1, true) ~= nil }, { false, true })
+  local loop = require("dbdash.db.resultset").new(
+    { { name = "id", type = "integer" }, { name = "parent", type = "integer" } },
+    { { 1, 2 }, { 2, 1 } }
+  )
+  ok, err = pcall(Tr.build, loop, { id_column = "id", parent_column = "parent" })
+  eq({ ok, tostring(err):find("its own ancestor", 1, true) ~= nil }, { false, true })
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

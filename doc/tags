@@ -33,6 +33,7 @@ dbdash-chart-bullet	dbdash.txt	/*dbdash-chart-bullet*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
 dbdash-chart-combo	dbdash.txt	/*dbdash-chart-combo*
+dbdash-chart-flame	dbdash.txt	/*dbdash-chart-flame*
 dbdash-chart-funnel	dbdash.txt	/*dbdash-chart-funnel*
 dbdash-chart-gantt	dbdash.txt	/*dbdash-chart-gantt*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
@@ -202,6 +203,7 @@ dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_colum
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
 dbdash-schema-show.highlight.class	dbdash-schema.txt	/*dbdash-schema-show.highlight.class*
 dbdash-schema-show.highlight.pattern	dbdash-schema.txt	/*dbdash-schema-show.highlight.pattern*
+dbdash-schema-show.id_column	dbdash-schema.txt	/*dbdash-schema-show.id_column*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
@@ -219,6 +221,8 @@ dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_column*
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
+dbdash-schema-show.parent_column	dbdash-schema.txt	/*dbdash-schema-show.parent_column*
+dbdash-schema-show.path_column	dbdash-schema.txt	/*dbdash-schema-show.path_column*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
 dbdash-schema-show.progress_column	dbdash-schema.txt	/*dbdash-schema-show.progress_column*

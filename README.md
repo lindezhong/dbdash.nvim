@@ -10,15 +10,15 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
 - **Charts**: table, line, area, bar, histogram, boxplot, heatmap, scatter, bubble, pie,
   stat (a KPI value in large digits with its change and a sparkline), gauge (a value
   between min and max on an arc or a bar), bargauge (a bar per row, colored by its
-  thresholds), timeline (the state of each thing over time), status (each thing's state
-  at each time), calendar (a value per day, a GitHub contribution graph), candlestick
-  (open, high, low and close per period),
-  waterfall (how a total is reached), funnel (stages that narrow), gantt (tasks on a time
-  axis), combo (bars and lines, a left and a right axis), bullet (a value against its
-  target), treemap (shares as nested rectangles), radar (measures on spokes), violin (the
-  spread per category as a density), text (the result as plain text, e.g. log lines or a
-  command's output),
-  each with alternative renderers (braille / block canvases, vertical bars, round pie, ...).
+  thresholds), timeline (the state of each thing over time), status (each thing's state at
+  each time), calendar (a value per day, a GitHub contribution graph), candlestick (open,
+  high, low and close per period), waterfall (how a total is reached), funnel (stages that
+  narrow), gantt (tasks on a time axis), combo (bars and lines, a left and a right axis),
+  bullet (a value against its target), treemap (shares as nested rectangles), radar
+  (measures on spokes), violin (the spread per category as a density), flame (a tree of
+  values as stacked frames), text (the result as plain text, e.g. log lines or a command's
+  output), each with alternative renderers (braille / block canvases, vertical bars, round
+  pie, ...).
 - **Style sheets**: all appearance is CSS: selectors (elements, `#id`, `.class`,
   attributes, `:nth-child`, descendants), a cascade from the defaults through `setup()`,
   the dashboard and each panel to run-time changes, and properties after CSS (colors,
