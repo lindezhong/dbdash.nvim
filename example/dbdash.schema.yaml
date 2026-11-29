@@ -697,6 +697,7 @@ definitions:
           - timeline
           - calendar
           - candlestick
+          - waterfall
           - text
         default: table
       title:
@@ -866,6 +867,11 @@ definitions:
       close_column:
         type: string
         description: "candlestick: the price at the end of each period."
+      measure_column:
+        type: string
+        description: >-
+          waterfall: `total` in it makes a row the total so far (a bar from
+          zero); other values (relative) change the total by y_column.
       series_column:
         type: string
         description: >-
@@ -1066,6 +1072,8 @@ definitions:
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
         then: { required: [x_column, y_column, value_column] }
+      - if: { properties: { type: { const: waterfall } }, required: [type] }
+        then: { required: [x_column, y_column] }
       - if:
           properties: { type: { const: candlestick } }
           required: [type]

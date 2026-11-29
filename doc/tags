@@ -43,6 +43,7 @@ dbdash-chart-table	dbdash.txt	/*dbdash-chart-table*
 dbdash-chart-text	dbdash.txt	/*dbdash-chart-text*
 dbdash-chart-time-axes	dbdash.txt	/*dbdash-chart-time-axes*
 dbdash-chart-timeline	dbdash.txt	/*dbdash-chart-timeline*
+dbdash-chart-waterfall	dbdash.txt	/*dbdash-chart-waterfall*
 dbdash-charts	dbdash.txt	/*dbdash-charts*
 dbdash-charts-your-own	dbdash.txt	/*dbdash-charts-your-own*
 dbdash-commands	dbdash.txt	/*dbdash-commands*
@@ -193,6 +194,7 @@ dbdash-schema-show.mark_lines.label	dbdash-schema.txt	/*dbdash-schema-show.mark_
 dbdash-schema-show.mark_lines.value	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.value*
 dbdash-schema-show.mark_points	dbdash-schema.txt	/*dbdash-schema-show.mark_points*
 dbdash-schema-show.max	dbdash-schema.txt	/*dbdash-schema-show.max*
+dbdash-schema-show.measure_column	dbdash-schema.txt	/*dbdash-schema-show.measure_column*
 dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_column*

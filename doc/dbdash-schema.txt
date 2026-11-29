@@ -835,6 +835,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - timeline
             - calendar
             - candlestick
+            - waterfall
             - text
           default: table
 <
@@ -1084,6 +1085,13 @@ configs (|dbdash-examples|). Every field has a tag:
         close_column:
           type: string
           description: "candlestick: the price at the end of each period."
+<
+                                     *dbdash-schema-show.measure_column* >yaml
+        measure_column:
+          type: string
+          description: >-
+            waterfall: `total` in it makes a row the total so far (a bar from
+            zero); other values (relative) change the total by y_column.
 <
                                       *dbdash-schema-show.series_column* >yaml
         series_column:
@@ -1376,6 +1384,8 @@ configs (|dbdash-examples|). Every field has a tag:
           then: { required: [value_column] }
         - if: { properties: { type: { const: heatmap } }, required: [type] }
           then: { required: [x_column, y_column, value_column] }
+        - if: { properties: { type: { const: waterfall } }, required: [type] }
+          then: { required: [x_column, y_column] }
         - if:
             properties: { type: { const: candlestick } }
             required: [type]

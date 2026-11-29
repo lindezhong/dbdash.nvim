@@ -1,0 +1,46 @@
+│        ┌──────────────────────────────────────────────────────────────┐
+  ^ 8-200 DbDashBorder
+│  Start │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100                      │
+  ^ 2-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 11-119 DbDashWaterfallIncrease
+  ^ 120-123 DbDashNumber
+  ^ 145-148 DbDashBorder
+│  Sales │                                    ■■■■■■■■■■■■■■■■■■■■■■ 60 │
+  ^ 2-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 47-113 DbDashWaterfallIncrease
+  ^ 114-116 DbDashNumber
+  ^ 117-120 DbDashBorder
+│Refunds │                                                 ■■■■■■■■■ -25│
+  ^ 0-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 60-87 DbDashWaterfallDecrease
+  ^ 88-91 DbDashNumber
+  ^ 91-94 DbDashBorder
+│     Q1 │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 135         │
+  ^ 5-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 11-158 DbDashWaterfallTotal
+  ^ 159-162 DbDashNumber
+  ^ 171-174 DbDashBorder
+│  Costs │                                  ■■■■■■■■■■■■■■■ -40         │
+  ^ 2-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 45-90 DbDashWaterfallDecrease
+  ^ 91-94 DbDashNumber
+  ^ 103-106 DbDashBorder
+│    Tax │                             ■■■■■ -15                        │
+  ^ 4-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 40-55 DbDashWaterfallDecrease
+  ^ 56-59 DbDashNumber
+  ^ 83-86 DbDashBorder
+│    End │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 80                              │
+  ^ 4-7 DbDashAxis
+  ^ 8-11 DbDashBorder
+  ^ 11-98 DbDashWaterfallTotal
+  ^ 99-101 DbDashNumber
+  ^ 131-134 DbDashBorder
+│        └──────────────────────────────────────────────────────────────┘
+  ^ 8-200 DbDashBorder

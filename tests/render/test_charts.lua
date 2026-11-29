@@ -1034,6 +1034,65 @@ T["candlestick: rising and falling, time order, categories, the latest that fit"
   end)
 end
 
+local function ledger()
+  return require("dbdash.db.resultset").new({
+    { name = "step", type = "string" },
+    { name = "amount", type = "number" },
+    { name = "m", type = "string" },
+  }, {
+    { "Start", 100, "relative" },
+    { "Sales", 60, "relative" },
+    { "Refunds", -25, "relative" },
+    { "Q1", 0, "total" },
+    { "Costs", -40, "relative" },
+    { "Tax", -15, "relative" },
+    { "End", 0, "total" },
+  })
+end
+
+local WATERFALL = {
+  type = "waterfall",
+  title = "Cash",
+  x_column = "step",
+  y_column = "amount",
+  measure_column = "m",
+}
+
+T["waterfall: vertical and horizontal, totals"] = function()
+  golden(WATERFALL, ledger(), "ledger")
+  golden(WATERFALL, ledger(), "ledger", chart("horizontal"))
+end
+
+T["waterfall: steps float from the running total, classes"] = function()
+  local Wf = require("dbdash.render.charts.waterfall.common")
+  local steps = Wf.steps(ledger(), WATERFALL)
+  eq(
+    vim.tbl_map(function(st)
+      return { st.kind, st.from, st.value }
+    end, steps),
+    {
+      { "increase", 0, 100 },
+      { "increase", 100, 60 },
+      { "decrease", 160, -25 },
+      { "total", 0, 135 },
+      { "decrease", 135, -40 },
+      { "decrease", 95, -15 },
+      { "total", 0, 80 },
+    }
+  )
+  -- without measure_column every row is a change
+  eq(#Wf.steps(ledger(), { x_column = "step", y_column = "amount" }), 7)
+  local out = render.render(ledger(), WATERFALL, SIZE)
+  local groups = {}
+  for _, h in ipairs(out.hl) do
+    groups[h.group] = true
+  end
+  eq(
+    { groups.DbDashWaterfallIncrease, groups.DbDashWaterfallDecrease, groups.DbDashWaterfallTotal },
+    { true, true, true }
+  )
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Waterfall: every renderer and option, one panel each (press K on a panel). After
+# Plotly's waterfall: how a total is reached, a floating bar per change and bars for
+# totals, increases and decreases in their own colors.
+
+title: "Waterfall"
+description: |
+  A waterfall shows each row as a change of a running total: its bar floats from where the
+  total stood (`bar.increase`, `bar.decrease`); a row whose `measure_column` is `total` is
+  the total so far, from zero (`bar.total`). See `:help dbdash-chart-waterfall`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'Start' AS step, 100 AS amount, 'relative' AS measure
+        UNION ALL SELECT 'Sales', 60, 'relative' UNION ALL SELECT 'Refunds', -25, 'relative'
+        UNION ALL SELECT 'Q1', NULL, 'total' UNION ALL SELECT 'Costs', -40, 'relative'
+        UNION ALL SELECT 'Tax', -15, 'relative' UNION ALL SELECT 'End', NULL, 'total'
+    show:
+      type: waterfall
+      title: "vertical (default): measure_column, mark_lines"
+      description: |
+        `measure_column` marks the totals; a mark line at the start's level.
+      x_column: step
+      y_column: amount
+      measure_column: measure
+      mark_lines:
+        - { value: 100, label: start }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 40 AS change UNION ALL SELECT 'Feb', -12
+        UNION ALL SELECT 'Mar', 25 UNION ALL SELECT 'Apr', -30 UNION ALL SELECT 'May', 18
+    show:
+      type: waterfall
+      title: "horizontal: no totals, colors, values inside"
+      description: |
+        Without `measure_column` every row is a change. `bar.increase { color }` and
+        `bar.decrease { color }` color them, `value { --position: inside }` writes the
+        values inside the bars' ends; `axes.y_axis.format` formats them.
+      x_column: month
+      y_column: change
+      axes:
+        y_axis: { format: "{:+.0f}" }
+    style:
+      chart: { renderer: horizontal }
+      bar.increase: { color: "#26a69a" }
+      bar.decrease: { color: "#ef5350" }
+      value: { --position: inside }

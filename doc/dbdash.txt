@@ -777,6 +777,7 @@ Elements                                                 *dbdash-css-elements*
         month, weekday, cell.empty   a calendar's labels, its days without
                      data
         candle       candlesticks: candle.up, candle.down
+                     (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
                      (.null, .<threshold class>)
@@ -926,6 +927,7 @@ left out.
   timeline   the state of each thing over time   x_column, series, value
   calendar   a value per day, as a color         x_column, value_column
   candlestick  open, high, low, close per period x_column, open_column, ...
+  waterfall  how a total is reached              x_column, y_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1573,6 +1575,43 @@ Style: `candle.up` (closing at or above its open; DbDashCandlestickUp),
 `candle.down` (DbDashCandlestickDown), `chart { --body: solid | hollow }`
 (rising bodies filled, or as an outline ▯), `mark.<class>`. Renderer:
 `vertical`. Example: `example/charts/candlestick.yaml`.
+
+------------------------------------------------------------------------------
+Waterfall                                            *dbdash-chart-waterfall*
+
+How a total is reached: a bar per change, floating from where the total
+stood, and bars for totals (Plotly waterfall; increases, decreases and
+totals are three colors, which do not show here): >
+        ┌──────────────────────────────────────────────┐
+    200 │       60    -25                              │
+        │      ▃▃▃▃▃ ▃▃▃▃▃  135   -40                  │
+    150 │      █████ █████ ▃▃▃▃▃ ▃▃▃▃▃                 │
+    100 │ 100  █████       █████ █████  -15   80       │
+        │█████             █████       ▆▆▆▆▆ ▂▂▂▂▂     │
+     50 │█████             █████             █████     │
+      0 │█████             █████             █████     │
+        └──────────────────────────────────────────────┘
+         Start Sales Refu…  Q1   Costs  Tax   End
+<Data: a category column and a change column, one row per step in order, and
+optionally a measure column whose `total` rows are the total so far: >sql
+  SELECT step, amount, measure FROM cash_flow ORDER BY position
+<>yaml
+  show: { type: waterfall, x_column: step, y_column: amount,
+          measure_column: measure }
+<Fields:
+
+  x_column        the steps (required)
+  y_column        the change of each (required; a total row's is not read)
+  measure_column  `total`: the total so far, a bar from zero; anything
+                  else (relative) a change
+  axes.y_axis     min_value, max_value, format (|dbdash-chart-axes|)
+  mark_lines      levels on the value axis
+
+Style: `bar.increase`, `bar.decrease`, `bar.total` (their groups below,
+|dbdash-highlights|), `bar[category=...]` one bar, `bar { width, --gap }`,
+`value { display, --position }` as a bar chart's (|dbdash-chart-bar|).
+Renderers: `vertical` (default) and `horizontal`. Example:
+`example/charts/waterfall.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*
@@ -3006,7 +3045,9 @@ A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
 DbDashStatValue (Number), DbDashStatUp (DiagnosticOk), DbDashStatDown
 (DiagnosticError), its value and its change; the candlestick's:
 DbDashCandlestickUp (DiagnosticOk), DbDashCandlestickDown (DiagnosticError),
-rising and falling candles.
+rising and falling candles; the waterfall's: DbDashWaterfallIncrease
+(DiagnosticOk), DbDashWaterfallDecrease (DiagnosticError),
+DbDashWaterfallTotal (DbDashSeries1).
 
 Sidebar: `DbDashSidebarDir` (directory names and their ▸/▾, links to
 `Directory`), the marks `DbDashSidebarActive` (● every panel fetches,
