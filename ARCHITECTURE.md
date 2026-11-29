@@ -655,10 +655,15 @@ a type): helpers, groups of items (series, legend, marks), property definitions,
 (`lib/bars.lua`, floating ones too), arcs (`lib/arc.lua`: pie circles, gauges), the time
 axis (`lib/timeaxis.lua`: timeline, gantt, candlestick), states (`lib/states.lua`: rows by
 thing and time, their states, a value written in its cell; timeline, status, treemap), trees
-(`lib/tree.lua`: a path column or id and parent columns; flame, sunburst) and links
-(`lib/links.lua`: source and target columns; sankey, graph). Time columns are read with
-`util/time.lua` (numbers, or strings in a `show.time_format`; without a zone they are in
-`show.time_zone`, UTC by default; shown in the machine's zone).
+(`lib/tree.lua`: a path column or id and parent columns; flame, sunburst, treemap, tree,
+traces), links (`lib/links.lua`: source and target columns; sankey, graph, chord), flows
+(`lib/flows.lua`: nodes and the bands between them; sankey, parcats), numbers
+(`lib/numbers.lua`: a value as text, through its mappings, `util/units.lua` or a format, and
+what a missing one shows), reducers (`lib/reduce.lua`: a column's rows to one value; stat,
+gauge, legends, table footers) and value mappings (`lib/mappings.lua`: values, ranges,
+patterns to a text and a class). Time columns are read with `util/time.lua` (numbers, or
+strings in a `show.time_format`; without a zone they are in `show.time_zone`, UTC by
+default; shown in the machine's zone).
 
 A driver: `db/drivers/<name>/`
 
@@ -705,7 +710,7 @@ by that path).
 | a driver (`dbdash.db.Driver`), `Connection`, `StreamCtx` | `db/types.lua` (base: `db/driver.lua`) | `db/drivers/<name>/init.lua`, found in a realm |
 | a validator (name, checks, after, validate(cfg, ctx)) | `config/types.lua` | every `validate.lua` in a realm: css, db, args, dashboard, render, layout, each driver, each chart type |
 | a chart type (renderers, parts, style, properties, highlights) | `render/registry.lua` (it finds them in a realm) | `render/charts/<type>/init.lua`, found in a realm |
-| chart renderers, canvases, ticks, palettes, frames (axes left and, as a combo's, right: the spec's `y2labels`, `y2ticks`, `y2label`) | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
+| chart renderers, canvases, ticks, palettes, frames (the axes where `placement` puts them, hidden, or several on the right: the spec's `right_axes`, a combo's y2, y3, ...; the legend as a list or a table of each series' calcs, at the right, bottom, top or left, sorted) | `render/types.lua` (checked by `render/registry.lua`) | `render/charts/<type>/*`, `render/{canvas,ticks,palette,frame}/*` |
 | `dbdash.render.Output` (lines and highlights): the chart only, never its title | `render/types.lua` | every renderer |
 | a registered property (parse, inherited, initial, damage) | `css/properties.lua` (`define`; a document's `doc.properties`) | each chart type's `properties` |
 | a chart's content (DOM) | `render/content` (`build` by commit with the type's `parts`, `root` for renderers) | each chart type's `parts`; read by table and text renderers |
@@ -739,7 +744,7 @@ lua/dbdash/
                            the Lua of queries (lua_env)
   template/                the Jinja2 engine and its SQL filters
   net/, crypto/, yaml/     sockets, TLS, HTTP, OpenAPI; cryptography; YAML
-  util/                    errors, JSON, UTF-8, numbers, time, shell, URLs, events, the Lua
+  util/                    errors, JSON, UTF-8, numbers, units, time, shell, URLs, events, the Lua
                            sandbox (guard and helpers: Lua of queries and of templates),
                            realms, ...
 ```
