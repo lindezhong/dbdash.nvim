@@ -1,5 +1,6 @@
 -- The progress chart type (an example of a chart type of your own, :help dbdash-extend): a
--- bar per row, value_column out of show.max, labelled by label_column. A chart type is a
+-- bar per row, value_column out of show.max, labelled by label_column. It shows how a type
+-- is written; the built-in bargauge draws such bars with thresholds and display modes. A chart type is a
 -- directory render/charts/<type>/ on the runtimepath: this init.lua (its renderers, parts,
 -- style, custom properties and highlight groups), its renderers and (optionally) its
 -- validate.lua.
