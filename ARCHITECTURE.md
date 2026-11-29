@@ -428,6 +428,26 @@ on_result → Panel:on_result: queued (setup push.max_queue, unlimited by defaul
               (commit.lua), the dashboard (its sum)
 ```
 
+Between the sources and the charts there is one shape, a result set (`db/resultset.lua`:
+`columns`, `types`, `rows`); no source knows a chart and no chart knows a source:
+
+```
+SQL, Redis, MongoDB, Cassandra   the driver returns a result set ───────────────┐
+lua://, http(s)://, a push item  query.transform (Lua, optional): reshapes the  │
+                                 value ─► the rows check: { columns, rows } by  ├─► a result set
+                                 position or by name, or records; anything else │   (each column's
+                                 an error that says what was found ─────────────┘   type: its first
+                                                                                    non-NULL value)
+  ─► Panel.state.result ─► commit ─► the chart's content (its type's parts) and its renderer:
+     each reads the columns the show names, by name: x_column, y_columns, series_column (long
+     data), label_column, value_column, category_column, color_column, size_column,
+     column_list, ... (render/charts/lib/common.lua: C.col; a missing one is a render error
+     with the columns there are; C.num reads numbers, NULL and text that is none are left out)
+```
+
+What a chart's fields are is checked when the config loads ([chart <type>]); whether its
+columns are there and hold numbers only once a result comes (its render error).
+
 A panel's templates (query.sql, query.transform, an item's transform, show.description)
 are rendered by its run (`Run:render`), the one place their options are made (the
 arguments, `meta`, the Lua globals, set_arg, and `require`: the realm's); the dashboard's
@@ -608,7 +628,7 @@ render/charts/gauge/
 | File | Needed | What it is |
 |---|---|---|
 | `init.lua` | yes | the type, a table of the fields below |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines and highlights (`dbdash.render.Output`): the chart in its box; reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines and highlights (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
 | other files | no | its own code (shared by its renderers) |
 
@@ -654,7 +674,7 @@ db/drivers/sqlite/
 | `options` | no | the database.options it reads (`name → type or check`); `[db <name>]` reports the others |
 | `query_optional` | no | a config may leave query.sql out (exec, webhook) |
 | `parse_url` | no | completes the parsed URL (`dbdash.db.ConnInfo`): defaults, its own parts |
-| `connect` | one of | a database: `connect(info)` → a `Connection` (`execute(query, opts)` → a result set, `close`, `server_version`); `db/driver.lua`'s producer queries it on every tick |
+| `connect` | one of | a database: `connect(info)` → a `Connection` (`execute(query, opts)` → a result set, the one shape charts read: [Results](#results); `close`, `server_version`); `db/driver.lua`'s producer queries it on every tick |
 | `produce` | the two | a source that sends: `produce(info, query, ctx)` sends results through `ctx` (`StreamCtx`: `emit`, `writer`, `fail`, `wait_tick`) until it returns |
 | `cancel` | no | `cancel(conn, info)`: stops the query running on the server (a database) |
 
