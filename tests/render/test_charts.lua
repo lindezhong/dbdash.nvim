@@ -1972,6 +1972,62 @@ T["links: nodes, pairs adding up; a sankey's cycle is an error"] = function()
   eq(text:find("go round: x -> y -> x", 1, true) ~= nil, true)
 end
 
+local function services_graph()
+  return require("dbdash.db.resultset").new(
+    { { name = "a", type = "string" }, { name = "b", type = "string" } },
+    {
+      { "web", "api" },
+      { "api", "auth" },
+      { "api", "orders" },
+      { "orders", "postgres" },
+      { "auth", "postgres" },
+      { "api", "cache" },
+      { "orders", "queue" },
+      { "queue", "worker" },
+      { "worker", "postgres" },
+    }
+  )
+end
+
+local GRAPH = { type = "graph", title = "Services", source_column = "a", target_column = "b" }
+
+T["graph: force and circle layouts"] = function()
+  golden(GRAPH, services_graph(), "services")
+  golden(
+    GRAPH,
+    services_graph(),
+    "services",
+    { chart = { renderer = "circle" }, ["series.postgres"] = { color = "#336791" } }
+  )
+end
+
+T["graph: the force layout is the same each time, in 0..1, linked nodes nearer"] = function()
+  local Fo = require("dbdash.render.charts.graph.force")
+  local L = require("dbdash.render.charts.lib.links")
+  local function positions()
+    local nodes, links = L.build(services_graph(), GRAPH)
+    Fo.layout(nodes, links, 2)
+    return vim.tbl_map(function(n)
+      return { n.name, n.x, n.y }
+    end, nodes)
+  end
+  local a, b = positions(), positions()
+  eq(a, b)
+  for _, p in ipairs(a) do
+    eq(p[2] >= 0 and p[2] <= 1 and p[3] >= 0 and p[3] <= 1, true)
+  end
+  local nodes, links = L.build(services_graph(), GRAPH)
+  Fo.layout(nodes, links, 2)
+  local function dist(x, y)
+    return math.sqrt((x.x - y.x) ^ 2 + (x.y - y.y) ^ 2)
+  end
+  local by = {}
+  for _, n in ipairs(nodes) do
+    by[n.name] = n
+  end
+  eq(dist(by.queue, by.worker) < dist(by.web, by.worker), true)
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

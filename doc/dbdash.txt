@@ -785,6 +785,7 @@ Elements                                                 *dbdash-css-elements*
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
         label        the names of a sankey's nodes, a radar's measures
+        edge         a graph's links
                      (a violin's series > median, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -955,6 +956,7 @@ left out.
   sunburst   a tree of values as rings           path_column or id, parent
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
+  graph      nodes and the links between them    source, target_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -2113,6 +2115,39 @@ Style: a node is a series (`series.<name> { color }`, else the palette's),
 its bands out in its color; `label` (the names: right of a node, left of
 the last column's). Renderer: `canvas` (braille by default; quadrant,
 block, halfblock, ascii). Example: `example/charts/sankey.yaml`.
+
+------------------------------------------------------------------------------
+Graph                                                    *dbdash-chart-graph*
+
+Nodes and the links between them, laid out by forces or on a circle (ECharts
+graph, Grafana node graph; the colors do not show here): >
+                         ⢀⣀⣀⡠●auth
+              ⢀⣀⡠●postgres    ⠑⢄
+      ⣀⣀⠤⠤⠔⠒⠊⠉⠁  ⠈⢆             ⠑⢄            ⢀⣀⠤●web
+     ●worker       ⢣              ⠑⢄      ⣀⠤⠔⠊⠁
+      ⠱⡀            ⠱⡀              ⠉⢢●api
+       ⠱⡀            ⠘⢄ ⣀⣀⣀⠤⠤⠤⠔⠒⠒⠒⠉⠉⠉⠁⠈⢢
+        ⠈⢆    ⢀⣀⡠⠤⠤⠒⠒⠉●orders           ⠑⢄
+         ⠈●queue                          ⠉⠢⡀
+                                            ⠈⠢⡀
+                                              ⠈●cache
+<Data: as a sankey's (|dbdash-chart-sankey|): a source column and a target
+column, one row per link, optionally weighed by value_column: >sql
+  SELECT caller, callee FROM calls GROUP BY 1, 2
+<>yaml
+  show: { type: graph, source_column: caller, target_column: callee }
+<Fields:
+
+  source_column, target_column   a link's ends (both required)
+  value_column   its weight (rows without a positive one are left out)
+
+The force layout (Fruchterman and Reingold) pulls linked nodes together and
+pushes all of them apart for a fixed number of steps from the nodes on a
+circle: the same rows give the same picture. A node is a dot and its name.
+Style: a node is a series (`series.<name> { color }`, else the palette's),
+`edge` (the links' lines; `display: none` hides them). Renderers: `force`
+(default) and `circle` (the nodes on a circle in order of appearance), on a
+canvas. Example: `example/charts/graph.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

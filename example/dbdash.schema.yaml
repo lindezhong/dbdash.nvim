@@ -731,6 +731,7 @@ definitions:
           - sunburst
           - parallel
           - sankey
+          - graph
           - text
         default: table
       title:
@@ -1229,7 +1230,9 @@ definitions:
           anyOf:
             - { required: [path_column] }
             - { required: [id_column, parent_column] }
-      - if: { properties: { type: { const: sankey } }, required: [type] }
+      - if:
+          properties: { type: { enum: [sankey, graph] } }
+          required: [type]
         then: { required: [source_column, target_column] }
       - if: { properties: { type: { const: parallel } }, required: [type] }
         then: { required: [y_columns] }

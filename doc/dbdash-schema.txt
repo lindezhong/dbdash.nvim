@@ -879,6 +879,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - sunburst
             - parallel
             - sankey
+            - graph
             - text
           default: table
 <
@@ -1587,7 +1588,9 @@ configs (|dbdash-examples|). Every field has a tag:
             anyOf:
               - { required: [path_column] }
               - { required: [id_column, parent_column] }
-        - if: { properties: { type: { const: sankey } }, required: [type] }
+        - if:
+            properties: { type: { enum: [sankey, graph] } }
+            required: [type]
           then: { required: [source_column, target_column] }
         - if: { properties: { type: { const: parallel } }, required: [type] }
           then: { required: [y_columns] }

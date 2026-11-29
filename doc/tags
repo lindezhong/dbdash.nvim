@@ -37,6 +37,7 @@ dbdash-chart-flame	dbdash.txt	/*dbdash-chart-flame*
 dbdash-chart-funnel	dbdash.txt	/*dbdash-chart-funnel*
 dbdash-chart-gantt	dbdash.txt	/*dbdash-chart-gantt*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
+dbdash-chart-graph	dbdash.txt	/*dbdash-chart-graph*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
 dbdash-chart-line	dbdash.txt	/*dbdash-chart-line*

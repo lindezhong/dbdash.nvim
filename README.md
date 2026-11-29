@@ -17,9 +17,9 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   bullet (a value against its target), treemap (shares as nested rectangles), radar
   (measures on spokes), violin (the spread per category as a density), flame (a tree of
   values as stacked frames), sunburst (a tree of values as rings), parallel (each row as a
-  line across measures), sankey (flows between nodes), text (the result as plain text,
-  e.g. log lines or a command's output), each with alternative renderers (braille / block
-  canvases, vertical bars, round pie, ...).
+  line across measures), sankey (flows between nodes), graph (nodes and their links), text
+  (the result as plain text, e.g. log lines or a command's output), each with alternative
+  renderers (braille / block canvases, vertical bars, round pie, ...).
 - **Style sheets**: all appearance is CSS: selectors (elements, `#id`, `.class`,
   attributes, `:nth-child`, descendants), a cascade from the defaults through `setup()`,
   the dashboard and each panel to run-time changes, and properties after CSS (colors,
