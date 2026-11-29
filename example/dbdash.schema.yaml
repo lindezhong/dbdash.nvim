@@ -871,11 +871,11 @@ definitions:
         type: string
         description: "candlestick: the price at the end of each period."
       percent:
-        enum: [first, previous]
+        enum: [first, previous, total]
         default: first
         description: >-
-          funnel: each stage's percentage of the first stage, or of the one
-          before it.
+          funnel: each stage's percentage of the first stage, of the one
+          before it, or of all of them (Plotly's textinfo percent).
       progress_column:
         type: string
         description: >-
@@ -1407,6 +1407,13 @@ definitions:
             chart (pie circle, gauge arc): how far it sweeps; 180 the upper
             half, 240 a horseshoe, 360 the whole circle (a pie's default; a
             gauge's is 180).
+        "--align":
+          enum: [center, left, right, top, bottom]
+          default: center
+          description: >-
+            chart (funnel): where the stages' bars are (ECharts
+            funnelAlign): left or right of horizontal ones, top or bottom
+            of vertical ones.
         "--mode":
           enum: [basic, gradient, lcd]
           default: basic

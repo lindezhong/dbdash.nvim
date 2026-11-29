@@ -848,9 +848,11 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --angle                       pie circle, gauge arc: 360, 240 or 180 (a
                                 half)
   --mode                        bargauge: basic, gradient, lcd
+  --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
-  --gap                         bar, histogram: bar: columns or lines
-                                between categories
+  --gap                         bar, histogram, waterfall: bar: columns or
+                                lines between categories; funnel: chart:
+                                between stages
   --position                    legend: right, bottom; bar value: end,
                                 inside
   --color-scale                 heatmap: "#rrggbb" stops, low to high
@@ -1658,12 +1660,25 @@ funnel): >
   sort           desc (default: the largest first), asc, or none (the rows'
                  order)
   percent        first (default): each stage's share of the first; previous:
-                 of the one before it
+                 of the one before it; total: of all of them
   format         a Python format of the values
 
 Style: each stage is a series (`series:nth-child(N) { color }`,
-`series.<name>`; else the palette's) > `label`, `value`, `percent`.
-Renderer: `centered`. Example: `example/charts/funnel.yaml`.
+`series.<name>`; else the palette's) > `label`, `value`, `percent`; `chart
+{ --align }` where the bars are (ECharts funnelAlign): center (default),
+left or right (horizontal; left: proportional bars), top or bottom
+(vertical); `chart { --gap }` blank lines (columns) between the stages.
+Renderers: `horizontal` (default, as above) and `vertical` (the stages side
+by side, ECharts orient: horizontal): >
+     1,000    640     410     180
+     100%     64%     41%     18%
+    ██████
+    ██████
+    ██████  ██████
+    ██████  ██████  ██████
+    ██████  ██████  ██████  ██████
+    Visits  Signups Trials  Orders
+<Example: `example/charts/funnel.yaml`.
 
 ------------------------------------------------------------------------------
 Gantt                                                    *dbdash-chart-gantt*

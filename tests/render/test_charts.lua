@@ -1175,12 +1175,15 @@ local FUNNEL = {
   format = "{:,}",
 }
 
-T["funnel: centered stages, colors"] = function()
+T["funnel: horizontal and vertical, --align, --gap, colors"] = function()
   golden(FUNNEL, stages(), "stages", { ["series:nth-child(1)"] = { color = "#ff0000" } })
+  golden(FUNNEL, stages(), "left", { chart = { ["--align"] = "left", ["--gap"] = 1 } })
+  golden(FUNNEL, stages(), "stages", chart("vertical"))
+  golden(FUNNEL, stages(), "bottom", { chart = { renderer = "vertical", ["--align"] = "bottom" } })
 end
 
 T["funnel: sort, percent of the first or the previous"] = function()
-  local F = require("dbdash.render.charts.funnel.centered")
+  local F = require("dbdash.render.charts.funnel.common")
   local list = F.stages(stages(), FUNNEL)
   eq(
     vim.tbl_map(function(st)
@@ -1191,6 +1194,7 @@ T["funnel: sort, percent of the first or the previous"] = function()
   eq(F.stages(stages(), vim.tbl_extend("force", FUNNEL, { sort = "none" }))[1].label, "Signups")
   eq(F.percent(list, 3, FUNNEL), 0.41)
   eq(F.percent(list, 3, { percent = "previous" }), 410 / 640)
+  eq(F.percent(list, 1, { percent = "total" }), 1000 / 2230)
   local text = text_of(render.render(stages(), FUNNEL, { width = 56, height = 8 }))
   eq(text:find("1,000  100%", 1, true) ~= nil and text:find("180   18%", 1, true) ~= nil, true)
 end

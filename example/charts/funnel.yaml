@@ -1,12 +1,12 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
-# Funnel: every option, one panel each (press K on a panel). After ECharts' funnel: stages
-# that narrow, a centered bar each, and the share each keeps.
+# Funnel: every renderer and option, one panel each (press K on a panel). After ECharts'
+# funnel: stages that narrow, a bar each, and the share each keeps.
 
 title: "Funnel"
 description: |
-  A funnel shows a stage per row (`label_column`), its bar centered and as wide as its
-  share of the widest (`value_column`), with its value and its percentage. See
+  A funnel shows a stage per row (`label_column`), its bar as wide as its share of the
+  widest (`value_column`), with its value and its percentage. See
   `:help dbdash-chart-funnel`.
 
 database:
@@ -25,7 +25,7 @@ panels:
         UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
     show:
       type: funnel
-      title: "centered (default): sorted, percent of the first, format"
+      title: "horizontal (default): sorted, percent of the first, format"
       description: |
         The stages from the largest (`sort: desc`, the default); each percentage is of the
         first stage. `format` writes the values; each stage is a series (the palette's).
@@ -53,3 +53,35 @@ panels:
       "series:nth-child(3)": { color: "#fac858" }
       "series:nth-child(4)": { color: "#ee6666" }
       percent: { color: DbDashAxis }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "--align: left, --gap, percent: total"
+      description: |
+        `chart { --align: left }` lines the bars up on the left (proportional bars);
+        `--gap: 1` puts a blank line between the stages. `percent: total` gives each
+        stage's share of all of them.
+      label_column: stage
+      value_column: users
+      percent: total
+    style:
+      chart: { --align: left, --gap: 1 }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "vertical: --align: bottom"
+      description: |
+        The stages side by side, from left to right (ECharts orient: horizontal), the value
+        and percentage over each, the label under it; `--align: bottom` stands them on a
+        line (center by default, top).
+      label_column: stage
+      value_column: users
+      format: "{:,}"
+    style:
+      chart: { renderer: vertical, --align: bottom }

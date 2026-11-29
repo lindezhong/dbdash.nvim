@@ -2,13 +2,15 @@
 -- each, with the share kept (ECharts funnel).
 local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
+local P = require("dbdash.render.charts.lib.properties")
+local syntax = require("dbdash.css.properties").syntax
 
 local M = {
-  renderers = { "centered" },
+  renderers = { "horizontal", "vertical" },
   -- series[name] (one per stage) > label, value, percent
   parts = content.parts(function(rs, show)
     local names = {}
-    for i, st in ipairs(require("dbdash.render.charts.funnel.centered").stages(rs, show)) do
+    for i, st in ipairs(require("dbdash.render.charts.funnel.common").stages(rs, show)) do
       names[i] = st.label
     end
     return { series = names }
@@ -18,6 +20,16 @@ local M = {
     ["chart.funnel value"] = { color = "DbDashText" },
     ["chart.funnel percent"] = { color = "DbDashMuted" },
   },
+  properties = vim.tbl_extend("error", P.pick({ "gap" }), {
+    -- chart { --align }: where the stages' bars are (ECharts funnelAlign): center (the
+    -- default), left or right (horizontal), top or bottom (vertical)
+    ["--align"] = {
+      inherited = false,
+      initial = "center",
+      parse = syntax.enum("center", "left", "right", "top", "bottom"),
+      damage = "relayout",
+    },
+  }),
 }
 
 return M
