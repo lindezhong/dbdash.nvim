@@ -62,9 +62,10 @@ panels:
       type: stat
       title: "reduce: sum, prefix, label"
       description: |
-        `reduce: sum` adds up all rows (also `first`, `last`, `mean`, `min`, `max`, `count`;
-        Grafana `reduceOptions.calcs`); `prefix` comes before the value, `label` is a muted
-        line under it.
+        `reduce: sum` adds up all rows (Grafana `reduceOptions.calcs`: also `lastNotNull`,
+        `mean`, `median`, `p95`, `stdDev`, `delta`, `distinctCount`, ...; `:help
+        dbdash-chart-stat`); `prefix` comes before the value, `label` is a muted line
+        under it.
       value_column: amount
       reduce: sum
       prefix: "$"
@@ -141,3 +142,19 @@ panels:
         `no_value` is the text when there is no value: NULL (else –), or no rows (else a
         warning; Grafana `noValue`).
       no_value: "no data"
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50)
+        SELECT 20 + abs(random() % 30) + (CASE WHEN i % 17 = 0 THEN 400 ELSE 0 END) AS latency
+        FROM n
+    show:
+      type: stat
+      title: "reduce: p95, unit"
+      description: |
+        `reduce: p95` is the 95th percentile of the rows (p1 .. p99), here of latencies with
+        a few slow outliers; `median`, `stdDev` and the others are listed in `:help
+        dbdash-chart-stat`.
+      reduce: p95
+      unit: ms
+    style:
+      value: { font-size: normal }

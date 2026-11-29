@@ -2136,6 +2136,15 @@ T["stat: values for the history"] = function()
   eq(C.track(stat_rs("12.5", "decimal"), {}), 12.5)
   eq(C.track(stat_rs(5), { value_column = "label" }), nil)
   eq(C.delta({ 0, 5 }).text, "↑ 5")
+  -- show.reduce is lib/reduce's: NULLs ignored, decimals' text read as numbers
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "v", type = "decimal" } },
+    { { "3" }, { vim.NIL }, { "1" }, { "2" } }
+  )
+  eq({ C.value(rs, { reduce = "median" }) }, { 2 })
+  eq({ C.value(rs, { reduce = "count" }) }, { 3 })
+  eq({ C.value(rs, { reduce = "countAll" }) }, { 4 })
+  eq(select(2, C.value(rs, { reduce = "avg" })), "unknown reduce 'avg'")
   eq(C.sparkline({ 1, 2, 3, 4, 5, 6, 7, 8 }, 20), "▁▂▃▄▅▆▇█")
 end
 

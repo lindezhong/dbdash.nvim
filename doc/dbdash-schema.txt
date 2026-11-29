@@ -1443,7 +1443,7 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                              *dbdash-schema-show.reduce* >yaml
         reduce:
-          enum: [first, last, mean, min, max, sum, count]
+          $ref: "#/definitions/reducer"
           default: first
           description: >-
             stat and gauge: which value of the rows (Grafana
@@ -1679,6 +1679,24 @@ configs (|dbdash-examples|). Every field has a tag:
             type: boolean
             default: false
             description: "vim.notify once when the value rises to this step."
+
+<
+                                             *dbdash-schema-def-reducer* >yaml
+    reducer:
+      description: >-
+        A column's rows to one value (Grafana's reducers, NULLs ignored):
+        first and last are the first / last row's; p1 .. p99 the value at
+        that percentile; delta the sum of the rises (a fall is a counter
+        reset), step the smallest difference between two values in a row,
+        diffperc (last - first) in % of the first, logmin the smallest above
+        zero; allValues and uniqueValues a list "[a, b, c]".
+      anyOf:
+        - enum: [allIsNull, allIsZero, allValues, changeCount, count,
+                 countAll, delta, diff, diffperc, distinctCount, first,
+                 firstNotNull, last, lastNotNull, logmin, max, mean, median,
+                 min, range, step, stdDev, sum, uniqueValues, variance]
+        - type: string
+          pattern: "^p([1-9]|[1-9][0-9])$"
 
 <
                                                 *dbdash-schema-def-unit* >yaml

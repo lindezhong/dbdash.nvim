@@ -34,19 +34,8 @@ function M.column(rs, show)
   return nil, "the query returned no columns"
 end
 
-local function cell(rs, idx, row)
-  local v = row[idx]
-  if type(v) == "cdata" then
-    v = tonumber(v)
-  elseif type(v) == "string" and tonumber(v) and is_numeric(rs.columns[idx].type) then
-    v = tonumber(v) -- decimals arrive as text
-  end
-  return v
-end
-
----The value shown: the first row of the value column (as a number when it is numeric),
----or show.reduce of all rows (Grafana reduceOptions.calcs): first, last, mean, min, max,
----sum, count.
+---The value shown: show.reduce (lib/reduce, Grafana reduceOptions.calcs; default first,
+---the first row's) of the value column's rows, a number when it is numeric.
 ---@return any value, string? err
 function M.value(rs, show)
   local idx, err = M.column(rs, show)
@@ -57,40 +46,9 @@ function M.value(rs, show)
     local no_value = show.no_value ~= NULL and show.no_value or nil
     return nil, not no_value and "the query returned no rows" or nil
   end
-  local reduce = show.reduce ~= NULL and show.reduce or "first"
-  if reduce == "first" then
-    return cell(rs, idx, rs.rows[1])
-  elseif reduce == "last" then
-    return cell(rs, idx, rs.rows[#rs.rows])
-  elseif reduce == "count" then
-    return #rs.rows
-  end
-  local nums = {}
-  for _, row in ipairs(rs.rows) do
-    local v = cell(rs, idx, row)
-    if type(v) == "number" then
-      nums[#nums + 1] = v
-    end
-  end
-  if #nums == 0 then
-    return nil, "no numeric values to reduce"
-  end
-  if reduce == "min" then
-    return math.min(unpack(nums))
-  elseif reduce == "max" then
-    return math.max(unpack(nums))
-  end
-  local sum = 0
-  for _, v in ipairs(nums) do
-    sum = sum + v
-  end
-  if reduce == "sum" then
-    return sum
-  elseif reduce == "mean" then
-    return sum / #nums
-  end
-  return nil,
-    ("unknown reduce '%s' (first, last, mean, min, max, sum, count)"):format(tostring(reduce))
+  local R = require("dbdash.render.charts.lib.reduce")
+  local values, n = R.values(rs, idx)
+  return R.reduce(values, n, show.reduce ~= NULL and show.reduce or "first")
 end
 
 ---Numeric value of a result for the panel history; nil when not numeric.

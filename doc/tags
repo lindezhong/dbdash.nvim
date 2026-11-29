@@ -149,6 +149,7 @@ dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
 dbdash-schema-def-panel	dbdash-schema.txt	/*dbdash-schema-def-panel*
 dbdash-schema-def-query	dbdash-schema.txt	/*dbdash-schema-def-query*
+dbdash-schema-def-reducer	dbdash-schema.txt	/*dbdash-schema-def-reducer*
 dbdash-schema-def-series	dbdash-schema.txt	/*dbdash-schema-def-series*
 dbdash-schema-def-show	dbdash-schema.txt	/*dbdash-schema-def-show*
 dbdash-schema-def-style	dbdash-schema.txt	/*dbdash-schema-def-style*

@@ -1442,8 +1442,15 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
 <Fields:
 
   value_column      the value (default: the first numeric column)
-  reduce            which value of the rows: first (default), last, mean,
-                    min, max, sum, count (Grafana reduceOptions.calcs)
+  reduce            which value of the rows (Grafana reduceOptions.calcs,
+                    NULLs ignored): first (default, the first row's), last,
+                    firstNotNull, lastNotNull, min, max, mean, median, sum,
+                    count, countAll (rows), range, variance, stdDev, p1 ..
+                    p99 (percentiles), diff (last - first), diffperc (in %),
+                    delta (the rises; a fall is a counter reset), step (the
+                    smallest difference in a row), logmin (smallest above
+                    zero), distinctCount, changeCount, allIsNull,
+                    allIsZero, allValues, uniqueValues ("[a, b]")
   format, unit, decimals, prefix
                     the value's text (|dbdash-chart-numbers|): "{:.1%}",
                     unit: bytes, ms, percentunit, currencyUSD, ...
@@ -1496,7 +1503,7 @@ row, or `reduce` of the rows): >sql
 
   value_column      the value (default: the first numeric column)
   reduce            which value of the rows: first (default), last, mean,
-                    min, max, sum, count (|dbdash-chart-stat|)
+                    median, p95, ... (as a stat's, |dbdash-chart-stat|)
   min, max          the range (default 0 and 100); a value outside it
                     fills none or all of the gauge
   format, unit, decimals, prefix
