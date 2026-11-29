@@ -43,6 +43,26 @@ for _, canvas in ipairs({ "braille", "quadrant", "block", "halfblock", "ascii" }
   end
 end
 
+T["legend: calcs, a table, top and left, sorted"] = function()
+  local show = vim.tbl_extend("force", LINE, { legend_calcs = { "mean", "max", "lastNotNull" } })
+  golden(show, fx.hourly_visits(), "legend_calcs")
+  golden(show, fx.hourly_visits(), "legend_table_bottom", {
+    legend = { ["--position"] = "bottom", ["--display-mode"] = "table" },
+  })
+  golden(show, fx.hourly_visits(), "legend_top_sorted", {
+    legend = { ["--position"] = "top", ["--sort"] = "mean", ["--sort-desc"] = true },
+  })
+  golden(LINE, fx.hourly_visits(), "legend_left", {
+    legend = { ["--position"] = "left", ["--sort"] = "name" },
+  })
+  local out = render.render(
+    fx.hourly_visits(),
+    vim.tbl_extend("force", show, { legend_calcs = { "avg" } }),
+    SIZE
+  )
+  eq(out.lines[1]:find("legend_calcs: unknown reduce 'avg'", 1, true) ~= nil, true)
+end
+
 T["line asciichart"] = function()
   golden(LINE, fx.hourly_visits(), "visits", chart("asciichart"))
 end
@@ -524,6 +544,22 @@ T["error bars: lines and bars, symmetric and low / high"] = function()
     )
   )
   eq(hidden:find("├", 1, true), nil)
+end
+
+T["bar: the legend's calcs as a table"] = function()
+  golden(
+    {
+      type = "bar",
+      x_column = "department",
+      y_columns = { "headcount", "id" },
+      legend_calcs = { "sum", "mean" },
+    },
+    fx.departments(),
+    "legend_calcs",
+    {
+      legend = { ["--display-mode"] = "table", ["--position"] = "bottom" },
+    }
+  )
 end
 
 T["bar: lollipops, from_column ranges and dumbbells"] = function()

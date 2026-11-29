@@ -21,8 +21,9 @@ local M = { name = "unicodeplots" }
 ---@field placement { x: string?, y: string? }? where the axes go (axes.*.placement): y
 ---  auto | left | right | hidden, x auto | bottom | top | hidden
 ---@field xticks { col: integer, label: string }[]? 0-based plot columns
----@field legend { label: string, group: string, symbol: string? }[]?
----@field legend_position "right"|"bottom"|"none"?
+---@field legend dbdash.render.LegendEntry[]?
+---@field legend_position "right"|"bottom"|"top"|"left"|"none"?
+---@field legend_calcs string[]? the calculations' names (each entry's calcs, a column each)
 ---@field border boolean? default true
 ---@field x_axis boolean? reserve a line for x tick labels (default true)
 ---@field height integer? preferred plot rows
@@ -30,6 +31,14 @@ local M = { name = "unicodeplots" }
 ---@field chars table? the border's characters (plot { border }, set by apply_style)
 ---@field x_top boolean? the x axis above the plot (set by apply_style)
 ---@field y_right dbdash.render.RightAxis? the y axis moved right (set by apply_style)
+
+---@class dbdash.render.LegendEntry
+---@field label string
+---@field group string?
+---@field symbol string?
+---@field label_group string?
+---@field calcs string[]? its calculations' texts (spec.legend_calcs)
+---@field calc_values table<string, any>? by name, to sort by
 
 ---@class dbdash.render.RightAxis
 ---@field labels string[] every tick label (to size its margin)
@@ -52,15 +61,134 @@ local function builder()
   return b
 end
 
-local function legend_width(spec)
-  if spec.legend_position ~= "right" or not spec.legend or #spec.legend == 0 then
-    return 0
+---The legend sorted by legend { --sort: name | <a calc> } (--sort-desc: true, from the
+---largest); entries without the value last.
+local function sorted(legend, style)
+  local by = style["--sort"]
+  if not by then
+    return legend
   end
-  local w = 0
-  for _, e in ipairs(spec.legend) do
-    w = math.max(w, W.width(e.label))
+  local desc = style["--sort-desc"] == true
+  local out = vim.list_extend({}, legend)
+  local function key(e)
+    if by == "name" then
+      return e.label
+    end
+    return (e.calc_values or {})[by]
   end
-  return math.min(w, 24) + 3 -- " ■ label"
+  table.sort(out, function(a, b)
+    local x, y = key(a), key(b)
+    if x == nil or y == nil then
+      return x ~= nil
+    end
+    if type(x) ~= type(y) then
+      x, y = tostring(x), tostring(y)
+    end
+    if desc then
+      return x > y
+    end
+    return x < y
+  end)
+  return out
+end
+
+---The legend as lines ({ text, spans }) and their width: beside the plot (right, left) an
+---entry a line, its calcs after it; above or below it (top, bottom) one line; as a table
+---(legend { --display-mode: table }, with calcs) a header of the calcs' names and an entry
+---a line, the columns aligned (Grafana's legend displayMode). Above or below, entries
+---that do not fit in `max` columns go on the next line. nil without one.
+local function legend_block(ctx, spec, max)
+  local pos, legend = spec.legend_position, spec.legend or {}
+  if not pos or pos == "none" or #legend == 0 then
+    return nil
+  end
+  local style = ctx.css:get("legend")
+  legend = sorted(legend, style)
+  local g = ctx.css:hl("legend")
+  local calcs = spec.legend_calcs
+  local lines, width = {}, 0
+  local function push(b)
+    local text, spans = b.done()
+    lines[#lines + 1] = { text = text, spans = spans }
+    width = math.max(width, W.width(text))
+  end
+  if calcs and style["--display-mode"] == "table" then
+    local lw, cw = 0, {}
+    for _, e in ipairs(legend) do
+      lw = math.max(lw, math.min(W.width(e.label), 24))
+    end
+    for k, name in ipairs(calcs) do
+      cw[k] = W.width(name)
+      for _, e in ipairs(legend) do
+        cw[k] = math.max(cw[k], W.width((e.calcs or {})[k] or ""))
+      end
+    end
+    local head = builder()
+    head.put(string.rep(" ", lw + 2))
+    for k, name in ipairs(calcs) do
+      head.put("  " .. string.rep(" ", cw[k] - W.width(name)))
+      head.put(name, g)
+    end
+    push(head)
+    for _, e in ipairs(legend) do
+      local b = builder()
+      local label = W.truncate(e.label, 24)
+      b.put(e.symbol or "■", e.group)
+      b.put(" ")
+      b.put(label, e.label_group or g)
+      b.put(string.rep(" ", lw - W.width(label)))
+      for k = 1, #calcs do
+        local v = (e.calcs or {})[k] or ""
+        b.put("  " .. string.rep(" ", cw[k] - W.width(v)))
+        b.put(v, g)
+      end
+      push(b)
+    end
+    return { lines = lines, width = width }
+  end
+  local beside = pos == "right" or pos == "left"
+  local b = builder()
+  for _, e in ipairs(legend) do
+    if not beside and b.pos > 0 then
+      local w = W.width(e.label) + 2
+      for k = 1, #(calcs or {}) do
+        w = w + W.width(calcs[k]) + W.width((e.calcs or {})[k] or "") + 3
+      end
+      if W.width((b.done())) + 2 + w > max then -- the next line
+        push(b)
+        b = builder()
+      else
+        b.put("  ")
+      end
+    end
+    b.put(e.symbol or "■", e.group)
+    b.put(" " .. (beside and W.truncate(e.label, 24) or e.label), e.label_group or g)
+    for k, name in ipairs(calcs or {}) do
+      b.put(("  %s %s"):format(name, (e.calcs or {})[k] or ""), g)
+    end
+    if beside then
+      push(b)
+      b = builder()
+    end
+  end
+  if not beside then
+    push(b)
+  end
+  return { lines = lines, width = width }
+end
+
+---The columns the legend takes beside the plot (with a space between), and the lines it
+---takes above or below it.
+local function legend_room(ctx, spec, max)
+  local block = legend_block(ctx, spec, max)
+  if not block then
+    return 0, 0
+  end
+  local pos = spec.legend_position
+  if pos == "right" or pos == "left" then
+    return block.width + 1, 0
+  end
+  return 0, #block.lines
 end
 
 local function margin(spec, labels)
@@ -148,12 +276,13 @@ function M.plot_size(ctx, spec)
   M.apply_style(ctx, spec)
   local border = spec.border ~= false and 2 or 0
   local left = margin(spec) + (margin(spec) > 0 and 1 or 0)
-  local cols = ctx.width - left - border - right_margin(spec) - legend_width(spec)
+  local lcols, llines = legend_room(ctx, spec, ctx.width - left)
+  local cols = ctx.width - left - border - right_margin(spec) - lcols
   local extra = border
     + (has_titles(spec) and 1 or 0)
     + (spec.x_axis ~= false and 1 or 0)
     + (spec.xlabel and 1 or 0)
-    + ((spec.legend_position == "bottom" and spec.legend and #spec.legend > 0) and 1 or 0)
+    + llines
   local rows = ctx.height - extra
   rows = math.min(rows, spec.height or 15)
   return math.max(cols, 10), math.max(rows, spec.min_rows or ctx.min_plot_height or 3)
@@ -177,8 +306,20 @@ end
 ---Plot row r: its y tick label in the margin, the border, the body's line padded to the
 ---plot's width, and a legend entry on the right.
 local function plot_row(f, body, r, ylab, rlab)
-  local spec, ch = f.spec, f.ch
+  local ch = f.ch
   local b = builder()
+  local e = f.beside and f.block.lines[r + 1] -- the legend's line beside this row
+  if f.ll > 0 then -- a legend on the left
+    local base = b.pos
+    if e then
+      b.put(e.text)
+      for _, sp in ipairs(e.spans) do
+        b.spans[#b.spans + 1] = { base + sp[1], base + sp[2], sp[3] }
+      end
+    end
+    b.put(string.rep(" ", f.ll - (e and W.width(e.text) or 0)))
+    e = nil
+  end
   local label = ylab[r]
   if f.m > 0 then
     b.put(string.rep(" ", f.m - (label and W.width(label) or 0)))
@@ -205,7 +346,6 @@ local function plot_row(f, body, r, ylab, rlab)
   if f.border then
     b.put(ch.v, f.g_border)
   end
-  local e = spec.legend_position == "right" and (spec.legend or {})[r + 1]
   -- the right axes' labels, each in room for its widest (but the trailing blanks)
   local last = 0
   for i, w in ipairs(f.rw) do
@@ -225,8 +365,11 @@ local function plot_row(f, body, r, ylab, rlab)
   end
   if e then
     b.put(" ")
-    b.put(e.symbol or "■", e.group)
-    b.put(" " .. W.truncate(e.label, 24), e.label_group or f.g_legend)
+    local at = b.pos
+    b.put(e.text)
+    for _, sp in ipairs(e.spans) do
+      b.spans[#b.spans + 1] = { at + sp[1], at + sp[2], sp[3] }
+    end
   end
   add(f, b.done())
 end
@@ -270,18 +413,16 @@ local function x_axis(f)
   add(f, s, #s > 0 and { { 0, #s, f.g_axis } } or nil)
 end
 
----The legend on one line below the plot.
-local function bottom_legend(f, legend)
-  local b = builder()
-  b.put(string.rep(" ", f.left))
-  for i, e in ipairs(legend) do
-    if i > 1 then
-      b.put("  ")
+---The legend's lines above or below the plot, from its left edge.
+local function legend_lines(f)
+  for _, l in ipairs(f.block.lines) do
+    local pad = f.left - f.ll
+    local spans = {}
+    for _, sp in ipairs(l.spans) do
+      spans[#spans + 1] = { pad + sp[1], pad + sp[2], sp[3] }
     end
-    b.put(e.symbol or "■", e.group)
-    b.put(" " .. e.label, e.label_group or f.g_legend)
+    add(f, string.rep(" ", pad) .. l.text, spans)
   end
-  add(f, b.done())
 end
 
 ---Compose the frame around a plot body of exactly cols x rows characters.
@@ -297,7 +438,13 @@ function M.render(ctx, spec, body)
   end
   local m = margin(spec)
   local border = spec.border ~= false
+  local block = legend_block(ctx, spec, ctx.width - m - (m > 0 and 1 or 0))
+  local pos = block and spec.legend_position
+  local ll = (block and pos == "left") and block.width + 1 or 0
   local f = {
+    block = block or { lines = {} },
+    beside = pos == "right" or pos == "left",
+    ll = ll,
     spec = spec,
     ch = spec.chars or borders.STYLES.single,
     g_border = ctx.css:border_hl("plot"),
@@ -307,16 +454,19 @@ function M.render(ctx, spec, body)
     m = m,
     m2 = right_margin(spec),
     rw = right_widths(spec),
-    left = m + (m > 0 and 1 or 0),
+    left = ll + m + (m > 0 and 1 or 0),
     border = border,
     plot_w = cols + (border and 2 or 0),
     lines = {},
     hl = {},
   }
+  if pos == "top" then
+    legend_lines(f)
+  end
   if has_titles(spec) then
     local g = ctx.css:hl("axis-title")
-    local t = W.truncate(spec.ylabel or "", ctx.width)
-    local spans = t ~= "" and { { 0, #t, g } } or {}
+    local t = string.rep(" ", ll) .. W.truncate(spec.ylabel or "", ctx.width)
+    local spans = spec.ylabel and { { ll, #t, g } } or {}
     local edge = f.left + f.plot_w -- each right axis' title ends over its labels
     for i, a in ipairs(spec.right_axes or {}) do
       edge = edge + (f.rw[i] > 0 and f.rw[i] + 1 or 0)
@@ -365,9 +515,8 @@ function M.render(ctx, spec, body)
       centered(f, spec.xlabel, ctx.css:hl("axis-title"))
     end
   end
-  local legend = spec.legend or {}
-  if spec.legend_position == "bottom" and #legend > 0 then
-    bottom_legend(f, legend)
+  if pos == "bottom" then
+    legend_lines(f)
   end
   return { lines = f.lines, hl = f.hl }
 end

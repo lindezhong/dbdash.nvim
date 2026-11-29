@@ -12,7 +12,6 @@
 --   between two values in a row)
 --   allIsNull, allIsZero (true / false), allValues, uniqueValues ("[a, b, c]")
 -- The numeric ones read numbers (decimals that arrive as text too).
-local C = require("dbdash.render.charts.lib.common")
 
 local M = {}
 
@@ -112,7 +111,8 @@ local function list(values, n, unique)
     local v = values[i]
     if present(v) and not (unique and seen[v]) then
       seen[v] = true
-      out[#out + 1] = C.text(v)
+      out[#out + 1] = type(v) == "number" and require("dbdash.render.format").number(v)
+        or tostring(v)
     end
   end
   return "[" .. table.concat(out, ", ") .. "]"

@@ -361,3 +361,25 @@ panels:
       axes:
         x_axis: { placement: top }
         y_axis: { placement: right }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 80 + abs(random() % 60) AS api,
+               40 + abs(random() % 30) AS db, 10 + abs(random() % 90) AS cache
+        FROM h
+    show:
+      type: line
+      title: "legend_calcs; legend { --display-mode: table, --sort }"
+      description: |
+        `legend_calcs` adds each series' calculations to the legend (Grafana `legend.calcs`;
+        the reducers of a stat's `reduce`), in the values' `unit`.
+        `legend { --display-mode: table }` writes them as a table, a column each;
+        `--sort: mean` with `--sort-desc: true` puts the largest mean first; `--position`
+        is right, bottom, top or left.
+      x_column: hour
+      y_columns: [api, db, cache]
+      unit: ms
+      decimals: 0
+      legend_calcs: [mean, max, lastNotNull]
+    style:
+      legend: { --position: bottom, --display-mode: table, --sort: mean, --sort-desc: true }

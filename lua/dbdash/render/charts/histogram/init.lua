@@ -21,7 +21,7 @@ local M = {
     }
   end, { G.series({ "point" }), G.marks(), G.bars() }),
   style = {},
-  properties = P.pick({ "gap", "position" }),
+  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
 }
 
 return M

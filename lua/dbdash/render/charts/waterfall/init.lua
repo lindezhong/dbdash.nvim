@@ -35,7 +35,7 @@ local M = {
     ["chart.waterfall bar.decrease"] = { color = "DbDashWaterfallDecrease" },
     ["chart.waterfall bar.total"] = { color = "DbDashWaterfallTotal" },
   },
-  properties = P.pick({ "gap", "position" }),
+  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
   highlights = {
     DbDashWaterfallIncrease = { link = "DiagnosticOk" },
     DbDashWaterfallDecrease = { link = "DiagnosticError" },

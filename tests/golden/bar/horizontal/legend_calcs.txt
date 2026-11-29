@@ -1,0 +1,69 @@
+│                       ┌───────────────────────────────────────────────┐
+  ^ 23-170 DbDashBorder
+│                    IT │■■■■■■■■■■■■■■■ 42                             │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-71 DbDashSeries1
+  ^ 72-74 DbDashNumber
+  ^ 103-106 DbDashBorder
+│                       │ 1                                             │
+  ^ 23-26 DbDashBorder
+  ^ 27-28 DbDashNumber
+  ^ 73-76 DbDashBorder
+│                       │                                               │
+  ^ 23-26 DbDashBorder
+  ^ 73-76 DbDashBorder
+│                    HR │■■■ 7                                          │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-35 DbDashSeries1
+  ^ 36-37 DbDashNumber
+  ^ 79-82 DbDashBorder
+│                       │■ 2                                            │
+  ^ 23-26 DbDashBorder
+  ^ 26-29 DbDashSeries2
+  ^ 30-31 DbDashNumber
+  ^ 75-78 DbDashBorder
+│                       │                                               │
+  ^ 23-26 DbDashBorder
+  ^ 73-76 DbDashBorder
+│               Finance │■■■■■ 15                                       │
+  ^ 15-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-41 DbDashSeries1
+  ^ 42-44 DbDashNumber
+  ^ 83-86 DbDashBorder
+│                       │■ 3                                            │
+  ^ 23-26 DbDashBorder
+  ^ 26-29 DbDashSeries2
+  ^ 30-31 DbDashNumber
+  ^ 75-78 DbDashBorder
+│                       │                                               │
+  ^ 23-26 DbDashBorder
+  ^ 73-76 DbDashBorder
+│Research & Development │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 120│
+  ^ 0-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-155 DbDashSeries1
+  ^ 156-159 DbDashNumber
+  ^ 159-162 DbDashBorder
+│                       │■ 4                                            │
+  ^ 23-26 DbDashBorder
+  ^ 26-29 DbDashSeries2
+  ^ 30-31 DbDashNumber
+  ^ 75-78 DbDashBorder
+│                       └───────────────────────────────────────────────┘
+  ^ 23-170 DbDashBorder
+│                                    sum  mean
+  ^ 36-39 DbDashLegend
+  ^ 41-45 DbDashLegend
+│                       ■ headcount  184    46
+  ^ 23-26 DbDashSeries1
+  ^ 27-36 DbDashLegend
+  ^ 38-41 DbDashLegend
+  ^ 45-47 DbDashLegend
+│                       ■ id          10   2.5
+  ^ 23-26 DbDashSeries2
+  ^ 27-29 DbDashLegend
+  ^ 39-41 DbDashLegend
+  ^ 44-47 DbDashLegend

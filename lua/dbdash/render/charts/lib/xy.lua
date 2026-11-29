@@ -303,11 +303,19 @@ local function frame_spec(plot, axes)
     legend[i] =
       { label = s.label, group = s.group, label_group = C.item_hl(ctx, "legend", i, "legend") }
   end
+  local values = {} -- each series' real values, for the legend's calcs
+  for i, s in ipairs(plot.series) do
+    values[i] = {}
+    for _, p in ipairs(s.points) do
+      values[i][#values[i] + 1] = p.real
+    end
+  end
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     placement = axes.placement,
     legend = legend,
+    legend_calcs = C.legend_calcs(plot.show, legend, values, axes.ynumber),
     legend_position = C.legend_position(ctx, #plot.series),
     height = ctx.plot_height,
   }

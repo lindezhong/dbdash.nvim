@@ -380,6 +380,7 @@ function M.horizontal(ctx, bars, o)
     height = math.max(#rows, 1),
     min_rows = math.max(#rows, 1),
     legend = o.legend,
+    legend_calcs = o.legend and o.legend.calcs,
     legend_position = o.legend_position,
   }
   for i, l in ipairs(spec.ylabels) do
@@ -518,6 +519,7 @@ function M.vertical(ctx, bars, o)
     placement = o.axes and o.axes.placement,
     height = ctx.plot_height,
     legend = o.legend,
+    legend_calcs = o.legend and o.legend.calcs,
     legend_position = o.legend_position,
   }
   local _, labels = C.y_ticks(ctx, lo, hi, 15, o.value_number)
@@ -595,6 +597,24 @@ end
 
 ---Bars from x_column and y_column / y_columns / series_column (bar charts), sorted and
 ---cut to style.top. Returns the bars and the legend (several series).
+---The legend's calcs (C.legend_calcs) of each series' values, by its label.
+local function legend_calcs(show, bars, legend)
+  local by = {}
+  for _, b in ipairs(bars) do
+    for _, sg in ipairs(b.segments or {}) do
+      if sg.series then
+        by[sg.series] = by[sg.series] or {}
+        table.insert(by[sg.series], sg.value)
+      end
+    end
+  end
+  local values = {}
+  for i, e in ipairs(legend) do
+    values[i] = by[e.label] or {}
+  end
+  return C.legend_calcs(show, legend, values, C.axes(show).ynumber)
+end
+
 function M.from_show(rs, show, ctx)
   local bars, legend = {}, nil
   if nn(show.series_column) then
@@ -679,6 +699,9 @@ function M.from_show(rs, show, ctx)
       end
       ::continue::
     end
+  end
+  if legend then
+    legend.calcs = legend_calcs(show, bars, legend)
   end
   return ordered(bars, show), legend
 end

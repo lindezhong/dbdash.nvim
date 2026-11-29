@@ -13,7 +13,7 @@ local M = {
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
   end, { G.series({ "point" }), G.legend(), G.marks() }),
-  properties = P.pick({ "position" }),
+  properties = P.pick({ "position", "display-mode", "sort", "sort-desc" }),
   style = {},
 }
 

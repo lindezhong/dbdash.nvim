@@ -152,7 +152,15 @@ function M.render(rs, show, ctx)
       symbol = s.mark == "line" and "─" or "■",
     }
   end
+  local values = {} -- each series' values, for the legend's calcs
+  for i, s in ipairs(series) do
+    values[i] = {}
+    for _, row in ipairs(rs.rows) do
+      values[i][#values[i] + 1] = C.num(row[s.index])
+    end
+  end
   local spec = {
+    legend_calcs = C.legend_calcs(show, legend, values, axes.ynumber),
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     right_axes = r.y2[3] and { { labels = {}, label = a2.title } } or nil,

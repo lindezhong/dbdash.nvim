@@ -26,7 +26,7 @@ local M = {
   style = {
     ["chart.bar errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
   },
-  properties = P.pick({ "gap", "position" }),
+  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
 }
 
 return M

@@ -236,6 +236,7 @@ dbdash-schema-show.id_column	dbdash-schema.txt	/*dbdash-schema-show.id_column*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
+dbdash-schema-show.legend_calcs	dbdash-schema.txt	/*dbdash-schema-show.legend_calcs*
 dbdash-schema-show.low_column	dbdash-schema.txt	/*dbdash-schema-show.low_column*
 dbdash-schema-show.mappings	dbdash-schema.txt	/*dbdash-schema-show.mappings*
 dbdash-schema-show.mark_lines	dbdash-schema.txt	/*dbdash-schema-show.mark_lines*

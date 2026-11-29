@@ -864,8 +864,11 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --gap                         bar, histogram, waterfall: bar: columns or
                                 lines between categories; funnel: chart:
                                 between stages
-  --position                    legend: right, bottom; bar value: end,
-                                inside
+  --position                    legend: right, bottom, top, left; bar
+                                value: end, inside
+  --display-mode                legend: list, table (of legend_calcs)
+  --sort                        legend: name, or one of legend_calcs
+  --sort-desc                   legend: --sort from the largest
   --color-scale                 heatmap: "#rrggbb" stops, low to high
   --color-steps                 heatmap: [{ value, color }] (piecewise)
 A property that is none of these and does not start with -- is an error.
@@ -1109,7 +1112,13 @@ order of the rows. A series is the `series` element `series:nth-child(N)`
 (`series.<name>` when its name is an identifier): its color is its
 `color`, else the palette's Nth (`palette`: theme or tableau, |dbdash-css|).
 The legend shows with two series or more (`legend { display: none }` hides
-it, `legend { --position: bottom }` moves it under the chart).
+it, `legend { --position: bottom | top | left }` moves it under, above or
+left of the chart). `legend_calcs` adds each series' calculations to it
+(Grafana legend.calcs; reducers as a stat's `reduce`, |dbdash-chart-stat|,
+in the values' |dbdash-chart-numbers|): `legend_calcs: [mean, max,
+lastNotNull]`. `legend { --display-mode: table }` writes them as a table, a
+column each (Grafana displayMode); `--sort: name | <a calc>` orders the
+entries, `--sort-desc: true` from the largest (Grafana sortBy, sortDesc).
 
 Renderers                                                      *dbdash-styles*
 

@@ -1,0 +1,104 @@
+│              ┌────────────────────────────────────────────────────────┐
+  ^ 14-188 DbDashBorder
+│■ Signups 150 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠔⠑⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-3 DbDashSeries2
+  ^ 3-11 DbDashLegend
+  ^ 12-15 DbDashAxis
+  ^ 16-19 DbDashBorder
+  ^ 121-133 DbDashSeries1
+  ^ 187-190 DbDashBorder
+│■ visits      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠤⡀⠀⠀⠀⠀⠀⠀⢀⠔⠁⠀⠀⠀⠑⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-3 DbDashSeries1
+  ^ 3-10 DbDashLegend
+  ^ 16-19 DbDashBorder
+  ^ 88-97 DbDashSeries1
+  ^ 115-124 DbDashSeries1
+  ^ 133-139 DbDashSeries1
+  ^ 187-190 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⠊⠀⠈⠑⢄⠀⠀⠀⡠⠃⠀⠀⠀⠀⠀⠀⠀⢣⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 83-89 DbDashSeries1
+  ^ 92-101 DbDashSeries1
+  ^ 110-116 DbDashSeries1
+  ^ 137-140 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡸⠀⠀⠀⠀⠀⠀⢣⢀⠎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢱⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 80-83 DbDashSeries1
+  ^ 101-110 DbDashSeries1
+  ^ 140-143 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠃⠀⠀⠀⠀⠀⠀⠀⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢣⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 77-83 DbDashSeries1
+  ^ 104-107 DbDashSeries1
+  ^ 143-146 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│          100 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠣⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 10-13 DbDashAxis
+  ^ 14-17 DbDashBorder
+  ^ 77-80 DbDashSeries1
+  ^ 146-152 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡸⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 74-77 DbDashSeries1
+  ^ 149-155 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠙⢄⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 71-77 DbDashSeries1
+  ^ 155-161 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠱⡀⠀⠀⠀⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 71-74 DbDashSeries1
+  ^ 161-167 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│           50 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢰⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢤⠀⠀⠀⠀⠀│
+  ^ 11-13 DbDashAxis
+  ^ 14-17 DbDashBorder
+  ^ 68-74 DbDashSeries1
+  ^ 164-170 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡎⠀⠀⠀⠀⠀⠀⣀⠀⠀⠀⠀⠀⠀⠀⠀⣀⠤⠤⠢⠤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠑⢄⠀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 68-71 DbDashSeries1
+  ^ 89-92 DbDashSeries2
+  ^ 116-137 DbDashSeries2
+  ^ 170-176 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡜⠀⠀⠀⢀⡔⠊⠉⠀⠉⠉⠑⠢⠤⠒⠊⠉⠀⠀⠀⠀⠀⠀⠈⠉⠒⢄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠢⡀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 65-68 DbDashSeries1
+  ^ 77-89 DbDashSeries2
+  ^ 92-116 DbDashSeries2
+  ^ 134-149 DbDashSeries2
+  ^ 173-182 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡜⠀⠀⢀⠔⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠑⠒⠤⢄⡀⠀⠀⠀⠀⠀⠘⢄│
+  ^ 14-17 DbDashBorder
+  ^ 62-65 DbDashSeries1
+  ^ 71-80 DbDashSeries2
+  ^ 146-164 DbDashSeries2
+  ^ 179-185 DbDashSeries1
+  ^ 185-188 DbDashBorder
+│              │⢄⣀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠜⠀⢀⠔⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠒⠢⢄⣀⠀⠀│
+  ^ 14-17 DbDashBorder
+  ^ 17-23 DbDashSeries1
+  ^ 56-62 DbDashSeries1
+  ^ 65-74 DbDashSeries2
+  ^ 161-179 DbDashSeries2
+  ^ 185-188 DbDashBorder
+│            0 │⠤⠤⠭⠭⢖⣒⣢⣤⣤⣤⣤⣤⡲⠥⠔⠊⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠑│
+  ^ 12-13 DbDashAxis
+  ^ 14-17 DbDashBorder
+  ^ 17-23 DbDashSeries2
+  ^ 23-59 DbDashSeries1
+  ^ 59-68 DbDashSeries2
+  ^ 179-185 DbDashSeries2
+  ^ 185-188 DbDashBorder
+│              └────────────────────────────────────────────────────────┘
+  ^ 14-188 DbDashBorder
+│               00:00       06:00   09:00  12:00  15:00  18:00  21:00
+  ^ 0-68 DbDashAxis

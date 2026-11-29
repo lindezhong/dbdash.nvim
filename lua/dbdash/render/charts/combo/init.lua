@@ -18,7 +18,7 @@ local M = {
   end, { G.series({}), G.legend(), G.marks() }),
   style = {},
   -- bar { --gap }: blank columns between the x values
-  properties = P.pick({ "gap" }),
+  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
 }
 
 return M

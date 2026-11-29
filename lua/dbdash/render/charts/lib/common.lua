@@ -386,14 +386,42 @@ function M.axes(show)
   }
 end
 
----Legend position from the legend element: "right" (default), "bottom" (position:
----bottom) or "none" (display: none, or a single series without a position set).
+---Legend position from the legend element: "right" (default), "bottom", "top" or "left"
+---(--position), or "none" (display: none, or a single series without a position set).
 function M.legend_position(ctx, count)
   local c = ctx.css:get("legend")
   if c.display == "none" or (count < 2 and not c["--position"]) then
     return "none"
   end
-  return c["--position"] == "bottom" and "bottom" or "right"
+  local p = c["--position"]
+  return (p == "bottom" or p == "top" or p == "left") and p or "right"
+end
+
+---The legend's calculations (show.legend_calcs: reducers of lib/reduce, Grafana
+---legend.calcs) of each entry's values (`values[i]`, numbers), written in `number` (a
+---lib/numbers spec): each entry's calcs (texts) and calc_values (by id, to sort by); the
+---ids, nil without any.
+---@return string[]?
+function M.legend_calcs(show, legend, values, number)
+  local ids = nn(show.legend_calcs)
+  if not ids or #ids == 0 then
+    return nil
+  end
+  local R = require("dbdash.render.charts.lib.reduce")
+  for _, id in ipairs(ids) do
+    if not R.known(id) then
+      require("dbdash.util.error").raise("render", ("legend_calcs: unknown reduce '%s'"):format(id))
+    end
+  end
+  for i, e in ipairs(legend) do
+    local v = values[i] or {}
+    e.calc_values = R.calcs(v, #v, ids)
+    e.calcs = {}
+    for k, id in ipairs(ids) do
+      e.calcs[k] = N.text(e.calc_values[id], number)
+    end
+  end
+  return ids
 end
 
 ---Numeric y ticks for a canvas with `rows` character rows: labels on rows that are hit,

@@ -1121,6 +1121,13 @@ definitions:
           bargauge; Grafana noValue).
       mappings:
         $ref: "#/definitions/mappings"
+      legend_calcs:
+        type: array
+        items: { $ref: "#/definitions/reducer" }
+        description: >-
+          line, area, scatter, bubble, bar, histogram, combo: each
+          series' calculations in the legend (Grafana legend.calcs), e.g.
+          [mean, max, lastNotNull]; in the values' number fields.
       label:
         type: string
         description: "stat and gauge: a muted line under the value."
@@ -1702,10 +1709,25 @@ definitions:
           description: >-
             bar, histogram: bar: columns or lines between categories.
         "--position":
-          enum: [right, bottom, end, inside]
+          enum: [right, bottom, top, left, end, inside]
           description: >-
-            Charts with a legend: legend: right or bottom; bar, histogram:
-            value: end or inside the bar.
+            Charts with a legend: legend: right, bottom, top or left; bar,
+            histogram: value: end or inside the bar.
+        "--display-mode":
+          enum: [list, table]
+          default: list
+          description: >-
+            legend: its entries in a line (list), or a table of their
+            legend_calcs, a column each (Grafana's legend displayMode).
+        "--sort":
+          type: string
+          description: >-
+            legend: its entries by name or by one of legend_calcs (Grafana
+            sortBy).
+        "--sort-desc":
+          type: boolean
+          default: false
+          description: "legend: --sort from the largest (Grafana sortDesc)."
         "--color-scale":
           type: array
           minItems: 1

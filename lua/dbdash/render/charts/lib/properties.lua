@@ -4,13 +4,28 @@ local syntax = require("dbdash.css.properties").syntax
 
 local M = {}
 
----legend { --position: right | bottom }; bar value { --position: end | inside }.
+---legend { --position: right | bottom | top | left }; bar value { --position: end |
+---inside }.
 M.position = {
   inherited = false,
   initial = nil,
-  parse = syntax.enum("right", "bottom", "end", "inside"),
+  parse = syntax.enum("right", "bottom", "top", "left", "end", "inside"),
   damage = "relayout",
 }
+
+---legend { --display-mode: list | table }: its entries in a line (list), or a table of
+---their calcs, a column each (Grafana's legend displayMode).
+M["display-mode"] = {
+  inherited = false,
+  initial = "list",
+  parse = syntax.enum("list", "table"),
+  damage = "relayout",
+}
+
+---legend { --sort: name | <a calc of legend_calcs> }: its entries in that order (Grafana
+---sortBy); --sort-desc: true from the largest.
+M.sort = { inherited = false, initial = nil, parse = syntax.string, damage = "relayout" }
+M["sort-desc"] = { inherited = false, initial = false, parse = syntax.boolean, damage = "relayout" }
 
 ---bar { --gap: N }: blank lines (columns) between bars.
 M.gap = { inherited = false, initial = nil, parse = syntax.int(0), damage = "relayout" }
