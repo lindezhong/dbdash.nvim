@@ -906,6 +906,11 @@ definitions:
         description: >-
           treemap: the group of each row: the groups' rectangles first,
           their rows inside (one level).
+      from_column:
+        type: string
+        description: >-
+          bar: where each bar starts (one series): a bar from it to the
+          value, a range; as lollipops a dumbbell (a dot at each end).
       target_column:
         type: string
         description: "bullet: the target of each row (its ┃)."

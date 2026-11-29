@@ -1164,13 +1164,20 @@ value and series columns (long, |dbdash-chart-series|): >sql
                  without the zoom)
   axes.y_axis    min_value, max_value, format; mark_lines on the value
                  axis (|dbdash-chart-axes|)
+  from_column    where each bar starts (one series): a bar from it to the
+                 value, a range (its text "from–to"); as lollipops a
+                 dumbbell, a dot at each end
 
 Style: `series { color }`, `bar { width, --gap }` (`width`: columns or
 lines per bar; `--gap`: blank ones between categories), `value { display,
 --position }` (`--position: inside` writes the value inside the end of the
 bar), `bar[category=Food]` / `bar.<category>` one bar, `legend`.
-Renderers: `horizontal` (default) and `vertical`. Example:
-`example/charts/bar.yaml`.
+Renderers: `horizontal` (default), `vertical` and `lollipop` (a stem to a
+dot at the value, a row each; with from_column a dumbbell): >
+    North ─────────────────────────────────────● 120
+    South ────────────────────────● 80
+     East ●──────────────● 40–95   (from_column)
+<Example: `example/charts/bar.yaml`.
 
 ------------------------------------------------------------------------------
 Histogram                                            *dbdash-chart-histogram*

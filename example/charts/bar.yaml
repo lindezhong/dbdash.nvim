@@ -163,3 +163,48 @@ panels:
       y_column: delta
       axes:
         y_axis: { format: "{:.0f} pts" }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
+        UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
+        UNION ALL SELECT 'West', 60, 62
+    show:
+      type: bar
+      title: "lollipop: a stem to a dot"
+      description: |
+        `chart { renderer: lollipop }`: a stem from the axis to a dot at the value, a row
+        each; lighter than solid bars when there are many categories.
+      x_column: region
+      y_column: this_year
+    style:
+      chart: { renderer: lollipop }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
+        UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
+        UNION ALL SELECT 'West', 60, 62
+    show:
+      type: bar
+      title: "from_column: a dumbbell (lollipop), a range (vertical)"
+      description: |
+        `from_column` starts each bar at another value: lollipops become dumbbells (a dot
+        at each end, last year to this year); bars become ranges.
+      x_column: region
+      y_column: this_year
+      from_column: last_year
+    style:
+      chart: { renderer: lollipop }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS low, 120 AS high
+        UNION ALL SELECT 'South', 70, 95 UNION ALL SELECT 'East', 40, 95
+    show:
+      type: bar
+      title: "from_column, vertical: ranges"
+      x_column: region
+      y_column: high
+      from_column: low
+      description: |
+        Bars from `from_column` to the value: each region's range, low to high.
+    style:
+      chart: { renderer: vertical }

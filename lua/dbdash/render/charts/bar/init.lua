@@ -6,7 +6,7 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
-  renderers = { "horizontal", "vertical" },
+  renderers = { "horizontal", "vertical", "lollipop" },
   -- series, bar[category][series] > value, legend > legend-item (several series), mark
   parts = content.parts(function(rs, show)
     local names, cats = content.bar_model(rs, show)

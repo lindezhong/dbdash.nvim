@@ -1,0 +1,28 @@
+│      ┌────────────────────────────────────────────────────────────────┐
+  ^ 6-204 DbDashBorder
+│North │                                           ●────────────● 90–120│
+  ^ 0-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 52-94 DbDashSeries1
+  ^ 95-103 DbDashNumber
+  ^ 103-106 DbDashBorder
+│South │                                      ●─────● 95–80             │
+  ^ 0-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 47-68 DbDashSeries1
+  ^ 69-76 DbDashNumber
+  ^ 89-92 DbDashBorder
+│ East │                   ●────────────────────────● 40–95             │
+  ^ 1-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 28-106 DbDashSeries1
+  ^ 107-114 DbDashNumber
+  ^ 127-130 DbDashBorder
+│ West │                             ● 60–62                            │
+  ^ 1-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 38-41 DbDashSeries1
+  ^ 42-49 DbDashNumber
+  ^ 77-80 DbDashBorder
+│      └────────────────────────────────────────────────────────────────┘
+  ^ 6-204 DbDashBorder

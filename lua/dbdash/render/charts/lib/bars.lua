@@ -40,7 +40,8 @@ end
 ---@field group string
 ---@field segments { value: number, group: string, series: string? }[]?
 ---@field from number? where the bar starts on the value axis (default 0: floating bars,
----a waterfall's)
+---a waterfall's and a dumbbell's)
+---@field text string? its value's text (default the sum of its segments)
 
 ---Every bar's segments (a plain bar is one segment).
 local function segments(b)
@@ -191,6 +192,14 @@ local function bar_line(ctx, g, r, i, text, o, hl)
   for _, s in ipairs(r.segs) do
     local len = g.span > 0 and math.abs(s.value) / g.span * g.room or 0
     local bar = hbar(len, o.fine, o.glyph)
+    if o.lollipop then -- a stem to a dot at its end (a dumbbell: a dot at each end)
+      local n = math.max(1, math.floor(len + 0.5))
+      local dot_start = r.bar.from and n > 1 and "●" or ""
+      bar = dot_start .. string.rep("─", n - 1 - W.width(dot_start)) .. "●"
+      if s.value < 0 then
+        bar = "●" .. string.rep("─", n - 1 - W.width(dot_start)) .. dot_start
+      end
+    end
     local bw = W.width(bar)
     local start
     if s.value < 0 then
@@ -310,7 +319,7 @@ function M.horizontal(ctx, bars, o)
       for _, s in ipairs(r.segs) do
         total = total + s.value
       end
-      texts[i] = fmt.value(total, o.value_format)
+      texts[i] = r.bar.text or fmt.value(total, o.value_format)
       vw = math.max(vw, W.width(texts[i]))
     end
   end
@@ -417,7 +426,7 @@ local function vertical_bar(ctx, g, v, i, b, o)
     top_h = to
     local vg = o.show_values and not v.stacked and value_group(ctx, s)
     if vg then
-      local text = fmt.value(s.value, o.value_format)
+      local text = b.text or fmt.value(s.value, o.value_format)
       put_value(g, o, text, start_c + math.floor((bw - W.width(text)) / 2), to, bw + 1, vg)
     end
   end
@@ -521,6 +530,8 @@ function M.from_show(rs, show, ctx)
   else
     local xi = C.col(rs, nn(show.x_column), "x_column")
     local series = C.series(rs, show)
+    local fi = nn(show.from_column) and C.col(rs, show.from_column, "from_column")
+    local vf = C.axes(show).yformat
     local entries = {} -- (several series: their legend)
     if #series > 1 then
       for i, s in ipairs(series) do
@@ -536,11 +547,14 @@ function M.from_show(rs, show, ctx)
       local label = C.text(row[xi])
       if #series == 1 then
         local v = C.num(row[series[1].index])
+        local from = fi and C.num(row[fi])
         if v then
           local k = #bars + 1
           bars[k] = {
             label = label,
-            value = v,
+            value = from and v - from or v,
+            from = from or nil, -- from_column: a bar from it to the value (a dumbbell)
+            text = from and (fmt.value(from, vf) .. "–" .. fmt.value(v, vf)) or nil,
             group = bar_group(ctx, k, C.color(ctx, show, 1, nil, label)),
             item = k,
           }

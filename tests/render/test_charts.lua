@@ -245,7 +245,7 @@ T["registry: custom renderers; renderer and canvas from computed styles"] = func
   out = render.render(fx.hourly_visits(), LINE, SIZE)
   eq(table.concat(out.lines):find("█", 1, true) ~= nil, true)
   require("dbdash").setup({})
-  eq(registry.names("chart/bar/", realm()), { "horizontal", "mine", "vertical" })
+  eq(registry.names("chart/bar/", realm()), { "horizontal", "lollipop", "mine", "vertical" })
 end
 
 T["per-item selectors: one bar, one legend item"] = function()
@@ -460,6 +460,22 @@ T["bar: grouped and stacked series, legend"] = function()
   text = text_of(render.render(bar_rs(), show, { width = 60, height = 20 }))
   -- totals
   eq({ text:find("■ 6 ", 1, true) ~= nil, text:find("■ 11", 1, true) ~= nil }, { true, true })
+end
+
+T["bar: lollipops, from_column ranges and dumbbells"] = function()
+  local rs = resultset.new({
+    { name = "region", type = "string" },
+    { name = "y2025", type = "integer" },
+    { name = "y2026", type = "integer" },
+  }, { { "North", 90, 120 }, { "South", 95, 80 }, { "East", 40, 95 }, { "West", 60, 62 } })
+  local show = { type = "bar", x_column = "region", y_column = "y2026" }
+  golden(show, rs, "lollipop", chart("lollipop"))
+  local dumbbell = vim.tbl_extend("force", show, { from_column = "y2025" })
+  golden(dumbbell, rs, "dumbbell", chart("lollipop"))
+  golden(dumbbell, rs, "range", chart("horizontal"))
+  golden(dumbbell, rs, "range", chart("vertical"))
+  -- South went down: its bar from 95 back to 80, its text both ends
+  eq(text_of(render.render(rs, dumbbell, SIZE)):find("95–80", 1, true) ~= nil, true)
 end
 
 T["bar: sort, top, inside values, mark_lines labels"] = function()
