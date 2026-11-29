@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Gauge: every renderer and option, one panel each (press K on a panel). After Grafana's
+# gauge panel: one value between min and max on an arc or a bar, colored by the thresholds
+# it reaches, the thresholds' bands, and how far the arc sweeps.
+
+title: "Gauge"
+description: |
+  A gauge shows one value between `min` (default 0) and `max` (default 100). The value is
+  the first row of `value_column` (default: the first numeric column), or `reduce` of all
+  rows, as in a stat. See `:help dbdash-chart-gauge`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5s
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 40 + abs(random() % 60) AS cpu
+    show:
+      type: gauge
+      title: "arc (default): thresholds (notify), unit, label"
+      description: |
+        The arc fills from `min` to the value. `thresholds` give the bar and the value a class
+        (>= 70 `warning`, >= 90 `danger`), which the default style colors; a step with
+        `notify: true` also notifies once when the value rises to it.
+      value_column: cpu
+      unit: "%"
+      label: all cores
+      thresholds:
+        - { value: 70, class: warning }
+        - { value: 90, class: danger, notify: true }
+  - query:
+      sql: |
+        SELECT 40 + abs(random() % 60) AS cpu
+    show:
+      type: gauge
+      title: "threshold { display: block }, --angle: 240"
+      description: |
+        The thresholds' bands on the arc's outer edge: where each step starts, whatever the
+        value. `chart { --angle: 240 }` sweeps a horseshoe (180 by default, 360 a ring).
+      thresholds:
+        - { value: 70, class: warning }
+        - { value: 90, class: danger }
+    style:
+      chart: { --angle: 240 }
+      threshold: { display: block }
+  - query:
+      sql: |
+        SELECT 2 AS gb UNION ALL SELECT 3 UNION ALL SELECT 1.5
+    show:
+      type: gauge
+      title: "bar: reduce, min, max, format, prefix"
+      description: |
+        One bar across the panel. `reduce: sum` adds the rows up; `min` and `max` set the
+        range, `format` and `prefix` write the value and the ends.
+      reduce: sum
+      min: 0
+      max: 8
+      format: "{:.1f}"
+      prefix: "~"
+      unit: GB
+      thresholds_below: true
+      thresholds:
+        - { value: 2, class: danger }
+    style:
+      chart: { renderer: bar }
+      track: { content: "·" }
+      threshold: { display: block }

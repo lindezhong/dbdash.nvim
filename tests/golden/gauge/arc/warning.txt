@@ -1,0 +1,29 @@
+│                    ⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⣿⣿⣿⣿⣿⣶⣶⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 44-92 DiagnosticWarn
+│                    ⠀⠀⠀⠀⠀⢀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀
+  ^ 35-101 DiagnosticWarn
+│                    ⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 29-107 DiagnosticWarn
+│                    ⠀⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⠿⠛⠋⠉⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀
+  ^ 26-110 DiagnosticWarn
+│                    ⠀⢰⣿⣿⣿⣿⣿⣿⡿⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⢿⣿⣿⣿⣿⣿⣿⡆⠀
+  ^ 23-53 DiagnosticWarn
+  ^ 83-110 DiagnosticWarn
+  ^ 110-113 DbDashMuted
+│                    ⢠⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢻⣿⣿⣿⣿⣿⣿⡄
+  ^ 20-47 DiagnosticWarn
+  ^ 89-104 DiagnosticWarn
+  ^ 104-116 DbDashMuted
+│                    ⣼⣿⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⣿⣿⣧
+  ^ 20-41 DiagnosticWarn
+  ^ 95-116 DbDashMuted
+│                    ⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿
+  ^ 20-41 DiagnosticWarn
+  ^ 95-116 DbDashMuted
+│                    0             85 %           100
+  ^ 20-21 DbDashAxis
+  ^ 34-36 DiagnosticWarn
+  ^ 37-38 DbDashMuted
+  ^ 49-52 DbDashAxis
+│                               all cores
+  ^ 31-40 DbDashMuted

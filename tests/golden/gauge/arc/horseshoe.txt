@@ -1,0 +1,32 @@
+│                          ⠀⠀⠀⠀⢀⣤⣶⣶⣿⣿⣿⣿⣶⣶⣤⡀⠀⠀⠀⠀
+  ^ 38-47 DbDashSeries1
+  ^ 47-74 DbDashMuted
+│                          ⠀⠀⣠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣄⠀⠀
+  ^ 32-50 DbDashSeries1
+  ^ 50-80 DbDashMuted
+│                          ⠀⣴⣿⣿⣿⣿⠟⠉⠁⠀⠀⠈⠉⠻⣿⣿⣿⣿⣦⠀
+  ^ 29-50 DbDashSeries1
+  ^ 50-53 DbDashMuted
+  ^ 59-83 DbDashMuted
+│                          ⢸⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠈⢻⣿⣿⣿⡇
+  ^ 26-44 DbDashSeries1
+  ^ 68-86 DbDashMuted
+│                          ⣿⣿⣿⣿⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⣿⣿⣿⣿
+  ^ 26-41 DbDashSeries1
+  ^ 71-86 DbDashMuted
+│                          ⣿⣿⣿⣿⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣿⣿⣿⣿
+  ^ 26-41 DbDashSeries1
+  ^ 71-86 DbDashMuted
+│                          ⢸⣿⣿⡿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⢿⣿⣿⡇
+  ^ 26-41 DbDashSeries1
+  ^ 71-86 DbDashMuted
+│                          ⠀⠛⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠀
+  ^ 29-35 DbDashSeries1
+  ^ 77-83 DbDashMuted
+│                          0       42 %     100
+  ^ 26-27 DbDashAxis
+  ^ 34-36 DbDashStatValue
+  ^ 37-38 DbDashMuted
+  ^ 43-46 DbDashAxis
+│                               all cores
+  ^ 31-40 DbDashMuted

@@ -28,6 +28,7 @@ dbdash-chart-axes	dbdash.txt	/*dbdash-chart-axes*
 dbdash-chart-bar	dbdash.txt	/*dbdash-chart-bar*
 dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
+dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
 dbdash-chart-line	dbdash.txt	/*dbdash-chart-line*
@@ -183,6 +184,8 @@ dbdash-schema-show.mark_lines.class	dbdash-schema.txt	/*dbdash-schema-show.mark_
 dbdash-schema-show.mark_lines.label	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.label*
 dbdash-schema-show.mark_lines.value	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.value*
 dbdash-schema-show.mark_points	dbdash-schema.txt	/*dbdash-schema-show.mark_points*
+dbdash-schema-show.max	dbdash-schema.txt	/*dbdash-schema-show.max*
+dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*

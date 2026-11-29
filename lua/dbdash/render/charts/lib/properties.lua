@@ -26,6 +26,20 @@ M.curve = {
 ---series { --fill: true }: fill under the line.
 M.fill = { inherited = false, initial = false, parse = syntax.boolean, damage = "relayout" }
 
+---chart { --angle: 180 | 240 | 360 }: how far an arc sweeps (lib/arc.lua); unset, each
+---type's own (pie: 360, gauge: 180).
+M.angle = {
+  inherited = false,
+  initial = nil,
+  parse = function(v)
+    if v == 180 or v == 240 or v == 360 then
+      return v
+    end
+    return nil, "expected 180, 240 or 360"
+  end,
+  damage = "relayout",
+}
+
 ---The properties of `names` (keys of M), as a chart type's `properties`.
 ---@param names string[]
 ---@return table<string, dbdash.css.Property>

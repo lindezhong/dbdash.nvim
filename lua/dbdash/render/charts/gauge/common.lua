@@ -1,0 +1,165 @@
+-- What a gauge's renderers share: its value, its range, the bands of its thresholds and
+-- the elements of its parts.
+local nn = require("dbdash.util.null").nn
+local stat = require("dbdash.render.charts.stat.common")
+
+local M = {}
+
+---The value: the first row of show.value_column (else the first numeric column), or
+---show.reduce of the rows (stat's).
+---@return any value, string? err
+function M.value(rs, show)
+  return stat.value(rs, show)
+end
+
+---The range: show.min (default 0) to show.max (default 100).
+---@return number lo, number hi
+function M.range(show)
+  local lo, hi = tonumber(nn(show.min)) or 0, tonumber(nn(show.max)) or 100
+  if hi <= lo then
+    hi = lo + 1
+  end
+  return lo, hi
+end
+
+---Where `v` is between lo and hi, from 0 to 1.
+function M.fraction(v, lo, hi)
+  return math.max(0, math.min(1, (v - lo) / (hi - lo)))
+end
+
+---The value's text (show.format, prefix) and its unit.
+---@return string text, string? unit
+function M.text(v, show)
+  return stat.text(v, show)
+end
+
+---The bands of the thresholds over [lo, hi], from the low end: { from, to, class } as
+---fractions; one band without a class when there are none.
+---@return { from: number, to: number, class: string? }[]
+function M.bands(show, lo, hi)
+  local T = require("dbdash.render.thresholds")
+  local below = nn(show.thresholds_below) == true
+  local steps = T.steps(nn(show.thresholds), below)
+  -- the class at each value, the steps sorted by value
+  table.sort(steps, function(a, b)
+    return a.value < b.value
+  end)
+  local cuts = { lo }
+  for _, s in ipairs(steps) do
+    if s.value > lo and s.value < hi then
+      cuts[#cuts + 1] = s.value
+    end
+  end
+  cuts[#cuts + 1] = hi
+  local out = {}
+  for i = 1, #cuts - 1 do
+    local mid = (cuts[i] + cuts[i + 1]) / 2
+    local _, step = T.level(mid, T.steps(nn(show.thresholds), below), below)
+    out[#out + 1] = {
+      from = M.fraction(cuts[i], lo, hi),
+      to = M.fraction(cuts[i + 1], lo, hi),
+      class = step and step.class or nil,
+    }
+  end
+  return out
+end
+
+---The computed style and highlight group of part `tag` of the gauge (else the chart's).
+---@return table style, string? group
+function M.part(ctx, tag)
+  local find = require("dbdash.render.content.find")
+  -- find.item's kinds are annotated as the built-in types' (a type's own kind is a string)
+  ---@diagnostic disable-next-line: param-type-mismatch
+  local node = find.child(find.item(ctx.css.node, "gauges", 1), tag)
+  if node then
+    return require("dbdash.css.style").get(node), require("dbdash.css").hl_of(node)
+  end
+  return ctx.css:get(tag), ctx.css:hl(tag)
+end
+
+---The highlight group of a threshold band of `class`.
+function M.band_group(ctx, class)
+  return ctx.css:hl("threshold", { classes = class and { class } or {} })
+end
+
+---Lines with highlight spans ({ col_s, col_e, group }).
+function M.out()
+  local out = { lines = {}, hl = {} }
+  function out.add(o, s, spans)
+    o.lines[#o.lines + 1] = s
+    for _, sp in ipairs(spans or {}) do
+      o.hl[#o.hl + 1] = { row = #o.lines - 1, col_s = sp[1], col_e = sp[2], group = sp[3] }
+    end
+  end
+  return out
+end
+
+---The line under the gauge, `width` wide: min at the left, the value (and unit) in the
+---middle, max at the right; without min and max when they do not fit.
+function M.value_line(ctx, out, show, v, width)
+  local W = require("dbdash.util.width")
+  local text, unit = M.text(v, show)
+  local _, vg = M.part(ctx, "value")
+  local _, ug = M.part(ctx, "unit")
+  local scale_style, sg = M.part(ctx, "scale")
+  local lo, hi = M.range(show)
+  local fmt = require("dbdash.render.format")
+  local f = nn(show.format)
+  local lo_t = f and fmt.python(lo, f) or fmt.number(lo)
+  local hi_t = f and fmt.python(hi, f) or fmt.number(hi)
+  local mid = text .. (unit and (" " .. unit) or "")
+  local with_scale = scale_style.display ~= "none"
+    and W.width(lo_t) + W.width(mid) + W.width(hi_t) + 4 <= width
+  local start = math.max(0, math.floor((width - W.width(mid)) / 2))
+  local line, spans = "", {}
+  if with_scale then
+    line = lo_t
+    spans[#spans + 1] = { 0, #line, sg }
+  end
+  line = line .. string.rep(" ", math.max(1, start - W.width(line)))
+  local s = #line
+  line = line .. text
+  spans[#spans + 1] = { s, #line, vg }
+  if unit then
+    local us = #line + 1
+    line = line .. " " .. unit
+    spans[#spans + 1] = { us, #line, ug }
+  end
+  if with_scale then
+    line = line .. string.rep(" ", math.max(1, width - W.width(line) - W.width(hi_t)))
+    local hs = #line
+    line = line .. hi_t
+    spans[#spans + 1] = { hs, #line, sg }
+  end
+  out:add(line, spans)
+  local label = nn(show.label)
+  if label then
+    local l = W.truncate(tostring(label), width)
+    local pad = string.rep(" ", math.max(0, math.floor((width - W.width(l)) / 2)))
+    local _, lg = M.part(ctx, "label")
+    out:add(pad .. l, { { #pad, #pad + #l, lg } })
+  end
+end
+
+---`out` centered in `width` columns (its widest line).
+function M.center(out, width)
+  local W = require("dbdash.util.width")
+  local w = 0
+  for _, l in ipairs(out.lines) do
+    w = math.max(w, W.width(l))
+  end
+  local pad = math.max(0, math.floor((width - w) / 2))
+  if pad == 0 then
+    return out
+  end
+  local p = string.rep(" ", pad)
+  for i, l in ipairs(out.lines) do
+    out.lines[i] = p .. l
+  end
+  for _, h in ipairs(out.hl) do
+    h.col_s, h.col_e = h.col_s + pad, h.col_e + pad
+  end
+  return out
+end
+
+return M

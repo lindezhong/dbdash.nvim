@@ -6,6 +6,12 @@ local W = require("dbdash.util.width")
 
 local M = { name = "circle" }
 
+---Rows of the circle per row kept of a sweep of `angle` degrees (2 for a half circle).
+local function rows_per_kept(angle)
+  local below = math.max(0, -math.cos(math.rad(angle) / 2))
+  return 2 / (1 + below)
+end
+
 local function legend_width(l)
   local w = 0
   for _, x in ipairs(l) do
@@ -17,7 +23,7 @@ end
 ---The circle's size in cells, and whether the legend fits beside it (else below): the
 ---height left (at least min-height), then as wide as the room allows.
 ---@return integer cols, integer rows, boolean beside
-local function size(ctx, legend, lw, pos, half)
+local function size(ctx, legend, lw, pos, angle)
   local px = ctx.canvas_type.px_per_char
   local function cols_for(r)
     return math.ceil(r * px.y / px.x)
@@ -27,7 +33,7 @@ local function size(ctx, legend, lw, pos, half)
   local room = beside and (ctx.width - 3 - lw) or ctx.width
   local rows = math.min(
     ctx.plot_height or 12,
-    (ctx.height - 1 - (beside and 0 or #legend)) * (half and 2 or 1)
+    math.floor((ctx.height - 1 - (beside and 0 or #legend)) * rows_per_kept(angle))
   )
   rows = math.max(rows, math.min(ctx.min_plot_height or 3, ctx.plot_height or 12))
   while rows > 3 and cols_for(rows) > room do
@@ -37,9 +43,11 @@ local function size(ctx, legend, lw, pos, half)
   return cols_for(rows), rows, beside
 end
 
----Fill the circle: each pixel takes the color of the slice its angle falls in (clockwise
----from 12 o'clock); a hole of donut * r; half: the upper half, left to right.
-local function fill(canvas, items, sum, donut, half)
+---Fill the circle: each pixel takes the color of the slice its angle falls in along the
+---sweep (lib/arc.lua: clockwise from 12 o'clock; 180 / 240 left to right over the top); a
+---hole of donut * r.
+local function fill(canvas, items, sum, donut, angle)
+  local arc = require("dbdash.render.charts.lib.arc")
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local cx, cy = wpx / 2, hpx / 2
   local r = math.min(cx, cy)
@@ -53,17 +61,8 @@ local function fill(canvas, items, sum, donut, half)
     for x = 0, wpx - 1 do
       local dx, dy = x + 0.5 - cx, y + 0.5 - cy
       local d2 = dx * dx + dy * dy
-      if d2 <= r * r and d2 >= (donut * r) ^ 2 and (not half or dy >= 0) then
-        local a = math.atan2(dx, dy) -- 0 at the top, increasing clockwise
-        local f
-        if half then
-          f = (a + math.pi / 2) / math.pi -- left to right over the top
-        else
-          if a < 0 then
-            a = a + 2 * math.pi
-          end
-          f = a / (2 * math.pi)
-        end
+      local f = d2 <= r * r and d2 >= (donut * r) ^ 2 and arc.fraction(dx, dy, angle)
+      if f then
         local slice = #items
         for i, b in ipairs(bounds) do
           if f < b then
@@ -156,24 +155,24 @@ function M.render(rs, show, ctx)
   -- chart { hole: 0.5 } (a doughnut: the hole's share of the radius), angle: 180 (half)
   local chart = ctx.css:get()
   local donut = math.max(0, math.min(chart["--hole"] or 0, 0.9))
-  local half = chart["--angle"] == 180
+  local angle = chart["--angle"] or 360
   if lw > ctx.width then -- shorten labels until the legend fits the window
     legend = P.legend(items, sum, show, math.max(3, 30 - (lw - ctx.width)), ctx)
     lw = legend_width(legend)
   end
-  local cols, rows, beside = size(ctx, legend, lw, pos, half)
+  local cols, rows, beside = size(ctx, legend, lw, pos, angle)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
-  fill(canvas, items, sum, donut, half)
+  fill(canvas, items, sum, donut, angle)
   local body, body_hl = canvas:render()
-  if half then -- keep the upper half
-    local keep = math.ceil(rows / 2)
+  if angle < 360 then -- keep the rows the sweep covers
+    local keep = require("dbdash.render.charts.lib.arc").rows(rows, angle)
     body = { unpack(body, 1, keep) }
     body_hl = vim.tbl_filter(function(h)
       return h.row < keep
     end, body_hl)
     rows = keep
   end
-  if donut >= 0.5 and not half then
+  if donut >= 0.5 and angle >= 360 then
     body_hl = total_in_hole(ctx, show, sum, body, body_hl, rows, donut)
   end
   with_legend(out, body, body_hl, legend, rows, beside)

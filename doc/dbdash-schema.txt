@@ -830,6 +830,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - pie
             - scatter
             - stat
+            - gauge
             - text
           default: table
 <
@@ -1108,8 +1109,8 @@ configs (|dbdash-examples|). Every field has a tag:
         value_column:
           type: string
           description: >-
-            histogram, boxplot, heatmap, pie; stat: the value (default the
-            first numeric column).
+            histogram, boxplot, heatmap, pie; stat and gauge: the value
+            (default the first numeric column).
 <
                                     *dbdash-schema-show.category_column* >yaml
         category_column: { type: string }
@@ -1146,30 +1147,44 @@ configs (|dbdash-examples|). Every field has a tag:
         format:
           type: string
           description: >-
-            stat and pie: Python format of the values, e.g. "{:,}", "{:.1f}",
-            "{:.1%}", "{:.0f} ms".
+            stat, gauge and pie: Python format of the values, e.g. "{:,}",
+            "{:.1f}", "{:.1%}", "{:.0f} ms".
 <
                                                *dbdash-schema-show.unit* >yaml
         unit:
           type: string
-          description: "stat: text shown after the value."
+          description: "stat and gauge: text shown after the value."
 <
                                              *dbdash-schema-show.prefix* >yaml
         prefix:
           type: string
-          description: 'stat: text shown before the value, e.g. "$".'
+          description: >-
+            stat and gauge: text shown before the value, e.g. "$".
 <
                                               *dbdash-schema-show.label* >yaml
         label:
           type: string
-          description: "stat: a muted line under the value."
+          description: "stat and gauge: a muted line under the value."
 <
                                              *dbdash-schema-show.reduce* >yaml
         reduce:
           enum: [first, last, mean, min, max, sum, count]
           default: first
           description: >-
-            stat: which value of the rows (Grafana reduceOptions.calcs).
+            stat and gauge: which value of the rows (Grafana
+            reduceOptions.calcs).
+<
+                                                *dbdash-schema-show.min* >yaml
+        min:
+          type: number
+          default: 0
+          description: "gauge: the value at the start of the gauge."
+<
+                                                *dbdash-schema-show.max* >yaml
+        max:
+          type: number
+          default: 100
+          description: "gauge: the value at its end (more than min)."
 <
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
@@ -1216,8 +1231,9 @@ configs (|dbdash-examples|). Every field has a tag:
         thresholds:
           $ref: "#/definitions/thresholds"
           description: >-
-            stat: a class on the value by thresholds (value.<class> in
-            style); notify: true notifies when the value rises to a step.
+            stat and gauge: a class on the value by thresholds (value.<class>,
+            a gauge's bar.<class>, in style); notify: true notifies when the
+            value rises to a step.
 <
                                    *dbdash-schema-show.thresholds_below* >yaml
         thresholds_below:
@@ -1656,8 +1672,11 @@ configs (|dbdash-examples|). Every field has a tag:
               chart (pie circle): the hole, a fraction of the radius; 0.5+
               shows the total.
           "--angle":
-            enum: [180, 360]
-            description: "chart (pie circle): 180 draws the upper half."
+            enum: [180, 240, 360]
+            description: >-
+              chart (pie circle, gauge arc): how far it sweeps; 180 the upper
+              half, 240 a horseshoe, 360 the whole circle (a pie's default; a
+              gauge's is 180).
           "--gap":
             type: integer
             minimum: 0

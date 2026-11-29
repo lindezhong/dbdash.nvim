@@ -123,7 +123,10 @@ T["a chart type's custom properties: --name, its value checked with its line"] =
   )
   local msg = err_of(pie .. "  chart:\n    --hole: abc\n")
   eq(msg:find(":12:13: [chart] --hole: expected a number", 1, true) ~= nil, true)
-  eq(err_of(pie .. "  chart:\n    --angle: 90\n"):find("expected 180 or 360", 1, true) ~= nil, true)
+  eq(
+    err_of(pie .. "  chart:\n    --angle: 90\n"):find("expected 180, 240 or 360", 1, true) ~= nil,
+    true
+  )
   local cfg =
     assert(load(pie .. "  chart:\n    --hole: 0.5\n    --mine: anything\n    color: var(--mine)\n"))
   eq(#cfg.style_rules, 1)

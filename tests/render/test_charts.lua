@@ -574,6 +574,13 @@ T["pie: top + Other, hole total, half, legend off, format"] = function()
   })
   eq(#half.lines < #full.lines, true)
   eq(text_of(full):find("■", 1, true), nil)
+  -- 240: a horseshoe, between the half and the full circle
+  local horseshoe = render.render(rs, pie, {
+    width = 60,
+    height = 14,
+    style = { chart = { renderer = "circle", ["--angle"] = 240 }, legend = { display = "none" } },
+  })
+  eq(#half.lines < #horseshoe.lines and #horseshoe.lines < #full.lines, true)
 end
 
 T["stat: reduce, prefix, label, delta_mode, several values"] = function()
@@ -648,6 +655,83 @@ T["text: text-align, line numbers, line-clamp, highlight classes, reverse"] = fu
 end
 
 -- stat ----------------------------------------------------------------------------------
+
+local function gauge_rs(v)
+  return require("dbdash.db.resultset").new({ { name = "cpu", type = "number" } }, { { v } })
+end
+
+local GAUGE = {
+  type = "gauge",
+  title = "CPU",
+  unit = "%",
+  label = "all cores",
+  thresholds = { { value = 70, class = "warning" }, { value = 90, class = "danger" } },
+}
+
+T["gauge: arc and bar, thresholds' bands, --angle"] = function()
+  golden(GAUGE, gauge_rs(85), "warning")
+  golden(GAUGE, gauge_rs(85), "bands", { threshold = { display = "block" } })
+  golden(GAUGE, gauge_rs(42), "horseshoe", { chart = { ["--angle"] = 240 } })
+  golden(GAUGE, gauge_rs(85), "warning", chart("bar"))
+  golden(
+    GAUGE,
+    gauge_rs(95),
+    "bands",
+    { chart = { renderer = "bar" }, threshold = { display = "block" } }
+  )
+end
+
+T["gauge: range, value, classes, levels, errors"] = function()
+  local G = require("dbdash.render.charts.gauge.common")
+  eq({ G.range({}) }, { 0, 100 })
+  eq({ G.range({ min = -10, max = 10 }) }, { -10, 10 })
+  eq({ G.fraction(150, 0, 100), G.fraction(-5, 0, 100), G.fraction(25, 0, 100) }, { 1, 0, 0.25 })
+  eq(G.bands(GAUGE, 0, 100), {
+    { from = 0, to = 0.7 },
+    { from = 0.7, to = 0.9, class = "warning" },
+    { from = 0.9, to = 1, class = "danger" },
+  })
+  eq(G.bands({}, 0, 100), { { from = 0, to = 1 } })
+  -- lower is worse: steps at or below their value
+  eq(
+    G.bands({ thresholds = { { value = 20, class = "danger" } }, thresholds_below = true }, 0, 100),
+    { { from = 0, to = 0.2, class = "danger" }, { from = 0.2, to = 1 } }
+  )
+  local t = assert(require("dbdash.render.registry").type("gauge", realm()))
+  local levels = assert(t.levels)(gauge_rs(95), GAUGE)
+  eq({ levels.value.level, levels.value.value }, { 2, 95 })
+  -- the bar and the value carry the threshold class
+  local out = render.render(gauge_rs(95), GAUGE, SIZE)
+  local groups = {}
+  for _, h in ipairs(out.hl) do
+    groups[h.group] = true
+  end
+  eq(groups.DiagnosticError, true)
+  local text = text_of(out)
+  eq(text:find("95 %", 1, true) ~= nil, true)
+  eq(text:find("all cores", 1, true) ~= nil, true)
+  -- the reduce of stat, min and max of the field
+  text = text_of(
+    render.render(
+      require("dbdash.db.resultset").new({ { name = "n", type = "integer" } }, { { 1 }, { 3 } }),
+      { type = "gauge", reduce = "sum", min = 0, max = 8 },
+      { width = 40, height = 8, style = chart("bar") }
+    )
+  )
+  eq(vim.split(text, "\n"), {
+    string.rep("█", 20) .. string.rep("░", 20),
+    "0                  4                   8",
+  })
+  -- no number: the message in place of the gauge
+  text = text_of(
+    render.render(
+      require("dbdash.db.resultset").new({ { name = "s", type = "string" } }, { { "x" } }),
+      { type = "gauge" },
+      SIZE
+    )
+  )
+  eq(text:find("not a number", 1, true) ~= nil, true)
+end
 
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
