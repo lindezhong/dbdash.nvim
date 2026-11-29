@@ -9,8 +9,8 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   `mongodb+srv://`), Cassandra, SQL Server, and HTTP APIs (`https://`, with cookies).
 - **Charts**: table, line, area, bar, histogram, boxplot, heatmap, scatter, bubble, pie,
   stat (a KPI value in large digits with its change and a sparkline), gauge (a value
-  between min and max on an arc or a bar), text (the result as plain text, e.g. log lines
-  or a command's output),
+  between min and max on an arc or a bar), bargauge (a bar per row, colored by its
+  thresholds), text (the result as plain text, e.g. log lines or a command's output),
   each with alternative renderers (braille / block canvases, vertical bars, round pie, ...).
 - **Style sheets**: all appearance is CSS: selectors (elements, `#id`, `.class`,
   attributes, `:nth-child`, descendants), a cascade from the defaults through `setup()`,
@@ -44,7 +44,7 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   described by an OpenAPI 3.1 document, validated with JSON Schema, secured after MCP's
   rules). Items are processed one at a time; the panel shows new data at most once per
   interval.
-- **Thresholds**: classes on values (stat cards, gauges, table cells and rows), colored by style
+- **Thresholds**: classes on values (stat cards, gauges, bar gauges, table cells and rows), colored by style
   sheets, and notify when a value crosses a level.
 - **Arguments**: typed variables set from the command line, prompts or in the dashboard;
   shared by all panels or a panel's own.

@@ -64,13 +64,14 @@ function M.bands(show, lo, hi)
   return out
 end
 
----The computed style and highlight group of part `tag` of the gauge (else the chart's).
+---The computed style and highlight group of part `tag` of the i-th gauge (default the
+---first; a bar gauge has one per row), else the chart's part.
 ---@return table style, string? group
-function M.part(ctx, tag)
+function M.part(ctx, tag, i)
   local find = require("dbdash.render.content.find")
   -- find.item's kinds are annotated as the built-in types' (a type's own kind is a string)
   ---@diagnostic disable-next-line: param-type-mismatch
-  local node = find.child(find.item(ctx.css.node, "gauges", 1), tag)
+  local node = find.child(find.item(ctx.css.node, "gauges", i or 1), tag)
   if node then
     return require("dbdash.css.style").get(node), require("dbdash.css").hl_of(node)
   end

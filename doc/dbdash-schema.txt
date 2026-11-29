@@ -831,6 +831,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - scatter
             - stat
             - gauge
+            - bargauge
             - text
           default: table
 <
@@ -916,8 +917,8 @@ configs (|dbdash-examples|). Every field has a tag:
         sort:
           description: >-
             table: order the rows (DataTables order): a column name, or {
-            column, order: asc | desc }; NULLs last. bar, pie: asc or desc by
-            value.
+            column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc
+            or desc by value.
           oneOf:
             - type: string
             - type: object
@@ -934,8 +935,8 @@ configs (|dbdash-examples|). Every field has a tag:
           type: integer
           minimum: 1
           description: >-
-            bar: keep the first N bars (after sort); pie: the first N slices
-            and one for the rest.
+            bar, bargauge: keep the first N bars (after sort); pie: the first
+            N slices and one for the rest.
 <
                                         *dbdash-schema-show.other_label* >yaml
         other_label:
@@ -1147,19 +1148,19 @@ configs (|dbdash-examples|). Every field has a tag:
         format:
           type: string
           description: >-
-            stat, gauge and pie: Python format of the values, e.g. "{:,}",
-            "{:.1f}", "{:.1%}", "{:.0f} ms".
+            stat, gauge, bargauge, pie: Python format of the values, e.g.
+            "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms".
 <
                                                *dbdash-schema-show.unit* >yaml
         unit:
           type: string
-          description: "stat and gauge: text shown after the value."
+          description: "stat, gauge, bargauge: text shown after the value."
 <
                                              *dbdash-schema-show.prefix* >yaml
         prefix:
           type: string
           description: >-
-            stat and gauge: text shown before the value, e.g. "$".
+            stat, gauge, bargauge: text shown before the value, e.g. "$".
 <
                                               *dbdash-schema-show.label* >yaml
         label:
@@ -1178,13 +1179,14 @@ configs (|dbdash-examples|). Every field has a tag:
         min:
           type: number
           default: 0
-          description: "gauge: the value at the start of the gauge."
+          description: "gauge, bargauge: the value at the start of the bar."
 <
                                                 *dbdash-schema-show.max* >yaml
         max:
           type: number
-          default: 100
-          description: "gauge: the value at its end (more than min)."
+          description: >-
+            gauge, bargauge: the value at its end (more than min; a gauge's
+            default is 100, a bar gauge's the largest value).
 <
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
@@ -1231,9 +1233,9 @@ configs (|dbdash-examples|). Every field has a tag:
         thresholds:
           $ref: "#/definitions/thresholds"
           description: >-
-            stat and gauge: a class on the value by thresholds (value.<class>,
-            a gauge's bar.<class>, in style); notify: true notifies when the
-            value rises to a step.
+            stat, gauge, bargauge: a class on the value by thresholds
+            (value.<class>, a gauge's bar.<class>, in style); notify: true
+            notifies when the value rises to a step.
 <
                                    *dbdash-schema-show.thresholds_below* >yaml
         thresholds_below:
@@ -1311,7 +1313,9 @@ configs (|dbdash-examples|). Every field has a tag:
           then: { required: [value_column] }
         - if: { properties: { type: { const: heatmap } }, required: [type] }
           then: { required: [x_column, y_column, value_column] }
-        - if: { properties: { type: { const: pie } }, required: [type] }
+        - if:
+            properties: { type: { enum: [pie, bargauge] } }
+            required: [type]
           then: { required: [label_column, value_column] }
 
 <
@@ -1677,6 +1681,12 @@ configs (|dbdash-examples|). Every field has a tag:
               chart (pie circle, gauge arc): how far it sweeps; 180 the upper
               half, 240 a horseshoe, 360 the whole circle (a pie's default; a
               gauge's is 180).
+          "--mode":
+            enum: [basic, gradient, lcd]
+            default: basic
+            description: >-
+              chart (bargauge): how bars are drawn (Grafana displayMode): in
+              their threshold's color, in the color of each step, or as cells.
           "--gap":
             type: integer
             minimum: 0

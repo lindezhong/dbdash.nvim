@@ -668,8 +668,9 @@ are errors, reported with the line of the rule at fault. A rule added with
 
 Thresholds                                                 *dbdash-thresholds*
 
-`show.thresholds` (stat, gauge), `thresholds` on a `column_list` entry (table)
-and `show.row_thresholds.steps` (table rows) give values a class by steps; the
+`show.thresholds` (stat, gauge, bargauge), `thresholds` on a `column_list`
+entry (table) and `show.row_thresholds.steps` (table rows) give values a class
+by steps; the
 most severe step reached wins: >yaml
   thresholds:
     - { value: 100, class: warning }             # >= 100
@@ -772,6 +773,7 @@ Elements                                                 *dbdash-css-elements*
         gauge        > track, bar (.<threshold class>), value (.<threshold
                      class>), unit, label, scale (min and max), threshold
                      (.<class>: the steps' bands)
+        gauge[name]  bar gauges: one per row > label, bar, track, value
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
                      (.null, .<threshold class>)
@@ -836,7 +838,9 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 step-before, step-after, step-middle
   --fill                        line, area: series: true fills under a line
   --hole                        pie circle: the hole, a share of the radius
-  --angle                       pie circle: 360 or 180 (a half)
+  --angle                       pie circle, gauge arc: 360, 240 or 180 (a
+                                half)
+  --mode                        bargauge: basic, gradient, lcd
   --gap                         bar, histogram: bar: columns or lines
                                 between categories
   --position                    legend: right, bottom; bar value: end,
@@ -914,6 +918,7 @@ left out.
   pie        shares of a whole                   label_column, value_column
   stat       one big value, its change           value_column(s)
   gauge      one value between min and max       value_column, min, max
+  bargauge   a bar per row between min and max   label_column, value_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
 
@@ -1390,6 +1395,48 @@ hidden by default: `threshold { display: block }`; `.<class>` colors a
 band), `chart { --angle }` (how far the arc sweeps: 180, the default, 240 or
 360). Renderers: `arc` (default, on the `braille` canvas; also quadrant,
 block, halfblock, ascii) and `bar`. Example: `example/charts/gauge.yaml`.
+
+------------------------------------------------------------------------------
+Bar gauge                                             *dbdash-chart-bargauge*
+
+A bar per row between `min` and `max`, each in the color of the threshold
+its value reaches (a Grafana bar gauge): >
+    /      ██████████████████████▍░░░░░░░░  72 %
+    /home  █████████▋░░░░░░░░░░░░░░░░░░░░░  31 %
+    /var   ████████████████████████████▉░░  93 %
+    /tmp   ██▌░░░░░░░░░░░░░░░░░░░░░░░░░░░░   8 %
+<or as columns (`chart { renderer: vertical }`): >
+     72 %   31 %   93 %    8 %
+     ░░░░   ░░░░   ▅▅▅▅   ░░░░
+     ▅▅▅▅   ░░░░   ████   ░░░░
+     ████   ░░░░   ████   ░░░░
+     ████   ▄▄▄▄   ████   ░░░░
+     ████   ████   ████   ▃▃▃▃
+       /    /home  /var   /tmp
+<Data: a label column and a value column, one row per bar: >sql
+  SELECT mount AS disk, 100.0 * used / size AS used FROM disks
+<>yaml
+  show: { type: bargauge, label_column: disk, value_column: used,
+          max: 100, unit: "%" }
+<Fields:
+
+  label_column, value_column   the bars (both required)
+  min, max          the range (default 0 and the largest value)
+  sort              asc or desc: by value
+  top               keep the first N bars (after sort)
+  format            a Python format of the values
+  prefix, unit      text before / after a value
+  thresholds        a class on a row's bar and value by steps
+  thresholds_below  (|dbdash-thresholds|); each row notifies on its own
+
+Style: `gauge[name]` (one per row, `gauge.<name>` when the name is an
+identifier) > `label`, `bar` (`.<class>` by the thresholds), `track` (the rest
+of the bar; `content` its character, ░), `value` (`.<class>`); `chart
+{ --mode }` how bars are drawn (Grafana displayMode): `basic` (default, the
+bar in its threshold's color), `gradient` (each part in the color of the
+step it is in: `threshold.<class>`, `threshold` under the first step), `lcd`
+(cells, lit in their steps' colors). Renderers: `horizontal` (default) and
+`vertical`. Example: `example/charts/bargauge.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

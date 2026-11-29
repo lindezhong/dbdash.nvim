@@ -733,6 +733,53 @@ T["gauge: range, value, classes, levels, errors"] = function()
   eq(text:find("not a number", 1, true) ~= nil, true)
 end
 
+local function disks()
+  return require("dbdash.db.resultset").new(
+    { { name = "disk", type = "string" }, { name = "used", type = "number" } },
+    { { "/", 72 }, { "/home", 31 }, { "/var", 93 }, { "/tmp", 8 } }
+  )
+end
+
+local BARGAUGE = {
+  type = "bargauge",
+  title = "Disks",
+  label_column = "disk",
+  value_column = "used",
+  max = 100,
+  unit = "%",
+  thresholds = { { value = 70, class = "warning" }, { value = 90, class = "danger" } },
+}
+
+T["bargauge: horizontal and vertical, basic, gradient and lcd"] = function()
+  for _, mode in ipairs({ "basic", "gradient", "lcd" }) do
+    golden(BARGAUGE, disks(), mode, { chart = { ["--mode"] = mode } })
+    golden(BARGAUGE, disks(), mode, { chart = { renderer = "vertical", ["--mode"] = mode } })
+  end
+end
+
+T["bargauge: sort, top, range, levels per row"] = function()
+  local B = require("dbdash.render.charts.bargauge.common")
+  local items =
+    B.items(disks(), { label_column = "disk", value_column = "used", sort = "desc", top = 2 })
+  eq(items, { { label = "/var", value = 93 }, { label = "/", value = 72 } })
+  eq({ B.range({}, items) }, { 0, 93 })
+  eq({ B.range({ min = 10, max = 50 }, items) }, { 10, 50 })
+  local t = assert(require("dbdash.render.registry").type("bargauge", realm()))
+  local levels = assert(t.levels)(disks(), BARGAUGE)
+  eq({ levels["/var"].level, levels["/"].level, levels["/tmp"].level }, { 2, 1, 0 })
+  -- a row's bar and value carry its threshold class
+  local out = render.render(disks(), BARGAUGE, { width = 44, height = 8 })
+  local by_row = {}
+  for _, h in ipairs(out.hl) do
+    by_row[h.row] = by_row[h.row] or {}
+    by_row[h.row][h.group] = true
+  end
+  eq(
+    { by_row[2].DiagnosticError, by_row[0].DiagnosticWarn, by_row[3].DiagnosticOk },
+    { true, true, nil }
+  )
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

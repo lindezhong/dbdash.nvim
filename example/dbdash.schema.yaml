@@ -693,6 +693,7 @@ definitions:
           - scatter
           - stat
           - gauge
+          - bargauge
           - text
         default: table
       title:
@@ -756,8 +757,8 @@ definitions:
       sort:
         description: >-
           table: order the rows (DataTables order): a column name, or {
-          column, order: asc | desc }; NULLs last. bar, pie: asc or desc by
-          value.
+          column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc
+          or desc by value.
         oneOf:
           - type: string
           - type: object
@@ -768,8 +769,8 @@ definitions:
         type: integer
         minimum: 1
         description: >-
-          bar: keep the first N bars (after sort); pie: the first N slices
-          and one for the rest.
+          bar, bargauge: keep the first N bars (after sort); pie: the first
+          N slices and one for the rest.
       other_label:
         type: string
         description: >-
@@ -905,15 +906,15 @@ definitions:
       format:
         type: string
         description: >-
-          stat, gauge and pie: Python format of the values, e.g. "{:,}",
-          "{:.1f}", "{:.1%}", "{:.0f} ms".
+          stat, gauge, bargauge, pie: Python format of the values, e.g.
+          "{:,}", "{:.1f}", "{:.1%}", "{:.0f} ms".
       unit:
         type: string
-        description: "stat and gauge: text shown after the value."
+        description: "stat, gauge, bargauge: text shown after the value."
       prefix:
         type: string
         description: >-
-          stat and gauge: text shown before the value, e.g. "$".
+          stat, gauge, bargauge: text shown before the value, e.g. "$".
       label:
         type: string
         description: "stat and gauge: a muted line under the value."
@@ -926,11 +927,12 @@ definitions:
       min:
         type: number
         default: 0
-        description: "gauge: the value at the start of the gauge."
+        description: "gauge, bargauge: the value at the start of the bar."
       max:
         type: number
-        default: 100
-        description: "gauge: the value at its end (more than min)."
+        description: >-
+          gauge, bargauge: the value at its end (more than min; a gauge's
+          default is 100, a bar gauge's the largest value).
       delta_mode:
         enum: [percent, absolute]
         default: percent
@@ -959,9 +961,9 @@ definitions:
       thresholds:
         $ref: "#/definitions/thresholds"
         description: >-
-          stat and gauge: a class on the value by thresholds (value.<class>,
-          a gauge's bar.<class>, in style); notify: true notifies when the
-          value rises to a step.
+          stat, gauge, bargauge: a class on the value by thresholds
+          (value.<class>, a gauge's bar.<class>, in style); notify: true
+          notifies when the value rises to a step.
       thresholds_below:
         type: boolean
         default: false
@@ -1019,7 +1021,9 @@ definitions:
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
         then: { required: [x_column, y_column, value_column] }
-      - if: { properties: { type: { const: pie } }, required: [type] }
+      - if:
+          properties: { type: { enum: [pie, bargauge] } }
+          required: [type]
         then: { required: [label_column, value_column] }
 
   thresholds:
@@ -1289,6 +1293,12 @@ definitions:
             chart (pie circle, gauge arc): how far it sweeps; 180 the upper
             half, 240 a horseshoe, 360 the whole circle (a pie's default; a
             gauge's is 180).
+        "--mode":
+          enum: [basic, gradient, lcd]
+          default: basic
+          description: >-
+            chart (bargauge): how bars are drawn (Grafana displayMode): in
+            their threshold's color, in the color of each step, or as cells.
         "--gap":
           type: integer
           minimum: 0

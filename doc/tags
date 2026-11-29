@@ -26,6 +26,7 @@ dbdash-cassandra	dbdash.txt	/*dbdash-cassandra*
 dbdash-chart-area	dbdash.txt	/*dbdash-chart-area*
 dbdash-chart-axes	dbdash.txt	/*dbdash-chart-axes*
 dbdash-chart-bar	dbdash.txt	/*dbdash-chart-bar*
+dbdash-chart-bargauge	dbdash.txt	/*dbdash-chart-bargauge*
 dbdash-chart-boxplot	dbdash.txt	/*dbdash-chart-boxplot*
 dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
 dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*

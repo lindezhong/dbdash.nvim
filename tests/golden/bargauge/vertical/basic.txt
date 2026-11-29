@@ -1,0 +1,50 @@
+│       72 %              31 %              93 %              8 %
+  ^ 7-11 DiagnosticWarn
+  ^ 25-29 DbDashStatValue
+  ^ 43-47 DiagnosticError
+  ^ 61-64 DbDashStatValue
+│    ░░░░░░░░░░        ░░░░░░░░░░        ▄▄▄▄▄▄▄▄▄▄        ░░░░░░░░░░
+  ^ 4-34 DbDashMuted
+  ^ 42-72 DbDashMuted
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ░░░░░░░░░░        ░░░░░░░░░░        ██████████        ░░░░░░░░░░
+  ^ 4-34 DbDashMuted
+  ^ 42-72 DbDashMuted
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ▆▆▆▆▆▆▆▆▆▆        ░░░░░░░░░░        ██████████        ░░░░░░░░░░
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashMuted
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ██████████        ░░░░░░░░░░        ██████████        ░░░░░░░░░░
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashMuted
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ██████████        ░░░░░░░░░░        ██████████        ░░░░░░░░░░
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashMuted
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ██████████        ▄▄▄▄▄▄▄▄▄▄        ██████████        ░░░░░░░░░░
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashSeries1
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ██████████        ██████████        ██████████        ░░░░░░░░░░
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashSeries1
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashMuted
+│    ██████████        ██████████        ██████████        ▅▅▅▅▅▅▅▅▅▅
+  ^ 4-34 DiagnosticWarn
+  ^ 42-72 DbDashSeries1
+  ^ 80-110 DiagnosticError
+  ^ 118-148 DbDashSeries1
+│        /               /home              /var              /tmp
+  ^ 8-9 DbDashLegend
+  ^ 24-29 DbDashLegend
+  ^ 43-47 DbDashLegend
+  ^ 61-65 DbDashLegend
