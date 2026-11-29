@@ -46,6 +46,7 @@ local function numeric_ticks(ctx, lo, hi, cols, xformat, count, log)
   end
   return ticks
 end
+M.numeric_ticks = numeric_ticks
 
 ---@class dbdash.render.PlotPoint
 ---@field x number

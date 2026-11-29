@@ -50,6 +50,7 @@ dbdash-chart-text	dbdash.txt	/*dbdash-chart-text*
 dbdash-chart-time-axes	dbdash.txt	/*dbdash-chart-time-axes*
 dbdash-chart-timeline	dbdash.txt	/*dbdash-chart-timeline*
 dbdash-chart-treemap	dbdash.txt	/*dbdash-chart-treemap*
+dbdash-chart-violin	dbdash.txt	/*dbdash-chart-violin*
 dbdash-chart-waterfall	dbdash.txt	/*dbdash-chart-waterfall*
 dbdash-charts	dbdash.txt	/*dbdash-charts*
 dbdash-charts-your-own	dbdash.txt	/*dbdash-charts-your-own*
@@ -170,6 +171,7 @@ dbdash-schema-show.axes	dbdash-schema.txt	/*dbdash-schema-show.axes*
 dbdash-schema-show.axes.x_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.x_axis*
 dbdash-schema-show.axes.y2_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y2_axis*
 dbdash-schema-show.axes.y_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y_axis*
+dbdash-schema-show.bandwidth	dbdash-schema.txt	/*dbdash-schema-show.bandwidth*
 dbdash-schema-show.bin_range	dbdash-schema.txt	/*dbdash-schema-show.bin_range*
 dbdash-schema-show.bin_width	dbdash-schema.txt	/*dbdash-schema-show.bin_width*
 dbdash-schema-show.bins	dbdash-schema.txt	/*dbdash-schema-show.bins*

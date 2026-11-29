@@ -1615,6 +1615,52 @@ T["radar: wide and long data, too few measures"] = function()
   )
 end
 
+local function latencies()
+  local r = {}
+  for i = 1, 60 do
+    r[#r + 1] = { "api", 60 + (i * 13) % 50 + ((i % 7 == 0) and 40 or 0) }
+    r[#r + 1] = { "web", 90 + ((i * 17) % 30) * ((i % 3 == 0) and 2 or 1) }
+  end
+  return require("dbdash.db.resultset").new(
+    { { name = "service", type = "string" }, { name = "ms", type = "integer" } },
+    r
+  )
+end
+
+local VIOLIN =
+  { type = "violin", title = "Latency", category_column = "service", value_column = "ms" }
+
+T["violin: vertical and horizontal, the box"] = function()
+  golden(VIOLIN, latencies(), "services")
+  golden(
+    VIOLIN,
+    latencies(),
+    "services",
+    { chart = { renderer = "horizontal" }, box = { display = "block" } }
+  )
+end
+
+T["violin: bandwidth, density"] = function()
+  local V = require("dbdash.render.charts.violin.common")
+  local values = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
+  local st = require("dbdash.render.charts.boxplot.boxdraw").stats(vim.deepcopy(values))
+  local h = V.bandwidth(values, {}, st)
+  eq(h > 0 and h < 3, true)
+  eq(V.bandwidth(values, { bandwidth = 0.5 }, st), 0.5)
+  -- the density integrates to about 1
+  local sum = 0
+  for k = -100, 200 do
+    sum = sum + V.density(values, h, k / 10) * 0.1
+  end
+  eq(math.abs(sum - 1) < 0.02, true)
+  -- the same values: a bandwidth all the same
+  eq(
+    V.bandwidth({ 5, 5, 5 }, {}, require("dbdash.render.charts.boxplot.boxdraw").stats({ 5, 5, 5 }))
+      > 0,
+    true
+  )
+end
+
 local function stat_rs(v, typ)
   return require("dbdash.db.resultset").new(
     { { name = "label", type = "string" }, { name = "users", type = typ or "integer" } },

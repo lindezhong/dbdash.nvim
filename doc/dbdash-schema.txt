@@ -856,6 +856,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - status
             - treemap
             - radar
+            - violin
             - text
           default: table
 <
@@ -1120,6 +1121,14 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             funnel: each stage's percentage of the first stage, of the one
             before it, or of all of them (Plotly's textinfo percent).
+<
+                                          *dbdash-schema-show.bandwidth* >yaml
+        bandwidth:
+          type: number
+          exclusiveMinimum: 0
+          description: >-
+            violin: the kernel density's bandwidth, in the values' units
+            (default Silverman's rule of thumb).
 <
                                        *dbdash-schema-show.group_column* >yaml
         group_column:
@@ -1485,7 +1494,7 @@ configs (|dbdash-examples|). Every field has a tag:
             required: [type]
           then: { required: [x_column, y_column] }
         - if:
-            properties: { type: { enum: [histogram, boxplot] } }
+            properties: { type: { enum: [histogram, boxplot, violin] } }
             required: [type]
           then: { required: [value_column] }
         - if: { properties: { type: { const: heatmap } }, required: [type] }

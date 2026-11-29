@@ -60,8 +60,9 @@ function M.stats(values, whiskers)
 end
 
 ---The values of each category (category_column, else one box of value_column), in the
----order they come, with their statistics and the range of all values (nil: no data).
----@return string[]? order, table[]? stats, number? lo, number? hi
+---order they come, with their statistics, the range of all values and the values of each
+---category, sorted (nil: no data).
+---@return string[]? order, table[]? stats, number? lo, number? hi, number[][]? values
 function M.groups(rs, show)
   local vi = C.col(rs, nn(show.value_column), "value_column")
   local ci = nn(show.category_column) and C.col(rs, show.category_column, "category_column")
@@ -80,13 +81,14 @@ function M.groups(rs, show)
   if #order == 0 then
     return nil
   end
-  local stats, lo, hi = {}, nil, nil
+  local stats, values, lo, hi = {}, {}, nil, nil
   for i, cat in ipairs(order) do
     stats[i] = M.stats(groups[cat], nn(show.whiskers))
+    values[i] = groups[cat] -- sorted by stats
     lo = math.min(lo or stats[i].min, stats[i].min)
     hi = math.max(hi or stats[i].max, stats[i].max)
   end
-  return order, stats, lo, hi
+  return order, stats, lo, hi, values
 end
 
 ---Box i on rows top..top+2 (`col` maps a value to its column): whiskers, box, median,

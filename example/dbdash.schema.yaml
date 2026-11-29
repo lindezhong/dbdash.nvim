@@ -714,6 +714,7 @@ definitions:
           - status
           - treemap
           - radar
+          - violin
           - text
         default: table
       title:
@@ -894,6 +895,12 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, of the one
           before it, or of all of them (Plotly's textinfo percent).
+      bandwidth:
+        type: number
+        exclusiveMinimum: 0
+        description: >-
+          violin: the kernel density's bandwidth, in the values' units
+          (default Silverman's rule of thumb).
       group_column:
         type: string
         description: >-
@@ -1145,7 +1152,7 @@ definitions:
           required: [type]
         then: { required: [x_column, y_column] }
       - if:
-          properties: { type: { enum: [histogram, boxplot] } }
+          properties: { type: { enum: [histogram, boxplot, violin] } }
           required: [type]
         then: { required: [value_column] }
       - if: { properties: { type: { const: heatmap } }, required: [type] }
