@@ -1,8 +1,8 @@
-│██▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██
+│██▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██
   ^ 0-105 DbDashSeries1
   ^ 105-210 DbDashSeries2
   ^ 210-216 DbDashSeries5
-│██▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██▀signup▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄paid▀██
+│██▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██▄signup▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀paid▄██
   ^ 0-105 DbDashSeries1
   ^ 105-114 DbDashSeries2
   ^ 114-120 DbDashText
@@ -10,88 +10,86 @@
   ^ 183-187 DbDashText
   ^ 187-190 DbDashSeries2
   ^ 190-196 DbDashSeries5
-│██▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██▀▄▀▄ ▄ ▄ ▄               ▄ ▄ ▄▀▄▀██
+│██▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██▄▀▄▀▄ ▄ ▄ ▄             ▄ ▄ ▄ ▄▀▄██
   ^ 0-105 DbDashSeries1
-  ^ 105-123 DbDashSeries2
-  ^ 124-127 DbDashSeries2
-  ^ 128-131 DbDashSeries2
-  ^ 132-135 DbDashSeries2
-  ^ 150-153 DbDashSeries3
-  ^ 154-157 DbDashSeries3
-  ^ 158-170 DbDashSeries3
-  ^ 170-176 DbDashSeries5
-│██▄visits ▄ ▄ ▄                            ▀ ▀ ▀▄▀▄▀▄ ▄ ▄▀ ▀ ▀          
+  ^ 105-126 DbDashSeries2
+  ^ 127-130 DbDashSeries2
+  ^ 131-134 DbDashSeries2
+  ^ 135-138 DbDashSeries2
+  ^ 151-154 DbDashSeries3
+  ^ 155-158 DbDashSeries3
+  ^ 159-162 DbDashSeries3
+  ^ 163-172 DbDashSeries3
+  ^ 172-178 DbDashSeries5
+│██▀visits▄ ▄ ▄                            ▀ ▀ ▀ ▀▄▀▄ ▄ ▄ ▄▀ ▀           
   ^ 0-9 DbDashSeries1
   ^ 9-15 DbDashText
-  ^ 16-19 DbDashSeries1
-  ^ 20-23 DbDashSeries1
-  ^ 24-27 DbDashSeries1
-  ^ 55-58 DbDashSeries2
-  ^ 59-62 DbDashSeries2
-  ^ 63-81 DbDashSeries2
-  ^ 82-85 DbDashSeries3
-  ^ 86-92 DbDashSeries3
+  ^ 15-18 DbDashSeries1
+  ^ 19-22 DbDashSeries1
+  ^ 23-26 DbDashSeries1
+  ^ 54-57 DbDashSeries2
+  ^ 58-61 DbDashSeries2
+  ^ 62-65 DbDashSeries2
+  ^ 66-78 DbDashSeries2
+  ^ 79-82 DbDashSeries3
+  ^ 83-86 DbDashSeries3
+  ^ 87-93 DbDashSeries3
+  ^ 94-97 DbDashSeries3
+│██▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄ ▄ ▄                   ▄ ▄ ▄▀ ▀ ▀ ▀▄▀▄▀▄ ▄ ▄ ▄    
+  ^ 0-66 DbDashSeries1
+  ^ 67-70 DbDashSeries1
+  ^ 71-74 DbDashSeries1
   ^ 93-96 DbDashSeries3
   ^ 97-100 DbDashSeries3
-│██▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄ ▄ ▄ ▄                   ▄ ▄▀ ▀ ▀ ▀ ▀▄▀▄ ▄ ▄ ▄     
-  ^ 0-63 DbDashSeries1
-  ^ 64-67 DbDashSeries1
-  ^ 68-71 DbDashSeries1
-  ^ 72-75 DbDashSeries1
-  ^ 94-97 DbDashSeries3
-  ^ 98-104 DbDashSeries3
-  ^ 105-108 DbDashSeries3
-  ^ 109-112 DbDashSeries3
-  ^ 113-116 DbDashSeries2
-  ^ 117-129 DbDashSeries2
-  ^ 130-133 DbDashSeries2
-  ^ 134-137 DbDashSeries2
-  ^ 138-141 DbDashSeries2
-│██▄▀▄▀▄▀▄ ▄▀ ▀ ▀ ▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██▀▄▀▄▀▄▀▄▀▄ ▄ ▄ ▄ ▄ ▄ ▄ ▄ ▄▀churn▀██
-  ^ 0-27 DbDashSeries1
-  ^ 28-34 DbDashSeries1
-  ^ 35-38 DbDashSeries1
-  ^ 39-42 DbDashSeries1
-  ^ 43-97 DbDashSeries1
-  ^ 97-133 DbDashSeries3
-  ^ 134-137 DbDashSeries3
-  ^ 138-141 DbDashSeries3
-  ^ 142-145 DbDashSeries3
-  ^ 146-149 DbDashSeries3
-  ^ 150-153 DbDashSeries3
-  ^ 154-157 DbDashSeries3
-  ^ 158-161 DbDashSeries3
-  ^ 162-165 DbDashSeries3
-  ^ 165-168 DbDashSeries2
-  ^ 168-173 DbDashText
-  ^ 173-176 DbDashSeries2
-  ^ 176-182 DbDashSeries6
-│     ▀ ▀ ▀▄▀▄▀▄ ▄      ▀ ▀ ▀ ▀▄▀▄▀▄██▀trial▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██
-  ^ 5-8 DbDashSeries1
-  ^ 9-12 DbDashSeries1
-  ^ 13-31 DbDashSeries1
-  ^ 32-35 DbDashSeries1
-  ^ 41-44 DbDashSeries1
-  ^ 45-48 DbDashSeries1
-  ^ 49-52 DbDashSeries1
-  ^ 53-71 DbDashSeries1
-  ^ 71-80 DbDashSeries3
-  ^ 80-85 DbDashText
-  ^ 85-166 DbDashSeries3
-  ^ 166-172 DbDashSeries6
-│               ▀ ▀▄▀▄ ▄                                                 
-  ^ 15-18 DbDashSeries1
-  ^ 19-31 DbDashSeries1
-  ^ 32-35 DbDashSeries1
-│                   ▀ ▀▄▀▄▀▄ ▄ ▄                                         
-  ^ 19-22 DbDashSeries1
-  ^ 23-41 DbDashSeries1
-  ^ 42-45 DbDashSeries1
-  ^ 46-49 DbDashSeries1
-│                         ▀ ▀ ▀▄▀▄▀▄██ bounce                            
-  ^ 25-28 DbDashSeries1
-  ^ 29-32 DbDashSeries1
-  ^ 33-51 DbDashSeries1
+  ^ 101-107 DbDashSeries3
+  ^ 108-111 DbDashSeries3
+  ^ 112-115 DbDashSeries2
+  ^ 116-134 DbDashSeries2
+  ^ 135-138 DbDashSeries2
+  ^ 139-142 DbDashSeries2
+  ^ 143-146 DbDashSeries2
+│██▀▄▀▄▀▄ ▄▀▄▀ ▀ ▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀██▄▀▄▀▄▀▄▀▄ ▄ ▄ ▄ ▄ ▄ ▄ ▄ ▄▀▄churn▄██
+  ^ 0-24 DbDashSeries1
+  ^ 25-37 DbDashSeries1
+  ^ 38-41 DbDashSeries1
+  ^ 42-99 DbDashSeries1
+  ^ 99-132 DbDashSeries3
+  ^ 133-136 DbDashSeries3
+  ^ 137-140 DbDashSeries3
+  ^ 141-144 DbDashSeries3
+  ^ 145-148 DbDashSeries3
+  ^ 149-152 DbDashSeries3
+  ^ 153-156 DbDashSeries3
+  ^ 157-160 DbDashSeries3
+  ^ 161-164 DbDashSeries3
+  ^ 164-167 DbDashSeries2
+  ^ 167-170 DbDashSeries3
+  ^ 170-175 DbDashText
+  ^ 175-178 DbDashSeries3
+  ^ 178-184 DbDashSeries6
+│      ▀ ▀ ▀▄▀▄▀▄ ▄    ▀ ▀ ▀ ▀▄▀▄▀▄▀██▄trial▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄▀▄██
+  ^ 6-9 DbDashSeries1
+  ^ 10-13 DbDashSeries1
+  ^ 14-32 DbDashSeries1
+  ^ 33-36 DbDashSeries1
+  ^ 40-43 DbDashSeries1
+  ^ 44-47 DbDashSeries1
+  ^ 48-51 DbDashSeries1
+  ^ 52-73 DbDashSeries1
+  ^ 73-82 DbDashSeries3
+  ^ 82-87 DbDashText
+  ^ 87-168 DbDashSeries3
+  ^ 168-174 DbDashSeries6
+│              ▀ ▀▄▀▄▀▄                                                  
+  ^ 14-17 DbDashSeries1
+  ^ 18-36 DbDashSeries1
+│                    ▀ ▀▄▀▄▀▄ ▄                                          
+  ^ 20-23 DbDashSeries1
+  ^ 24-42 DbDashSeries1
+  ^ 43-46 DbDashSeries1
+│                          ▀ ▀▄▀▄▀▄▀██ bounce                            
+  ^ 26-29 DbDashSeries1
+  ^ 30-51 DbDashSeries1
   ^ 51-57 DbDashSeries4
   ^ 58-64 DbDashText
 │                                                                        

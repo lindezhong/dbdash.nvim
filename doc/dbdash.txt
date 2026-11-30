@@ -909,6 +909,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 spanning the bars
   --color-by                    flame: name, self or value
   --link-color                  sankey: source (default) or target
+  --node-align                  sankey: justify (default), left, right
   --arrow                       graph: edge: an arrow at each target
   --lines                       scatter, bubble: series: the points joined
   --notched                     boxplot: chart: notches at the median
@@ -2434,14 +2435,13 @@ Sankey                                                  *dbdash-chart-sankey*
 
 Flows between nodes, a band as wide as each flow, the nodes in columns
 (ECharts and Plotly sankey; the colors do not show here): >
-    ⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪signup⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪paid⡪⣿⣿
-    ⣿⣿⡪visits⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠪⠿⠿⠪⠪⠪⡪⡨⡨⡈⡈⡈⠈⠈⠈⠈⠈⠈⠈⠈⠈⡈⡨⡨⠨⠨⠪⠪⠿⠿
-    ⣿⣿⡪⡪⡪⡪⡪⡪⡢⡢⡢⡠⡠⡀⡀                    ⠈⠈⠊⠊⠢⡢⡠⡠⡂⡊⠊⠈
-    ⠿⠿⠪⠪⠪⠢⡢⡪⡨⡈⠊⠊⠪⠪⠪⡪⡪⡢⡢⡢⡠⡠⡀⡀⡀⡀⡀⣀⣀⡀⡀⡀⡀⡠⡠⠠⠢⠂⠊⠈  ⠈⠈⠈⠊⠢⠢⠢⡠⡠⡠⡠⡀⣀⣀
-           ⠈⠈⠊⠪⠢⡢⡀⡀ ⠈⠈⠈⠊⠊⠪⠪⠪⠪⡪⡪⣿⣿⡪trial⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢⡢churn⡪⣿⣿
-                ⠈⠈⠪⠢⡢⡀⡀
-                    ⠈⠈⠊⠪⡢⡢⡠⡀⡀⡀
-                         ⠈⠈⠊⠊⠊⠪⠿⠿ bounce
+    ⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕signup⢄⢄⢄⢄⢄⢄⢄⢔⠔⠔⠔⠔⠔⠔⠔⠕bounce⠑⠛⠛
+    ⣿⣿⢕visits⢑⢑⢑⠑⠑⠑⠑⠑⠑⢑⢑⢑⢑⢑⢑⢕⢕⢕⢕⢕⠕⠕⠕⠟⠟⠕⠑⠑⠑⠕⠅⢅⢑⠑⠑⠕⠕⢕⢕⢔⢔⢄⢄⢀⢀
+    ⠿⠿⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⢕⢕⢕⢕⢕⢕⢅⢁⢁⠁⠁⠁           ⠁⠑⠔⢄⢀ ⠁⠁⠑⠑⠕⠕⢕⢕⢕⢔⢔⢄⢄⢄⢄⢄⣤⣤
+                    ⠁⠁⠑⠑⠑⠕⠕⠕⢕⢕⢔⢔⢔⢔⢄⢄⣤⣤⢄trial⠄⠄⠄⠄⠄⠄⠄⠕⠔⢄⢄⠄⠄⠄⠄⠄⠄⠅⠅paid⠕⠿⠿
+                                ⠁⠁⠁⠁⠉⠉⠁⠁⠁⠁⠑⠑⠑⠑⠔⠔⢄⢄⢄⢀   ⠑⠑⢄⢄⢀
+                                                  ⠁⠁⠑⠑⠕⠔⢄⢄⢄⢁⢑⠐⠄⢄⢄⢀⢀⢀⣀⣀
+                                                          ⠁⠁⠑⠑churn⠕⠿⠿
 <Data: a source column, a target column and optionally a value column, one
 row per flow (the same pair's rows add up): >sql
   SELECT from_step, to_step, count(*) AS users FROM transitions GROUP BY 1, 2
@@ -2449,7 +2449,10 @@ row per flow (the same pair's rows add up): >sql
   show: { type: sankey, source_column: from_step, target_column: to_step,
           value_column: users }
 <A node stands in the column of its longest path from a node without flows
-in, as tall as the larger of its flows in and out; the fullest column fills
+in (`chart { --node-align }`: `justify`, the default, puts a node without
+flows out in the last column; `left` leaves it; `right` puts every node by
+its longest path to the end; ECharts nodeAlign), as tall as the larger of
+its flows in and out; the fullest column fills
 85% of the height, two lines between its nodes. A band curves from its
 source's right side to its target's left, in its source's color, every
 other pixel (lighter than the nodes). Flows that go round (a -> b -> a) are
@@ -2462,8 +2465,10 @@ an error naming them. Fields:
 Style: a node is a series (`series.<name> { color }`, else the palette's), its
 bands out in its color (`chart { --link-color: target }`: a band in its
 target's); `label` (the names: right of a node, left of the last column's),
-`link-value` (`display: block`: each band's value at its middle). Renderer:
-`canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
+`link-value` (`display: block`: each band's value at its middle).
+Renderers: `canvas` (default; braille, also quadrant, block, halfblock,
+ascii) and `vertical` (the flow down: the nodes in rows, a line thick, each
+name on its node; ECharts orient: vertical). Example:
 `example/charts/sankey.yaml`.
 
 ------------------------------------------------------------------------------

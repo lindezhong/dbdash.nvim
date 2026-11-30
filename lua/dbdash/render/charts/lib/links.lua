@@ -17,8 +17,9 @@ local M = {}
 ---@field size number? a sankey's: its height's value
 ---@field x number? its position, in pixels
 ---@field y number?
----@field top number? a sankey's: its bar's top and bottom, in pixels
----@field bottom number?
+---@field a number? a sankey's: where its bar starts along the flow, in pixels
+---@field lo number? a sankey's: its bar's ends across the flow, in pixels
+---@field hi number?
 ---@field out_at number? a sankey's: where its next band leaves / arrives
 ---@field in_at number?
 

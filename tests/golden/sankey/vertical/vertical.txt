@@ -1,0 +1,54 @@
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿visits⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-69 DbDashSeries1
+  ^ 69-75 DbDashText
+  ^ 75-147 DbDashSeries1
+│⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-159 DbDashSeries1
+│⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠅⢑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-156 DbDashSeries1
+│⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠅⠀⠑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-81 DbDashSeries1
+  ^ 84-147 DbDashSeries1
+│⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠅⠀⠀⢑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-81 DbDashSeries1
+  ^ 87-138 DbDashSeries1
+│⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-141 DbDashSeries1
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿signup⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣗⠕⠕⠑⢹⣿⣿⣿⣿⣿trial⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-30 DbDashSeries2
+  ^ 30-36 DbDashText
+  ^ 36-69 DbDashSeries2
+  ^ 69-78 DbDashSeries1
+  ^ 78-96 DbDashSeries3
+  ^ 96-101 DbDashText
+  ^ 101-119 DbDashSeries3
+│⠑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢄⢀⠀⠐⢕⢕⢕⢕⢕⠑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢅⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-87 DbDashSeries2
+  ^ 90-144 DbDashSeries3
+│⠀⠀⠀⠑⠑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢄⢅⠑⠑⠕⠕⢕⢕⢕⢕⢕⢕⢕⢕⢅⠀⠁⠑⠑⠕⢕⢕⢕⢕⢕⢕⢕⢔⢄⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 9-93 DbDashSeries2
+  ^ 93-111 DbDashSeries3
+  ^ 114-156 DbDashSeries3
+│⠀⠀⢀⢔⢔⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢄⢄⢀⠀⠁⢑⢕⢕⢕⢕⢕⢕⢔⢔⢄⢄⢁⢑⠑⠕⢕⢕⢕⢕⢕⢕⢕⢔⢄⢄⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 6-24 DbDashSeries1
+  ^ 24-90 DbDashSeries2
+  ^ 93-96 DbDashSeries2
+  ^ 96-114 DbDashSeries3
+  ^ 114-129 DbDashSeries2
+  ^ 129-174 DbDashSeries3
+│⢐⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠁⠀⠑⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢄⢕⢕⢕⢕⢕⠄⠁⠑⠑⢕⢕⢕⢕⢕⢔⢄⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-36 DbDashSeries1
+  ^ 39-99 DbDashSeries2
+  ^ 99-117 DbDashSeries3
+  ^ 117-147 DbDashSeries2
+  ^ 147-183 DbDashSeries3
+│⣿⣿bounce⣿⣿⡇⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿paid⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿churn⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashSeries4
+  ^ 6-12 DbDashText
+  ^ 12-21 DbDashSeries4
+  ^ 30-60 DbDashSeries5
+  ^ 60-64 DbDashText
+  ^ 64-97 DbDashSeries5
+  ^ 106-127 DbDashSeries6
+  ^ 127-132 DbDashText
+  ^ 132-153 DbDashSeries6

@@ -3120,8 +3120,31 @@ local SANKEY = {
 }
 
 T["sankey: nodes in columns, bands as wide as the flows"] = function()
-  golden(SANKEY, funnel_links(), "funnel")
-  golden(SANKEY, funnel_links(), "funnel", { chart = { canvas = "block" } })
+  golden(SANKEY, funnel_links(), "funnel", { chart = { ["--node-align"] = "left" } })
+  golden(
+    SANKEY,
+    funnel_links(),
+    "funnel",
+    { chart = { canvas = "block", ["--node-align"] = "left" } }
+  )
+end
+
+T["sankey: --node-align, the vertical renderer"] = function()
+  local S = require("dbdash.render.charts.sankey.canvas")
+  local nodes = require("dbdash.render.charts.lib.links").build(funnel_links(), SANKEY)
+  local function cols(align)
+    local col = S.columns(nodes, align)
+    local out = {}
+    for _, n in ipairs(nodes) do
+      out[n.name] = col[n]
+    end
+    return out
+  end
+  eq(cols("left").bounce, 1)
+  eq(cols("justify").bounce, 2) -- a sink in the last column
+  eq({ cols("right").visits, cols("right").bounce }, { 0, 2 })
+  golden(SANKEY, funnel_links(), "justify")
+  golden(SANKEY, funnel_links(), "vertical", { chart = { renderer = "vertical" } })
 end
 
 T["sankey: --link-color target, link-value"] = function()

@@ -1,64 +1,75 @@
-│⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢔⢔⢔⢄⢄⢄⢀⠀⠀⠀⠀⢀⢀⢀⢄⢄⢄⢄⢔⢔⢔⢔bounce⢕⣿⣿
   ^ 0-6 DbDashSeries1
   ^ 6-111 DbDashSeries2
-  ^ 111-216 DbDashSeries5
-│⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪50⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪signup⡪⡪⡪⡪⡪⡪⡪⡪35⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪paid⡪⣿⣿
+  ^ 111-144 DbDashSeries5
+  ^ 156-189 DbDashSeries4
+  ^ 189-195 DbDashText
+  ^ 195-204 DbDashSeries4
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕50⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕signup⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⠕⠑⠑⠑⠑⠁⠁⠁⠁⠁⠁⠁⠉⠉
   ^ 0-6 DbDashSeries1
   ^ 6-51 DbDashSeries2
   ^ 51-53 DbDashText
   ^ 53-107 DbDashSeries2
   ^ 107-110 DbDashSeries5
   ^ 110-116 DbDashText
-  ^ 116-140 DbDashSeries5
-  ^ 140-142 DbDashText
-  ^ 142-175 DbDashSeries5
-  ^ 175-179 DbDashText
-  ^ 179-188 DbDashSeries5
-│⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪⡪⡪⡪⡪⡪⡨⡨⡨⡈⡈⡈⠈⠈⠈⠈⠈⠈⠈⠈⠈⠈⠈⡈⡈⡨⡨⡨⡪⡪⠪⠪⠪⠿⠿
+  ^ 116-149 DbDashSeries5
+  ^ 149-200 DbDashSeries4
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⢕⢕⢕⢕⢕35⢕⢕⢕⢔⢔⢄⢄⢀⢀⠀⠀⠀⠀⠀⠀⠀⠀
   ^ 0-6 DbDashSeries1
-  ^ 6-111 DbDashSeries2
-  ^ 111-147 DbDashSeries6
-  ^ 147-216 DbDashSeries5
-│⣿⣿⡪visits⡢⡠⡠⡠⡀⡀⡀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠈⠈⠈⠈⠊⠊⠪⠪⠪⡪⡢⡢10⡠⡠⡢⠪⠊⠊⠊⠈⠈⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 6-96 DbDashSeries2
+  ^ 96-105 DbDashSeries4
+  ^ 105-111 DbDashSeries2
+  ^ 111-132 DbDashSeries6
+  ^ 132-156 DbDashSeries5
+  ^ 156-158 DbDashText
+  ^ 158-185 DbDashSeries5
+│⣿⣿⢕visits⢔⢄⢄⢄⢄⢀⢀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢀⢄⢄⢔⢔⢔⢕⢕⢕⢕20⠑⠑⠁⠁⠑⠑⠑⠕⢕⢔⢄⢀⠁⠁⠑⠑⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢔⢔⣶⣶
   ^ 0-6 DbDashSeries1
   ^ 6-9 DbDashSeries3
   ^ 9-15 DbDashText
-  ^ 15-39 DbDashSeries3
-  ^ 105-144 DbDashSeries6
-  ^ 144-146 DbDashText
-  ^ 146-173 DbDashSeries5
-│⣿⣿⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡢⡢⡢⡠⡠⡠⡀⡀⡀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡀⡀⡠⡠⡠⡢⠢⠪⠊⠊⠈⠊⠪⠪⠪⡪⡢⡢⡢⡠⡠⡠⡀⡀⡀⡀⡀⣀⣀
+  ^ 15-36 DbDashSeries3
+  ^ 57-93 DbDashSeries4
+  ^ 93-95 DbDashText
+  ^ 95-101 DbDashSeries4
+  ^ 101-131 DbDashSeries6
+  ^ 131-200 DbDashSeries5
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢕⢕⢕⢕⢕⢕⢕⢕⠑⠑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⢕⢔⢄⢀⠀⠀⠀⠁⠁⠑⠑⠕⢕⢕⢕⢕paid⢕⣿⣿
   ^ 0-6 DbDashSeries1
-  ^ 6-87 DbDashSeries3
-  ^ 129-162 DbDashSeries5
-  ^ 162-216 DbDashSeries6
-│⣿⣿⡪⡪⡪⡪⡢⡢⡪⡨⡨⡈⡊⠊⠊⠪⠪30⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿⡪⡪⡪⡪⡊⡊⡊⡊⡈⡈⡀⡀⡀⡀⡀⡀⡀⡀⡀⡀⡀⡀⡀⡈⡈⡈⡊churn⡪⣿⣿
+  ^ 6-21 DbDashSeries3
+  ^ 21-99 DbDashSeries4
+  ^ 138-159 DbDashSeries6
+  ^ 168-195 DbDashSeries5
+  ^ 195-199 DbDashText
+  ^ 199-208 DbDashSeries5
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⠕30⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⠕⠕⠔⠔⠔⠔⠔⠔⠔⠔⠕10⢔⢔⢔⢔⢔⢔⢔⢔⢔⢄⢅⢅⢅⢅⢕⢕⣿⣿
   ^ 0-6 DbDashSeries1
-  ^ 6-39 DbDashSeries4
-  ^ 39-51 DbDashSeries3
+  ^ 6-51 DbDashSeries4
   ^ 51-53 DbDashText
-  ^ 53-107 DbDashSeries3
-  ^ 107-188 DbDashSeries6
-  ^ 188-193 DbDashText
-  ^ 193-202 DbDashSeries6
-│⠉⠉⠈⠈⠈⠈⠈⠊⠊⠪⠪⡪⡪⡪⡢⡢⡠⡀⡀⠀⠈⠈⠈⠈⠊⠊⠪⠪⠪⠪⠪⡪⡪⡪⡪⣿⣿⡪trial⡪⡪⡪⡪⡪⡪⡪⡪⡪20⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⡪⣿⣿
+  ^ 53-65 DbDashSeries4
+  ^ 65-107 DbDashSeries3
+  ^ 107-119 DbDashSeries6
+  ^ 119-152 DbDashSeries5
+  ^ 152-154 DbDashText
+  ^ 154-208 DbDashSeries5
+│⠉⠉⠁⠁⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠑⠑⠑⠑⠕⠕⠕⠕⢕⢕⢕⢕⣿⣿⢕trial⢕⢕⢔⢔⢄⢄⢀⠀⠀⠀⠀⠁⠑⠕⢕⢄⢄⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
   ^ 0-6 DbDashSeries1
-  ^ 6-57 DbDashSeries4
-  ^ 60-111 DbDashSeries3
+  ^ 6-21 DbDashSeries4
+  ^ 63-111 DbDashSeries3
   ^ 111-114 DbDashSeries6
   ^ 114-119 DbDashText
-  ^ 119-146 DbDashSeries6
-  ^ 146-148 DbDashText
-  ^ 148-202 DbDashSeries6
-│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠈⠊⠪⠪20⡢⡢⡠⡀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-  ^ 36-51 DbDashSeries4
-  ^ 51-53 DbDashText
-  ^ 53-68 DbDashSeries4
-│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠈⠊⠪⠪⡪⡪⡢⡢⡢⡠⡀⡀⡀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-  ^ 54-99 DbDashSeries4
-│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠈⠊⠪⠪⠪⡪⡪⡪⡪⡪⣿⣿⠀bounce⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-  ^ 72-111 DbDashSeries4
-  ^ 114-120 DbDashText
-│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠈⠈⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-  ^ 96-111 DbDashSeries4
+  ^ 119-140 DbDashSeries6
+  ^ 152-173 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠑⠑⠑⠕⠕⢕⢕⢕20⢄⢄⢀⠀⠁⠑⠕⢕⢔⢄⢄⢀⢀⠀⠀⠀⠀
+  ^ 126-156 DbDashSeries6
+  ^ 156-158 DbDashText
+  ^ 158-167 DbDashSeries6
+  ^ 170-197 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⠕⠕⢕⢕⢕⢕⢔⢄⢄⢅⢑⢑⢕⠕⢕⢕⣿⣿
+  ^ 153-216 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⠑⠕⠕churn⢕⣿⣿
+  ^ 174-192 DbDashSeries6
+  ^ 192-197 DbDashText
+  ^ 197-206 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠉⠉
+  ^ 204-216 DbDashSeries6
 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀

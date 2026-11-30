@@ -2088,6 +2088,10 @@ definitions:
           default: source
           description: >-
             chart (sankey): a band in its source's or its target's color.
+        "--node-align":
+          enum: [justify, left, right]
+          default: justify
+          description: "chart (sankey): the nodes' columns."
         "--lines":
           type: boolean
           default: false

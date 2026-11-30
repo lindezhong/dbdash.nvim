@@ -4,7 +4,7 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
-  renderers = { "canvas" },
+  renderers = { "canvas", "vertical" },
   -- series[name] (one per node: its color, its links'), label (the nodes' names),
   -- link-value (each band's value)
   parts = content.parts(function(rs, show)
@@ -20,8 +20,20 @@ local M = {
     -- a band's value at its middle, hidden by default
     ["chart.sankey link-value"] = { display = "none", color = "DbDashText" },
   },
-  -- chart { --link-color: source | target }
-  properties = require("dbdash.render.charts.lib.properties").pick({ "link-color" }),
+  -- chart { --link-color: source | target, --align: justify | left | right }
+  properties = vim.tbl_extend(
+    "error",
+    require("dbdash.render.charts.lib.properties").pick({ "link-color" }),
+    {
+      -- the nodes' columns (ECharts nodeAlign, d3-sankey nodeAlign)
+      ["--node-align"] = {
+        inherited = false,
+        initial = "justify",
+        parse = require("dbdash.css.properties").syntax.enum("justify", "left", "right"),
+        damage = "relayout",
+      },
+    }
+  ),
 }
 
 return M

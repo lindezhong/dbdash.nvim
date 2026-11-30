@@ -1,0 +1,58 @@
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢔⢔⢔⢄⢄⢄⢀⠀⠀⠀⠀⢀⢀⢀⢄⢄⢄⢄⢔⢔⢔⢔bounce⢕⣿⣿
+  ^ 0-105 DbDashSeries1
+  ^ 105-144 DbDashSeries2
+  ^ 156-189 DbDashSeries1
+  ^ 189-195 DbDashText
+  ^ 195-198 DbDashSeries1
+  ^ 198-204 DbDashSeries4
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕signup⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⠕⠑⠑⠑⠑⠁⠁⠁⠁⠁⠁⠁⠉⠉
+  ^ 0-105 DbDashSeries1
+  ^ 105-114 DbDashSeries2
+  ^ 114-120 DbDashText
+  ^ 120-153 DbDashSeries2
+  ^ 153-198 DbDashSeries1
+  ^ 198-204 DbDashSeries4
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢔⢄⢄⢀⢀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-105 DbDashSeries1
+  ^ 105-189 DbDashSeries2
+│⣿⣿⢕visits⢔⢄⢄⢄⢄⢀⢀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢀⢄⢄⢔⢔⢔⢕⢕⢕⢕⠕⠕⠑⠑⠁⠁⠑⠑⠑⠕⢕⢔⢄⢀⠁⠁⠑⠑⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢔⢔⣶⣶
+  ^ 0-9 DbDashSeries1
+  ^ 9-15 DbDashText
+  ^ 15-36 DbDashSeries1
+  ^ 57-105 DbDashSeries1
+  ^ 105-198 DbDashSeries2
+  ^ 198-204 DbDashSeries5
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢕⢕⢕⢕⢕⢕⢕⢕⠑⠑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⢕⢔⢄⢀⠀⠀⠀⠁⠁⠑⠑⠕⢕⢕⢕⢕paid⢕⣿⣿
+  ^ 0-99 DbDashSeries1
+  ^ 138-159 DbDashSeries2
+  ^ 168-195 DbDashSeries2
+  ^ 195-199 DbDashText
+  ^ 199-202 DbDashSeries2
+  ^ 202-208 DbDashSeries5
+│⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⠕⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⠕⠕⠔⠔⠔⠔⠔⠔⠔⠔⠕⠕⢕⢔⢔⢔⢔⢔⢔⢔⢔⢔⢄⢅⢅⢅⢅⢕⢕⣿⣿
+  ^ 0-105 DbDashSeries1
+  ^ 105-210 DbDashSeries3
+  ^ 210-216 DbDashSeries5
+│⠉⠉⠁⠁⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠑⠑⠑⠑⠕⠕⠕⠕⢕⢕⢕⢕⣿⣿⢕trial⢕⢕⢔⢔⢄⢄⢀⠀⠀⠀⠀⠁⠑⠕⢕⢄⢄⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-21 DbDashSeries1
+  ^ 63-105 DbDashSeries1
+  ^ 105-114 DbDashSeries3
+  ^ 114-119 DbDashText
+  ^ 119-140 DbDashSeries3
+  ^ 152-173 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠑⠑⠑⠕⠕⢕⢕⢕⢕⢔⢄⢄⢀⠀⠁⠑⠕⢕⢔⢄⢄⢀⢀⠀⠀⠀⠀
+  ^ 126-171 DbDashSeries3
+  ^ 174-201 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⠕⠕⢕⢕⢕⢕⢔⢄⢄⢅⢑⢑⢕⠕⢕⢕⣿⣿
+  ^ 153-201 DbDashSeries3
+  ^ 201-210 DbDashSeries2
+  ^ 210-216 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠑⠑⠑⠕⠕churn⢕⣿⣿
+  ^ 174-192 DbDashSeries3
+  ^ 192-197 DbDashText
+  ^ 197-200 DbDashSeries3
+  ^ 200-206 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠁⠁⠉⠉
+  ^ 204-210 DbDashSeries3
+  ^ 210-216 DbDashSeries6
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀

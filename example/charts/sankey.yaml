@@ -113,3 +113,21 @@ panels:
     style:
       chart: { --link-color: target }
       link-value: { display: block }
+  - query:
+      sql: |
+        SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30
+        UNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35
+        UNION ALL SELECT 'signup', 'churn', 15 UNION ALL SELECT 'trial', 'paid', 10
+        UNION ALL SELECT 'trial', 'churn', 20
+    show:
+      type: sankey
+      title: "vertical, --node-align: left"
+      description: |
+        The `vertical` renderer lets the flow go down, a row of nodes per step, each name on
+        its node. `--node-align: left` keeps bounce in the step after visits (the default,
+        `justify`, puts the nodes without flows out at the end; ECharts nodeAlign).
+      source_column: src
+      target_column: dst
+      value_column: users
+    style:
+      chart: { renderer: vertical, --node-align: left }
