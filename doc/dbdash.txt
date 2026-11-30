@@ -942,7 +942,12 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 left, top, bottom; chord label: outside,
                                 inside
   --orient                      tree: lr, rl (horizontal), tb, bt
-                                (vertical)
+                                (vertical); bar pictorial: bt columns
+  --unit, --repeat              bar pictorial: a symbol per U; N for the
+                                largest
+  --symbol-gap                  bar pictorial: cells between symbols (1)
+  --clip                        bar pictorial: the last symbol's part, ◐
+  --repeat-direction            bar pictorial: start, end
   --edge                        tree: orthogonal (default), polyline
   --fork                        tree: where an elbow turns (0.5)
   --display-mode                legend: list, table (of legend_calcs)
@@ -1402,12 +1407,21 @@ ECharts showBackground), `value { display,
 bar), `bar[category=Food]` / `bar.<category>` one bar, `chart {
 --color-scale, --color-steps }` (each bar in its value's color, as a heat
 map's: |dbdash-chart-heatmap|), `legend`.
-Renderers: `horizontal` (default), `vertical` and `lollipop` (a stem to a
+Renderers: `horizontal` (default), `vertical`, `lollipop` (a stem to a
 dot at the value, a row each; with from_column a dumbbell): >
     North ─────────────────────────────────────● 120
     South ────────────────────────● 80
      East ●──────────────● 40–95   (from_column)
-<Example: `example/charts/bar.yaml`.
+<and `pictorial` (rows of symbols, ECharts pictorialBar): >
+    North  ● ● ● ● ● ● ● ● ● ● ● ●                 120
+    South  ● ● ● ● ● ● ● ● ◐                       85
+<its symbol `bar { content }` (●), as many as a value takes: `chart {
+--unit: U }` one per U of it (symbolRepeat, symbolBoundingData), else
+`--repeat: N` N for the largest value, else as many as fill the room;
+`--symbol-gap: N` blank cells between them (default 1; symbolMargin),
+`--clip: true` the last one's part as ◐ (symbolClip), `--repeat-direction:
+end` the symbols from the end (symbolRepeatDirection), `--orient: bt`
+columns up from the bottom. Example: `example/charts/bar.yaml`.
 
 ------------------------------------------------------------------------------
 Histogram                                            *dbdash-chart-histogram*

@@ -2218,7 +2218,29 @@ definitions:
           enum: [lr, rl, tb, bt]
           description: >-
             chart (tree): where the root is: left or right (horizontal), top
-            or bottom (vertical; ECharts orient).
+            or bottom (vertical; ECharts orient); bar pictorial: bt or tb
+            for columns.
+        "--unit":
+          type: number
+          exclusiveMinimum: 0
+          description: "chart (bar pictorial): a symbol's value."
+        "--repeat":
+          type: integer
+          minimum: 1
+          description: "chart (bar pictorial): the largest value's symbols."
+        "--symbol-gap":
+          type: integer
+          minimum: 0
+          default: 1
+          description: "chart (bar pictorial): blank cells between symbols."
+        "--clip":
+          type: boolean
+          default: false
+          description: "chart (bar pictorial): the last symbol's part (◐)."
+        "--repeat-direction":
+          enum: [start, end]
+          default: start
+          description: "chart (bar pictorial): the symbols from either end."
         "--edge":
           enum: [orthogonal, polyline]
           default: orthogonal

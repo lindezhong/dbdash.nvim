@@ -154,6 +154,16 @@ M["pad-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage
 ---(ECharts minAngle).
 M["min-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
 
+---chart { --orient: lr | rl | tb | bt }: which way a chart goes (ECharts orient): a
+---tree's root left, right, on top or at the bottom; a pictorial bar's symbols in rows
+---(lr) or in columns up (bt, tb).
+M.orient = {
+  inherited = false,
+  initial = nil,
+  parse = syntax.enum("lr", "rl", "tb", "bt"),
+  damage = "relayout",
+}
+
 ---chart { --ring: F }: a chord diagram's ring's inner edge, a share of its radius
 ---(ECharts chord radius).
 M.ring = { inherited = false, initial = 0.85, parse = syntax.number, damage = "relayout" }

@@ -23,14 +23,7 @@ local M = {
     ["chart.tree edge"] = { color = "DbDashGrid" },
   },
   -- label { --position }; chart { --orient, --edge, --fork }
-  properties = vim.tbl_extend("error", P.pick({ "position" }), {
-    -- where the root is (ECharts orient): lr, rl (horizontal), tb, bt (vertical)
-    ["--orient"] = {
-      inherited = false,
-      initial = nil,
-      parse = syntax.enum("lr", "rl", "tb", "bt"),
-      damage = "relayout",
-    },
+  properties = vim.tbl_extend("error", P.pick({ "position", "orient" }), {
     -- the edges' shape (ECharts edgeShape): orthogonal (elbows) or polyline (straight)
     ["--edge"] = {
       inherited = false,

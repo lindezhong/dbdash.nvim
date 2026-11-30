@@ -1,0 +1,12 @@
+│North  ● ● ● ● ● ● ● ● ● ● ● ●                                       120
+  ^ 0-5 DbDashAxis
+  ^ 7-54 DbDashSeries1
+  ^ 93-96 DbDashNumber
+│South  ● ● ● ● ● ● ● ● ◐                                             85
+  ^ 0-5 DbDashAxis
+  ^ 7-42 DbDashSeries1
+  ^ 87-89 DbDashNumber
+│ East  ● ● ● ●                                                       40
+  ^ 0-5 DbDashAxis
+  ^ 7-22 DbDashSeries1
+  ^ 77-79 DbDashNumber

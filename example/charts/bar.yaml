@@ -325,3 +325,32 @@ panels:
         y_axis: { min_value: 0, max_value: 100 }
     style:
       bar: { --background: DbDashMuted, --min-length: 2 }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
+        UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    show:
+      type: bar
+      title: "pictorial: --unit, --clip, --symbol-gap"
+      description: |
+        Rows of symbols (ECharts pictorialBar): a ■ per 10 stores (`--unit: 10`), the last
+        one's part as ◐ (`--clip`), no gap between them (`--symbol-gap: 0`).
+      x_column: region
+      y_column: stores
+    style:
+      chart: { renderer: pictorial, --unit: 10, --clip: true, --symbol-gap: 0 }
+      bar: { content: "■" }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
+        UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    show:
+      type: bar
+      title: "pictorial: --orient: bt, --repeat, --repeat-direction"
+      description: |
+        Columns of symbols up from the bottom (`--orient: bt`), five for the largest value
+        (`--repeat: 5`); `--repeat-direction: end` starts them at the top.
+      x_column: region
+      y_column: stores
+    style:
+      chart: { renderer: pictorial, --orient: bt, --repeat: 5, --repeat-direction: end }

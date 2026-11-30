@@ -429,7 +429,10 @@ T["registry: custom renderers; renderer and canvas from computed styles"] = func
   out = render.render(fx.hourly_visits(), LINE, SIZE)
   eq(table.concat(out.lines):find("█", 1, true) ~= nil, true)
   require("dbdash").setup({})
-  eq(registry.names("chart/bar/", realm()), { "horizontal", "lollipop", "mine", "vertical" })
+  eq(
+    registry.names("chart/bar/", realm()),
+    { "horizontal", "lollipop", "mine", "pictorial", "vertical" }
+  )
 end
 
 T["per-item selectors: one bar, one legend item"] = function()
@@ -3902,6 +3905,30 @@ T["area: stacked: stream, series-label, --boundary-gap"] = function()
   -- centered: at every x the stack's top is minus its bottom
   local o = render.render(rs, show, { width = 60, height = 14 })
   eq(text_of(o):find(" 0 │", 1, true) ~= nil, true)
+end
+
+T["bar: pictorial (--unit, --repeat, --clip, --symbol-gap, --orient)"] = function()
+  local Pi = require("dbdash.render.charts.bar.pictorial")
+  local rows = { { value = 120 }, { value = 85 }, { value = 40 } }
+  local c = Pi.counts(rows, { ["--unit"] = 10, ["--clip"] = true }, 40, 2)
+  eq({ c[1].whole, c[2].whole, c[2].half, c[3].whole }, { 12, 8, true, 4 })
+  local r = Pi.counts(rows, { ["--repeat"] = 6 }, 40, 2)
+  eq({ r[1].whole, r[2].whole, r[3].whole }, { 6, 4, 2 })
+  local rs = resultset.new(
+    { { name = "k", type = "string" }, { name = "v", type = "number" } },
+    { { "North", 120 }, { "South", 85 }, { "East", 40 } }
+  )
+  local show = { type = "bar", x_column = "k", y_column = "v" }
+  golden(
+    show,
+    rs,
+    "pictorial",
+    { chart = { renderer = "pictorial", ["--unit"] = 10, ["--clip"] = true } }
+  )
+  golden(show, rs, "pictorial_bt", {
+    chart = { renderer = "pictorial", ["--orient"] = "bt", ["--repeat"] = 4 },
+    bar = { content = "▲" },
+  })
 end
 
 return T

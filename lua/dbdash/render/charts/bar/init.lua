@@ -6,7 +6,7 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
-  renderers = { "horizontal", "vertical", "lollipop" },
+  renderers = { "horizontal", "vertical", "lollipop", "pictorial" },
   -- series, bar[category][series] > value, legend > legend-item (several series), mark
   parts = content.parts(function(rs, show)
     local names, cats = content.bar_model(rs, show)
@@ -38,7 +38,27 @@ local M = {
     "display-mode",
     "sort",
     "sort-desc",
+    "orient",
   }),
+}
+
+local syntax = require("dbdash.css.properties").syntax
+-- pictorial: chart { --unit, --repeat, --symbol-gap, --clip, --repeat-direction } (ECharts
+-- pictorialBar symbolRepeat, symbolBoundingData, symbolMargin, symbolClip,
+-- symbolRepeatDirection)
+M.properties["--unit"] =
+  { inherited = false, initial = nil, parse = syntax.number, damage = "relayout" }
+M.properties["--repeat"] =
+  { inherited = false, initial = nil, parse = syntax.int(1), damage = "relayout" }
+M.properties["--symbol-gap"] =
+  { inherited = false, initial = 1, parse = syntax.int(0), damage = "relayout" }
+M.properties["--clip"] =
+  { inherited = false, initial = false, parse = syntax.boolean, damage = "relayout" }
+M.properties["--repeat-direction"] = {
+  inherited = false,
+  initial = "start",
+  parse = syntax.enum("start", "end"),
+  damage = "relayout",
 }
 
 -- the thresholds' lines and areas (lib/bands): threshold.<class> { color, background-color }

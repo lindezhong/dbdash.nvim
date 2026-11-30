@@ -1,0 +1,57 @@
+│          120                      85                      40
+  ^ 10-11 DbDashNumber
+  ^ 11-12 DbDashNumber
+  ^ 12-13 DbDashNumber
+  ^ 35-36 DbDashNumber
+  ^ 36-37 DbDashNumber
+  ^ 59-60 DbDashNumber
+  ^ 60-61 DbDashNumber
+│
+│
+│
+│           ▲
+  ^ 11-12 DbDashSeries1
+  ^ 12-13 DbDashSeries1
+  ^ 13-14 DbDashSeries1
+│
+│           ▲                     ▲
+  ^ 11-12 DbDashSeries1
+  ^ 12-13 DbDashSeries1
+  ^ 13-14 DbDashSeries1
+  ^ 35-36 DbDashSeries1
+  ^ 36-37 DbDashSeries1
+  ^ 37-38 DbDashSeries1
+│
+│           ▲                     ▲
+  ^ 11-12 DbDashSeries1
+  ^ 12-13 DbDashSeries1
+  ^ 13-14 DbDashSeries1
+  ^ 35-36 DbDashSeries1
+  ^ 36-37 DbDashSeries1
+  ^ 37-38 DbDashSeries1
+│
+│           ▲                     ▲                     ▲
+  ^ 11-12 DbDashSeries1
+  ^ 12-13 DbDashSeries1
+  ^ 13-14 DbDashSeries1
+  ^ 35-36 DbDashSeries1
+  ^ 36-37 DbDashSeries1
+  ^ 37-38 DbDashSeries1
+  ^ 59-60 DbDashSeries1
+  ^ 60-61 DbDashSeries1
+  ^ 61-62 DbDashSeries1
+│         North                   South                    East
+  ^ 9-10 DbDashAxis
+  ^ 10-11 DbDashAxis
+  ^ 11-12 DbDashAxis
+  ^ 12-13 DbDashAxis
+  ^ 13-14 DbDashAxis
+  ^ 33-34 DbDashAxis
+  ^ 34-35 DbDashAxis
+  ^ 35-36 DbDashAxis
+  ^ 36-37 DbDashAxis
+  ^ 37-38 DbDashAxis
+  ^ 58-59 DbDashAxis
+  ^ 59-60 DbDashAxis
+  ^ 60-61 DbDashAxis
+  ^ 61-62 DbDashAxis
