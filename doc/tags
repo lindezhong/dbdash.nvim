@@ -232,6 +232,7 @@ dbdash-schema-show.column_list.unit	dbdash-schema.txt	/*dbdash-schema-show.colum
 dbdash-schema-show.column_list.width	dbdash-schema.txt	/*dbdash-schema-show.column_list.width*
 dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.decimals	dbdash-schema.txt	/*dbdash-schema-show.decimals*
+dbdash-schema-show.dedup	dbdash-schema.txt	/*dbdash-schema-show.dedup*
 dbdash-schema-show.delta_colors	dbdash-schema.txt	/*dbdash-schema-show.delta_colors*
 dbdash-schema-show.delta_mode	dbdash-schema.txt	/*dbdash-schema-show.delta_mode*
 dbdash-schema-show.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.delta_reference*
@@ -251,6 +252,7 @@ dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
 dbdash-schema-show.legend_calcs	dbdash-schema.txt	/*dbdash-schema-show.legend_calcs*
+dbdash-schema-show.level_column	dbdash-schema.txt	/*dbdash-schema-show.level_column*
 dbdash-schema-show.low_column	dbdash-schema.txt	/*dbdash-schema-show.low_column*
 dbdash-schema-show.mappings	dbdash-schema.txt	/*dbdash-schema-show.mappings*
 dbdash-schema-show.mark_areas	dbdash-schema.txt	/*dbdash-schema-show.mark_areas*
@@ -285,6 +287,7 @@ dbdash-schema-show.parent_column	dbdash-schema.txt	/*dbdash-schema-show.parent_c
 dbdash-schema-show.path_column	dbdash-schema.txt	/*dbdash-schema-show.path_column*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
+dbdash-schema-show.pretty_json	dbdash-schema.txt	/*dbdash-schema-show.pretty_json*
 dbdash-schema-show.progress_column	dbdash-schema.txt	/*dbdash-schema-show.progress_column*
 dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*
 dbdash-schema-show.ranges	dbdash-schema.txt	/*dbdash-schema-show.ranges*

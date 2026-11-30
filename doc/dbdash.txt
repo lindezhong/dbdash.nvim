@@ -2439,6 +2439,14 @@ query shows one line per row: >sql
   highlight      `[{ pattern, class }]`: lines that match a Vim regex get a
                  class (`line.<class>`; the first rule that matches wins;
                  default warning)
+  level_column   a column of log levels, or `auto`: the first level word
+                 in the line (Grafana's): its class is the level
+                 (`line.critical`, `.error`, `.warning`, `.info`, `.debug`,
+                 `.trace`, colored by default)
+  dedup          exact, numbers (ignoring them) or signature (ignoring
+                 letters and numbers): consecutive repeats in one line,
+                 their count after it (×N; Grafana's dedup)
+  pretty_json    true: a line that is JSON indented, its keys in order
 
 Strings are shown as they are, newlines in a cell start new lines, NULL is
 `cell.null { content }` (default empty). Lines wider than the window wrap

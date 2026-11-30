@@ -1129,6 +1129,27 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           description: "text: the last row first (newest on top)."
 <
+                                       *dbdash-schema-show.level_column* >yaml
+        level_column:
+          type: string
+          description: >-
+            text: a column of log levels, or auto (the first level word in
+            the line, Grafana's): the line's class (line.error, ...).
+<
+                                              *dbdash-schema-show.dedup* >yaml
+        dedup:
+          enum: [exact, numbers, signature]
+          description: >-
+            text: consecutive repeated lines (exactly, numbers aside, or
+            only their shape) in one, ×N (Grafana's dedup).
+<
+                                        *dbdash-schema-show.pretty_json* >yaml
+        pretty_json:
+          type: boolean
+          default: false
+          description: >-
+            text: a line that is JSON indented, its keys in order.
+<
                                           *dbdash-schema-show.highlight* >yaml
         highlight:
           type: array

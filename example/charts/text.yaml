@@ -103,3 +103,21 @@ panels:
     style:
       line: { text-align: center }
       "cell.null": { content: "(none)" }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00:01 INFO server started' AS line
+        UNION ALL SELECT '2026-11-29 09:00:05 WARN retry 1 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:06 WARN retry 2 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:07 WARN retry 3 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:08 ERROR gave up'
+        UNION ALL SELECT '{"event":"shutdown","code":1,"tags":["db","net"]}'
+    show:
+      type: text
+      title: "level_column: auto, dedup: numbers, pretty_json"
+      description: |
+        `level_column: auto` finds each line's level word (Grafana's), its class colors it
+        (`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses
+        the repeated retries, the count after them (×3). `pretty_json` indents a JSON line.
+      level_column: auto
+      dedup: numbers
+      pretty_json: true

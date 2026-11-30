@@ -1,8 +1,11 @@
 -- A text chart's content as DOM: chart > lines > line, one line element per result row
 -- (like one <div> per log entry; the screen lines a long one wraps into are layout's line
 -- boxes, not elements), in show.reverse order, with the class of the first show.highlight
--- rule whose pattern matches. A line's text is its cells joined by show.separator; a NULL
--- cell is the character "\1" there, which layout replaces with cell.null { content }.
+-- rule whose pattern matches and of its level (show.level_column: a column of them, or
+-- auto: the first level word in the line, as Grafana's). A line's text is its cells joined
+-- by show.separator; a NULL cell is the character "\1" there, which layout replaces with
+-- cell.null { content }. show.dedup collapses repeated lines (Grafana's dedup), counting
+-- them (×N); show.pretty_json indents a line that is JSON.
 local content = require("dbdash.render.content")
 local tbl = require("dbdash.render.format")
 
@@ -13,7 +16,92 @@ M.NULL = "\1"
 local nn = require("dbdash.util.null").nn
 
 function M.key(show)
-  return { show.column_list, show.separator, show.reverse, show.highlight }
+  return {
+    show.column_list,
+    show.separator,
+    show.reverse,
+    show.highlight,
+    show.level_column,
+    show.dedup,
+    show.pretty_json,
+  }
+end
+
+-- Grafana's log levels (getLogLevel), the words of each, in order of severity
+local LEVELS = {
+  { "critical", { "critical", "crit", "fatal", "emerg", "alert" } },
+  { "error", { "error", "err", "eror" } },
+  { "warning", { "warning", "warn" } },
+  { "info", { "info", "information", "informational", "notice" } },
+  { "debug", { "debug", "dbug" } },
+  { "trace", { "trace" } },
+}
+
+---The level of `text`: of its own (a level_column value), or of the first word of a level
+---in it (auto); nil when it has none.
+function M.level(text)
+  local lower = text:lower()
+  for _, l in ipairs(LEVELS) do
+    for _, w in ipairs(l[2]) do
+      if lower:find("%f[%w]" .. w .. "%f[%W]") then
+        return l[1]
+      end
+    end
+  end
+  return nil
+end
+
+---A line's key for show.dedup: exact (as it is), numbers (its numbers as one), signature
+---(its letters and numbers dropped: only its shape); nil without dedup.
+function M.dedup_key(text, mode)
+  if mode == "exact" then
+    return text
+  elseif mode == "numbers" then
+    return (text:gsub("%d+%.?%d*", "0"))
+  elseif mode == "signature" then
+    return (text:gsub("[%w]+", ""))
+  end
+  return nil
+end
+
+---JSON text indented by two spaces a level (its keys in order), or nil when it is not JSON
+---(an object or an array).
+function M.pretty_json(text)
+  local trimmed = vim.trim(text)
+  if not trimmed:match("^[%[{]") then
+    return nil
+  end
+  local ok, v = pcall(require("dbdash.util.json").parse, trimmed)
+  if not ok then
+    return nil
+  end
+  local map = require("dbdash.util.map")
+  local function show(x, ind)
+    if x == vim.NIL or x == nil then
+      return "null"
+    elseif type(x) == "string" then
+      return vim.json.encode(x)
+    elseif type(x) ~= "table" then
+      return tostring(x)
+    end
+    local json = require("dbdash.util.json")
+    if json.is_double(x) or json.is_int64(x) then -- a number kept as it was written
+      return tostring(x)
+    end
+    local pad, inner = ("  "):rep(ind), ("  "):rep(ind + 1)
+    local parts = {}
+    if map.is_list(x) then
+      for _, e in ipairs(x) do
+        parts[#parts + 1] = inner .. show(e, ind + 1)
+      end
+      return #parts == 0 and "[]" or "[\n" .. table.concat(parts, ",\n") .. "\n" .. pad .. "]"
+    end
+    for k, e in map.pairs(x) do
+      parts[#parts + 1] = inner .. vim.json.encode(tostring(k)) .. ": " .. show(e, ind + 1)
+    end
+    return #parts == 0 and "{}" or "{\n" .. table.concat(parts, ",\n") .. "\n" .. pad .. "}"
+  end
+  return show(v, 0)
 end
 
 ---Column indexes to show: show.column_list (names, or { column = ... }) or all of them.
@@ -79,20 +167,44 @@ function M.build(chart, rs, show)
       rows[#rows + 1] = rs.rows[k]
     end
   end
-  content.set(root, { data = { total = #rs.rows, truncated = rs.truncated or false } })
-  content.children(root, "line", rows, function(row)
+  local lc = nn(show.level_column)
+  local li = lc
+    and lc ~= "auto"
+    and require("dbdash.render.charts.lib.common").col(rs, lc, "level_column")
+  local lines = {} -- { text, level, count }: consecutive repeats collapsed (show.dedup)
+  local mode, last_key = nn(show.dedup), nil
+  for _, row in ipairs(rows) do
     local parts = {}
     for k, i in ipairs(cols) do
       parts[k] = cell_text(row[i], rs.columns[i].type)
     end
     local text = table.concat(parts, sep):gsub("\r\n", "\n"):gsub("\r", "")
-    local plain = text:gsub(M.NULL, "")
+    if nn(show.pretty_json) == true then
+      text = M.pretty_json(text) or text
+    end
+    local level = li and M.level(tostring(row[li] ~= vim.NIL and row[li] or ""))
+      or (lc == "auto" and M.level(text:gsub(M.NULL, "")))
+      or nil
+    local key = M.dedup_key(text, mode)
+    if key and key == last_key then
+      lines[#lines].count = lines[#lines].count + 1
+    else
+      lines[#lines + 1] = { text = text, level = level, count = 1 }
+    end
+    last_key = key
+  end
+  content.set(root, { data = { total = #rs.rows, truncated = rs.truncated or false } })
+  content.children(root, "line", lines, function(l)
+    local text = l.count > 1 and (l.text .. "  ×" .. l.count) or l.text
+    local plain = l.text:gsub(M.NULL, "")
+    local classes = { l.level }
     for _, r in ipairs(rules) do
       if r.re:match_str(plain) then
-        return { text = text, classes = { r.class } }
+        table.insert(classes, 1, r.class)
+        break
       end
     end
-    return { text = text }
+    return { text = text, classes = #classes > 0 and classes or nil }
   end)
   return root
 end

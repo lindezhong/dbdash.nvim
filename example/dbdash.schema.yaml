@@ -918,6 +918,21 @@ definitions:
       reverse:
         type: boolean
         description: "text: the last row first (newest on top)."
+      level_column:
+        type: string
+        description: >-
+          text: a column of log levels, or auto (the first level word in
+          the line, Grafana's): the line's class (line.error, ...).
+      dedup:
+        enum: [exact, numbers, signature]
+        description: >-
+          text: consecutive repeated lines (exactly, numbers aside, or
+          only their shape) in one, ×N (Grafana's dedup).
+      pretty_json:
+        type: boolean
+        default: false
+        description: >-
+          text: a line that is JSON indented, its keys in order.
       highlight:
         type: array
         description: >-

@@ -26,6 +26,66 @@ T["one line per row; cells joined by spaces; strings as they are"] = function()
   eq(lines(r, { title = "Log" }), { "  start   1 true", "a", "b 2.5 false", "  " })
 end
 
+T["level_column (a column, or auto), its class and color"] = function()
+  local Tc = require("dbdash.render.charts.text.content")
+  eq({
+    Tc.level("2026 ERROR db down"),
+    Tc.level("warn: slow"),
+    Tc.level("terror"),
+    Tc.level("all fine"),
+  }, { "error", "warning", nil, nil })
+  local r = rs({ { "lvl", "string" }, { "msg", "string" } }, {
+    { "INFO", "started" },
+    { "err", "lost connection" },
+    { vim.NIL, "plain" },
+  })
+  local out = render.render(
+    r,
+    { type = "text", level_column = "lvl", column_list = { "msg" } },
+    { width = 40 }
+  )
+  local by_row = {}
+  for _, h in ipairs(out.hl) do
+    by_row[h.row] = h.group
+  end
+  eq({ by_row[0], by_row[1], by_row[2] }, { "DiagnosticInfo", "DiagnosticError", "DbDashText" })
+  out = render.render(
+    rs({ { "m", "string" } }, { { "x WARN y" } }),
+    { type = "text", level_column = "auto" },
+    { width = 40 }
+  )
+  eq(out.hl[1].group, "DiagnosticWarn")
+end
+
+T["dedup: exact, numbers, signature (consecutive lines, ×N)"] = function()
+  local r = rs({ { "m", "string" } }, {
+    { "retry 1 failed" },
+    { "retry 2 failed" },
+    { "retry 2 failed" },
+    { "done" },
+    { "ok" },
+  })
+  eq(lines(r, { dedup = "exact" }), { "retry 1 failed", "retry 2 failed  ×2", "done", "ok" })
+  eq(lines(r, { dedup = "numbers" }), { "retry 1 failed  ×3", "done", "ok" })
+  eq(lines(r, { dedup = "signature" }), { "retry 1 failed  ×3", "done  ×2" })
+end
+
+T["pretty_json indents a JSON line, keys in order"] = function()
+  local r = rs({ { "m", "string" } }, { { '{"b":1,"a":[true,null,"x"],"o":{}}' }, { "not json" } })
+  eq(lines(r, { pretty_json = true }), {
+    "{",
+    '  "b": 1,',
+    '  "a": [',
+    "    true,",
+    "    null,",
+    '    "x"',
+    "  ],",
+    '  "o": {}',
+    "}",
+    "not json",
+  })
+end
+
 T["column_list, separator, cell.null content; tabs and CR"] = function()
   local r = rs({ { "a", "string" }, { "b", "string" } }, { { "x\ty", "1" }, { vim.NIL, "2\r\n3" } })
   eq(
