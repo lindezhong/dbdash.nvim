@@ -180,20 +180,20 @@ local function regression(pts)
 end
 
 ---Draw one segment a -> b, stepped or straight.
-local function segment(canvas, a, b, mode, group)
+local function segment(canvas, a, b, mode, group, dash)
   if not mode then
-    canvas:line(a.x, a.y, b.x, b.y, group)
+    canvas:line(a.x, a.y, b.x, b.y, group, dash)
   elseif mode == "after" then
-    canvas:line(a.x, a.y, b.x, a.y, group)
-    canvas:line(b.x, a.y, b.x, b.y, group)
+    canvas:line(a.x, a.y, b.x, a.y, group, dash)
+    canvas:line(b.x, a.y, b.x, b.y, group, dash)
   elseif mode == "middle" then
     local m = (a.x + b.x) / 2
-    canvas:line(a.x, a.y, m, a.y, group)
-    canvas:line(m, a.y, m, b.y, group)
-    canvas:line(m, b.y, b.x, b.y, group)
+    canvas:line(a.x, a.y, m, a.y, group, dash)
+    canvas:line(m, a.y, m, b.y, group, dash)
+    canvas:line(m, b.y, b.x, b.y, group, dash)
   else -- true / "before": the value changes at the start of the step
-    canvas:line(a.x, a.y, a.x, b.y, group)
-    canvas:line(a.x, b.y, b.x, b.y, group)
+    canvas:line(a.x, a.y, a.x, b.y, group, dash)
+    canvas:line(a.x, b.y, b.x, b.y, group, dash)
   end
 end
 
@@ -581,7 +581,8 @@ local function draw_series(plot, si)
     end
     for i = 1, #pts - 1 do
       if not pts[i + 1].brk then
-        segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], plot.color_of(pts[i + 1], s))
+        local group = plot.color_of(pts[i + 1], s)
+        segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], group, sc["--dash"])
       end
     end
     if marker or #pts == 1 or show_points then

@@ -38,6 +38,9 @@ M.curve = {
   damage = "relayout",
 }
 
+---series { --dash: N }: a dashed line, a pixel every N (Grafana lineStyle: dash).
+M.dash = { inherited = false, initial = nil, parse = syntax.int(2), damage = "repaint" }
+
 ---series { --fill: true }: fill under the line.
 M.fill = { inherited = false, initial = false, parse = syntax.boolean, damage = "relayout" }
 

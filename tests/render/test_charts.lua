@@ -133,6 +133,15 @@ T["line, area: value labels and end labels"] = function()
   })
 end
 
+T["line: series { --dash }"] = function()
+  local style = { ["series:nth-child(2)"] = { ["--dash"] = 3 } }
+  golden(LINE, fx.hourly_visits(), "dash", style)
+  local plain = render.render(fx.hourly_visits(), LINE, SIZE)
+  local dashed =
+    render.render(fx.hourly_visits(), LINE, vim.tbl_extend("force", SIZE, { style = style }))
+  eq(table.concat(plain.lines) ~= table.concat(dashed.lines), true)
+end
+
 T["line: fill_between two series"] = function()
   local rs = require("dbdash.db.resultset").new({
     { name = "h", type = "integer" },

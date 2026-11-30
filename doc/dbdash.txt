@@ -885,6 +885,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --position                    legend: right, bottom, top, left; bar
                                 value: end, inside
   --display-mode                legend: list, table (of legend_calcs)
+  --dash                        line, area: series: a dashed line, a dot
+                                every N (2 or more)
   --sort                        legend: name, or one of legend_calcs
   --sort-desc                   legend: --sort from the largest
   --color-scale                 heatmap: "#rrggbb" stops, low to high
@@ -1230,8 +1232,9 @@ series columns (long, |dbdash-chart-series|): >sql
   axes, x_label, y_label, mark_lines, mark_points, trend_line
                  |dbdash-chart-axes|
 
-Style: `series { color, --curve, --fill }` (`--curve`: linear, step,
-step-before, step-after, step-middle; `--fill: true` fills under the line),
+Style: `series { color, --curve, --fill, --dash }` (`--curve`: linear,
+step, step-before, step-after, step-middle; `--fill: true` fills under the
+line; `--dash: N` dashes it, a dot every N, Grafana lineStyle: dash),
 `point { display, content }` (markers, hidden by default), `value {
 display: block }` (each point's value over it, ECharts label), `end-label {
 display: block }` (the series' name after its last point, ECharts
