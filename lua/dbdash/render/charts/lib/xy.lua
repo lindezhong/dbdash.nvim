@@ -453,6 +453,49 @@ local CURVE = {
 
 ---Series `si`: its points (scatter), bubbles, or lines (filled for areas, stepped by the
 ---series' curve) with their points; and its trend line (show.trend_line).
+---Whether the cells row, from col on, `w` wide are free of text.
+local function free(canvas, row, col, w)
+  for c = col, col + w - 1 do
+    if canvas.texts[row * canvas.cols + c] then
+      return false
+    end
+  end
+  return true
+end
+
+---A line or area series' labels (ECharts label, endLabel): series > value { display:
+---block } writes each point's value over it (under it on the top row), end-label the
+---series' name after its last point; over free cells only.
+local function draw_labels(plot, si)
+  local ctx, canvas, s = plot.ctx, plot.canvas, plot.series[si]
+  if plot.kind ~= "line" and plot.kind ~= "area" then
+    return
+  end
+  local shown, vg = C.item_part(ctx, "series", si, "value", s.group)
+  if shown then
+    for _, p in ipairs(s.points) do
+      local row, col = canvas:cell_of(p.x, p.y)
+      local text = N.text(p.real, plot.ynumber)
+      local w = W.width(text)
+      local r = row > 0 and row - 1 or row + 1
+      local c = math.max(0, math.min(canvas.cols - w, col - math.floor(w / 2)))
+      if r < canvas.rows and free(canvas, r, c, w) then
+        canvas:text(r, c, text, vg)
+      end
+    end
+  end
+  local last = s.points[#s.points]
+  local eshown, eg = C.item_part(ctx, "series", si, "end-label", s.group)
+  if eshown and last then
+    local row, col = canvas:cell_of(last.x, last.y)
+    local w = W.width(s.label)
+    local c = math.max(0, math.min(canvas.cols - w, col + 1))
+    if free(canvas, row, c, w) then
+      canvas:text(row, c, s.label, eg)
+    end
+  end
+end
+
 local function draw_series(plot, si)
   local ctx, canvas, kind = plot.ctx, plot.canvas, plot.kind
   local s = plot.series[si]
@@ -488,6 +531,7 @@ local function draw_series(plot, si)
       end
     end
   end
+  draw_labels(plot, si)
   -- error bars (series > errorbar): a vertical line through each point, its error's span
   local shown, eg = C.item_part(ctx, "series", si, "errorbar", ctx.css:hl("errorbar"))
   if shown then

@@ -125,6 +125,14 @@ T["calendar: days to dates without os.date (before 1970 too)"] = function()
   end
 end
 
+T["line, area: value labels and end labels"] = function()
+  local style = { value = { display = "block" }, ["end-label"] = { display = "block" } }
+  golden(vim.tbl_extend("force", LINE, { unit = "short" }), fx.hourly_visits(), "labels", style)
+  golden(vim.tbl_extend("force", LINE, { type = "area" }), fx.hourly_visits(), "labels", {
+    ["end-label"] = { display = "block" },
+  })
+end
+
 T["line asciichart"] = function()
   golden(LINE, fx.hourly_visits(), "visits", chart("asciichart"))
 end

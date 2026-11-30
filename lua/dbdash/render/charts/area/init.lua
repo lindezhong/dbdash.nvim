@@ -12,10 +12,12 @@ local M = {
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
-  end, { G.series({ "point" }), G.legend(), G.marks() }),
+  end, { G.series({ "point", "value", "end-label" }), G.legend(), G.marks() }),
   properties = P.pick({ "curve", "fill", "position", "display-mode", "sort", "sort-desc" }),
   style = {
     ["chart.area point"] = { display = "none" }, -- markers on lines
+    ["chart.area value"] = { display = "none" }, -- each point's value (value { display })
+    ["chart.area end-label"] = { display = "none" }, -- the series' name at its end
   },
 }
 

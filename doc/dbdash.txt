@@ -778,8 +778,10 @@ Elements                                                 *dbdash-css-elements*
         series[name] one per series, slice or box, in order:
                      series:nth-child(N), series.<name>, series.other;
                      > point (lines, scatter: the markers), errorbar
-                     (lines, bars: y_columns' error_column), > value,
-                     outlier, mean (box plots)
+                     (lines, bars: y_columns' error_column), > value
+                     (lines, areas: each point's), end-label (lines,
+                     areas: the name at the end), outlier, mean (box
+                     plots)
         mark[label]  one per mark_lines entry (.<class>)
         mark-area    mark_areas' bands (.<class>: color, background-color)
         threshold    thresholds_style's lines and bands (.<class>)
@@ -1227,8 +1229,11 @@ series columns (long, |dbdash-chart-series|): >sql
 
 Style: `series { color, --curve, --fill }` (`--curve`: linear, step,
 step-before, step-after, step-middle; `--fill: true` fills under the line),
-`point { display, content }` (markers, hidden by default), `grid.x` /
-`grid.y`, `legend { --position }`, `plot { height, min-height }`.
+`point { display, content }` (markers, hidden by default), `value {
+display: block }` (each point's value over it, ECharts label), `end-label {
+display: block }` (the series' name after its last point, ECharts
+endLabel), `grid.x` / `grid.y`, `legend { --position }`, `plot { height,
+min-height }`.
 Renderers: `canvas` (default, on the `braille` canvas; also quadrant, block,
 halfblock, ascii) and `asciichart` (box-drawing lines). Example:
 `example/charts/line.yaml`.

@@ -12,11 +12,13 @@ local M = {
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
-  end, { G.series({ "point", "errorbar" }), G.legend(), G.marks() }),
+  end, { G.series({ "point", "errorbar", "value", "end-label" }), G.legend(), G.marks() }),
   properties = P.pick({ "curve", "fill", "position", "display-mode", "sort", "sort-desc" }),
   style = {
     ["chart.line point"] = { display = "none" }, -- markers on lines
     ["chart.line errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
+    ["chart.line value"] = { display = "none" }, -- each point's value (value { display })
+    ["chart.line end-label"] = { display = "none" }, -- the series' name at its end
   },
 }
 
