@@ -2324,8 +2324,14 @@ the lines by: >sql
 Fields:
 
   y_columns      the measures, an axis each (two or more): names or
-                 `{ column, label }`
+                 `{ column, label }`; a column of text is a category axis,
+                 its values in order of appearance
+  axes_range     an axis' range: `[{ label, min, max, reverse }]` (ECharts
+                 parallelAxis; reverse: its largest at the bottom)
   color_column   a series per value of it (its color, the legend)
+  color_by_column  each line colored by its number along a color scale
+                 (Plotly line.color; chart { --color-scale, --color-scheme
+                 } as a heat map's)
   axes.y_axis    format, unit, decimals, prefix: the axes' ends
                  (|dbdash-chart-numbers|; else the show's)
 

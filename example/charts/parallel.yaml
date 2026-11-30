@@ -102,3 +102,25 @@ panels:
       y_columns: [cpu, mem, disk, net]
     style:
       chart: { canvas: ascii }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30)
+        SELECT CASE i % 3 WHEN 0 THEN 'db' WHEN 1 THEN 'web' ELSE 'cache' END AS role,
+               abs(random() % 100) AS cpu, abs(random() % 100) AS latency,
+               abs(random() % 1000) AS errors
+        FROM n
+    show:
+      type: parallel
+      title: "a category axis, axes_range with reverse, color_by_column"
+      description: |
+        `role` is text: a category axis, its values in order of appearance. `axes_range`
+        sets an axis' range, `reverse: true` puts latency's largest at the bottom (ECharts
+        `parallelAxis`). `color_by_column: errors` colors each line by its errors along the
+        color scale (Plotly `line.color`; `chart { --color-scheme }`).
+      y_columns: [role, cpu, latency]
+      axes_range:
+        - { label: cpu, min: 0, max: 100 }
+        - { label: latency, min: 0, max: 100, reverse: true }
+      color_by_column: errors
+    style:
+      chart: { --color-scheme: plasma }

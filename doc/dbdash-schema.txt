@@ -1611,7 +1611,8 @@ configs (|dbdash-examples|). Every field has a tag:
           type: array
           description: >-
             radar: a spoke's own range (ECharts indicator min / max), by its
-            label; the others 0 to max.
+            label, the others 0 to max; parallel: an axis' range, reverse
+            its largest at the bottom (ECharts parallelAxis).
           items:
             type: object
             required: [label]
@@ -1625,6 +1626,16 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                      *dbdash-schema-show.axes_range.max* >yaml
               max: { type: number }
+<
+                                 *dbdash-schema-show.axes_range.reverse* >yaml
+              reverse: { type: boolean }
+<
+                                    *dbdash-schema-show.color_by_column* >yaml
+        color_by_column:
+          type: string
+          description: >-
+            parallel: each line colored by its number along a color scale
+            (Plotly line.color).
 <
                                          *dbdash-schema-show.max_column* >yaml
         max_column:

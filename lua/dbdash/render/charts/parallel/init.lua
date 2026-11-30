@@ -14,6 +14,13 @@ local M = {
     ["chart.parallel axis"] = { color = "DbDashGrid" },
     ["chart.parallel label"] = { color = "DbDashAxis" },
   },
+  -- color_by_column's scale (lib/colorscale)
+  properties = require("dbdash.render.charts.lib.properties").pick({
+    "color-scale",
+    "color-steps",
+    "color-scheme",
+    "color-reverse",
+  }),
 }
 
 return M

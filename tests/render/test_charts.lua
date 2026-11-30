@@ -2743,6 +2743,23 @@ T["parallel: an axis per measure, a line per row, groups"] = function()
   )
 end
 
+T["parallel: category axes, axes_range with reverse, color_by_column"] = function()
+  local show = {
+    type = "parallel",
+    y_columns = { "role", "cpu", "mem" },
+    axes_range = { { label = "cpu", min = 0, max = 1, reverse = true } },
+    color_by_column = "net",
+  }
+  golden(show, hosts(), "categories")
+  local P = require("dbdash.render.charts.parallel.canvas")
+  local axes, lines = P.data(hosts(), show)
+  eq({ axes[1].categories, axes[1].lo, axes[1].hi }, { { "web", "db" }, 1, 2 })
+  eq({ axes[2].lo, axes[2].hi, axes[2].reverse }, { 0, 1, true })
+  eq({ lines[3].values[1], lines[1].values[1] }, { 2, 1 }) -- db, web
+  local text = text_of(render.render(hosts(), show, SIZE))
+  eq(text:find("web", 1, true) ~= nil and text:find("db", 1, true) ~= nil, true)
+end
+
 T["parallel: axes' ranges, groups, too few measures"] = function()
   local Pc = require("dbdash.render.charts.parallel.canvas")
   local axes, lines, groups = Pc.data(hosts(), PARALLEL)

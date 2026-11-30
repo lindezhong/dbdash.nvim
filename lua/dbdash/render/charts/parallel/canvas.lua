@@ -14,21 +14,54 @@ local nn = require("dbdash.util.null").nn
 
 local M = { name = "canvas" }
 
----The axes ({ label, index, lo, hi }), the rows ({ values, group }) and the groups (the
----values of color_column in order, else one).
+local NUMERIC = { integer = true, number = true, decimal = true }
+
+---An axis' position of a cell: a number, or (a category axis) its category's place.
+local function value_of(a, v)
+  if a.categories then
+    return a.index_of[C.text(v)]
+  end
+  return C.num(v)
+end
+
+---The axes ({ label, index, lo, hi, reverse, categories? }), the rows ({ values, group,
+---color? }) and the groups (the values of color_column in order, else one). A column of
+---text is a category axis (its values in order of appearance, evenly); show.axes_range
+---({ label, min, max, reverse }) sets an axis' range (ECharts parallelAxis).
 function M.data(rs, show)
-  local axes = {}
+  local axes, ranges = {}, {}
+  for _, e in ipairs(nn(show.axes_range) or {}) do
+    ranges[tostring(nn(e.label))] = e
+  end
   for i, s in ipairs(C.series(rs, show)) do
-    local lo, hi
-    for _, row in ipairs(rs.rows) do
-      local v = C.num(row[s.index])
-      if v then
-        lo, hi = math.min(lo or v, v), math.max(hi or v, v)
+    local a = { label = s.label, index = s.index }
+    if not NUMERIC[rs.columns[s.index].type] then
+      a.categories, a.index_of = {}, {}
+      for _, row in ipairs(rs.rows) do
+        local t = C.text(row[s.index])
+        if not a.index_of[t] then
+          a.categories[#a.categories + 1] = t
+          a.index_of[t] = #a.categories
+        end
       end
+      a.lo, a.hi = 1, math.max(2, #a.categories)
+    else
+      local lo, hi
+      for _, row in ipairs(rs.rows) do
+        local v = C.num(row[s.index])
+        if v then
+          lo, hi = math.min(lo or v, v), math.max(hi or v, v)
+        end
+      end
+      a.lo, a.hi = lo or 0, hi or 0
     end
-    axes[i] = { label = s.label, index = s.index, lo = lo or 0, hi = hi or 0 }
+    local r = ranges[s.label] or ranges[s.column] or {}
+    a.lo, a.hi = tonumber(nn(r.min)) or a.lo, tonumber(nn(r.max)) or a.hi
+    a.reverse = nn(r.reverse) == true
+    axes[i] = a
   end
   local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
+  local cb = nn(show.color_by_column) and C.col(rs, show.color_by_column, "color_by_column")
   local groups, seen, lines = {}, {}, {}
   for _, row in ipairs(rs.rows) do
     local g = ci and C.text(row[ci]) or "rows"
@@ -38,11 +71,19 @@ function M.data(rs, show)
     end
     local values = {}
     for k, a in ipairs(axes) do
-      values[k] = C.num(row[a.index])
+      values[k] = value_of(a, row[a.index])
     end
-    lines[#lines + 1] = { values = values, group = seen[g] }
+    lines[#lines + 1] = { values = values, group = seen[g], color = cb and C.num(row[cb]) }
   end
   return axes, lines, groups
+end
+
+---An axis' end's text: a number (lib/numbers), or a category axis' category there.
+local function end_label(a, v, f)
+  if a.categories then
+    return a.categories[v] or ""
+  end
+  return N.text(v, f)
 end
 
 ---A line of `texts`, each at its axis' column (cut where the next one starts).
@@ -79,6 +120,31 @@ local function add_legend(ctx, out, groups, color)
   end
 end
 
+---Each line's color: its group's (color_column), else (color_by_column) its value's along
+---a color scale (Plotly line.color; lib/colorscale).
+local function line_colors(ctx, show, groups, lines)
+  local color = {}
+  for i, g in ipairs(groups) do
+    color[i] = C.color(ctx, show, i, nil, g)
+  end
+  if not nn(show.color_by_column) then
+    return function(l)
+      return color[l.group]
+    end
+  end
+  local lo, hi
+  for _, l in ipairs(lines) do
+    if l.color then
+      lo, hi = math.min(lo or l.color, l.color), math.max(hi or l.color, l.color)
+    end
+  end
+  local scale =
+    require("dbdash.render.charts.lib.colorscale").colors(show, { lo = lo or 0, hi = hi or 0 }, ctx)
+  return function(l)
+    return l.color and ctx.color(scale.color(l.color)) or color[l.group]
+  end
+end
+
 function M.render(rs, show, ctx)
   local axes, lines, groups = M.data(rs, show)
   if #axes < 2 then
@@ -98,7 +164,8 @@ function M.render(rs, show, ctx)
   end
   local function y_of(k, v)
     local a = axes[k]
-    return a.hi > a.lo and (v - a.lo) / (a.hi - a.lo) or 0.5
+    local y = a.hi > a.lo and (v - a.lo) / (a.hi - a.lo) or 0.5
+    return a.reverse and 1 - y or y
   end
   local axis_group = ctx.css:hl("axis")
   if ctx.css:get("axis").display ~= "none" then
@@ -106,10 +173,7 @@ function M.render(rs, show, ctx)
       canvas:line(x_of(k), 0, x_of(k), 1, axis_group)
     end
   end
-  local color = {}
-  for i, g in ipairs(groups) do
-    color[i] = C.color(ctx, show, i, nil, g)
-  end
+  local color = line_colors(ctx, show, groups, lines)
   for _, l in ipairs(lines) do
     local prev
     for k = 1, #axes do
@@ -117,7 +181,7 @@ function M.render(rs, show, ctx)
       if v then
         local x, y = x_of(k), y_of(k, v)
         if prev then
-          canvas:line(prev[1], prev[2], x, y, color[l.group])
+          canvas:line(prev[1], prev[2], x, y, color(l))
         end
         prev = { x, y }
       else
@@ -144,7 +208,7 @@ function M.render(rs, show, ctx)
     x_of,
     cols,
     vim.tbl_map(function(a)
-      return W.truncate(N.text(a.hi, f), width)
+      return W.truncate(end_label(a, a.reverse and a.lo or a.hi, f), width)
     end, axes),
     axis_group
   )
@@ -162,12 +226,16 @@ function M.render(rs, show, ctx)
     x_of,
     cols,
     vim.tbl_map(function(a)
-      return W.truncate(N.text(a.lo, f), width)
+      return W.truncate(end_label(a, a.reverse and a.hi or a.lo, f), width)
     end, axes),
     axis_group
   )
   if legend_pos ~= "none" then
-    add_legend(ctx, out, groups, color)
+    local legend_colors = {}
+    for i = 1, #groups do
+      legend_colors[i] = color({ group = i })
+    end
+    add_legend(ctx, out, groups, legend_colors)
   end
   return out
 end
