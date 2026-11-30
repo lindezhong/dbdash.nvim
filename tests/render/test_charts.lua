@@ -729,6 +729,24 @@ T["bar: stacked: percent, each bar to 100%"] = function()
   eq(text:find("100%", 1, true) ~= nil, true)
 end
 
+T["bar: chart { --color-scale, --color-steps } colors each bar by its value"] = function()
+  local show = { type = "bar", x_column = "department", y_columns = { "headcount" } }
+  local scale = { chart = { ["--color-scale"] = { "#0000ff", "#ff0000" } } }
+  golden(show, fx.departments(), "color_scale", scale)
+  local o = render.render(fx.departments(), show, vim.tbl_extend("force", SIZE, { style = scale }))
+  local groups = {}
+  for _, h in ipairs(o.hl) do
+    groups[h.group] = true
+  end
+  eq(vim.tbl_count(groups) >= 4, true) -- four values, four colors (and the frame's)
+  local steps = {
+    chart = {
+      ["--color-steps"] = { { value = 0, color = "#00ff00" }, { value = 50, color = "#ff0000" } },
+    },
+  }
+  golden(show, fx.departments(), "color_steps", vim.tbl_extend("force", steps, chart("vertical")))
+end
+
 T["bar: the legend's calcs as a table"] = function()
   golden(
     {

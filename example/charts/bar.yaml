@@ -292,3 +292,17 @@ panels:
       x_column: region
       y_columns: [web, app, store]
       stacked: percent
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 12 AS errors UNION ALL SELECT 'Tue', 45 UNION ALL SELECT 'Wed', 8
+        UNION ALL SELECT 'Thu', 70 UNION ALL SELECT 'Fri', 30
+    show:
+      type: bar
+      title: "chart { --color-scale }: bars by value"
+      description: |
+        `chart { --color-scale }` colors each bar by its value along the colors, low to high,
+        as a heat map's (`--color-steps` piecewise; ECharts `visualMap`).
+      x_column: day
+      y_columns: [errors]
+    style:
+      chart: { renderer: vertical, --color-scale: ["#2e7d32", "#f9a825", "#c62828"] }

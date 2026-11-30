@@ -26,7 +26,15 @@ local M = {
   style = {
     ["chart.bar errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
   },
-  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
+  properties = P.pick({
+    "gap",
+    "position",
+    "color-scale",
+    "color-steps",
+    "display-mode",
+    "sort",
+    "sort-desc",
+  }),
 }
 
 -- the thresholds' lines and areas (lib/bands): threshold.<class> { color, background-color }

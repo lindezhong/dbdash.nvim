@@ -889,8 +889,10 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 every N (2 or more)
   --sort                        legend: name, or one of legend_calcs
   --sort-desc                   legend: --sort from the largest
-  --color-scale                 heatmap: "#rrggbb" stops, low to high
-  --color-steps                 heatmap: [{ value, color }] (piecewise)
+  --color-scale                 heatmap, calendar, bar: "#rrggbb" stops,
+                                low to high
+  --color-steps                 heatmap, calendar, bar: [{ value, color }]
+                                (piecewise)
 A property that is none of these and does not start with -- is an error.
 
 The default sheet hides what is optional: countdowns, grid lines, point
@@ -1312,7 +1314,9 @@ value and series columns (long, |dbdash-chart-series|): >sql
 Style: `series { color }`, `bar { width, --gap }` (`width`: columns or
 lines per bar; `--gap`: blank ones between categories), `value { display,
 --position }` (`--position: inside` writes the value inside the end of the
-bar), `bar[category=Food]` / `bar.<category>` one bar, `legend`.
+bar), `bar[category=Food]` / `bar.<category>` one bar, `chart {
+--color-scale, --color-steps }` (each bar in its value's color, as a heat
+map's: |dbdash-chart-heatmap|), `legend`.
 Renderers: `horizontal` (default), `vertical` and `lollipop` (a stem to a
 dot at the value, a row each; with from_column a dumbbell): >
     North ─────────────────────────────────────● 120

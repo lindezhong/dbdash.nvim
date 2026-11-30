@@ -777,6 +777,35 @@ local function series_color(ctx, show, v, label)
   return g or C.color(ctx, show, 1, nil, label)
 end
 
+---Each segment in its value's color along chart { --color-scale } or --color-steps
+---(lib/colorscale, as a heat map's: ECharts visualMap); as they are without either.
+local function color_by_value(ctx, show, bars)
+  local chart = ctx.css:get()
+  if not chart["--color-scale"] and not chart["--color-steps"] then
+    return
+  end
+  local lo, hi
+  for _, b in ipairs(bars) do
+    for _, sg in ipairs(segments(b)) do
+      lo, hi = math.min(lo or sg.value, sg.value), math.max(hi or sg.value, sg.value)
+    end
+  end
+  if not lo then
+    return
+  end
+  local scale =
+    require("dbdash.render.charts.lib.colorscale").colors(show, { lo = lo, hi = hi }, ctx)
+  for _, b in ipairs(bars) do
+    if b.segments then
+      for _, sg in ipairs(b.segments) do
+        sg.group = ctx.color(scale.color(sg.value))
+      end
+    else
+      b.group = ctx.color(scale.color(b.value))
+    end
+  end
+end
+
 ---Each bar's segments as their shares of it, in percent (stacked: percent; ECharts and
 ---Grafana percent stacking).
 local function to_percent(bars)
@@ -924,6 +953,7 @@ function M.from_show(rs, show, ctx)
   if nn(show.stacked) == "percent" then
     to_percent(bars)
   end
+  color_by_value(ctx, show, bars)
   return ordered(bars, show), legend
 end
 
