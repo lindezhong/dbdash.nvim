@@ -166,6 +166,7 @@ M.mark_group = mark_group
 ---@field ylabel string?
 ---@field show table the show
 ---@field background string? the tracks' group (bar { --background })
+---@field min_length integer? bar { --min-length }: a value's bar at least that long
 ---@field show_values boolean
 ---@field fine boolean
 ---@field glyph string?
@@ -213,6 +214,9 @@ local function bar_line(ctx, g, r, i, text, o, hl)
   local cells = {} -- { start, text, group }
   for _, s in ipairs(r.segs) do
     local len = g.span > 0 and math.abs(s.value) / g.span * g.room or 0
+    if s.value ~= 0 and o.min_length then -- bar { --min-length } (ECharts barMinHeight)
+      len = math.max(len, o.min_length)
+    end
     local bar = hbar(len, o.fine, o.glyph)
     if o.lollipop then -- a stem to a dot at its end (a dumbbell: a dot at each end)
       local n = math.max(1, math.floor(len + 0.5))
@@ -571,6 +575,13 @@ local function vertical_bar(ctx, g, v, i, b, o)
       end
     end
     local base, to = v.height_of(math.max(lo, a)), v.height_of(z)
+    if s.value ~= 0 and o.min_length and to - base < o.min_length then -- --min-length
+      if s.value > 0 then
+        to = base + o.min_length
+      else
+        base = to - o.min_length
+      end
+    end
     for c = start_c, start_c + bw - 1 do
       if c < g.cols then
         fill(g, c, base, to, s.group)
@@ -981,6 +992,7 @@ function M.options(show, ctx, legend)
     ylabel = axes.ylabel,
     show = show,
     -- bar { --background: <color> }: each bar's track (ECharts showBackground)
+    min_length = bar["--min-length"],
     background = bar["--background"]
       and require("dbdash.css.hl").group({ color = bar["--background"] }),
     show_values = value.display ~= "none",

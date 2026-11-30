@@ -747,6 +747,20 @@ T["bar: chart { --color-scale, --color-steps } colors each bar by its value"] = 
   golden(show, fx.departments(), "color_steps", vim.tbl_extend("force", steps, chart("vertical")))
 end
 
+T["bar: bar { --min-length }"] = function()
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "k", type = "string" }, { name = "v", type = "integer" } },
+    { { "big", 1000 }, { "tiny", 1 }, { "none", 0 } }
+  )
+  local show = { type = "bar", x_column = "k", y_columns = { "v" } }
+  local style = { bar = { ["--min-length"] = 3 } }
+  golden(show, rs, "min_length", style)
+  golden(show, rs, "min_length", vim.tbl_extend("force", style, chart("vertical")))
+  local o = render.render(rs, show, vim.tbl_extend("force", SIZE, { style = style }))
+  eq(o.lines[3]:find("■■■", 1, true) ~= nil, true) -- tiny: 3 cells
+  eq(o.lines[4]:find("■", 1, true), nil) -- zero: none
+end
+
 T["bar: bar { --background } tracks"] = function()
   local show = { type = "bar", x_column = "department", y_columns = { "headcount" } }
   local style = { bar = { ["--background"] = "DbDashMuted" }, value = { display = "block" } }

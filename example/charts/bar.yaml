@@ -309,18 +309,19 @@ panels:
   - query:
       sql: |
         SELECT 'disk' AS resource, 72 AS used UNION ALL SELECT 'memory', 45
-        UNION ALL SELECT 'cpu', 91
+        UNION ALL SELECT 'cpu', 91 UNION ALL SELECT 'swap', 1
     show:
       type: bar
-      title: "bar { --background }: tracks"
+      title: "bar { --background, --min-length }: tracks, the least length"
       description: |
         `bar { --background: <color> }` draws each bar's track, the rest of its lane, in ░
         (ECharts `showBackground`); with `axes.y_axis.max_value` the tracks show the
-        whole.
+        whole. `--min-length: 2` draws a value's bar at least two cells long (ECharts
+        `barMinHeight`), so `swap`'s 1% shows.
       x_column: resource
       y_columns: [used]
       unit: percent
       axes:
         y_axis: { min_value: 0, max_value: 100 }
     style:
-      bar: { --background: DbDashMuted }
+      bar: { --background: DbDashMuted, --min-length: 2 }

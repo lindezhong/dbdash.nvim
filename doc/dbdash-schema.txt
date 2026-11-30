@@ -2323,6 +2323,10 @@ configs (|dbdash-examples|). Every field has a tag:
           "--background":
             type: string
             description: "bar: bar: its track, the rest of its lane, in ░."
+          "--min-length":
+            type: integer
+            minimum: 1
+            description: "bar: bar: a value's bar at least N cells (but 0)."
           "--dash":
             type: integer
             minimum: 2

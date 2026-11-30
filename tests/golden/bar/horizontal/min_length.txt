@@ -1,0 +1,21 @@
+│     ┌─────────────────────────────────────────────────────────────────┐
+  ^ 5-206 DbDashBorder
+│ big │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 1000│
+  ^ 1-4 DbDashAxis
+  ^ 5-8 DbDashBorder
+  ^ 8-188 DbDashSeries1
+  ^ 189-193 DbDashNumber
+  ^ 193-196 DbDashBorder
+│tiny │■■■ 1                                                            │
+  ^ 0-4 DbDashAxis
+  ^ 5-8 DbDashBorder
+  ^ 8-17 DbDashSeries1
+  ^ 18-19 DbDashNumber
+  ^ 79-82 DbDashBorder
+│none │ 0                                                               │
+  ^ 0-4 DbDashAxis
+  ^ 5-8 DbDashBorder
+  ^ 9-10 DbDashNumber
+  ^ 73-76 DbDashBorder
+│     └─────────────────────────────────────────────────────────────────┘
+  ^ 5-206 DbDashBorder

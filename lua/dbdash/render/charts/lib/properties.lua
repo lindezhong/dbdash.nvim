@@ -38,6 +38,10 @@ M.curve = {
   damage = "relayout",
 }
 
+---bar { --min-length: N }: a bar of a value but zero at least N cells (ECharts
+---barMinHeight).
+M["min-length"] = { inherited = false, initial = nil, parse = syntax.int(1), damage = "relayout" }
+
 ---bar { --background: <color> }: each bar's track in that color (ECharts showBackground).
 M.background = { inherited = false, initial = nil, parse = syntax.color, damage = "repaint" }
 
