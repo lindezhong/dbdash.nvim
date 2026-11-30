@@ -76,6 +76,40 @@ local function one(rs, show, ctx)
     end
     out:add(line, spans)
   end
+  local tst, tg = G.part(ctx, "tick")
+  local lst, lg = G.part(ctx, "tick-label")
+  local marks = (tst.display ~= "none" or lst.display ~= "none") and G.ticks(ctx, show, lo, hi)
+    or {}
+  if tst.display ~= "none" and #marks > 0 then -- ┬ under the bar at each tick
+    local cells = {}
+    for c = 0, width - 1 do
+      cells[c + 1] = " "
+    end
+    for _, m in ipairs(marks) do
+      cells[math.floor(m.f * (width - 1) + 0.5) + 1] = "┬"
+    end
+    local line = table.concat(cells)
+    out:add(line, { { 0, #line, tg } })
+  end
+  if lst.display ~= "none" then
+    for _, m in ipairs(marks) do
+      m.group = lg
+    end
+    local line, spans = G.mark_line(marks, width)
+    if line then
+      out:add(line, spans)
+    end
+  end
+  if G.part(ctx, "threshold-label").display ~= "none" then
+    local th = G.threshold_marks(show, lo, hi)
+    for _, m in ipairs(th) do
+      m.group = select(2, G.part(ctx, "threshold-label", nil, m.class))
+    end
+    local line, spans = G.mark_line(th, width)
+    if line then
+      out:add(line, spans)
+    end
+  end
   G.value_line(ctx, out, show, v, width)
   G.sparkline(ctx, out, show, width)
   return out

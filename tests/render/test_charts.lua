@@ -2794,6 +2794,35 @@ T["gauge: neutral, --segments, pointer, value_columns, sparkline"] = function()
   )
 end
 
+T["gauge: ticks, tick labels, threshold labels, --ticks"] = function()
+  local show = {
+    type = "gauge",
+    thresholds = { { value = 70, class = "warning" }, { value = 90, class = "danger" } },
+  }
+  local style = {
+    tick = { display = "block" },
+    ["tick-label"] = { display = "block" },
+    ["threshold-label"] = { display = "block" },
+    chart = { ["--ticks"] = 4 },
+  }
+  golden(show, stat_rs(62), "ticks", style)
+  golden(show, stat_rs(62), "ticks", {
+    tick = { display = "block" },
+    ["tick-label"] = { display = "block" },
+    ["threshold-label"] = { display = "block" },
+    chart = { renderer = "bar", ["--ticks"] = 4 },
+  })
+  local o = render.render(stat_rs(62), show, vim.tbl_extend("force", SIZE, { style = style }))
+  local text = table.concat(o.lines, "\n")
+  -- nice ticks (0, 50, 100), the thresholds' values (70, 90)
+  eq({ text:find("50", 1, true) ~= nil, text:find("70", 1, true) ~= nil }, { true, true })
+  local G = require("dbdash.render.charts.gauge.common")
+  eq(
+    G.mark_line({ { f = 0, label = "0" }, { f = 0.01, label = "1" }, { f = 1, label = "9" } }, 10),
+    "0        9"
+  )
+end
+
 T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = function()
   local N = require("dbdash.render.charts.lib.numbers")
   eq(N.text(1536, N.spec({ unit = "bytes" })), "1.50 KiB")

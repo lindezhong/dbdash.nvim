@@ -2385,6 +2385,10 @@ configs (|dbdash-examples|). Every field has a tag:
             type: integer
             minimum: 2
             description: "chart (gauge): N segments, a gap between them."
+          "--ticks":
+            type: integer
+            minimum: 2
+            description: "chart (gauge): about how many ticks."
           "--orientation":
             enum: [horizontal, vertical]
             default: horizontal

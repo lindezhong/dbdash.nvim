@@ -32,8 +32,20 @@ local M = {
         return {}
       end,
       parts = function(node, g)
-        local tags =
-          { "track", "bar", "value", "unit", "label", "scale", "threshold", "pointer", "sparkline" }
+        local tags = {
+          "track",
+          "bar",
+          "value",
+          "unit",
+          "label",
+          "scale",
+          "threshold",
+          "pointer",
+          "sparkline",
+          "tick",
+          "tick-label",
+          "threshold-label",
+        }
         for _, tag in ipairs(tags) do
           require("dbdash.render.content").children(node, tag, { 1 }, function()
             return (tag == "bar" or tag == "value") and { classes = g.classes } or {}
@@ -56,6 +68,13 @@ local M = {
     ["chart.gauge threshold"] = { display = "none", color = "DiagnosticOk" },
     ["chart.gauge pointer"] = { display = "none", color = "DbDashText" },
     ["chart.gauge sparkline"] = { display = "none", color = "DbDashSeries1" },
+    ["chart.gauge tick"] = { display = "none", color = "DbDashAxis" },
+    ["chart.gauge tick-label"] = { display = "none", color = "DbDashAxis" },
+    ["chart.gauge threshold-label"] = { display = "none", color = "DbDashMuted" },
+    ["chart.gauge threshold-label.success"] = { color = "DiagnosticOk" },
+    ["chart.gauge threshold-label.info"] = { color = "DiagnosticInfo" },
+    ["chart.gauge threshold-label.warning"] = { color = "DiagnosticWarn" },
+    ["chart.gauge threshold-label.danger"] = { color = "DiagnosticError" },
     ["chart.gauge bar.success, chart.gauge value.success, chart.gauge threshold.success"] = {
       color = "DiagnosticOk",
     },
@@ -70,7 +89,7 @@ local M = {
     },
   },
   -- chart { --angle: 180 (default) | 240 | 360 }: how far the arc sweeps
-  properties = P.pick({ "angle", "segments" }),
+  properties = P.pick({ "angle", "segments", "ticks" }),
 }
 
 return M

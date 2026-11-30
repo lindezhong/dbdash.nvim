@@ -99,6 +99,49 @@ local function pointer(ctx, canvas, f, angle)
   end
 end
 
+---Ticks (tick: a short line on the ring's outer edge; tick-label: its value inside the
+---ring), and the thresholds' values (threshold-label, in their colors) inside them.
+local function ticks(ctx, canvas, show, lo, hi, angle)
+  local tst, tg = G.part(ctx, "tick")
+  local lst, lg = G.part(ctx, "tick-label")
+  local hst = G.part(ctx, "threshold-label")
+  local wpx, hpx = canvas:width_px(), canvas:height_px()
+  local cx, cy = wpx / 2, hpx / 2
+  local r = math.min(cx, cy)
+  local start = angle >= 360 and 0 or -angle / 2
+  local function at(f, t)
+    local a = math.rad(start + f * angle)
+    return cx + t * math.sin(a), cy + t * math.cos(a)
+  end
+  local function text(f, t, label, group)
+    local x, y = at(f, t)
+    local row = math.floor((canvas.rows * canvas.px_y - 1 - y) / canvas.px_y)
+    local col = math.floor(x / canvas.px_x) - math.floor(W.width(label) / 2)
+    col = math.max(0, math.min(canvas.cols - W.width(label), col))
+    if row >= 0 and row < canvas.rows then
+      canvas:text(row, col, label, group)
+    end
+  end
+  for _, tk in
+    ipairs((tst.display ~= "none" or lst.display ~= "none") and G.ticks(ctx, show, lo, hi) or {})
+  do
+    if tst.display ~= "none" then
+      for t = math.floor(0.9 * r), math.floor(r) do
+        local x, y = at(tk.f, t)
+        canvas:pixel(x, y, tg)
+      end
+    end
+    if lst.display ~= "none" then
+      text(tk.f, 0.45 * r, tk.label, lg)
+    end
+  end
+  if hst.display ~= "none" then
+    for _, m in ipairs(G.threshold_marks(show, lo, hi)) do
+      text(m.f, 0.3 * r, m.label, select(2, G.part(ctx, "threshold-label", nil, m.class)))
+    end
+  end
+end
+
 local function one(rs, show, ctx)
   local out = G.out()
   local v, err = G.value(rs, show)
@@ -115,6 +158,7 @@ local function one(rs, show, ctx)
   local a, b = G.filled(show, v, lo, hi)
   fill(ctx, canvas, a, b, angle, bands)
   pointer(ctx, canvas, G.fraction(v, lo, hi), angle)
+  ticks(ctx, canvas, show, lo, hi, angle)
   local body, body_hl = canvas:render()
   local keep = arc.rows(rows, angle)
   for i = 1, keep do

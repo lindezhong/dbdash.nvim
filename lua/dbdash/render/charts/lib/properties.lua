@@ -54,6 +54,9 @@ M.orientation = {
   damage = "relayout",
 }
 
+---chart { --ticks: N }: about how many ticks a gauge has (ECharts splitNumber).
+M.ticks = { inherited = false, initial = nil, parse = syntax.int(2), damage = "relayout" }
+
 ---chart { --segments: N }: a gauge in N segments, a gap between them (Grafana's
 ---segments, ECharts splitNumber).
 M.segments = { inherited = false, initial = nil, parse = syntax.int(2), damage = "repaint" }

@@ -93,3 +93,23 @@ panels:
     style:
       pointer: { display: block }
       chart: { --segments: 5 }
+  - query:
+      sql: |
+        SELECT abs(random() % 100) AS load
+    show:
+      type: gauge
+      title: "tick, tick-label, threshold-label, --ticks"
+      description: |
+        `tick` and `tick-label { display: block }` draw round values on the ring's edge and
+        inside it (ECharts `axisTick`, `axisLabel`; `chart { --ticks }` about how many);
+        `threshold-label { display: block }` writes the steps' values in their colors
+        (Grafana `showThresholdLabels`).
+      thresholds:
+        - { value: 70, class: warning }
+        - { value: 90, class: danger }
+    style:
+      tick: { display: block }
+      tick-label: { display: block }
+      threshold-label: { display: block }
+      threshold: { display: block }
+      chart: { --ticks: 5 }

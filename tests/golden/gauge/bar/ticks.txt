@@ -1,0 +1,16 @@
+│████████████████████████████████████████████▋░░░░░░░░░░░░░░░░░░░░░░░░░░░
+  ^ 0-135 DbDashSeries1
+  ^ 135-216 DbDashMuted
+│┬                                   ┬                                  ┬
+  ^ 0-78 DbDashAxis
+│0                                  50                                100
+  ^ 0-1 DbDashAxis
+  ^ 35-37 DbDashAxis
+  ^ 69-72 DbDashAxis
+│                                                 70            90
+  ^ 49-51 DiagnosticWarn
+  ^ 63-65 DiagnosticError
+│0                                  62                                100
+  ^ 0-1 DbDashAxis
+  ^ 35-37 DbDashStatValue
+  ^ 69-72 DbDashAxis

@@ -1,0 +1,37 @@
+│                    ⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⣿⣿⣿⣿⣿⣶⣶⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 44-68 DbDashSeries1
+  ^ 68-71 DbDashAxis
+  ^ 71-86 DbDashSeries1
+  ^ 86-92 DbDashMuted
+│                    ⠀⠀⠀⠀⠀⢀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀
+  ^ 35-86 DbDashSeries1
+  ^ 86-101 DbDashMuted
+│                    ⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 29-83 DbDashSeries1
+  ^ 83-107 DbDashMuted
+│                    ⠀⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⠿⠛⠋⠉⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀
+  ^ 26-80 DbDashSeries1
+  ^ 80-110 DbDashMuted
+│                    ⠀⢰⣿⣿⣿⣿⣿⣿⡿⠋⠁⠀⠀⠀⠀50⠀⠀⠀⠀⠈⠙⢿⣿⣿⣿⣿⣿⣿⡆⠀
+  ^ 23-53 DbDashSeries1
+  ^ 65-67 DbDashAxis
+  ^ 79-109 DbDashMuted
+│                    ⢠⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀70⠀⠀⠀⠀⠈⢻⣿⣿⣿⣿⣿⣿⡄
+  ^ 20-47 DbDashSeries1
+  ^ 71-73 DiagnosticWarn
+  ^ 85-112 DbDashMuted
+│                    ⣼⣿⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⣿⣿⣧
+  ^ 20-41 DbDashSeries1
+  ^ 95-116 DbDashMuted
+│                    ⣿⣿⣿⣿⣿⣿⡇⠀0⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀90⠀100⢸⣿⣿⣿⣿⣿⣿
+  ^ 20-29 DbDashAxis
+  ^ 29-41 DbDashSeries1
+  ^ 44-45 DbDashAxis
+  ^ 75-77 DiagnosticError
+  ^ 80-83 DbDashAxis
+  ^ 83-98 DbDashMuted
+  ^ 98-104 DbDashAxis
+│                    0              62            100
+  ^ 20-21 DbDashAxis
+  ^ 35-37 DbDashStatValue
+  ^ 49-52 DbDashAxis

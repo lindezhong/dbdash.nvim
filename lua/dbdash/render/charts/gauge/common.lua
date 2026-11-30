@@ -50,6 +50,59 @@ function M.in_gap(f, segments, gap)
   return k > 0 and k < segments and math.abs(s - k) < gap
 end
 
+---The gauge's ticks: { f (a fraction of the range), label } at round values from lo to hi,
+---about chart { --ticks } of them (default 5), labeled as the value is (lib/numbers).
+---@return { f: number, label: string, group: string? }[]
+function M.ticks(ctx, show, lo, hi)
+  local N = require("dbdash.render.charts.lib.numbers")
+  local spec = N.spec(show)
+  local out = {}
+  for _, v in ipairs((ctx.ticks(lo, hi, ctx.css:get()["--ticks"] or 5))) do
+    if v >= lo - 1e-9 and v <= hi + 1e-9 then
+      out[#out + 1] = { f = M.fraction(v, lo, hi), label = N.text(v, spec) }
+    end
+  end
+  return out
+end
+
+---The thresholds' steps inside the range as labels (Grafana showThresholdLabels):
+---{ f, label, class }.
+---@return { f: number, label: string, class: string?, group: string? }[]
+function M.threshold_marks(show, lo, hi)
+  local T = require("dbdash.render.thresholds")
+  local N = require("dbdash.render.charts.lib.numbers")
+  local out = {}
+  for _, s in ipairs(T.steps(nn(show.thresholds), nn(show.thresholds_below) == true)) do
+    if s.value > lo and s.value < hi then
+      out[#out + 1] =
+        { f = M.fraction(s.value, lo, hi), label = N.text(s.value, N.spec(show)), class = s.class }
+    end
+  end
+  table.sort(out, function(a, b)
+    return a.f < b.f
+  end)
+  return out
+end
+
+---A line of `marks` ({ f, label, group }) across `width` cells, each centered on its
+---column and left out when it would overlap the one before; nil without one shown.
+function M.mark_line(marks, width)
+  local W = require("dbdash.util.width")
+  local line, spans, last = "", {}, -1
+  for _, m in ipairs(marks) do
+    local w = W.width(m.label)
+    local c =
+      math.max(0, math.min(width - w, math.floor(m.f * (width - 1) + 0.5) - math.floor(w / 2)))
+    if c > last then
+      line = line .. string.rep(" ", c - W.width(line))
+      spans[#spans + 1] = { #line, #line + #m.label, m.group }
+      line = line .. m.label
+      last = c + w
+    end
+  end
+  return #spans > 0 and line or nil, spans
+end
+
 ---Each value (show.value_columns, as a stat's; else the show) drawn by `one(rs, sub, ctx)`
 ---side by side, its gauge's parts its own (ctx.gauge).
 function M.each(rs, show, ctx, one)
@@ -134,7 +187,10 @@ end
 ---The computed style and highlight group of part `tag` of the i-th gauge (default the
 ---first; a bar gauge has one per row), else the chart's part.
 ---@return table style, string? group
-function M.part(ctx, tag, i)
+function M.part(ctx, tag, i, class)
+  if class then -- the part with a class (a threshold label's step): the sheet's
+    return ctx.css:get(tag, { classes = { class } }), ctx.css:hl(tag, { classes = { class } })
+  end
   local find = require("dbdash.render.content.find")
   local node = find.child(find.item(ctx.css.node, "gauges", i or ctx.gauge or 1), tag)
   if node then

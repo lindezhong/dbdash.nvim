@@ -792,7 +792,8 @@ Elements                                                 *dbdash-css-elements*
                      sparkline
         gauge        one per value > track, bar (.<threshold class>), value
                      (.<threshold class>), unit, label, scale (min and
-                     max), pointer, sparkline, threshold
+                     max), pointer, sparkline, tick, tick-label,
+                     threshold-label (.<class>), threshold
                      (.<class>: the steps' bands)
         gauge[name]  bar gauges: one per row > label, bar, track, value
         month, weekday, cell.empty   a calendar's labels, its days without
@@ -884,6 +885,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 lines between categories; funnel: chart:
                                 between stages
   --segments                    gauge: in N segments, gaps between them
+  --ticks                       gauge: about how many ticks
   --orientation                 stat: several values side by side
                                 (horizontal) or one under the other
   --start-angle                 pie (circle): where the slices start,
@@ -1657,8 +1659,12 @@ rest; `content`: the bar renderer's character, ░), `value` (`.<class>`),
 hidden by default: `threshold { display: block }`; `.<class>` colors a
 band), `pointer { display: block }` (a needle to the value; ▼ over the
 bar), `sparkline { display: block }` (the last refreshes under it, as a
-stat's), `chart { --angle, --segments }` (`--angle`: how far the arc sweeps:
-180, the default, 240 or 360; `--segments: N` splits it in N segments).
+stat's), `tick`, `tick-label` (`display: block`: round values on the ring's
+edge and inside it, ┬ and labels under the bar), `threshold-label`
+(`display: block`: the steps' values in their colors, Grafana
+showThresholdLabels), `chart { --angle, --segments, --ticks }` (`--angle`:
+how far the arc sweeps: 180, the default, 240 or 360; `--segments: N` splits
+it in N segments; `--ticks: N` about how many ticks).
 Renderers: `arc` (default, on the `braille` canvas; also quadrant,
 block, halfblock, ascii) and `bar`. Example: `example/charts/gauge.yaml`.
 
