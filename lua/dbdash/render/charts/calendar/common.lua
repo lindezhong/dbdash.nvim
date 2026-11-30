@@ -104,6 +104,40 @@ function M.civil(d)
   return yoe + era * 400 + (month <= 2 and 1 or 0), month, day
 end
 
+---Day number of a year, month and day (Howard Hinnant's days_from_civil).
+function M.day_number(y, m, d)
+  y = m <= 2 and y - 1 or y
+  local era = math.floor(y / 400)
+  local yoe = y - era * 400
+  local mp = m > 2 and m - 3 or m + 9
+  local doy = math.floor((153 * mp + 2) / 5) + d - 1
+  local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+  return era * 146097 + doe - 719468
+end
+
+---The month (1..12) of day number `d`.
+function M.month(d)
+  return select(2, M.civil(d))
+end
+
+---The days split by year (a block each, ECharts' calendar per year): each its own first,
+---last and week start, and its year; the days themselves when they are in one year.
+---@return (dbdash.render.charts.calendar.Days|{ year: integer })[]
+function M.years(days)
+  local y0, y1 = M.civil(days.first), M.civil(days.last)
+  local out = {}
+  for y = y0, y1 do
+    local b = setmetatable({
+      year = y,
+      first = math.max(days.first, M.day_number(y, 1, 1)),
+      last = math.min(days.last, M.day_number(y, 12, 31)),
+    }, { __index = days })
+    b.start = b.first - (M.weekday(b.first) - days.week_start) % 7
+    out[#out + 1] = b
+  end
+  return out
+end
+
 ---The month whose 1st is in the week at column `w` ("Nov"), else for the first week shown
 ---its own month (and true: it gives way to the next label), else nil.
 ---@return string? label, boolean? fallback
@@ -112,9 +146,10 @@ function M.month_label(days, w, first_week)
     return MONTHS[select(2, M.civil(d))]
   end
   local d0 = days.start + w * 7
-  for k = 0, 6 do
-    if select(3, M.civil(d0 + k)) == 1 then
-      return month(d0 + k), false
+  for k = 0, 6 do -- a 1st among the days shown (not the next year's of a year's block)
+    local d = d0 + k
+    if d >= days.first and d <= days.last and select(3, M.civil(d)) == 1 then
+      return month(d), false
     end
   end
   if w == first_week then

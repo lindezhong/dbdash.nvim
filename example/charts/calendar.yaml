@@ -97,3 +97,19 @@ panels:
     style:
       chart: { --color-scale: ["#1a1a2e", "#e94560"] }
       legend: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 70)
+        SELECT date('2026-11-15', '+' || n || ' days') AS day, (n * 7) % 11 AS commits FROM d
+    show:
+      type: calendar
+      title: "vertical, month-divider, a block a year"
+      description: |
+        The `vertical` renderer puts a week on each line and a weekday in each column
+        (ECharts orient: vertical). Days of two years are a block each under its year;
+        `month-divider { display: block }` draws │ where a month ends.
+      x_column: day
+      value_column: commits
+    style:
+      chart: { renderer: vertical }
+      month-divider: { display: block }

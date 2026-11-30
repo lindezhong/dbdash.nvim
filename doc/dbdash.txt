@@ -801,7 +801,8 @@ Elements                                                 *dbdash-css-elements*
                      (.<class>: the steps' bands)
         gauge[name]  bar gauges: one per row > label, bar, track, value
         month, weekday, cell.empty   a calendar's labels, its days without
-                     data
+                     data; month-divider (│ between months), year (over
+                     each year's block)
         candle       candlesticks: candle.up, .down, .doji; volume.up, .down
         task[name]   gantt tasks (.<status>) > progress, milestone
         bullet[name] bullets: one per row > label, bar, target, value; range
@@ -1882,9 +1883,13 @@ Style: the colors as a heat map's (|dbdash-chart-heatmap|): `chart {
 --color-scale, --color-steps }`, `legend` (the scale; `display: none` hides
 it); `month` (the labels over the weeks), `weekday` (Mon, Wed, Fri; English
 abbreviations whatever the machine's language), `cell.empty` (a day without
-data; `content`, ·). Renderers: `block` (default, a block per day) and
-`halfblock` (two days per character: twice the weeks fit). Example:
-`example/charts/calendar.yaml`.
+data; `content`, ·), `month-divider` (`display: block`: │ between a day and
+the next one of another month, a stepped line; block and vertical; ECharts
+splitLine), `year` (days of more than one year are a block a year, each
+under its year, as ECharts' calendars). Renderers: `block` (default, a block
+per day), `halfblock` (two days per character: twice the weeks fit) and
+`vertical` (a line per week, a column per weekday; ECharts orient:
+vertical). Example: `example/charts/calendar.yaml`.
 
 ------------------------------------------------------------------------------
 Candlestick                                        *dbdash-chart-candlestick*

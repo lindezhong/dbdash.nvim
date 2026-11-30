@@ -1911,6 +1911,35 @@ T["calendar: block and halfblock, week_start, color-steps"] = function()
   end)
 end
 
+T["calendar: vertical, month-divider, a block a year"] = function()
+  local K = require("dbdash.render.charts.calendar.common")
+  for d = -800, 21000, 211 do
+    eq(K.day_number(K.civil(d)), d)
+  end
+  in_zone(0, function()
+    golden(
+      CALENDAR,
+      daily(),
+      "vertical",
+      { chart = { renderer = "vertical" }, ["month-divider"] = { display = "block" } }
+    )
+    golden(CALENDAR, daily(), "divider", { ["month-divider"] = { display = "block" } })
+    local rows = {}
+    for i = 0, 40 do -- 2026-12-12 to 2027-01-21
+      rows[#rows + 1] = { os.date("!%Y-%m-%d", 1797033600 + i * 86400), i % 5 }
+    end
+    local rs = require("dbdash.db.resultset").new(
+      { { name = "day", type = "string" }, { name = "n", type = "integer" } },
+      rows
+    )
+    local days = assert(K.days(rs, CALENDAR))
+    local years = K.years(days)
+    eq({ #years, years[1].year, years[2].year, (K.civil(years[2].first)) }, { 2, 2026, 2027, 2027 })
+    eq(K.weekday(years[2].start), 0)
+    golden(CALENDAR, rs, "years")
+  end)
+end
+
 T["calendar: days of the machine's calendar, sums, range, the latest weeks"] = function()
   local K = require("dbdash.render.charts.calendar.common")
   in_zone(0, function()

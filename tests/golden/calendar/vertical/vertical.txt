@@ -1,0 +1,140 @@
+│     Mo Tu We Th Fr Sa Su
+  ^ 5-25 DbDashAxis
+│Aug                      ■  ■
+  ^ 0-3 DbDashAxis
+  ^ 25-28 DbDashC__440154
+  ^ 30-33 DbDashC__40ad77
+│Sep  ■│ ■  ·  ■  ■  ■  ■
+  ^ 0-3 DbDashAxis
+  ^ 5-8 DbDashC__402a70
+  ^ 8-11 DbDashAxis
+  ^ 12-15 DbDashC__40ad77
+  ^ 17-19 DbDashMuted
+  ^ 21-24 DbDashC__5ec962
+  ^ 26-29 DbDashC__3b528b
+  ^ 31-34 DbDashC__aed844
+  ^ 36-39 DbDashC__2e728c
+│     ■  ■  ■  ■  ·  ■  ■
+  ^ 5-8 DbDashC__aed844
+  ^ 10-13 DbDashC__2e728c
+  ^ 15-18 DbDashC__fde725
+  ^ 20-23 DbDashC__21918c
+  ^ 25-27 DbDashMuted
+  ^ 29-32 DbDashC__40ad77
+  ^ 34-37 DbDashC__402a70
+│     ■  ■  ■  ■  ■  ■  ·
+  ^ 5-8 DbDashC__40ad77
+  ^ 10-13 DbDashC__402a70
+  ^ 15-18 DbDashC__5ec962
+  ^ 20-23 DbDashC__3b528b
+  ^ 25-28 DbDashC__aed844
+  ^ 30-33 DbDashC__2e728c
+  ^ 35-37 DbDashMuted
+│     ■  ■  ■  ■  ■  ■  ■
+  ^ 5-8 DbDashC__2e728c
+  ^ 10-13 DbDashC__fde725
+  ^ 15-18 DbDashC__21918c
+  ^ 20-23 DbDashC__440154
+  ^ 25-28 DbDashC__40ad77
+  ^ 30-33 DbDashC__402a70
+  ^ 35-38 DbDashC__40ad77
+│Oct  ■  ·  ■│ ■  ■  ■  ■
+  ^ 0-3 DbDashAxis
+  ^ 5-8 DbDashC__402a70
+  ^ 10-12 DbDashMuted
+  ^ 14-17 DbDashC__3b528b
+  ^ 17-20 DbDashAxis
+  ^ 21-24 DbDashC__aed844
+  ^ 26-29 DbDashC__2e728c
+  ^ 31-34 DbDashC__aed844
+  ^ 36-39 DbDashC__2e728c
+│     ■  ■  ■  ·  ■  ■  ■
+  ^ 5-8 DbDashC__fde725
+  ^ 10-13 DbDashC__21918c
+  ^ 15-18 DbDashC__440154
+  ^ 20-22 DbDashMuted
+  ^ 24-27 DbDashC__402a70
+  ^ 29-32 DbDashC__40ad77
+  ^ 34-37 DbDashC__402a70
+│     ■  ■  ■  ■  ■  ·  ■
+  ^ 5-8 DbDashC__5ec962
+  ^ 10-13 DbDashC__3b528b
+  ^ 15-18 DbDashC__aed844
+  ^ 20-23 DbDashC__2e728c
+  ^ 25-28 DbDashC__aed844
+  ^ 30-32 DbDashMuted
+  ^ 34-37 DbDashC__fde725
+│     ■  ■  ■  ■  ■  ■  ■
+  ^ 5-8 DbDashC__21918c
+  ^ 10-13 DbDashC__440154
+  ^ 15-18 DbDashC__40ad77
+  ^ 20-23 DbDashC__402a70
+  ^ 25-28 DbDashC__40ad77
+  ^ 30-33 DbDashC__402a70
+  ^ 35-38 DbDashC__5ec962
+│Nov  ·  ■  ■  ■  ■  ■│ ■
+  ^ 0-3 DbDashAxis
+  ^ 5-7 DbDashMuted
+  ^ 9-12 DbDashC__aed844
+  ^ 14-17 DbDashC__2e728c
+  ^ 19-22 DbDashC__aed844
+  ^ 24-27 DbDashC__2e728c
+  ^ 29-32 DbDashC__fde725
+  ^ 32-35 DbDashAxis
+  ^ 36-39 DbDashC__21918c
+│     ■  ■  ·  ■  ■  ■  ■
+  ^ 5-8 DbDashC__440154
+  ^ 10-13 DbDashC__40ad77
+  ^ 15-17 DbDashMuted
+  ^ 19-22 DbDashC__40ad77
+  ^ 24-27 DbDashC__402a70
+  ^ 29-32 DbDashC__5ec962
+  ^ 34-37 DbDashC__3b528b
+│     ■  ■  ■  ■  ·  ■  ■
+  ^ 5-8 DbDashC__aed844
+  ^ 10-13 DbDashC__2e728c
+  ^ 15-18 DbDashC__aed844
+  ^ 20-23 DbDashC__2e728c
+  ^ 25-27 DbDashMuted
+  ^ 29-32 DbDashC__21918c
+  ^ 34-37 DbDashC__440154
+│     ■  ■  ■  ■  ■  ■  ·
+  ^ 5-8 DbDashC__40ad77
+  ^ 10-13 DbDashC__402a70
+  ^ 15-18 DbDashC__40ad77
+  ^ 20-23 DbDashC__402a70
+  ^ 25-28 DbDashC__5ec962
+  ^ 30-33 DbDashC__3b528b
+  ^ 35-37 DbDashMuted
+│     ■  ■  ■  ■  ■  ■  ■
+  ^ 5-8 DbDashC__2e728c
+  ^ 10-13 DbDashC__aed844
+  ^ 15-18 DbDashC__2e728c
+  ^ 20-23 DbDashC__fde725
+  ^ 25-28 DbDashC__21918c
+  ^ 30-33 DbDashC__440154
+  ^ 35-38 DbDashC__40ad77
+│Dec  ■│ ·  ■  ■  ■  ■  ■
+  ^ 0-3 DbDashAxis
+  ^ 5-8 DbDashC__402a70
+  ^ 8-11 DbDashAxis
+  ^ 12-14 DbDashMuted
+  ^ 16-19 DbDashC__402a70
+  ^ 21-24 DbDashC__5ec962
+  ^ 26-29 DbDashC__3b528b
+  ^ 31-34 DbDashC__aed844
+  ^ 36-39 DbDashC__2e728c
+│     ■
+  ^ 5-8 DbDashC__aed844
+│     0 █████████ 12
+  ^ 5-7 DbDashAxis
+  ^ 7-10 DbDashC__440154
+  ^ 10-13 DbDashC__402a70
+  ^ 13-16 DbDashC__3b528b
+  ^ 16-19 DbDashC__2e728c
+  ^ 19-22 DbDashC__21918c
+  ^ 22-25 DbDashC__40ad77
+  ^ 25-28 DbDashC__5ec962
+  ^ 28-31 DbDashC__aed844
+  ^ 31-34 DbDashC__fde725
+  ^ 34-37 DbDashAxis
