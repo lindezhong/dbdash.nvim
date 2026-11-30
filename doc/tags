@@ -33,6 +33,7 @@ dbdash-chart-bullet	dbdash.txt	/*dbdash-chart-bullet*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
 dbdash-chart-combo	dbdash.txt	/*dbdash-chart-combo*
+dbdash-chart-contour	dbdash.txt	/*dbdash-chart-contour*
 dbdash-chart-flame	dbdash.txt	/*dbdash-chart-flame*
 dbdash-chart-funnel	dbdash.txt	/*dbdash-chart-funnel*
 dbdash-chart-gantt	dbdash.txt	/*dbdash-chart-gantt*
@@ -237,6 +238,10 @@ dbdash-schema-show.column_list.thresholds	dbdash-schema.txt	/*dbdash-schema-show
 dbdash-schema-show.column_list.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.column_list.thresholds_below*
 dbdash-schema-show.column_list.unit	dbdash-schema.txt	/*dbdash-schema-show.column_list.unit*
 dbdash-schema-show.column_list.width	dbdash-schema.txt	/*dbdash-schema-show.column_list.width*
+dbdash-schema-show.connect_gaps	dbdash-schema.txt	/*dbdash-schema-show.connect_gaps*
+dbdash-schema-show.constraint	dbdash-schema.txt	/*dbdash-schema-show.constraint*
+dbdash-schema-show.constraint.op	dbdash-schema.txt	/*dbdash-schema-show.constraint.op*
+dbdash-schema-show.constraint.value	dbdash-schema.txt	/*dbdash-schema-show.constraint.value*
 dbdash-schema-show.critical_path_only	dbdash-schema.txt	/*dbdash-schema-show.critical_path_only*
 dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.decimals	dbdash-schema.txt	/*dbdash-schema-show.decimals*
@@ -279,6 +284,10 @@ dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
 dbdash-schema-show.legend_calcs	dbdash-schema.txt	/*dbdash-schema-show.legend_calcs*
 dbdash-schema-show.level_column	dbdash-schema.txt	/*dbdash-schema-show.level_column*
+dbdash-schema-show.levels	dbdash-schema.txt	/*dbdash-schema-show.levels*
+dbdash-schema-show.levels.end	dbdash-schema.txt	/*dbdash-schema-show.levels.end*
+dbdash-schema-show.levels.start	dbdash-schema.txt	/*dbdash-schema-show.levels.start*
+dbdash-schema-show.levels.step	dbdash-schema.txt	/*dbdash-schema-show.levels.step*
 dbdash-schema-show.low_column	dbdash-schema.txt	/*dbdash-schema-show.low_column*
 dbdash-schema-show.mappings	dbdash-schema.txt	/*dbdash-schema-show.mappings*
 dbdash-schema-show.mark_areas	dbdash-schema.txt	/*dbdash-schema-show.mark_areas*

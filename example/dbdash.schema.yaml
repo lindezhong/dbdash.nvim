@@ -750,6 +750,7 @@ definitions:
           - sunburst
           - tree
           - traces
+          - contour
           - parallel
           - sankey
           - graph
@@ -859,12 +860,49 @@ definitions:
         default: count
         description: >-
           histogram: a bin's height: the count of its values, or the sum,
-          avg, min or max of y_column over its rows (Plotly histfunc).
+          avg, min or max of y_column over its rows (Plotly histfunc);
+          heatmap, contour with bins: a cell's, of value_column (default
+          its sum, else the count).
       normalize:
         enum: [count, percent, probability, density, probability_density]
         description: >-
           histogram: counts, shares of all values (percent, probability),
-          per unit of the value (density), or both (Plotly histnorm).
+          per unit of the value (density), or both (Plotly histnorm);
+          heatmap, contour with bins: the cells' (density: per unit of
+          their area).
+      levels:
+        description: >-
+          contour: about N levels at nice values, or { start, end, step }
+          (Plotly ncontours, contours.start / end / size).
+        oneOf:
+          - { type: integer, minimum: 1 }
+          - type: object
+            additionalProperties: false
+            properties:
+              start: { type: number }
+              end: { type: number }
+              step: { type: number, exclusiveMinimum: 0 }
+      constraint:
+        type: object
+        additionalProperties: false
+        required: [value]
+        description: >-
+          contour: one boundary, the values that meet it filled (Plotly
+          contours.type constraint): =, <, > a value, [] inside or ][
+          outside [a, b].
+        properties:
+          op: { enum: ["=", "<", ">", "[]", "]["], default: "=" }
+          value:
+            oneOf:
+              - { type: number }
+              - type: array
+                items: { type: number }
+                minItems: 2
+                maxItems: 2
+      connect_gaps:
+        type: boolean
+        default: false
+        description: "contour: a missing cell from its neighbours (Plotly)."
       points:
         enum: [outliers, suspected, all, none]
         default: outliers
@@ -1599,7 +1637,9 @@ definitions:
           properties: { type: { enum: [histogram, boxplot, violin] } }
           required: [type]
         then: { required: [value_column] }
-      - if: { properties: { type: { const: heatmap } }, required: [type] }
+      - if:
+          properties: { type: { enum: [heatmap, contour] } }
+          required: [type]
         then:
           required: [x_column, y_column]
           if: { not: { required: [bins] } }
@@ -2236,7 +2276,15 @@ definitions:
         "--dash":
           type: integer
           minimum: 2
-          description: "line, area: series: a dashed line, a dot every N."
+          description: >-
+            line, area: series: a dashed line, a dot every N; contour:
+            line: the contour lines.
+        "--coloring":
+          enum: [fill, heatmap, lines, none]
+          default: fill
+          description: >-
+            chart (contour): bands' colors, each cell's value's, the lines
+            in their levels' colors, or none (Plotly contours.coloring).
         "--display-mode":
           enum: [list, table]
           default: list

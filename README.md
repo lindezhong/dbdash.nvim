@@ -18,6 +18,7 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   (measures on spokes), violin (the spread per category as a density), flame (a tree of
   values as stacked frames), sunburst (a tree of values as rings), tree (a tree's nodes and
   edges, e.g. a query plan), traces (a trace's spans on a timeline, its critical path),
+  contour (a grid's contour lines and bands),
   parallel (each row as a
   line across measures), sankey (flows between nodes), graph (nodes and their links), text
   (the result as plain text, e.g. log lines or a command's output), each with alternative

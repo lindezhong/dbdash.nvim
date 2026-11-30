@@ -41,6 +41,8 @@ function M.grid(rs, show)
     show.y_column,
     show.value_column,
     nn(show.bins),
+    show.histfunc,
+    show.normalize,
     show.filter_min,
     show.filter_max,
     show.axes,
@@ -74,8 +76,9 @@ function M.grid(rs, show)
 end
 
 ---The bins of a 2D histogram (show.bins: N, or { nx, ny }) over the numbers of x_column and
----y_column: each cell the sum of value_column in it, else the count of its rows; the labels
----the bins' starts.
+---y_column (Plotly histogram2d): each cell the sum of value_column in it, else the count of
+---its rows (show.histfunc: count, sum, avg, min, max), normalized (show.normalize: percent,
+---probability, density, probability_density; Plotly histnorm); the labels the bins' starts.
 local function binned_grid(rs, show)
   local axes = nn(show.axes) or {} -- the bins' labels by their axes' number specs
   local xspec, yspec = N.spec(nn(axes.x_axis)), N.spec(nn(axes.y_axis))
@@ -109,11 +112,31 @@ local function binned_grid(rs, show)
   for k = 0, ny - 1 do
     ys[k + 1] = N.text(ylo + k * yw, yspec)
   end
+  local func = nn(show.histfunc) or (vi and "sum" or "count")
+  local acc, total = {}, 0
   for _, p in ipairs(pts) do
     local bx = math.min(nx - 1, math.floor((p[1] - xlo) / xw))
     local by = math.min(ny - 1, math.floor((p[2] - ylo) / yw))
     local key = xs[bx + 1] .. "\0" .. ys[by + 1]
-    values[key] = (values[key] or 0) + p[3]
+    local a = acc[key] or { n = 0, sum = 0 }
+    a.n, a.sum = a.n + 1, a.sum + p[3]
+    a.min, a.max = math.min(a.min or p[3], p[3]), math.max(a.max or p[3], p[3])
+    acc[key] = a
+  end
+  for key, a in pairs(acc) do
+    values[key] = ({ count = a.n, sum = a.sum, avg = a.sum / a.n, min = a.min, max = a.max })[func]
+      or a.n
+    total = total + values[key]
+  end
+  local norm = nn(show.normalize)
+  local scale = ({
+    percent = total ~= 0 and 100 / total or 0,
+    probability = total ~= 0 and 1 / total or 0,
+    density = 1 / (xw * yw),
+    probability_density = total ~= 0 and 1 / (total * xw * yw) or 0,
+  })[norm]
+  for key, v in pairs(values) do
+    values[key] = scale and v * scale or v
   end
   local lo, hi
   for _, v in pairs(values) do

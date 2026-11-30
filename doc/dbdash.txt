@@ -815,6 +815,8 @@ Elements                                                 *dbdash-css-elements*
         edge         a graph's links; edge-label: their values; a tree's edges
         node, leaf   a tree's nodes (leaf: without children), label, value,
                      bar (indent)
+        line, level-label, region   a contour's lines, their values, a
+                     constraint's area
         span         traces: one per span shown (.error, .critical,
                      .match); trace (a header), critical (▌), event (◆),
                      duration
@@ -938,7 +940,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --background                  bar: bar: its track's color (░)
   --min-length                  bar: bar: at least N cells (but for 0)
   --dash                        line, area: series: a dashed line, a dot
-                                every N (2 or more)
+                                every N (2 or more); contour: line
+  --coloring                    contour: fill, heatmap, lines, none
   --sort                        legend: name, or one of legend_calcs
   --sort-desc                   legend: --sort from the largest
   --color-scale                 heatmap, calendar, bar: "#rrggbb" stops,
@@ -1035,6 +1038,7 @@ left out.
   sunburst   a tree of values as rings           path_column or id, parent
   tree       a tree's nodes and their edges      path_column or id, parent
   traces     a trace's spans along its time      span_id, start, duration
+  contour    a grid's contour lines and bands    x_column, y_column, value
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -1498,6 +1502,10 @@ A value per x / y cell, as a color (colors do not show here): >
                  numbers binned N ways each (or `[nx, ny]`), each cell the
                  count of its rows, or the sum of value_column; the largest
                  y on top (the bins' labels in the axes' number fields)
+  histfunc       with bins: a cell's sum of value_column (default with it),
+                 count (default without), avg, min or max
+  normalize      with bins: percent, probability, density (per unit of a
+                 cell's area) or probability_density (Plotly histnorm)
   format, unit, decimals, prefix
                  the values' text: in the cells, the legend
                  (|dbdash-chart-numbers|)
@@ -2503,6 +2511,49 @@ down. Style: `span` (`.error` DiagnosticError, `.critical`, `.match` on
 `Search`), `series:nth-child(N)` / `series.<service>` (its bars' color),
 `critical` (▌), `event` (◆), `duration`, `trace` (a header), `axis` (the
 offsets), `legend`. Renderer: `spans`. Example: `example/charts/traces.yaml`.
+
+------------------------------------------------------------------------------
+Contour                                                *dbdash-chart-contour*
+
+A grid of values as its contour lines and the bands between them (Plotly
+contour; with `bins`, histogram2dcontour): >
+    8 │                                                        │
+    7 │                      ⣀⣀⣀⡠⠤⠤⠤⠤⠤⠤⠤⠤⢄⣀⣀                   │
+    6 │                 ⢀⡠⠤⠒⠉               ⠉⠉⠑⠢⠤⡀             │
+    5 │             ⢀⠇         ⡠⠔⠊10⠉⠉⠒⠢⢤           ⠙⡄         │
+    4 │             ⢺        ⠶⣉          ⡱           ⢸         │
+    3 │             ⠈⡆         ⠑⠢⢄⣀⣀⣀⣀⠤⠔⠚           ⣠⠃         │
+    2 │                 ⠈⠑⠒⠤⣀               ⣀⣀⡠⠔⠒⠁             │
+    1 │                      ⠉⠉⠉⠑⠒⠒⠒⠒5⠒⠒⠒⠊⠉⠉                   │
+<Data: as a heat map's (|dbdash-chart-heatmap|): x_column, y_column and
+value_column a cell each, or with `bins` points binned in two dimensions.
+The cells are a regular grid in the order of the x and y labels (numbers:
+the largest y on top). Fields: those of a heat map (scale_min, scale_max,
+scale_mid, bins, filter_min, filter_max), and
+
+  levels         about N levels at nice values (default 10), or `{ start,
+                 end, step }` (Plotly ncontours, contours.start, end, size)
+  constraint     `{ op, value }`: one boundary, the values that meet it
+                 filled: `=`, `<`, `>` a value; `[]` inside or `][` outside
+                 `[a, b]` (Plotly contours.type: constraint)
+  connect_gaps   true: a missing cell takes its neighbours' mean (Plotly
+                 connectgaps)
+  histfunc       with bins: a cell's sum (default with value_column), count
+                 (default without), avg, min or max of value_column
+  normalize      with bins: percent, probability, density (per unit of a
+                 cell's area) or probability_density (Plotly histnorm)
+
+The lines are found by marching squares, the values between the cells
+bilinear. Style: `chart { --coloring }` (Plotly contours.coloring): `fill`
+(default: each band in the color of its middle value, behind the lines),
+`heatmap` (each cell its value's color), `lines` (the lines in their
+levels' colors, nothing behind) or `none`; the colors as a heat map's
+(`--color-scale`, `--color-scheme`, `--color-reverse`, `--color-steps`),
+their scale under the plot (`legend { display: none }` hides it); `line`
+(`color`, `--dash: N`, `display: none` hides the lines), `level-label`
+(`display: block`: each level's value on its line), `region` (`color`: a
+constraint's area). Renderer: `canvas` (braille by default; quadrant,
+block, halfblock, ascii). Example: `example/charts/contour.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*

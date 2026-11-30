@@ -1,0 +1,140 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Contour: every option, one panel each (press K on a panel). After Plotly's contour and
+# histogram2dcontour: a grid of values as its contour lines and the bands between them.
+
+title: "Contour"
+description: |
+  A contour plot draws the lines where a grid's values cross each level, the bands
+  between them colored. The rows are a heat map's: x, y and a value per cell, or points
+  binned. See `:help dbdash-chart-contour`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+        SELECT a.i AS x, b.i AS y,
+               round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
+                     + 0.3 * a.i, 2) AS z
+        FROM n a, n b WHERE b.i <= 8
+    show:
+      type: contour
+      title: "canvas (default): levels, level-label, --coloring: fill"
+      description: |
+        A hill on a slope: `levels: 6` asks for about six levels at nice values; each band
+        is in its middle value's color behind the lines. `level-label { display: block }`
+        writes each level's value on its line.
+      x_column: x
+      y_column: y
+      value_column: z
+      levels: 6
+      decimals: 0
+    style:
+      level-label: { display: block }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+        SELECT a.i AS x, b.i AS y,
+               round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
+                     + 0.3 * a.i, 2) AS z
+        FROM n a, n b WHERE b.i <= 8
+    show:
+      type: contour
+      title: "--coloring: heatmap, levels { start, end, step }, line { --dash }"
+      description: |
+        Each cell in its value's color (`--coloring: heatmap`), the levels from 2 to 12 every
+        2, the lines dashed.
+      x_column: x
+      y_column: y
+      value_column: z
+      levels: { start: 2, end: 12, step: 2 }
+    style:
+      chart: { --coloring: heatmap, --color-scheme: viridis }
+      line: { --dash: 3 }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+        SELECT a.i AS x, b.i AS y,
+               round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
+                     + 0.3 * a.i, 2) AS z
+        FROM n a, n b WHERE b.i <= 8
+    show:
+      type: contour
+      title: "--coloring: lines, canvas: quadrant"
+      description: |
+        The lines in their levels' colors, nothing behind them; on the quadrant canvas.
+      x_column: x
+      y_column: y
+      value_column: z
+    style:
+      chart: { --coloring: lines, canvas: quadrant }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+        SELECT a.i AS x, b.i AS y,
+               round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
+                     + 0.3 * a.i, 2) AS z
+        FROM n a, n b WHERE b.i <= 8
+    show:
+      type: contour
+      title: "constraint, region, canvas: block"
+      description: |
+        `constraint: { op: ">", value: 6 }` draws the boundary at 6 and fills where the
+        values are above it (`region { color }`; Plotly contours.type: constraint).
+      x_column: x
+      y_column: y
+      value_column: z
+      constraint: { op: ">", value: 6 }
+    style:
+      chart: { canvas: block }
+      region: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
+        SELECT a.i AS x, b.i AS y,
+               round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
+                     + 0.3 * a.i, 2) AS z
+        FROM n a, n b WHERE b.i <= 8
+    show:
+      type: contour
+      title: "--coloring: none, canvas: halfblock"
+      description: |
+        Only the lines (`--coloring: none`), on the halfblock canvas.
+      x_column: x
+      y_column: y
+      value_column: z
+    style:
+      chart: { --coloring: none, canvas: halfblock }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+        SELECT (i * 37) % 100 / 10.0 + (i % 7) AS x, (i * 53) % 100 / 10.0 + (i % 5) AS y,
+               i % 13 AS ms
+        FROM n
+        WHERE i % 3 <> 0 OR i < 40
+    show:
+      type: contour
+      title: "bins, histfunc, normalize, connect_gaps, canvas: ascii"
+      description: |
+        Points binned 8 x 8 (Plotly histogram2dcontour): each cell the mean of ms
+        (`histfunc: avg`), as a share of all (`normalize: probability`); `connect_gaps`
+        fills the empty cells from their neighbours. On the ascii canvas.
+      x_column: x
+      y_column: y
+      value_column: ms
+      bins: 8
+      histfunc: avg
+      normalize: probability
+      connect_gaps: true
+      decimals: 3
+    style:
+      chart: { canvas: ascii }

@@ -3732,4 +3732,52 @@ T["traces: filter (service, span, durations, tags), matches_only, critical_path_
   end)
 end
 
+local function hill()
+  local rows = {}
+  for x = 0, 10 do
+    for y = 0, 8 do
+      rows[#rows + 1] = { x, y, math.exp(-((x - 5) ^ 2 + (y - 4) ^ 2) / 8) * 10 + x * 0.3 }
+    end
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "x", type = "integer" },
+    { name = "y", type = "integer" },
+    { name = "z", type = "number" },
+  }, rows)
+end
+
+local CONTOUR =
+  { type = "contour", x_column = "x", y_column = "y", value_column = "z", levels = 5, decimals = 0 }
+
+T["contour: marching squares, levels, coloring, constraint, connect_gaps"] = function()
+  local K = require("dbdash.render.charts.contour.canvas")
+  -- a 2 x 2 grid crossing 5 on two edges: one segment
+  local z = { { 0, 10 }, { 0, 10 } } -- z[i][j]: x index i, y index j
+  eq(K.segments(z, 2, 2, 5), { { 1, 0.5, 0, 0.5 } })
+  eq(K.at(z, 2, 2, 0.5, 0.5), 5)
+  eq(
+    K.levels({
+      ticks = function()
+        return { 0, 5, 10 }
+      end,
+    }, { levels = { start = 2, ["end"] = 6, step = 2 } }, 0, 10),
+    { 2, 4, 6 }
+  )
+  eq(K.levels(nil, { constraint = { op = "[]", value = { 3, 7 } } }, 0, 10), { 3, 7 })
+  local holes = {
+    xs = { "0", "1", "2" },
+    ys = { "1", "0" },
+    values = { ["0\0001"] = 1, ["2\0001"] = 3, ["0\0000"] = 1, ["1\0000"] = 2, ["2\0000"] = 3 },
+  }
+  local m = K.matrix(holes, { connect_gaps = true })
+  eq(m[2][2], (1 + 3 + 2) / 3) -- the missing (1, 1) from its neighbours
+  golden(CONTOUR, hill(), "hill", { ["level-label"] = { display = "block" } })
+  golden(CONTOUR, hill(), "lines", { chart = { ["--coloring"] = "lines" } })
+  golden(
+    vim.tbl_extend("force", CONTOUR, { constraint = { op = ">", value = 6 } }),
+    hill(),
+    "constraint"
+  )
+end
+
 return T
