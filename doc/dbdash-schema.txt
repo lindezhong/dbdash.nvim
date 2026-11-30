@@ -2594,6 +2594,14 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               chart (bargauge): how bars are drawn (Grafana displayMode): in
               their threshold's color, in the color of each step, or as cells.
+          "--name-placement":
+            enum: [left, top, hidden]
+            default: left
+            description: "chart (bargauge): where names go (Grafana)."
+          "--value-mode":
+            enum: [color, text, hidden]
+            default: color
+            description: "chart (bargauge): how values show (Grafana)."
           "--body":
             enum: [solid, hollow]
             default: solid

@@ -886,6 +886,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --min-angle                   pie circle: the smallest slice's degrees
   --pull                        pie circle: series: moved out, of the radius
   --mode                        bargauge: basic, gradient, lcd
+  --name-placement              bargauge: left, top, hidden
+  --value-mode                  bargauge: color, text, hidden
   --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
   --gap                         bar, histogram, waterfall: bar: columns or
@@ -1758,8 +1760,12 @@ of the bar; `content` its character, ░), `value` (`.<class>`); `chart
 { --mode }` how bars are drawn (Grafana displayMode): `basic` (default, the
 bar in its threshold's color), `gradient` (each part in the color of the
 step it is in: `threshold.<class>`, `threshold` under the first step), `lcd`
-(cells, lit in their steps' colors). Renderers: `horizontal` (default) and
-`vertical`. Example: `example/charts/bargauge.yaml`.
+(cells, lit in their steps' colors); `--name-placement` where names go
+(Grafana namePlacement): `left` (default; under the bars when vertical),
+`top` (a line over each bar; over the values when vertical) or `hidden`;
+`--value-mode` (Grafana valueMode): `color` (default, the threshold's),
+`text` (the plain `value` color) or `hidden`. Renderers: `horizontal`
+(default) and `vertical`. Example: `example/charts/bargauge.yaml`.
 
 ------------------------------------------------------------------------------
 Timeline                                              *dbdash-chart-timeline*

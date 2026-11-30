@@ -88,3 +88,22 @@ panels:
     style:
       chart: { renderer: vertical }
       track: { content: "·" }
+  - query:
+      sql: |
+        SELECT 'api-gateway-eu-west' AS service, 72 AS cpu
+        UNION ALL SELECT 'billing-worker', 31 UNION ALL SELECT 'search-indexer', 93
+    show:
+      type: bargauge
+      title: "--name-placement: top, --value-mode: text"
+      description: |
+        `--name-placement: top` writes each long name on a line over its bar, which then
+        takes the whole width (Grafana namePlacement; `hidden` leaves names out).
+        `--value-mode: text` writes values in the plain value color, not their threshold's
+        (Grafana valueMode; `hidden` leaves them out).
+      label_column: service
+      value_column: cpu
+      max: 100
+      unit: percent
+      thresholds: [{ value: 80, class: danger }]
+    style:
+      chart: { --name-placement: top, --value-mode: text }

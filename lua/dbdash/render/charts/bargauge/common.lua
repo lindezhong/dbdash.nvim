@@ -103,4 +103,28 @@ function M.cells(ctx, show, i, len, room, lo, hi)
   return out
 end
 
+---Where a gauge's name goes (chart { --name-placement }: left, the default, top or hidden;
+---label { display: none } hides it too) and how its value shows (chart { --value-mode }:
+---color, in its threshold's color; text, the value's own; hidden, also value { display:
+---none }), with their groups (Grafana namePlacement, valueMode).
+---@return string name_at
+---@return fun(i: integer): string? name_group
+---@return fun(i: integer): string? value_group
+function M.placement(ctx)
+  local chart = ctx.css:get()
+  local at, mode = chart["--name-placement"] or "left", chart["--value-mode"] or "color"
+  local function name_group(i)
+    local shown, g = G.part(ctx, "label", i)
+    return (shown and at ~= "hidden") and g or nil
+  end
+  local function value_group(i)
+    local shown, g = G.part(ctx, "value", i)
+    if not shown or mode == "hidden" then
+      return nil
+    end
+    return mode == "text" and ctx.css:hl("value") or g
+  end
+  return at, name_group, value_group
+end
+
 return M

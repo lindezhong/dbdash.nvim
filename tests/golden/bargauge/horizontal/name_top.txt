@@ -1,0 +1,24 @@
+│/
+  ^ 0-1 DbDashLegend
+│███████████████████████████████████████████████▌░░░░░░░░░░░░░░░░░░  72 %
+  ^ 0-144 DiagnosticWarn
+  ^ 144-198 DbDashMuted
+  ^ 200-204 DbDashStatValue
+│/home
+  ^ 0-5 DbDashLegend
+│████████████████████▌░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░  31 %
+  ^ 0-63 DbDashSeries1
+  ^ 63-198 DbDashMuted
+  ^ 200-204 DbDashStatValue
+│/var
+  ^ 0-4 DbDashLegend
+│█████████████████████████████████████████████████████████████▍░░░░  93 %
+  ^ 0-186 DiagnosticError
+  ^ 186-198 DbDashMuted
+  ^ 200-204 DbDashStatValue
+│/tmp
+  ^ 0-4 DbDashLegend
+│█████▎░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░   8 %
+  ^ 0-18 DbDashSeries1
+  ^ 18-198 DbDashMuted
+  ^ 201-204 DbDashStatValue

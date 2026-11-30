@@ -1459,6 +1459,27 @@ local BARGAUGE = {
   thresholds = { { value = 70, class = "warning" }, { value = 90, class = "danger" } },
 }
 
+T["bargauge: --name-placement, --value-mode"] = function()
+  golden(
+    BARGAUGE,
+    disks(),
+    "name_top",
+    { chart = { ["--name-placement"] = "top", ["--value-mode"] = "text" } }
+  )
+  local o = render.render(disks(), BARGAUGE, {
+    width = 40,
+    style = { chart = { ["--name-placement"] = "hidden", ["--value-mode"] = "hidden" } },
+  })
+  local text = text_of(o)
+  eq({ text:find("/home", 1, true), text:find("%", 1, true) }, { nil, nil })
+  local v = render.render(disks(), BARGAUGE, {
+    width = 40,
+    height = 10,
+    style = { chart = { renderer = "vertical", ["--name-placement"] = "top" } },
+  })
+  eq(v.lines[1]:find("/home", 1, true) ~= nil, true) -- the names first
+end
+
 T["bargauge: horizontal and vertical, basic, gradient and lcd"] = function()
   for _, mode in ipairs({ "basic", "gradient", "lcd" }) do
     golden(BARGAUGE, disks(), mode, { chart = { ["--mode"] = mode } })

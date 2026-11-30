@@ -1,6 +1,7 @@
 -- Bar gauges side by side, one column each from min (the bottom) to max, the value over
 -- it and the label under it (a Grafana bar gauge, vertical). chart { --mode } as the
--- horizontal ones'.
+-- horizontal ones', and --name-placement (left: the names under the bars; top: over the
+-- values), --value-mode.
 local W = require("dbdash.util.width")
 local B = require("dbdash.render.charts.bargauge.common")
 local G = require("dbdash.render.charts.gauge.common")
@@ -50,18 +51,33 @@ function M.render(rs, show, ctx)
     end
     out:add(line, spans)
   end
-  row_line(function(i)
-    return W.truncate(B.text(items[i].value, show), slot), select(2, G.part(ctx, "value", i))
-  end)
+  local at, name_group, value_group = B.placement(ctx)
+  local names, values = false, false
+  for i = 1, #items do
+    names, values = names or name_group(i) ~= nil, values or value_group(i) ~= nil
+  end
+  local function name_line()
+    row_line(function(i)
+      return name_group(i) and W.truncate(items[i].label, slot - 1) or "", name_group(i)
+    end)
+  end
+  if names and at == "top" then
+    name_line()
+  end
+  if values then
+    row_line(function(i)
+      return value_group(i) and W.truncate(B.text(items[i].value, show), slot) or "", value_group(i)
+    end)
+  end
   for r = rows, 1, -1 do
     row_line(function(i)
       local c = columns[i][r]
       return string.rep(c[1], bw), c[2]
     end)
   end
-  row_line(function(i)
-    return W.truncate(items[i].label, slot - 1), select(2, G.part(ctx, "label", i))
-  end)
+  if names and at ~= "top" then
+    name_line()
+  end
   return out
 end
 

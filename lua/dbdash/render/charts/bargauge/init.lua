@@ -74,6 +74,22 @@ local M = {
       parse = syntax.enum("basic", "gradient", "lcd"),
       damage = "relayout",
     },
+    -- chart { --name-placement: left | top | hidden } (Grafana namePlacement): a gauge's
+    -- name before its bar, on a line over it, or none
+    ["--name-placement"] = {
+      inherited = false,
+      initial = "left",
+      parse = syntax.enum("left", "top", "hidden"),
+      damage = "relayout",
+    },
+    -- chart { --value-mode: color | text | hidden } (Grafana valueMode): the value in its
+    -- threshold's color, in the value's own, or none
+    ["--value-mode"] = {
+      inherited = false,
+      initial = "color",
+      parse = syntax.enum("color", "text", "hidden"),
+      damage = "relayout",
+    },
   },
 }
 
