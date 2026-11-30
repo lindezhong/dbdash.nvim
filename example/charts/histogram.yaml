@@ -102,3 +102,17 @@ panels:
         - { value: 60, label: "pass", class: pass }
     style:
       mark.pass: { color: "#98c379" }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)
+        SELECT 18 + abs(random() % 60) AS age, abs(random() % 200) AS spend FROM n
+    show:
+      type: histogram
+      title: "histfunc: sum of y_column"
+      description: |
+        `histfunc: sum` makes each bin the sum of `y_column` over its rows instead of their
+        count (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.
+      value_column: age
+      y_column: spend
+      histfunc: sum
+      bin_width: 10

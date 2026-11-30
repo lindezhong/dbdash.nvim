@@ -747,6 +747,36 @@ T["bar: chart { --color-scale, --color-steps } colors each bar by its value"] = 
   golden(show, fx.departments(), "color_steps", vim.tbl_extend("force", steps, chart("vertical")))
 end
 
+T["histogram: histfunc sums, averages, min or max of y_column per bin"] = function()
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "age", type = "integer" }, { name = "spend", type = "integer" } },
+    { { 21, 10 }, { 25, 30 }, { 34, 50 }, { 38, 70 }, { 45, 20 }, { 47, 40 } }
+  )
+  local B = require("dbdash.render.charts.lib.bars")
+  local function heights(func)
+    local bins = B.compute_bins(rs, {
+      value_column = "age",
+      y_column = "spend",
+      histfunc = func,
+      bins = 3,
+      bin_range = { 20, 50 },
+    })
+    return vim.tbl_map(function(b)
+      return b.value
+    end, bins)
+  end
+  eq(heights(nil), { 2, 2, 2 })
+  eq(heights("sum"), { 40, 120, 60 })
+  eq(heights("avg"), { 20, 60, 30 })
+  eq(heights("min"), { 10, 50, 20 })
+  eq(heights("max"), { 30, 70, 40 })
+  golden(
+    { type = "histogram", value_column = "age", y_column = "spend", histfunc = "sum", bins = 3 },
+    rs,
+    "histfunc"
+  )
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

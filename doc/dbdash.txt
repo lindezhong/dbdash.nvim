@@ -1349,6 +1349,8 @@ How the values of one column are spread, counted in bins: >
 <Fields:
 
   value_column   the values (required)
+  histfunc       a bin's height: count (default) of its values, or sum,
+                 avg, min or max of `y_column` over its rows (Plotly)
   bins           how many bins (default: Sturges' rule)
   bin_width      the width of every bin (Vega-Lite bin.step)
   bin_range      `[from, to]`: where the bins start and end; values outside

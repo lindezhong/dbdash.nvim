@@ -1,0 +1,22 @@
+│               ┌───────────────────────────────────────────────────────┐
+  ^ 15-186 DbDashBorder
+│   [21, 29.67) │█████████████████ 40                                   │
+  ^ 3-14 DbDashAxis
+  ^ 15-18 DbDashBorder
+  ^ 18-69 DbDashSeries1
+  ^ 70-72 DbDashNumber
+  ^ 107-110 DbDashBorder
+│[29.67, 38.33) │███████████████████████████████████████████████████ 120│
+  ^ 0-14 DbDashAxis
+  ^ 15-18 DbDashBorder
+  ^ 18-171 DbDashSeries1
+  ^ 172-175 DbDashNumber
+  ^ 175-178 DbDashBorder
+│   [38.33, 47] │█████████████████████████▌ 60                          │
+  ^ 3-14 DbDashAxis
+  ^ 15-18 DbDashBorder
+  ^ 18-96 DbDashSeries1
+  ^ 97-99 DbDashNumber
+  ^ 125-128 DbDashBorder
+│               └───────────────────────────────────────────────────────┘
+  ^ 15-186 DbDashBorder

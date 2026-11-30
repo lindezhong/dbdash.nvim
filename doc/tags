@@ -235,6 +235,7 @@ dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_colum
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
 dbdash-schema-show.highlight.class	dbdash-schema.txt	/*dbdash-schema-show.highlight.class*
 dbdash-schema-show.highlight.pattern	dbdash-schema.txt	/*dbdash-schema-show.highlight.pattern*
+dbdash-schema-show.histfunc	dbdash-schema.txt	/*dbdash-schema-show.histfunc*
 dbdash-schema-show.id_column	dbdash-schema.txt	/*dbdash-schema-show.id_column*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*

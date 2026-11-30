@@ -1029,6 +1029,14 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           description: "histogram: add the bins up."
 <
+                                           *dbdash-schema-show.histfunc* >yaml
+        histfunc:
+          enum: [count, sum, avg, min, max]
+          default: count
+          description: >-
+            histogram: a bin's height: the count of its values, or the sum,
+            avg, min or max of y_column over its rows (Plotly histfunc).
+<
                                           *dbdash-schema-show.normalize* >yaml
         normalize:
           enum: [count, percent, density]

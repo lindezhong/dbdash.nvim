@@ -1060,6 +1060,38 @@ function M.histogram(rs, show, ctx)
   return out, vals
 end
 
+---Each bin's height (Plotly histfunc): count of its values, else the sum, avg, min or max
+---of y_column over its rows (0 when it has none).
+local function bin_heights(rs, show, lo, hi, bw, nb)
+  local func = nn(show.histfunc) or "count"
+  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local yi = func ~= "count" and C.col(rs, nn(show.y_column), "y_column (histfunc)")
+  local acc = {}
+  for i = 1, nb do
+    acc[i] = { n = 0, sum = 0 }
+  end
+  for _, row in ipairs(rs.rows) do
+    local v, y = C.num(row[vi]), yi and C.num(row[yi]) or 1
+    if v and y and v >= lo and v <= hi then
+      local b = bw > 0 and math.floor((v - lo) / bw) + 1 or 1
+      local a = acc[math.min(math.max(b, 1), nb)]
+      a.n, a.sum = a.n + 1, a.sum + y
+      a.min, a.max = math.min(a.min or y, y), math.max(a.max or y, y)
+    end
+  end
+  local out = {}
+  for i, a in ipairs(acc) do
+    out[i] = ({
+      count = a.n,
+      sum = a.sum,
+      avg = a.n > 0 and a.sum / a.n or 0,
+      min = a.min or 0,
+      max = a.max or 0,
+    })[func] or a.n
+  end
+  return out
+end
+
 function M.compute_bins(rs, show)
   local spec = N.spec(show) -- the bins are of the values
   local vi = C.col(rs, nn(show.value_column), "value_column")
@@ -1090,30 +1122,26 @@ function M.compute_bins(rs, show)
     end
     bw = nb > 0 and (hi - lo) / nb or 1
   end
-  local counts = {}
-  for i = 1, nb do
-    counts[i] = 0
-  end
-  for _, v in ipairs(vals) do
-    if v >= lo and v <= hi then
-      local b = bw > 0 and math.floor((v - lo) / bw) + 1 or 1
-      b = math.min(math.max(b, 1), nb)
-      counts[b] = counts[b] + 1
-    end
-  end
+  local counts = bin_heights(rs, show, lo, hi, bw, nb)
   if nn(show.cumulative) == true then
     for i = 2, nb do
       counts[i] = counts[i] + counts[i - 1]
     end
   end
-  local norm = nn(show.normalize)
+  local norm, total = nn(show.normalize), 0
+  for i = 1, nb do
+    total = total + counts[i]
+  end
+  if nn(show.cumulative) == true then
+    total = counts[nb] -- the last bin holds them all
+  end
   if norm == "percent" then
     for i = 1, nb do
-      counts[i] = counts[i] / #vals * 100
+      counts[i] = total ~= 0 and counts[i] / total * 100 or 0
     end
   elseif norm == "density" then
     for i = 1, nb do
-      counts[i] = bw > 0 and counts[i] / (#vals * bw) or 0
+      counts[i] = (bw > 0 and total ~= 0) and counts[i] / (total * bw) or 0
     end
   end
   local bins = {}
