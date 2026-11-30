@@ -2718,6 +2718,47 @@ T["stat: mappings: a text for the value, a class on it"] = function()
   }, stat_rs(1047))
 end
 
+T["stat: delta_reference, delta_colors, text_mode, --orientation"] = function()
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "users", type = "integer" }, { name = "target", type = "integer" } },
+    { { 1200, 1000 } }
+  )
+  local function out(show, style)
+    local o =
+      render.render(rs, vim.tbl_extend("force", { type = "stat", value_column = "users" }, show), {
+        width = 60,
+        height = 12,
+        style = style,
+      })
+    return table.concat(o.lines, "\n"), o
+  end
+  eq(out({ delta_reference = "target" }):find("↑ 20.0%", 1, true) ~= nil, true)
+  eq(
+    out({ delta_reference = 1500, delta_mode = "absolute", unit = "users" }):find(
+      "↓ 300 users",
+      1,
+      true
+    ) ~= nil,
+    true
+  )
+  local function delta_group(colors)
+    local _, o = out({ delta_reference = "target", delta_colors = colors })
+    for _, h in ipairs(o.hl) do
+      if o.lines[h.row + 1]:sub(h.col_s + 1, h.col_s + 3) == "↑" then
+        return h.group
+      end
+    end
+  end
+  eq(delta_group(nil), "DbDashStatUp")
+  eq(delta_group("inverted"), "DbDashStatDown")
+  eq(delta_group("same"), "DbDashMuted")
+  local name = out({ text_mode = "value_and_name", label = "Active" })
+  eq(vim.split(name, "\n")[1], "Active")
+  eq(out({ text_mode = "none", label = "x" }):find("x", 1, true), nil)
+  local two = { value_columns = { "users", "target" }, value_column = vim.NIL }
+  stat("vertical", two, rs, nil, { chart = { ["--orientation"] = "vertical" } })
+end
+
 T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = function()
   local N = require("dbdash.render.charts.lib.numbers")
   eq(N.text(1536, N.spec({ unit = "bytes" })), "1.50 KiB")

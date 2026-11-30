@@ -1199,6 +1199,25 @@ definitions:
         enum: [percent, absolute]
         default: percent
         description: "stat: the change as a percentage or an amount."
+      delta_reference:
+        type: [number, string]
+        description: >-
+          stat: the change against this value, or a column's (reduced as
+          the value is), instead of the previous refresh (Grafana percent
+          change against a reference).
+      delta_colors:
+        enum: [standard, inverted, same]
+        default: standard
+        description: >-
+          stat: the change's class: its own direction (standard), up and
+          down swapped (inverted: a rise is bad), or same.
+      text_mode:
+        enum: [auto, value, value_and_name, name, none]
+        default: auto
+        description: >-
+          stat (Grafana textMode): auto (the value, the label under it),
+          the value only, the name over the value, the name as the value,
+          or none (the change and the sparkline only).
       sparkline_length:
         type: integer
         minimum: 2
@@ -1226,6 +1245,8 @@ definitions:
                 prefix: { type: string }
                 no_value: { type: string }
                 mappings: { $ref: "#/definitions/mappings" }
+                delta_reference: { type: [number, string] }
+                delta_colors: { enum: [standard, inverted, same] }
       thresholds:
         $ref: "#/definitions/thresholds"
         description: >-
@@ -1806,6 +1827,12 @@ definitions:
           type: integer
           minimum: 1
           description: "bar: bar: a value's bar at least N cells (but 0)."
+        "--orientation":
+          enum: [horizontal, vertical]
+          default: horizontal
+          description: >-
+            chart (stat): several values side by side, or one under the
+            other (Grafana orientation).
         "--start-angle":
           type: number
           description: >-

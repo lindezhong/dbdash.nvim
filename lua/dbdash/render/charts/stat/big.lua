@@ -10,6 +10,7 @@
 --   ↑ 12.5%  ▁▂▄▃▅▇
 local C = require("dbdash.render.charts.stat.common")
 local W = require("dbdash.util.width")
+local N = require("dbdash.render.charts.lib.numbers")
 
 local M = { name = "big" }
 
@@ -119,7 +120,7 @@ local function value_lines(ctx, stat, out, text, unit, vstyle, group)
 end
 
 ---The change since the previous value and the sparkline of the history, on one line.
-local function trend_line(ctx, stat, out, show, history)
+local function trend_line(ctx, stat, out, show, history, number)
   local parts, spans, pos = {}, {}, 0
   local function put(s, g)
     spans[#spans + 1] = { pos, pos + #s, g }
@@ -128,15 +129,16 @@ local function trend_line(ctx, stat, out, show, history)
   end
   local delta_style, _, delta_node = part_of(ctx, stat, "delta")
   if delta_style.display ~= "none" then
-    local d = C.delta(history, show.delta_mode ~= vim.NIL and show.delta_mode or nil)
+    local d = C.delta(history, show.delta_mode ~= vim.NIL and show.delta_mode or nil, number)
     if d then
       -- the direction comes from the panel's history, known here: set it on the element
       -- (the class restyles it) before reading its color
+      local class = C.delta_class(d.dir, show.delta_colors ~= vim.NIL and show.delta_colors or nil)
       if delta_node then
-        delta_node:set_classes({ d.dir })
+        delta_node:set_classes({ class })
         put(d.text, require("dbdash.css").hl_of(delta_node))
       else
-        put(d.text, ctx.css:hl("delta", { classes = { d.dir } }))
+        put(d.text, ctx.css:hl("delta", { classes = { class } }))
       end
     end
   end
@@ -160,6 +162,23 @@ end
 
 ---One value: the number (big or normal), its label, the change and the sparkline. Its
 ---parts are the elements of the i-th stat (render/content/chart.lua).
+---The values the change is of: the history, or show.delta_reference (a number, or a
+---column's value: as the value is reduced) and the value.
+local function delta_history(rs, show, v, history)
+  local ref = show.delta_reference ~= vim.NIL and show.delta_reference or nil
+  if ref == nil then
+    return history
+  end
+  if type(ref) ~= "number" then
+    local sub = setmetatable({ value_column = ref }, { __index = show })
+    ref = C.value(rs, sub)
+  end
+  if type(ref) ~= "number" or type(v) ~= "number" then
+    return {}
+  end
+  return { ref, v }
+end
+
 local function one(rs, show, ctx, history, i)
   local chart = require("dbdash.render.content.find")
   local stat = chart.item(ctx.css.node, "stats", i or 1)
@@ -184,13 +203,26 @@ local function one(rs, show, ctx, history, i)
     vstyle, group =
       ctx.css:get("value", { classes = classes }), ctx.css:hl("value", { classes = classes })
   end
-  value_lines(ctx, stat, out, text, unit, vstyle, group)
+  -- show.text_mode (Grafana textMode): auto (the value, the label under it), value,
+  -- value_and_name (the name over the value), name (the name as the value), none
+  local mode = show.text_mode ~= vim.NIL and show.text_mode or "auto"
   local label = show.label ~= vim.NIL and show.label or nil
-  if label then -- a muted line under the value (Grafana stat text)
-    local l = W.truncate(tostring(label), ctx.width)
-    out:add(l, { { 0, #l, select(2, part_of(ctx, stat, "label")) } })
+  local name = tostring(label or (show.value_column ~= vim.NIL and show.value_column) or "")
+  local lg = select(2, part_of(ctx, stat, "label"))
+  if mode == "value_and_name" and name ~= "" then
+    local l = W.truncate(name, ctx.width)
+    out:add(l, { { 0, #l, lg } })
   end
-  trend_line(ctx, stat, out, show, history or {})
+  if mode == "name" then
+    value_lines(ctx, stat, out, name, "", vstyle, group)
+  elseif mode ~= "none" then
+    value_lines(ctx, stat, out, text, unit, vstyle, group)
+  end
+  if label and mode == "auto" then -- a muted line under the value (Grafana stat text)
+    local l = W.truncate(tostring(label), ctx.width)
+    out:add(l, { { 0, #l, lg } })
+  end
+  trend_line(ctx, stat, out, show, delta_history(rs, show, v, history or {}), N.spec(show))
   return { lines = out.lines, hl = out.hl }
 end
 
@@ -201,6 +233,21 @@ function M.render(rs, show, ctx)
   local subs = M.values(show)
   if #subs == 1 and subs[1] == show then
     return one(rs, show, ctx, ctx.history, 1)
+  end
+  if ctx.css:get()["--orientation"] == "vertical" then -- one under the other (Grafana)
+    local out = { lines = {}, hl = {} }
+    for i, sub in ipairs(subs) do
+      local o = one(rs, sub, ctx, i == 1 and ctx.history or {}, i)
+      local base = #out.lines + (i > 1 and 1 or 0)
+      if i > 1 then
+        out.lines[#out.lines + 1] = ""
+      end
+      vim.list_extend(out.lines, o.lines)
+      for _, h in ipairs(o.hl) do
+        out.hl[#out.hl + 1] = vim.tbl_extend("force", h, { row = h.row + base })
+      end
+    end
+    return out
   end
   local outs, gap = {}, 4
   local w = math.max(8, math.floor((ctx.width - gap * (#subs - 1)) / #subs))

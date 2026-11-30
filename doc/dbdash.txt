@@ -882,6 +882,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --gap                         bar, histogram, waterfall: bar: columns or
                                 lines between categories; funnel: chart:
                                 between stages
+  --orientation                 stat: several values side by side
+                                (horizontal) or one under the other
   --start-angle                 pie (circle): where the slices start,
                                 degrees clockwise from 12 o'clock
   --direction                   pie (circle): clockwise, counterclockwise
@@ -1576,7 +1578,16 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
   thresholds        a class on the value by steps (|dbdash-thresholds|);
   thresholds_below  steps apply at or below their value
   delta_mode        percent (default) or absolute: how the change since the
-                    previous refresh shows (↑ 4.7%, ↓ 3.0%)
+                    previous refresh shows (↑ 4.7%, ↓ 3.0%; absolute in
+                    the value's |dbdash-chart-numbers|)
+  delta_reference   the change against this number, or a column's value
+                    (reduced as the value is), not the previous refresh
+  delta_colors      standard (default), inverted (up and down swapped: a
+                    rise is bad: `delta.down` colors it) or same
+  text_mode         auto (default: the value, the label under it), value,
+                    value_and_name (the name over it), name (the name as
+                    the value) or none (Grafana textMode); the name is the
+                    label, else the column
   sparkline_length  how many refreshes the sparkline shows (default 20)
   value_columns     several values side by side: names or `{ column, label,
                     format, unit, decimals, prefix, no_value }` (each else

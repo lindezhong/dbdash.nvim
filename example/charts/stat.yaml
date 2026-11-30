@@ -174,3 +174,21 @@ panels:
         - { range: [90, null], text: overloaded, class: danger }
     style:
       value: { font-size: normal }
+  - query:
+      sql: |
+        SELECT 1100 + abs(random() % 300) AS signups, 1250 AS goal, 40 + abs(random() % 20) AS churn
+    show:
+      type: stat
+      title: "delta_reference, delta_colors, text_mode, --orientation"
+      description: |
+        `delta_reference: goal` shows the change against the goal column instead of the
+        previous refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.
+        `text_mode: value_and_name` writes each name over its value (Grafana `textMode`);
+        `chart { --orientation: vertical }` puts the values one under the other.
+      text_mode: value_and_name
+      value_columns:
+        - { column: signups, delta_reference: goal }
+        - { column: churn, delta_reference: 50, delta_colors: inverted, unit: percent }
+    style:
+      chart: { --orientation: vertical }
+      value: { font-size: normal }

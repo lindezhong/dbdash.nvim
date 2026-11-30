@@ -65,9 +65,10 @@ function M.text(v, show)
   return N.parts(v, N.spec(show))
 end
 
----Change against the previous value of `history` (oldest first, current last).
+---Change against the previous value of `history` (oldest first, current last); an
+---absolute one written in the number spec `spec` (lib/numbers).
 ---@return { text: string, dir: "up"|"down"|"same" }?
-function M.delta(history, mode)
+function M.delta(history, mode, spec)
   local n = #history
   if n < 2 then
     return nil
@@ -80,9 +81,20 @@ function M.delta(history, mode)
   if prev ~= 0 and mode ~= "absolute" then
     amount = ("%.1f%%"):format(math.abs(d) / math.abs(prev) * 100)
   else
-    amount = require("dbdash.render.format").number(math.abs(d))
+    amount = require("dbdash.render.charts.lib.numbers").text(math.abs(d), spec)
   end
   return { text = arrow .. " " .. amount, dir = dir }
+end
+
+---The class of a change's direction (show.delta_colors, Grafana's percent change color
+---mode): standard its own, inverted up and down swapped (a rise is bad), same: same.
+function M.delta_class(dir, colors)
+  if colors == "same" then
+    return "same"
+  elseif colors == "inverted" then
+    return ({ up = "down", down = "up" })[dir] or dir
+  end
+  return dir
 end
 
 local BARS = { "▁", "▂", "▃", "▄", "▅", "▆", "▇", "█" }

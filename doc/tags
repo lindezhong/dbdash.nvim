@@ -224,7 +224,9 @@ dbdash-schema-show.column_list.unit	dbdash-schema.txt	/*dbdash-schema-show.colum
 dbdash-schema-show.column_list.width	dbdash-schema.txt	/*dbdash-schema-show.column_list.width*
 dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.decimals	dbdash-schema.txt	/*dbdash-schema-show.decimals*
+dbdash-schema-show.delta_colors	dbdash-schema.txt	/*dbdash-schema-show.delta_colors*
 dbdash-schema-show.delta_mode	dbdash-schema.txt	/*dbdash-schema-show.delta_mode*
+dbdash-schema-show.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.delta_reference*
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
 dbdash-schema-show.end_column	dbdash-schema.txt	/*dbdash-schema-show.end_column*
 dbdash-schema-show.fill_between	dbdash-schema.txt	/*dbdash-schema-show.fill_between*
@@ -295,6 +297,7 @@ dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_col
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
+dbdash-schema-show.text_mode	dbdash-schema.txt	/*dbdash-schema-show.text_mode*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
 dbdash-schema-show.thresholds_style	dbdash-schema.txt	/*dbdash-schema-show.thresholds_style*
@@ -309,6 +312,8 @@ dbdash-schema-show.value_column	dbdash-schema.txt	/*dbdash-schema-show.value_col
 dbdash-schema-show.value_columns	dbdash-schema.txt	/*dbdash-schema-show.value_columns*
 dbdash-schema-show.value_columns.column	dbdash-schema.txt	/*dbdash-schema-show.value_columns.column*
 dbdash-schema-show.value_columns.decimals	dbdash-schema.txt	/*dbdash-schema-show.value_columns.decimals*
+dbdash-schema-show.value_columns.delta_colors	dbdash-schema.txt	/*dbdash-schema-show.value_columns.delta_colors*
+dbdash-schema-show.value_columns.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.value_columns.delta_reference*
 dbdash-schema-show.value_columns.format	dbdash-schema.txt	/*dbdash-schema-show.value_columns.format*
 dbdash-schema-show.value_columns.label	dbdash-schema.txt	/*dbdash-schema-show.value_columns.label*
 dbdash-schema-show.value_columns.mappings	dbdash-schema.txt	/*dbdash-schema-show.value_columns.mappings*

@@ -45,6 +45,15 @@ M["min-length"] = { inherited = false, initial = nil, parse = syntax.int(1), dam
 ---bar { --background: <color> }: each bar's track in that color (ECharts showBackground).
 M.background = { inherited = false, initial = nil, parse = syntax.color, damage = "repaint" }
 
+---chart { --orientation: horizontal | vertical }: several values side by side or one under
+---the other (Grafana's stat orientation).
+M.orientation = {
+  inherited = false,
+  initial = "horizontal",
+  parse = syntax.enum("horizontal", "vertical"),
+  damage = "relayout",
+}
+
 ---series { --dash: N }: a dashed line, a pixel every N (Grafana lineStyle: dash).
 M.dash = { inherited = false, initial = nil, parse = syntax.int(2), damage = "repaint" }
 

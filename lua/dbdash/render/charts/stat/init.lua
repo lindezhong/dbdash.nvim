@@ -66,6 +66,8 @@ local M = {
     ["delta.same"] = { color = "DbDashMuted" },
     ["sparkline"] = { color = "DbDashSeries1" },
   },
+  -- chart { --orientation }: several values side by side (horizontal) or stacked
+  properties = require("dbdash.render.charts.lib.properties").pick({ "orientation" }),
   -- its own groups: the value, and its change since the previous refresh
   highlights = {
     DbDashStatValue = { link = "Number" },
