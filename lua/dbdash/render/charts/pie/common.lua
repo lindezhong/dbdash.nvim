@@ -26,10 +26,17 @@ function M.items(rs, show, ctx)
   else
     local li = C.col(rs, nn(show.label_column), "label_column")
     local vi = C.col(rs, nn(show.value_column), "value_column")
+    local by = {} -- series_column: a category's rows add up (its series a stacked rose's)
     for _, row in ipairs(rs.rows) do
       local v = C.num(row[vi])
       if v and v > 0 then
-        items[#items + 1] = { label = C.text(row[li]), value = v }
+        local label = C.text(row[li])
+        if nn(show.series_column) and by[label] then
+          by[label].value = by[label].value + v
+        else
+          items[#items + 1] = { label = label, value = v }
+          by[label] = items[#items]
+        end
         sum = sum + v
       end
     end

@@ -168,3 +168,23 @@ panels:
     style:
       chart: { renderer: circle, --angle: 300, --pad-angle: 3, --min-angle: 12 }
       "series:nth-child(1)": { --pull: 0.15 }
+  - query:
+      sql: |
+        WITH d(dir, k) AS (VALUES ('N', 1), ('NE', 2), ('E', 3), ('SE', 4), ('S', 5),
+                                  ('SW', 6), ('W', 7), ('NW', 8))
+        SELECT dir, 'calm' AS wind, 2 + k % 3 AS days FROM d
+        UNION ALL SELECT dir, 'breeze', 1 + (k * 3) % 5 FROM d
+        UNION ALL SELECT dir, 'gale', (k * 2) % 4 FROM d
+    show:
+      type: pie
+      title: "a stacked rose: series_column, --rose, --radial-scale, ring"
+      description: |
+        A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it
+        out from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;
+        `ring { display: block }` draws its circles. `stacked: false` would overlay them.
+      label_column: dir
+      series_column: wind
+      value_column: days
+    style:
+      chart: { renderer: circle, --rose: radius, --radial-scale: log, --pad-angle: 4 }
+      ring: { display: block }

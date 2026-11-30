@@ -3931,4 +3931,40 @@ T["bar: pictorial (--unit, --repeat, --clip, --symbol-gap, --orient)"] = functio
   })
 end
 
+T["pie: a stacked rose (series_column, --rose, --radial-scale, stacked: false)"] = function()
+  local rows = {}
+  for i, d in ipairs({ "N", "E", "S", "W" }) do
+    rows[#rows + 1] = { d, "calm", 2 + i % 3 }
+    rows[#rows + 1] = { d, "gale", 1 + (i * 3) % 5 }
+  end
+  local rs = resultset.new({
+    { name = "dir", type = "string" },
+    { name = "wind", type = "string" },
+    { name = "n", type = "number" },
+  }, rows)
+  local R = require("dbdash.render.charts.pie.rose")
+  local cats, series, values =
+    R.data(rs, { label_column = "dir", series_column = "wind", value_column = "n" })
+  eq(
+    { cats, series, values.N.calm, values.N.gale },
+    { { "N", "E", "S", "W" }, { "calm", "gale" }, 3, 4 }
+  )
+  eq(
+    { R.radius(5, 10, "radius"), R.radius(25, 100, "area"), R.radius(9, 99, "radius", true) },
+    { 0.5, 0.5, 0.5 }
+  )
+  local show = { type = "pie", label_column = "dir", series_column = "wind", value_column = "n" }
+  golden(show, rs, "stacked_rose", { chart = { renderer = "circle", ["--rose"] = "radius" } })
+  golden(
+    vim.tbl_extend("force", show, { stacked = false }),
+    rs,
+    "overlaid_rose",
+    { chart = { renderer = "circle", ["--rose"] = "area" }, ring = { display = "block" } }
+  )
+  -- elsewhere a category's rows add up
+  local P = require("dbdash.render.charts.pie.common")
+  local items = P.items(rs, show, nil)
+  eq({ #items, items[1].label, items[1].value }, { 4, "N", 7 })
+end
+
 return T

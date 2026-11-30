@@ -810,7 +810,7 @@ Elements                                                 *dbdash-css-elements*
         task[name]   gantt tasks (.<status>) > progress, milestone
         bullet[name] bullets: one per row > label, bar, target, value,
                      delta; range (one per band: range:nth-child(N))
-        ring, spoke  a radar's grid
+        ring, spoke  a radar's grid; ring: a stacked rose's scale
         frame        a flame graph's frames (frame.<name>, frame[name=...])
         label        the names of a sankey's or chord's nodes, a radar's
                      measures
@@ -904,6 +904,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --min-angle                   pie circle, chord: the smallest arc's
                                 degrees
   --ring                        chord: the ring's inner edge (0.85)
+  --radial-scale                pie (stacked rose): linear, log
   --pull                        pie circle: series: moved out, of the radius
   --mode                        bargauge: basic, gradient, lcd
   --name-placement              bargauge: left, top, hidden
@@ -1664,7 +1665,17 @@ angles equal, their radii following their values, `area` their areas;
 `--start-angle: 90` starts the slices at 3 o'clock, degrees clockwise from 12;
 `--direction: counterclockwise` turns them the other way), `legend
 { --position }`, `legend-item label`, `value`, `percent`. Renderers: `bar`
-(default) and `circle` (on a canvas). Example: `example/charts/pie.yaml`.
+(default) and `circle` (on a canvas).
+
+A stacked rose (Plotly barpolar): with `series_column` the circle with
+`--rose` draws a slice per category (label_column, the angles equal) and
+each series' value as a ring of it out from the middle, stacked
+(`stacked: false` overlays them, the smaller in front; Plotly barmode); the
+series in the legend, the categories' names round the circle; elsewhere a
+category's rows add up. `chart { --radial-scale: linear | log }` the radii's
+scale (Plotly radialaxis.type), `ring { display: block }` dashed circles at
+its ticks; `--start-angle`, `--direction`, `--angle`, `--hole`,
+`--pad-angle` as above. Example: `example/charts/pie.yaml`.
 
 ------------------------------------------------------------------------------
 Stat                                                      *dbdash-chart-stat*

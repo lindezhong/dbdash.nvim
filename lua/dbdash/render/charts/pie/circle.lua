@@ -192,6 +192,11 @@ local function new_out()
 end
 
 function M.render(rs, show, ctx)
+  local rose_kind = ctx.css:get()["--rose"]
+  local nn = require("dbdash.util.null").nn
+  if rose_kind and rose_kind ~= "none" and nn(show.series_column) then -- a stacked rose
+    return require("dbdash.render.charts.pie.rose").render(rs, show, ctx)
+  end
   local P = require("dbdash.render.charts.pie.common")
   local items, sum = P.items(rs, show, ctx)
   local out = new_out()

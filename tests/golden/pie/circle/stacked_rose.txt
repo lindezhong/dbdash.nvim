@@ -1,0 +1,44 @@
+│⠀⠀⠀⠀W⠀⠀⠀⠀⠀⠀⠀⠀⠀⣶⣶⣦⣤⣀⠀⠀⠀⠀N⠀⠀⠀
+  ^ 12-13 DbDashLegend
+  ^ 40-55 DbDashSeries2
+  ^ 67-68 DbDashLegend
+│⠀⠀⠀⠀⠀⠀⠀⠀⢀⣠⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣶⣄⠀⠀⠀⠀⠀
+  ^ 24-66 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀⠀
+  ^ 18-72 DbDashSeries2
+│⠀⠀⠀⠀⠀⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄⠀⠀
+  ^ 15-75 DbDashSeries2
+│⠀⠀⠀⠀⢰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡀⠀
+  ^ 12-33 DbDashSeries2
+  ^ 33-51 DbDashSeries1
+  ^ 51-78 DbDashSeries2
+│⠀⠀⠀⠀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀   ■ calm
+  ^ 12-27 DbDashSeries2
+  ^ 27-54 DbDashSeries1
+  ^ 54-78 DbDashSeries2
+  ^ 84-87 DbDashSeries1
+  ^ 88-92 DbDashLegend
+│⠀⠀⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠀⠀⠀   ■ gale
+  ^ 6-30 DbDashSeries2
+  ^ 30-60 DbDashSeries1
+  ^ 60-72 DbDashSeries2
+  ^ 84-87 DbDashSeries2
+  ^ 88-92 DbDashLegend
+│⠀⠀⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠇⠀⠀⠀
+  ^ 6-33 DbDashSeries2
+  ^ 33-60 DbDashSeries1
+  ^ 60-72 DbDashSeries2
+│⠀⠀⠀⠘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠏⠀⠀⠀⠀
+  ^ 9-42 DbDashSeries2
+  ^ 42-57 DbDashSeries1
+  ^ 57-69 DbDashSeries2
+│⠀⠀⠀⠀⠘⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠁⠀⠀⠀⠀⠀
+  ^ 12-42 DbDashSeries2
+  ^ 42-48 DbDashSeries1
+  ^ 48-66 DbDashSeries2
+│⠀⠀⠀⠀S⠀⠙⠿⣿⣿⣿⣿⣿⣿⣿⡿⠿⠟⠋⠁⠀⠀⠀E⠀⠀⠀
+  ^ 12-13 DbDashLegend
+  ^ 16-58 DbDashSeries2
+  ^ 67-68 DbDashLegend
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠻⠿⠿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 27-42 DbDashSeries2

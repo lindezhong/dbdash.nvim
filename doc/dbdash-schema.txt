@@ -1018,7 +1018,8 @@ configs (|dbdash-examples|). Every field has a tag:
                                             *dbdash-schema-show.stacked* >yaml
         stacked:
           description: >-
-            area: stack the series (true), stack them to 100% (percent), or
+            pie (a stacked rose): false overlays the series' rings; area:
+            stack the series (true), stack them to 100% (percent), or
             centered on zero (stream; ECharts themeRiver);
             bar: segments on top of each other (true), each bar to 100%
             (percent); combo: its bars on top of each other (true).
@@ -1687,7 +1688,8 @@ configs (|dbdash-examples|). Every field has a tag:
             line, area, bar, radar: long data, the series of each row;
             timeline, status: the thing of each row (a row of blocks each);
             gantt: the group of each task (its color); histogram: a group
-            per value, its bars side by side over the same bins.
+            per value, its bars side by side over the same bins; pie: the
+            series of a stacked rose (circle, --rose).
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:
@@ -2818,6 +2820,10 @@ configs (|dbdash-examples|). Every field has a tag:
               chart (pie circle): a Nightingale rose (ECharts roseType): the
               slices' angles equal, their radii (radius) or areas (area)
               following their values.
+          "--radial-scale":
+            enum: [linear, log]
+            default: linear
+            description: "chart (pie, a stacked rose): the radii's scale."
           "--angle":
             type: number
             exclusiveMinimum: 0
