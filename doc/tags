@@ -55,6 +55,7 @@ dbdash-chart-table	dbdash.txt	/*dbdash-chart-table*
 dbdash-chart-text	dbdash.txt	/*dbdash-chart-text*
 dbdash-chart-time-axes	dbdash.txt	/*dbdash-chart-time-axes*
 dbdash-chart-timeline	dbdash.txt	/*dbdash-chart-timeline*
+dbdash-chart-traces	dbdash.txt	/*dbdash-chart-traces*
 dbdash-chart-tree	dbdash.txt	/*dbdash-chart-tree*
 dbdash-chart-treemap	dbdash.txt	/*dbdash-chart-treemap*
 dbdash-chart-violin	dbdash.txt	/*dbdash-chart-violin*
@@ -160,6 +161,7 @@ dbdash-schema-def-query	dbdash-schema.txt	/*dbdash-schema-def-query*
 dbdash-schema-def-reducer	dbdash-schema.txt	/*dbdash-schema-def-reducer*
 dbdash-schema-def-series	dbdash-schema.txt	/*dbdash-schema-def-series*
 dbdash-schema-def-show	dbdash-schema.txt	/*dbdash-schema-def-show*
+dbdash-schema-def-span_op	dbdash-schema.txt	/*dbdash-schema-def-span_op*
 dbdash-schema-def-style	dbdash-schema.txt	/*dbdash-schema-def-style*
 dbdash-schema-def-thresholds	dbdash-schema.txt	/*dbdash-schema-def-thresholds*
 dbdash-schema-def-track	dbdash-schema.txt	/*dbdash-schema-def-track*
@@ -235,6 +237,7 @@ dbdash-schema-show.column_list.thresholds	dbdash-schema.txt	/*dbdash-schema-show
 dbdash-schema-show.column_list.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.column_list.thresholds_below*
 dbdash-schema-show.column_list.unit	dbdash-schema.txt	/*dbdash-schema-show.column_list.unit*
 dbdash-schema-show.column_list.width	dbdash-schema.txt	/*dbdash-schema-show.column_list.width*
+dbdash-schema-show.critical_path_only	dbdash-schema.txt	/*dbdash-schema-show.critical_path_only*
 dbdash-schema-show.cumulative	dbdash-schema.txt	/*dbdash-schema-show.cumulative*
 dbdash-schema-show.decimals	dbdash-schema.txt	/*dbdash-schema-show.decimals*
 dbdash-schema-show.dedup	dbdash-schema.txt	/*dbdash-schema-show.dedup*
@@ -242,8 +245,21 @@ dbdash-schema-show.delta_colors	dbdash-schema.txt	/*dbdash-schema-show.delta_col
 dbdash-schema-show.delta_mode	dbdash-schema.txt	/*dbdash-schema-show.delta_mode*
 dbdash-schema-show.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.delta_reference*
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
+dbdash-schema-show.duration_column	dbdash-schema.txt	/*dbdash-schema-show.duration_column*
 dbdash-schema-show.end_column	dbdash-schema.txt	/*dbdash-schema-show.end_column*
+dbdash-schema-show.events_column	dbdash-schema.txt	/*dbdash-schema-show.events_column*
 dbdash-schema-show.fill_between	dbdash-schema.txt	/*dbdash-schema-show.fill_between*
+dbdash-schema-show.filter	dbdash-schema.txt	/*dbdash-schema-show.filter*
+dbdash-schema-show.filter.max_duration	dbdash-schema.txt	/*dbdash-schema-show.filter.max_duration*
+dbdash-schema-show.filter.min_duration	dbdash-schema.txt	/*dbdash-schema-show.filter.min_duration*
+dbdash-schema-show.filter.service	dbdash-schema.txt	/*dbdash-schema-show.filter.service*
+dbdash-schema-show.filter.service_op	dbdash-schema.txt	/*dbdash-schema-show.filter.service_op*
+dbdash-schema-show.filter.span	dbdash-schema.txt	/*dbdash-schema-show.filter.span*
+dbdash-schema-show.filter.span_op	dbdash-schema.txt	/*dbdash-schema-show.filter.span_op*
+dbdash-schema-show.filter.tags	dbdash-schema.txt	/*dbdash-schema-show.filter.tags*
+dbdash-schema-show.filter.tags.key	dbdash-schema.txt	/*dbdash-schema-show.filter.tags.key*
+dbdash-schema-show.filter.tags.op	dbdash-schema.txt	/*dbdash-schema-show.filter.tags.op*
+dbdash-schema-show.filter.tags.value	dbdash-schema.txt	/*dbdash-schema-show.filter.tags.value*
 dbdash-schema-show.filter_max	dbdash-schema.txt	/*dbdash-schema-show.filter_max*
 dbdash-schema-show.filter_min	dbdash-schema.txt	/*dbdash-schema-show.filter_min*
 dbdash-schema-show.footer	dbdash-schema.txt	/*dbdash-schema-show.footer*
@@ -258,6 +274,7 @@ dbdash-schema-show.highlight.pattern	dbdash-schema.txt	/*dbdash-schema-show.high
 dbdash-schema-show.histfunc	dbdash-schema.txt	/*dbdash-schema-show.histfunc*
 dbdash-schema-show.id_column	dbdash-schema.txt	/*dbdash-schema-show.id_column*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
+dbdash-schema-show.kind_column	dbdash-schema.txt	/*dbdash-schema-show.kind_column*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
 dbdash-schema-show.label_column	dbdash-schema.txt	/*dbdash-schema-show.label_column*
 dbdash-schema-show.legend_calcs	dbdash-schema.txt	/*dbdash-schema-show.legend_calcs*
@@ -276,6 +293,7 @@ dbdash-schema-show.mark_lines.class	dbdash-schema.txt	/*dbdash-schema-show.mark_
 dbdash-schema-show.mark_lines.label	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.label*
 dbdash-schema-show.mark_lines.value	dbdash-schema.txt	/*dbdash-schema-show.mark_lines.value*
 dbdash-schema-show.mark_points	dbdash-schema.txt	/*dbdash-schema-show.mark_points*
+dbdash-schema-show.matches_only	dbdash-schema.txt	/*dbdash-schema-show.matches_only*
 dbdash-schema-show.max	dbdash-schema.txt	/*dbdash-schema-show.max*
 dbdash-schema-show.max_column	dbdash-schema.txt	/*dbdash-schema-show.max_column*
 dbdash-schema-show.max_depth	dbdash-schema.txt	/*dbdash-schema-show.max_depth*
@@ -284,6 +302,7 @@ dbdash-schema-show.merge	dbdash-schema.txt	/*dbdash-schema-show.merge*
 dbdash-schema-show.min	dbdash-schema.txt	/*dbdash-schema-show.min*
 dbdash-schema-show.min_visible	dbdash-schema.txt	/*dbdash-schema-show.min_visible*
 dbdash-schema-show.mode	dbdash-schema.txt	/*dbdash-schema-show.mode*
+dbdash-schema-show.name_column	dbdash-schema.txt	/*dbdash-schema-show.name_column*
 dbdash-schema-show.neutral	dbdash-schema.txt	/*dbdash-schema-show.neutral*
 dbdash-schema-show.no_value	dbdash-schema.txt	/*dbdash-schema-show.no_value*
 dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
@@ -317,6 +336,7 @@ dbdash-schema-show.scale_min	dbdash-schema.txt	/*dbdash-schema-show.scale_min*
 dbdash-schema-show.scale_mode	dbdash-schema.txt	/*dbdash-schema-show.scale_mode*
 dbdash-schema-show.separator	dbdash-schema.txt	/*dbdash-schema-show.separator*
 dbdash-schema-show.series_column	dbdash-schema.txt	/*dbdash-schema-show.series_column*
+dbdash-schema-show.service_column	dbdash-schema.txt	/*dbdash-schema-show.service_column*
 dbdash-schema-show.side	dbdash-schema.txt	/*dbdash-schema-show.side*
 dbdash-schema-show.size_by_value	dbdash-schema.txt	/*dbdash-schema-show.size_by_value*
 dbdash-schema-show.size_column	dbdash-schema.txt	/*dbdash-schema-show.size_column*
@@ -325,6 +345,7 @@ dbdash-schema-show.sort	dbdash-schema.txt	/*dbdash-schema-show.sort*
 dbdash-schema-show.sort.column	dbdash-schema.txt	/*dbdash-schema-show.sort.column*
 dbdash-schema-show.sort.order	dbdash-schema.txt	/*dbdash-schema-show.sort.order*
 dbdash-schema-show.source_column	dbdash-schema.txt	/*dbdash-schema-show.source_column*
+dbdash-schema-show.span_id_column	dbdash-schema.txt	/*dbdash-schema-show.span_id_column*
 dbdash-schema-show.span_mode	dbdash-schema.txt	/*dbdash-schema-show.span_mode*
 dbdash-schema-show.sparkline_length	dbdash-schema.txt	/*dbdash-schema-show.sparkline_length*
 dbdash-schema-show.split_column	dbdash-schema.txt	/*dbdash-schema-show.split_column*
@@ -332,6 +353,7 @@ dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
 dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_column*
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
+dbdash-schema-show.tags_column	dbdash-schema.txt	/*dbdash-schema-show.tags_column*
 dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
 dbdash-schema-show.text_info	dbdash-schema.txt	/*dbdash-schema-show.text_info*
 dbdash-schema-show.text_mode	dbdash-schema.txt	/*dbdash-schema-show.text_mode*
@@ -342,6 +364,7 @@ dbdash-schema-show.time_format	dbdash-schema.txt	/*dbdash-schema-show.time_forma
 dbdash-schema-show.time_zone	dbdash-schema.txt	/*dbdash-schema-show.time_zone*
 dbdash-schema-show.title	dbdash-schema.txt	/*dbdash-schema-show.title*
 dbdash-schema-show.top	dbdash-schema.txt	/*dbdash-schema-show.top*
+dbdash-schema-show.trace_column	dbdash-schema.txt	/*dbdash-schema-show.trace_column*
 dbdash-schema-show.trend_line	dbdash-schema.txt	/*dbdash-schema-show.trend_line*
 dbdash-schema-show.type	dbdash-schema.txt	/*dbdash-schema-show.type*
 dbdash-schema-show.unit	dbdash-schema.txt	/*dbdash-schema-show.unit*

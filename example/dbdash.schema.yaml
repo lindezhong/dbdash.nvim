@@ -146,6 +146,10 @@ properties:
 additionalProperties: false
 
 definitions:
+  span_op:
+    enum: ["=", "!=", "=~", "!~"]
+    default: "="
+    description: "Equal, not equal, matching an ECMAScript regex, or not."
   duration:
     description: >-
       Seconds as a number, or a string with a unit: "500ms", "30s", "5m",
@@ -745,6 +749,7 @@ definitions:
           - flame
           - sunburst
           - tree
+          - traces
           - parallel
           - sankey
           - graph
@@ -1066,8 +1071,8 @@ definitions:
       parent_column:
         type: string
         description: >-
-          flame, sunburst, treemap: the id of each row's parent; empty for
-          a root.
+          flame, sunburst, treemap, tree: the id of each row's parent;
+          empty for a root; traces: each span's parent span.
       branch_values:
         enum: [remainder, total]
         default: remainder
@@ -1123,13 +1128,68 @@ definitions:
         type: string
         description: >-
           gantt: a class on each task (task.<status>; done and crit are
-          styled by default, Mermaid's tags).
+          styled by default, Mermaid's tags); traces: a span's status
+          (error, ERROR or 2: span.error).
       start_column:
         type: string
-        description: "gantt: when each task starts (a time)."
+        description: "gantt, traces: when a task or span starts (a time)."
       end_column:
         type: string
-        description: "gantt: when it ends (a time, not before its start)."
+        description: >-
+          gantt: when it ends; traces: a span's end, instead of
+          duration_column (a time, not before its start).
+      span_id_column:
+        type: string
+        description: "traces: each span's id."
+      name_column:
+        type: string
+        description: "traces: a span's operation."
+      service_column:
+        type: string
+        description: "traces: a span's service (the series: its color)."
+      duration_column:
+        type: string
+        description: "traces: a span's duration, in milliseconds."
+      trace_column:
+        type: string
+        description: "traces: a span's trace (each under a header)."
+      kind_column: { type: string, description: "traces: a span's kind." }
+      events_column:
+        type: string
+        description: "traces: a JSON array of a span's events' times (◆)."
+      tags_column:
+        type: string
+        description: "traces: a JSON object of a span's tags (filter.tags)."
+      filter:
+        type: object
+        additionalProperties: false
+        description: >-
+          traces: the spans that match (span.match; Grafana spanFilters).
+        properties:
+          service: { type: string }
+          service_op: { $ref: "#/definitions/span_op" }
+          span: { type: string, description: "A span's name." }
+          span_op: { $ref: "#/definitions/span_op" }
+          min_duration: { type: number, description: "Milliseconds." }
+          max_duration: { type: number, description: "Milliseconds." }
+          tags:
+            type: array
+            items:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key: { type: string }
+                op: { $ref: "#/definitions/span_op" }
+                value: { type: string }
+      matches_only:
+        type: boolean
+        default: false
+        description: "traces: only the spans that match filter."
+      critical_path_only:
+        type: boolean
+        default: false
+        description: "traces: only the spans on the critical path."
       measure_column:
         type: string
         description: >-
@@ -1546,6 +1606,12 @@ definitions:
           then: { required: [value_column] }
       - if: { properties: { type: { const: gantt } }, required: [type] }
         then: { required: [label_column, start_column, end_column] }
+      - if: { properties: { type: { const: traces } }, required: [type] }
+        then:
+          required: [span_id_column, start_column]
+          anyOf:
+            - { required: [duration_column] }
+            - { required: [end_column] }
       - if:
           properties: { type: { enum: [flame, sunburst, tree] } }
           required: [type]

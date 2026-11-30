@@ -3619,4 +3619,117 @@ T["tree: horizontal, vertical, radial; --orient, --edge, label { --position }, s
   eq(right, true)
 end
 
+local function spans()
+  return require("dbdash.db.resultset").new({
+    { name = "id", type = "string" },
+    { name = "parent", type = "string" },
+    { name = "op", type = "string" },
+    { name = "svc", type = "string" },
+    { name = "start", type = "string" },
+    { name = "ms", type = "number" },
+    { name = "status", type = "string" },
+    { name = "events", type = "string" },
+    { name = "tags", type = "string" },
+  }, {
+    { "a", vim.NIL, "GET /orders", "web", "2026-11-30 10:00:00.000", 240, "ok", vim.NIL, "{}" },
+    { "b", "a", "auth", "auth", "2026-11-30 10:00:00.010", 20, "ok", vim.NIL, "{}" },
+    { "c", "a", "load orders", "api", "2026-11-30 10:00:00.040", 180, "ok", vim.NIL, "{}" },
+    {
+      "d",
+      "c",
+      "db query",
+      "db",
+      "2026-11-30 10:00:00.050",
+      70,
+      "ERROR",
+      '["2026-11-30 10:00:00.100"]',
+      '{"db":"pg"}',
+    },
+    { "e", "c", "cache get", "cache", "2026-11-30 10:00:00.130", 60, "ok", vim.NIL, "{}" },
+    { "f", "a", "audit", "web", "2026-11-30 10:00:00.050", 10, "ok", vim.NIL, "{}" },
+  })
+end
+
+local TRACES = {
+  type = "traces",
+  span_id_column = "id",
+  parent_column = "parent",
+  name_column = "op",
+  service_column = "svc",
+  start_column = "start",
+  duration_column = "ms",
+  status_column = "status",
+  events_column = "events",
+  tags_column = "tags",
+}
+
+T["traces: spans in tree order, the critical path, errors, events"] = function()
+  in_zone(0, function()
+    golden(TRACES, spans(), "orders")
+    local Tr = require("dbdash.render.charts.traces.common")
+    local t = Tr.traces(spans(), TRACES)[1]
+    local names, crit = {}, {}
+    for _, s in ipairs(t.spans) do
+      names[#names + 1] = s.name
+      if s.critical then
+        crit[#crit + 1] = s.name
+      end
+    end
+    eq(names, { "GET /orders", "auth", "load orders", "db query", "cache get", "audit" })
+    eq(crit, { "GET /orders", "auth", "load orders", "db query", "cache get" })
+    eq(t.spans[4].error, true)
+  end)
+end
+
+T["traces: filter (service, span, durations, tags), matches_only, critical_path_only"] = function()
+  in_zone(0, function()
+    local Tr = require("dbdash.render.charts.traces.common")
+    local function names(extra)
+      local out = {}
+      for _, s in ipairs(Tr.traces(spans(), vim.tbl_extend("force", TRACES, extra))[1].spans) do
+        out[#out + 1] = s.name
+      end
+      return out
+    end
+    eq(
+      names({ filter = { service = "^(db|cache)$", service_op = "=~" }, matches_only = true }),
+      { "db query", "cache get" }
+    )
+    eq(
+      names({ filter = { span = "auth", span_op = "!=", min_duration = 50 }, matches_only = true }),
+      { "GET /orders", "load orders", "db query", "cache get" }
+    )
+    eq(
+      names({ filter = { tags = { { key = "db", value = "pg" } } }, matches_only = true }),
+      { "db query" }
+    )
+    eq(
+      names({ critical_path_only = true }),
+      { "GET /orders", "auth", "load orders", "db query", "cache get" }
+    )
+    -- without matches_only the matches are marked
+    golden(vim.tbl_extend("force", TRACES, { filter = { service = "db" } }), spans(), "match")
+    local two = require("dbdash.db.resultset").new({
+      { name = "trace", type = "string" },
+      { name = "id", type = "string" },
+      { name = "start", type = "string" },
+      { name = "end", type = "string" },
+    }, {
+      { "t1", "a", "2026-11-30 10:00:00", "2026-11-30 10:00:01" },
+      { "t2", "b", "2026-11-30 10:00:05", "2026-11-30 10:00:05.5" },
+    })
+    local o = render.render(two, {
+      type = "traces",
+      trace_column = "trace",
+      span_id_column = "id",
+      start_column = "start",
+      end_column = "end",
+    }, SIZE)
+    eq({
+      o.lines[1]:find("t1  1 spans  1 s", 1, true) ~= nil,
+      text_of(o):find("t2  1 spans  500 ms", 1, true) ~= nil,
+    }, { true, true })
+  end)
+end
+
 return T

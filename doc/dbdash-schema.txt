@@ -181,6 +181,12 @@ configs (|dbdash-examples|). Every field has a tag:
 
   definitions:
 <
+                                             *dbdash-schema-def-span_op* >yaml
+    span_op:
+      enum: ["=", "!=", "=~", "!~"]
+      default: "="
+      description: "Equal, not equal, matching an ECMAScript regex, or not."
+<
                                             *dbdash-schema-def-duration* >yaml
     duration:
       description: >-
@@ -897,6 +903,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - flame
             - sunburst
             - tree
+            - traces
             - parallel
             - sankey
             - graph
@@ -1346,8 +1353,8 @@ configs (|dbdash-examples|). Every field has a tag:
         parent_column:
           type: string
           description: >-
-            flame, sunburst, treemap: the id of each row's parent; empty for
-            a root.
+            flame, sunburst, treemap, tree: the id of each row's parent;
+            empty for a root; traces: each span's parent span.
 <
                                       *dbdash-schema-show.branch_values* >yaml
         branch_values:
@@ -1423,17 +1430,114 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: >-
             gantt: a class on each task (task.<status>; done and crit are
-            styled by default, Mermaid's tags).
+            styled by default, Mermaid's tags); traces: a span's status
+            (error, ERROR or 2: span.error).
 <
                                        *dbdash-schema-show.start_column* >yaml
         start_column:
           type: string
-          description: "gantt: when each task starts (a time)."
+          description: "gantt, traces: when a task or span starts (a time)."
 <
                                          *dbdash-schema-show.end_column* >yaml
         end_column:
           type: string
-          description: "gantt: when it ends (a time, not before its start)."
+          description: >-
+            gantt: when it ends; traces: a span's end, instead of
+            duration_column (a time, not before its start).
+<
+                                     *dbdash-schema-show.span_id_column* >yaml
+        span_id_column:
+          type: string
+          description: "traces: each span's id."
+<
+                                        *dbdash-schema-show.name_column* >yaml
+        name_column:
+          type: string
+          description: "traces: a span's operation."
+<
+                                     *dbdash-schema-show.service_column* >yaml
+        service_column:
+          type: string
+          description: "traces: a span's service (the series: its color)."
+<
+                                    *dbdash-schema-show.duration_column* >yaml
+        duration_column:
+          type: string
+          description: "traces: a span's duration, in milliseconds."
+<
+                                       *dbdash-schema-show.trace_column* >yaml
+        trace_column:
+          type: string
+          description: "traces: a span's trace (each under a header)."
+<
+                                        *dbdash-schema-show.kind_column* >yaml
+        kind_column: { type: string, description: "traces: a span's kind." }
+<
+                                      *dbdash-schema-show.events_column* >yaml
+        events_column:
+          type: string
+          description: "traces: a JSON array of a span's events' times (◆)."
+<
+                                        *dbdash-schema-show.tags_column* >yaml
+        tags_column:
+          type: string
+          description: "traces: a JSON object of a span's tags (filter.tags)."
+<
+                                             *dbdash-schema-show.filter* >yaml
+        filter:
+          type: object
+          additionalProperties: false
+          description: >-
+            traces: the spans that match (span.match; Grafana spanFilters).
+          properties:
+<
+                                     *dbdash-schema-show.filter.service* >yaml
+            service: { type: string }
+<
+                                  *dbdash-schema-show.filter.service_op* >yaml
+            service_op: { $ref: "#/definitions/span_op" }
+<
+                                        *dbdash-schema-show.filter.span* >yaml
+            span: { type: string, description: "A span's name." }
+<
+                                     *dbdash-schema-show.filter.span_op* >yaml
+            span_op: { $ref: "#/definitions/span_op" }
+<
+                                *dbdash-schema-show.filter.min_duration* >yaml
+            min_duration: { type: number, description: "Milliseconds." }
+<
+                                *dbdash-schema-show.filter.max_duration* >yaml
+            max_duration: { type: number, description: "Milliseconds." }
+<
+                                        *dbdash-schema-show.filter.tags* >yaml
+            tags:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [key]
+                properties:
+<
+                                    *dbdash-schema-show.filter.tags.key* >yaml
+                  key: { type: string }
+<
+                                     *dbdash-schema-show.filter.tags.op* >yaml
+                  op: { $ref: "#/definitions/span_op" }
+<
+                                  *dbdash-schema-show.filter.tags.value* >yaml
+                  value: { type: string }
+<
+                                       *dbdash-schema-show.matches_only* >yaml
+        matches_only:
+          type: boolean
+          default: false
+          description: "traces: only the spans that match filter."
+<
+                                 *dbdash-schema-show.critical_path_only* >yaml
+        critical_path_only:
+          type: boolean
+          default: false
+          description: "traces: only the spans on the critical path."
 <
                                      *dbdash-schema-show.measure_column* >yaml
         measure_column:
@@ -2034,6 +2138,12 @@ configs (|dbdash-examples|). Every field has a tag:
             then: { required: [value_column] }
         - if: { properties: { type: { const: gantt } }, required: [type] }
           then: { required: [label_column, start_column, end_column] }
+        - if: { properties: { type: { const: traces } }, required: [type] }
+          then:
+            required: [span_id_column, start_column]
+            anyOf:
+              - { required: [duration_column] }
+              - { required: [end_column] }
         - if:
             properties: { type: { enum: [flame, sunburst, tree] } }
             required: [type]

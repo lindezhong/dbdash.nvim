@@ -815,6 +815,9 @@ Elements                                                 *dbdash-css-elements*
         edge         a graph's links; edge-label: their values; a tree's edges
         node, leaf   a tree's nodes (leaf: without children), label, value,
                      bar (indent)
+        span         traces: one per span shown (.error, .critical,
+                     .match); trace (a header), critical (▌), event (◆),
+                     duration
                      (a violin's series > median, mean, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -1031,6 +1034,7 @@ left out.
   flame      a tree of values as stacked frames  path_column or id, parent
   sunburst   a tree of values as rings           path_column or id, parent
   tree       a tree's nodes and their edges      path_column or id, parent
+  traces     a trace's spans along its time      span_id, start, duration
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -2443,6 +2447,62 @@ where an elbow turns, a share of the way (edgeForkPosition). Renderers:
 from the right), `vertical` (from the top; `bt` from the bottom) and
 `radial` (round the root, straight edges, the labels outward), the last
 three on a canvas (braille by default). Example: `example/charts/tree.yaml`.
+
+------------------------------------------------------------------------------
+Traces                                                  *dbdash-chart-traces*
+
+A trace's spans along its time (Grafana's traces panel): a line per span in
+tree order, its name indented by its depth, a bar from its start to its end,
+its duration after it; ▌ marks the critical path: >
+                   0 ms                 120 ms               240 ms
+    ▌GET /orders   ████████████████████████████████████████████████  240 ms
+    ▌  auth         █████                                           20.0 ms
+    ▌  load orders        ██████████████████████████████████████     180 ms
+    ▌    db query           ██████████◆████                         70.0 ms
+       audit                ███                                     10.0 ms
+<Data: a row per span (OpenTelemetry's, Tempo's or Jaeger's spans, as
+Grafana's TraceSpanRow): >sql
+  SELECT span_id, parent_span_id, name, service, start_time, duration_ms
+  FROM spans WHERE trace_id = '{{ trace }}'
+<>yaml
+  show: { type: traces, span_id_column: span_id,
+          parent_column: parent_span_id, name_column: name,
+          service_column: service, start_column: start_time,
+          duration_column: duration_ms }
+<A span's children are in order of their start. Fields:
+
+  span_id_column      each span's id (required)
+  parent_column       its parent's id (empty: a root)
+  name_column         its operation (default its id)
+  service_column      its service: the services are the series (the bars'
+                      colors, a legend)
+  start_column        when it starts, a time (required)
+  duration_column     how long it took, in milliseconds; or
+  end_column          when it ends, a time
+  trace_column        its trace: a trace each, under a header (its id, its
+                      spans, its duration)
+  status_column       error, ERROR or 2 (OpenTelemetry's): span.error
+  kind_column         its kind, after its name
+  events_column       a JSON array of its events' times (or objects with a
+                      timestamp): ◆ on its bar
+  tags_column         a JSON object of its tags (for filter.tags)
+  filter              the spans that match (span.match; Grafana's span
+                      filters): `{ service, service_op, span, span_op,
+                      min_duration, max_duration, tags: [{ key, op, value
+                      }] }`, the ops =, !=, =~, !~ (ECMAScript regexes),
+                      the durations in milliseconds
+  matches_only        true: only the spans that match
+  critical_path_only  true: only the spans on the critical path
+  format, unit, decimals, prefix
+                      the durations' text (|dbdash-chart-numbers|; ms
+                      without them)
+
+The critical path (Jaeger's): from a root's end back, the child that ends
+last before that point is on it, then the one before its start, and so on
+down. Style: `span` (`.error` DiagnosticError, `.critical`, `.match` on
+`Search`), `series:nth-child(N)` / `series.<service>` (its bars' color),
+`critical` (▌), `event` (◆), `duration`, `trace` (a header), `axis` (the
+offsets), `legend`. Renderer: `spans`. Example: `example/charts/traces.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*
