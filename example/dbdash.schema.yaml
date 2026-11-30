@@ -842,8 +842,12 @@ definitions:
           pie: the slice of what top leaves out (default "Other"; styled as
           series.other).
       cumulative:
-        type: boolean
-        description: "histogram: add the bins up."
+        oneOf:
+          - type: boolean
+          - enum: [increasing, decreasing]
+        description: >-
+          histogram: add the bins up (true, increasing), or from the right
+          (decreasing; Plotly cumulative.direction).
       histfunc:
         enum: [count, sum, avg, min, max]
         default: count
@@ -851,8 +855,10 @@ definitions:
           histogram: a bin's height: the count of its values, or the sum,
           avg, min or max of y_column over its rows (Plotly histfunc).
       normalize:
-        enum: [count, percent, density]
-        description: "histogram: counts, shares of all values, or density."
+        enum: [count, percent, probability, density, probability_density]
+        description: >-
+          histogram: counts, shares of all values (percent, probability),
+          per unit of the value (density), or both (Plotly histnorm).
       whiskers:
         description: >-
           boxplot: whiskers at 1.5 IQR (iqr, default), the extremes
@@ -1112,7 +1118,8 @@ definitions:
         description: >-
           line, area, bar, radar: long data, the series of each row;
           timeline, status: the thing of each row (a row of blocks each);
-          gantt: the group of each task (its color).
+          gantt: the group of each task (its color); histogram: a group
+          per value, its bars side by side over the same bins.
       merge:
         type: boolean
         default: true

@@ -1028,8 +1028,12 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                          *dbdash-schema-show.cumulative* >yaml
         cumulative:
-          type: boolean
-          description: "histogram: add the bins up."
+          oneOf:
+            - type: boolean
+            - enum: [increasing, decreasing]
+          description: >-
+            histogram: add the bins up (true, increasing), or from the right
+            (decreasing; Plotly cumulative.direction).
 <
                                            *dbdash-schema-show.histfunc* >yaml
         histfunc:
@@ -1041,8 +1045,10 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                           *dbdash-schema-show.normalize* >yaml
         normalize:
-          enum: [count, percent, density]
-          description: "histogram: counts, shares of all values, or density."
+          enum: [count, percent, probability, density, probability_density]
+          description: >-
+            histogram: counts, shares of all values (percent, probability),
+            per unit of the value (density), or both (Plotly histnorm).
 <
                                            *dbdash-schema-show.whiskers* >yaml
         whiskers:
@@ -1414,7 +1420,8 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             line, area, bar, radar: long data, the series of each row;
             timeline, status: the thing of each row (a row of blocks each);
-            gantt: the group of each task (its color).
+            gantt: the group of each task (its color); histogram: a group
+            per value, its bars side by side over the same bins.
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:

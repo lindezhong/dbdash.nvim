@@ -1376,9 +1376,13 @@ How the values of one column are spread, counted in bins: >
   bin_width      the width of every bin (Vega-Lite bin.step)
   bin_range      `[from, to]`: where the bins start and end; values outside
                  are left out (Vega-Lite bin.extent)
-  cumulative     true: add the bins up
-  normalize      count (default), percent (of all values) or density (per
-                 unit of the value)
+  cumulative     true or increasing: add the bins up; decreasing: from the
+                 right (Plotly cumulative.direction)
+  normalize      count (default), percent or probability (of all values),
+                 density (per unit of the value) or probability_density
+                 (both; Plotly histnorm)
+  series_column  a group per value of it: its bars side by side over the
+                 same bins, in the legend (overlaid histograms)
   mark_lines     values of the data: the bin each falls in is colored (and
                  labeled when horizontal)
 

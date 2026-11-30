@@ -1044,8 +1044,10 @@ function M.options(show, ctx, legend)
 end
 
 ---Histogram bins from value_column. bins defaults to Sturges' rule; bin_width and
----bin_range fix the bins (Vega-Lite bin.step / extent); cumulative adds up; normalize:
----percent (of all values) or density (per unit of the value).
+---bin_range fix the bins (Vega-Lite bin.step / extent); cumulative adds up (true or
+---increasing; decreasing: from the right); normalize (Plotly histnorm): percent or
+---probability (of all values), density (per unit of the value) or probability_density
+---(both); series_column: a set of heights per group over the same bins.
 -- bins by result: the DOM build (render/content/chart.lua) and the renderer share them
 local bin_cache = setmetatable({}, { __mode = "k" })
 
@@ -1058,6 +1060,9 @@ function M.bins(rs, show)
     show.bin_range,
     show.cumulative,
     show.normalize,
+    show.histfunc,
+    show.y_column,
+    show.series_column,
   })
   local hit = bin_cache[rs]
   if hit and hit.key == key then
@@ -1072,7 +1077,7 @@ end
 function M.histogram(rs, show, ctx)
   local bins, vals = M.bins(rs, show)
   local group = C.color(ctx, show, 1)
-  local out = {}
+  local out, legend = {}, nil
   for i, b in ipairs(bins) do
     out[i] = {
       lower = b.lower,
@@ -1082,13 +1087,23 @@ function M.histogram(rs, show, ctx)
       group = ctx and bar_group(ctx, i, group) or group,
       item = i,
     }
+    if b.groups then -- series_column: a bar per group, side by side
+      legend = legend or {}
+      out[i].segments = {}
+      for k, gr in ipairs(b.groups) do
+        local g = C.color(ctx, show, k, nil, gr.name)
+        legend[k] = legend[k]
+          or { label = gr.name, group = g, label_group = C.item_hl(ctx, "legend", k, "legend") }
+        out[i].segments[k] = { value = gr.value, group = g, series = gr.name, series_index = k }
+      end
+    end
   end
-  return out, vals
+  return out, vals, legend
 end
 
 ---Each bin's height (Plotly histfunc): count of its values, else the sum, avg, min or max
 ---of y_column over its rows (0 when it has none).
-local function bin_heights(rs, show, lo, hi, bw, nb)
+local function bin_heights(rs, show, lo, hi, bw, nb, keep)
   local func = nn(show.histfunc) or "count"
   local vi = C.col(rs, nn(show.value_column), "value_column")
   local yi = func ~= "count" and C.col(rs, nn(show.y_column), "y_column (histfunc)")
@@ -1098,7 +1113,7 @@ local function bin_heights(rs, show, lo, hi, bw, nb)
   end
   for _, row in ipairs(rs.rows) do
     local v, y = C.num(row[vi]), yi and C.num(row[yi]) or 1
-    if v and y and v >= lo and v <= hi then
+    if v and y and v >= lo and v <= hi and (not keep or keep(row)) then
       local b = bw > 0 and math.floor((v - lo) / bw) + 1 or 1
       local a = acc[math.min(math.max(b, 1), nb)]
       a.n, a.sum = a.n + 1, a.sum + y
@@ -1116,6 +1131,39 @@ local function bin_heights(rs, show, lo, hi, bw, nb)
     })[func] or a.n
   end
   return out
+end
+
+---Heights accumulated (show.cumulative: true or increasing, decreasing from the right)
+---and normalized (show.normalize, Plotly histnorm: percent and probability of the total,
+---density per unit of the value, probability_density both).
+local function shape(counts, show, bw)
+  local nb, cum = #counts, nn(show.cumulative)
+  local total = 0
+  for i = 1, nb do
+    total = total + counts[i]
+  end
+  if cum == true or cum == "increasing" then
+    for i = 2, nb do
+      counts[i] = counts[i] + counts[i - 1]
+    end
+  elseif cum == "decreasing" then
+    for i = nb - 1, 1, -1 do
+      counts[i] = counts[i] + counts[i + 1]
+    end
+  end
+  local norm = nn(show.normalize)
+  local scale = ({
+    percent = total ~= 0 and 100 / total or 0,
+    probability = total ~= 0 and 1 / total or 0,
+    density = bw > 0 and 1 / bw or 0,
+    probability_density = (bw > 0 and total ~= 0) and 1 / (total * bw) or 0,
+  })[norm]
+  if scale then
+    for i = 1, nb do
+      counts[i] = counts[i] * scale
+    end
+  end
+  return counts
 end
 
 function M.compute_bins(rs, show)
@@ -1148,28 +1196,30 @@ function M.compute_bins(rs, show)
     end
     bw = nb > 0 and (hi - lo) / nb or 1
   end
-  local counts = bin_heights(rs, show, lo, hi, bw, nb)
-  if nn(show.cumulative) == true then
-    for i = 2, nb do
-      counts[i] = counts[i] + counts[i - 1]
+  local groups, gi = nil, nn(show.series_column) and C.col(rs, show.series_column, "series_column")
+  local sets = {}
+  if gi then -- a set of heights per group (Plotly's overlaid histograms)
+    groups = {}
+    local seen = {}
+    for _, row in ipairs(rs.rows) do
+      local g = C.text(row[gi])
+      if not seen[g] then
+        seen[g], groups[#groups + 1] = true, g
+      end
     end
-  end
-  local norm, total = nn(show.normalize), 0
-  for i = 1, nb do
-    total = total + counts[i]
-  end
-  if nn(show.cumulative) == true then
-    total = counts[nb] -- the last bin holds them all
-  end
-  if norm == "percent" then
-    for i = 1, nb do
-      counts[i] = total ~= 0 and counts[i] / total * 100 or 0
+    for k, g in ipairs(groups) do
+      sets[k] = shape(
+        bin_heights(rs, show, lo, hi, bw, nb, function(row)
+          return C.text(row[gi]) == g
+        end),
+        show,
+        bw
+      )
     end
-  elseif norm == "density" then
-    for i = 1, nb do
-      counts[i] = (bw > 0 and total ~= 0) and counts[i] / (total * bw) or 0
-    end
+  else
+    sets[1] = shape(bin_heights(rs, show, lo, hi, bw, nb), show, bw)
   end
+  local counts = sets[1]
   local bins = {}
   for i = 1, nb do
     local a, b = lo + (i - 1) * bw, lo + i * bw
@@ -1179,6 +1229,12 @@ function M.compute_bins(rs, show)
       label = ("[%s, %s%s"):format(N.text(a, spec), N.text(b, spec), i == nb and "]" or ")"),
       value = counts[i],
     }
+    if groups then
+      bins[i].groups = {}
+      for k, g in ipairs(groups) do
+        bins[i].groups[k] = { name = g, value = sets[k][i] }
+      end
+    end
   end
   return bins, vals
 end

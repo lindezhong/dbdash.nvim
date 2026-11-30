@@ -867,6 +867,40 @@ T["pie: wide data, --start-angle, --direction"] = function()
   eq({ arc.fraction(0, 1, 180), arc.fraction(0, 1, 180, 0) }, { 0.5, 0 })
 end
 
+T["histogram: normalize (Plotly histnorm), cumulative decreasing, series_column"] = function()
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "v", type = "number" }, { name = "g", type = "string" } },
+    { { 1, "a" }, { 2, "a" }, { 2, "b" }, { 3, "b" }, { 4, "b" }, { 4, "a" } }
+  )
+  local B = require("dbdash.render.charts.lib.bars")
+  local function heights(extra)
+    local show =
+      vim.tbl_extend("force", { value_column = "v", bins = 3, bin_range = { 1, 4 } }, extra)
+    return vim.tbl_map(function(b)
+      return b.value
+    end, B.compute_bins(rs, show))
+  end
+  eq(heights({}), { 1, 2, 3 }) -- [1, 2) [2, 3) [3, 4]
+  eq(heights({ normalize = "probability" }), { 1 / 6, 2 / 6, 3 / 6 })
+  eq(heights({ normalize = "density" }), { 1, 2, 3 }) -- bins 1 wide
+  eq(heights({ normalize = "probability_density" }), { 1 / 6, 2 / 6, 3 / 6 })
+  eq(heights({ cumulative = "decreasing" }), { 6, 5, 3 })
+  eq(heights({ cumulative = true }), { 1, 3, 6 })
+  local bins =
+    B.compute_bins(rs, { value_column = "v", bins = 3, bin_range = { 1, 4 }, series_column = "g" })
+  eq(
+    vim.tbl_map(function(b)
+      return { b.groups[1].value, b.groups[2].value }
+    end, bins),
+    { { 1, 0 }, { 1, 1 }, { 1, 2 } }
+  )
+  golden(
+    { type = "histogram", value_column = "v", bins = 3, series_column = "g" },
+    rs,
+    "series_column"
+  )
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

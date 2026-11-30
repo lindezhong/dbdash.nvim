@@ -6,8 +6,8 @@ local fmt = require("dbdash.render.format")
 local M = {
   name = "vertical",
   render = function(rs, show, ctx)
-    local bins, vals = bars.histogram(rs, show, ctx)
-    local o = bars.options(show, ctx)
+    local bins, vals, legend = bars.histogram(rs, show, ctx)
+    local o = bars.options(show, ctx, legend)
     o.fine, o.marks, o.stacked, o.axes = true, nil, false, nil
     -- Columns are labeled with their lower bin edge; "[a, b)" does not fit under a column.
     -- as many decimals as the bin width needs (a width of 5.4: one decimal; 10: none)

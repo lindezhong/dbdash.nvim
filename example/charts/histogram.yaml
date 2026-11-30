@@ -116,3 +116,23 @@ panels:
       y_column: spend
       histfunc: sum
       bin_width: 10
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)
+        SELECT CASE WHEN i % 3 = 0 THEN 'mobile' ELSE 'desktop' END AS device,
+               20 + abs(random() % 80) + (CASE WHEN i % 3 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+    show:
+      type: histogram
+      title: "series_column, normalize: probability, cumulative: decreasing"
+      description: |
+        `series_column` makes a group per device over the same bins, their bars side by
+        side (Plotly's overlaid histograms). `normalize: probability` shows each bin's
+        share of its group (`density`, `probability_density` per unit of the value);
+        `cumulative: decreasing` adds up from the right: the share at or above each bin.
+      value_column: ms
+      series_column: device
+      bin_width: 20
+      normalize: probability
+      cumulative: decreasing
+      decimals: 2

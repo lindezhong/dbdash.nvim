@@ -1,0 +1,46 @@
+│       ┌───────────────────────────────────────────────────────────┐
+  ^ 7-190 DbDashBorder
+│[1, 2) │████████████████████████████▌ 1                            │ ■ a
+  ^ 0-6 DbDashAxis
+  ^ 7-10 DbDashBorder
+  ^ 10-97 DbDashSeries1
+  ^ 98-99 DbDashNumber
+  ^ 127-130 DbDashBorder
+  ^ 131-134 DbDashSeries1
+  ^ 134-136 DbDashLegend
+│       │ 0                                                         │ ■ b
+  ^ 7-10 DbDashBorder
+  ^ 11-12 DbDashNumber
+  ^ 69-72 DbDashBorder
+  ^ 73-76 DbDashSeries2
+  ^ 76-78 DbDashLegend
+│       │                                                           │
+  ^ 7-10 DbDashBorder
+  ^ 69-72 DbDashBorder
+│[2, 3) │████████████████████████████▌ 1                            │
+  ^ 0-6 DbDashAxis
+  ^ 7-10 DbDashBorder
+  ^ 10-97 DbDashSeries1
+  ^ 98-99 DbDashNumber
+  ^ 127-130 DbDashBorder
+│       │████████████████████████████▌ 1                            │
+  ^ 7-10 DbDashBorder
+  ^ 10-97 DbDashSeries2
+  ^ 98-99 DbDashNumber
+  ^ 127-130 DbDashBorder
+│       │                                                           │
+  ^ 7-10 DbDashBorder
+  ^ 69-72 DbDashBorder
+│[3, 4] │████████████████████████████▌ 1                            │
+  ^ 0-6 DbDashAxis
+  ^ 7-10 DbDashBorder
+  ^ 10-97 DbDashSeries1
+  ^ 98-99 DbDashNumber
+  ^ 127-130 DbDashBorder
+│       │█████████████████████████████████████████████████████████ 2│
+  ^ 7-10 DbDashBorder
+  ^ 10-181 DbDashSeries2
+  ^ 182-183 DbDashNumber
+  ^ 183-186 DbDashBorder
+│       └───────────────────────────────────────────────────────────┘
+  ^ 7-190 DbDashBorder
