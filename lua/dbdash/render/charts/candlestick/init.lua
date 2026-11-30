@@ -7,7 +7,7 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "vertical", "ohlc" },
-  -- candle.up / .down / .doji, volume.up / .down (parts of the chart), mark
+  -- candle.up / .down / .doji, wick, volume.up / .down (parts of the chart), mark
   parts = content.parts(function(_, show)
     return { marks = nn(show.mark_lines) or {} }
   end, { G.marks() }),
@@ -26,6 +26,8 @@ local M = {
       parse = syntax.enum("solid", "hollow"),
       damage = "relayout",
     },
+    -- wick { --cap: true }: a bar across each wick's ends (vertical; Plotly whiskerwidth)
+    ["--cap"] = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" },
   },
   highlights = {
     DbDashCandlestickUp = { link = "DiagnosticOk" },

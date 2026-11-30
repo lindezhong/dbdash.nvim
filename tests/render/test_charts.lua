@@ -2039,6 +2039,12 @@ T["candlestick: candles, hollow bodies, marks"] = function()
   end)
 end
 
+T["candlestick: wick { --cap }"] = function()
+  in_zone(0, function()
+    golden(CANDLES, prices(), "cap", { wick = { ["--cap"] = true }, candle = { width = 3 } })
+  end)
+end
+
 T["candlestick: overlay_columns, lines over the candles"] = function()
   in_zone(0, function()
     -- a 3-day moving average of the closes as an overlay

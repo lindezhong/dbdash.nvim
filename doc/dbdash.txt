@@ -803,7 +803,8 @@ Elements                                                 *dbdash-css-elements*
         month, weekday, cell.empty   a calendar's labels, its days without
                      data; month-divider (│ between months), year (over
                      each year's block)
-        candle       candlesticks: candle.up, .down, .doji; volume.up, .down
+        candle       candlesticks: candle.up, .down, .doji; wick; volume.up,
+                     .down
         task[name]   gantt tasks (.<status>) > progress, milestone
         bullet[name] bullets: one per row > label, bar, target, value; range
                      (one per band: range:nth-child(N))
@@ -892,6 +893,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --value-mode                  bargauge: color, text, hidden
   --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
+  --cap                         candlestick: wick: a bar across its ends
   --gap                         bar, histogram, waterfall: bar: columns or
                                 lines between categories; funnel: chart:
                                 between stages; heatmap: cell: columns
@@ -1938,7 +1940,9 @@ Style: `candle.up` (DbDashCandlestickUp), `candle.down`
 (DbDashCandlestickDown), `candle.doji` (closing where it opened; muted),
 `candle { width }` (a body's columns), `volume.up` / `.down` (`display:
 none` hides the volume), `chart { --body: solid | hollow }` (rising bodies
-filled, or as an outline ▯), `mark.<class>`. Renderers: `vertical`
+filled, or as an outline ▯), `wick { --cap: true }` (a bar across each
+wick's ends, ┬ ┴, as wide as the body; vertical; Plotly whiskerwidth),
+`mark.<class>`. Renderers: `vertical`
 (default, candles) and `ohlc` (OHLC bars: a line from low to high, the open
 a tick to the left, the close one to the right): >
          │   ├─

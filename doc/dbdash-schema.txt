@@ -2613,6 +2613,10 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               chart (candlestick): rising candles' bodies filled, or drawn as
               an outline.
+          "--cap":
+            type: boolean
+            default: false
+            description: "wick (candlestick): a bar across its ends."
           "--gap":
             type: integer
             minimum: 0

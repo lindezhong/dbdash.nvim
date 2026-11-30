@@ -103,10 +103,11 @@ panels:
         UNION ALL SELECT 'Q4', 8, 13, 8, 12, 650
     show:
       type: candlestick
-      title: "categories, candle { width }, volume off"
+      title: "categories, candle { width }, wick { --cap }, volume off"
       description: |
         Quarters are not times: candles in row order. `candle { width: 3 }` widens the
-        bodies; `volume { display: none }` hides the volume.
+        bodies; `wick { --cap: true }` puts a bar across each wick's ends (Plotly
+        whiskerwidth); `volume { display: none }` hides the volume.
       x_column: q
       open_column: o
       high_column: h
@@ -115,6 +116,7 @@ panels:
       volume_column: v
     style:
       candle: { width: 3 }
+      wick: { --cap: true }
       volume: { display: none }
   - query:
       sql: |
