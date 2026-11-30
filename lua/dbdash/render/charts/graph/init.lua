@@ -4,9 +4,9 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
-  renderers = { "force", "circle" },
+  renderers = { "force", "circle", "layered" },
   -- series[name] (one per node: its dot's and name's color; group_column: one per group),
-  -- edge (a part of the chart)
+  -- edge, edge-label (parts of the chart)
   parts = content.parts(function(rs, show)
     local nodes = require("dbdash.render.charts.lib.links").build(rs, show)
     local _, groups = require("dbdash.render.charts.graph.common").groups(rs, show, nodes)
@@ -18,6 +18,7 @@ local M = {
   end, { G.series({}) }),
   style = {
     ["chart.graph edge"] = { color = "DbDashGrid" },
+    ["chart.graph edge-label"] = { display = "none", color = "DbDashMuted" }, -- the values
   },
   -- edge { --arrow: true } (ECharts edgeSymbol)
   properties = require("dbdash.render.charts.lib.properties").pick({ "arrow" }),

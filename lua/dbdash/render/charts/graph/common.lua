@@ -1,5 +1,7 @@
 -- What a graph's renderers share: drawing nodes at their positions (x, y in 0..1) and the
--- links between them on a pixel canvas, each node a dot and its name.
+-- links between them on a pixel canvas, each node a dot and its name; size_column: a
+-- circle as large as its value (ECharts symbolSize); edge-label { display: block }: each
+-- link's value at its middle (ECharts edgeLabel).
 local C = require("dbdash.render.charts.lib.common")
 local L = require("dbdash.render.charts.lib.links")
 local W = require("dbdash.util.width")
@@ -32,6 +34,25 @@ function M.groups(rs, show, nodes)
     end
   end
   return group_of, groups
+end
+
+---Each node's size (size_column: of the first row it is the source of), nil without it.
+---@return table<string, number>?
+function M.sizes(rs, show)
+  local nn = require("dbdash.util.null").nn
+  if not nn(show.size_column) then
+    return nil
+  end
+  local zi = C.col(rs, show.size_column, "size_column")
+  local si = C.col(rs, nn(show.source_column), "source_column")
+  local out = {}
+  for _, row in ipairs(rs.rows) do
+    local name, v = C.text(row[si]), C.num(row[zi])
+    if out[name] == nil and v then
+      out[name] = v
+    end
+  end
+  return out
 end
 
 local ARROWS = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" }
@@ -99,16 +120,37 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
   for _, a in ipairs(arrows) do
     canvas:text(a[1], a[2], a[3], eg)
   end
+  local lst = ctx.css:get("edge-label")
+  if lst.display ~= "none" then -- each link's value at its middle
+    local N = require("dbdash.render.charts.lib.numbers")
+    local lg = ctx.css:hl("edge-label")
+    for _, l in ipairs(links) do
+      local x1, y1 = at(l.source)
+      local x2, y2 = at(l.target)
+      local row, col = canvas:cell_of((x1 + x2) / 2, (y1 + y2) / 2)
+      local text = N.text(l.value, N.spec(show))
+      canvas:text(row, math.max(0, col - math.floor(W.width(text) / 2)), text, lg)
+    end
+  end
   local group_of, groups = M.groups(rs, show, nodes)
   local index = {}
   for k, g in ipairs(groups or {}) do
     index[g] = k
   end
+  local sizes, biggest = M.sizes(rs, show), 0
+  for _, v in pairs(sizes or {}) do
+    biggest = math.max(biggest, math.abs(v))
+  end
+  local rmax = math.max(2, canvas.px_y * 1.5)
   for _, n in ipairs(nodes) do
     local x, y = at(n)
     local row, col = canvas:cell_of(x, y)
     local group = group_of and C.color(ctx, show, index[group_of[n.name]], nil, group_of[n.name])
       or C.color(ctx, show, n.index, nil, n.name)
+    local v = sizes and sizes[n.name]
+    if v and biggest > 0 then -- a circle by its value's square root
+      canvas:circle(x, y, math.max(1, math.sqrt(math.abs(v) / biggest) * rmax), group)
+    end
     canvas:text(row, col, "●", group)
     canvas:text(row, col + 1, W.truncate(n.name, lw), group)
   end

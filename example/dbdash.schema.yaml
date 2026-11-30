@@ -1233,7 +1233,11 @@ definitions:
         description: >-
           A name per row (pie, funnel, treemap, ...); scatter, bubble: a
           text right of each point.
-      size_column: { type: string }
+      size_column:
+        type: string
+        description: >-
+          bubble: each point's size; graph: a node's size (of the first row
+          it is the source of; ECharts symbolSize).
       color_column:
         type: string
         description: >-

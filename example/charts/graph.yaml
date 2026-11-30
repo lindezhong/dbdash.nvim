@@ -73,3 +73,24 @@ panels:
       group_column: tier
     style:
       edge: { --arrow: true }
+  - query:
+      sql: |
+        SELECT 'web' AS caller, 'api' AS callee, 1200 AS calls, 30 AS cpu
+        UNION ALL SELECT 'api', 'auth', 400, 70 UNION ALL SELECT 'api', 'orders', 600, 70
+        UNION ALL SELECT 'orders', 'postgres', 900, 45 UNION ALL SELECT 'auth', 'postgres', 300, 10
+        UNION ALL SELECT 'orders', 'queue', 200, 45
+    show:
+      type: graph
+      title: "layered, size_column, edge-label"
+      description: |
+        The `layered` renderer puts each service in the layer of its longest call path from
+        web, left to right (dagre's layered drawing). `size_column` draws a circle by each
+        caller's cpu (ECharts symbolSize); `edge-label { display: block }` writes each link's
+        calls at its middle.
+      source_column: caller
+      target_column: callee
+      value_column: calls
+      size_column: cpu
+    style:
+      chart: { renderer: layered }
+      edge-label: { display: block }

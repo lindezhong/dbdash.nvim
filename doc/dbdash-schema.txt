@@ -1581,7 +1581,11 @@ configs (|dbdash-examples|). Every field has a tag:
             text right of each point.
 <
                                         *dbdash-schema-show.size_column* >yaml
-        size_column: { type: string }
+        size_column:
+          type: string
+          description: >-
+            bubble: each point's size; graph: a node's size (of the first row
+            it is the source of; ECharts symbolSize).
 <
                                        *dbdash-schema-show.color_column* >yaml
         color_column:

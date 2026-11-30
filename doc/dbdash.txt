@@ -812,7 +812,7 @@ Elements                                                 *dbdash-css-elements*
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
         label        the names of a sankey's nodes, a radar's measures
-        edge         a graph's links
+        edge         a graph's links; edge-label: their values
                      (a violin's series > median, mean, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -2498,6 +2498,9 @@ column, one row per link, optionally weighed by value_column: >sql
   group_column   a node's group (of the first row it is the source of; else
                  "other"): the groups are the series, in a legend under it
                  (ECharts categories)
+  size_column    a node's size (of the first row it is the source of): a
+                 circle around its dot by the value's square root (ECharts
+                 symbolSize)
 
 The force layout (Fruchterman and Reingold) pulls linked nodes together and
 pushes all of them apart for a fixed number of steps from the nodes on a
@@ -2505,9 +2508,13 @@ circle: the same rows give the same picture. A node is a dot and its name.
 Style: a node is a series (`series.<name> { color }`, else the palette's;
 with group_column a group is), `edge` (the links' lines; `display: none`
 hides them; `--arrow: true` an arrow before each target, ECharts
-edgeSymbol). Renderers: `force`
-(default) and `circle` (the nodes on a circle in order of appearance), on a
-canvas. Example: `example/charts/graph.yaml`.
+edgeSymbol), `edge-label` (`display: block`: each link's value at its
+middle, ECharts edgeLabel). Renderers: `force` (default), `circle` (the
+nodes on a circle in order of appearance) and `layered` (Sugiyama's layered
+drawing, as dagre's: a node in the layer of its longest path from a node
+without links in, left to right, the links back round a cycle left out of
+it; a layer's nodes ordered to cross less), on a canvas. Example:
+`example/charts/graph.yaml`.
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

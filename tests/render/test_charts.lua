@@ -3210,6 +3210,40 @@ T["graph: force and circle layouts"] = function()
   )
 end
 
+T["graph: layered, size_column, edge-label"] = function()
+  local Lay = require("dbdash.render.charts.graph.layered")
+  local nodes = require("dbdash.render.charts.lib.links").build(services_graph(), GRAPH)
+  local layer, last = Lay.layers(nodes)
+  local of = {}
+  for _, n in ipairs(nodes) do
+    of[n.name] = layer[n]
+  end
+  eq({ of.web, of.api, of.orders, of.queue, of.worker, of.postgres, last }, { 0, 1, 2, 3, 4, 5, 5 })
+  -- a cycle: its link back is left out
+  local cyc = require("dbdash.db.resultset").new(
+    { { name = "a", type = "string" }, { name = "b", type = "string" } },
+    { { "a", "b" }, { "b", "c" }, { "c", "a" } }
+  )
+  local cn = require("dbdash.render.charts.lib.links").build(cyc, GRAPH)
+  local cl, clast = Lay.layers(cn)
+  eq({ cl[cn[1]], cl[cn[2]], cl[cn[3]], clast }, { 0, 1, 2, 2 })
+  golden(GRAPH, services_graph(), "layered", { chart = { renderer = "layered" } })
+  local weighted = require("dbdash.db.resultset").new({
+    { name = "a", type = "string" },
+    { name = "b", type = "string" },
+    { name = "n", type = "number" },
+    { name = "load", type = "number" },
+  }, { { "web", "api", 120, 10 }, { "api", "db", 45, 80 } })
+  local show = vim.tbl_extend("force", GRAPH, { value_column = "n", size_column = "load" })
+  local o = render.render(weighted, show, {
+    width = 60,
+    height = 12,
+    style = { ["edge-label"] = { display = "block" }, chart = { renderer = "layered" } },
+  })
+  local text = text_of(o)
+  eq({ text:find("120", 1, true) ~= nil, text:find("45", 1, true) ~= nil }, { true, true })
+end
+
 T["graph: group_column, edge { --arrow }"] = function()
   local rs = services_graph()
   table.insert(rs.columns, { name = "tier", type = "string" })
