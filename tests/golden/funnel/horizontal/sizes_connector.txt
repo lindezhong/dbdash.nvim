@@ -1,0 +1,26 @@
+│ Visits       ████████████████████████████████████████       1,000  100%
+  ^ 1-7 DbDashLegend
+  ^ 14-134 DbDashSeries1
+  ^ 141-146 DbDashText
+  ^ 148-152 DbDashMuted
+│                 ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+  ^ 17-119 DbDashMuted
+│Signups             ████████████████████████████               640   64%
+  ^ 0-7 DbDashLegend
+  ^ 20-104 DbDashSeries2
+  ^ 119-122 DbDashText
+  ^ 125-128 DbDashMuted
+│                      ░░░░░░░░░░░░░░░░░░░░░░░░
+  ^ 22-94 DbDashMuted
+│ Trials                 ████████████████████                   410   41%
+  ^ 1-7 DbDashLegend
+  ^ 24-84 DbDashSeries3
+  ^ 103-106 DbDashText
+  ^ 109-112 DbDashMuted
+│                          ░░░░░░░░░░░░░░░░
+  ^ 26-74 DbDashMuted
+│ Orders                    █████████████                       180   18%
+  ^ 1-7 DbDashLegend
+  ^ 27-66 DbDashSeries4
+  ^ 89-92 DbDashText
+  ^ 95-98 DbDashMuted

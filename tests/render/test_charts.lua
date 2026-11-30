@@ -2272,6 +2272,33 @@ T["funnel: horizontal and vertical, --align, --gap, colors"] = function()
   golden(FUNNEL, stages(), "bottom", { chart = { renderer = "vertical", ["--align"] = "bottom" } })
 end
 
+T["funnel: min / max, --min-size / --max-size, connector"] = function()
+  local style = {
+    chart = { ["--gap"] = 1, ["--min-size"] = 0.2, ["--max-size"] = 0.8 },
+    connector = { display = "block" },
+  }
+  golden(vim.tbl_extend("force", FUNNEL, { min = 100 }), stages(), "sizes_connector", style)
+  golden(
+    FUNNEL,
+    stages(),
+    "vertical_connector",
+    { chart = { renderer = "vertical" }, connector = { display = "block" } }
+  )
+  local F = require("dbdash.render.charts.funnel.common")
+  local ctx = {
+    css = {
+      get = function()
+        return { ["--min-size"] = 0.2, ["--max-size"] = 0.8 }
+      end,
+    },
+  }
+  eq({
+    F.size(ctx, { min = 100 }, 100, 1000),
+    F.size(ctx, {}, 1000, 1000),
+    F.size(ctx, { max = 2000 }, 1000, 1000),
+  }, { 0.2, 0.8, 0.5 })
+end
+
 T["funnel: sort, percent of the first or the previous"] = function()
   local F = require("dbdash.render.charts.funnel.common")
   local list = F.stages(stages(), FUNNEL)

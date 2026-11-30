@@ -6,7 +6,9 @@
 --     Trials          ████████████           410   41%
 --     Orders            ██████               180   18%
 -- Each stage is a series (series:nth-child(N) { color }, else the palette's); its label,
--- value and percent are its parts.
+-- value and percent are its parts. show.min / max and chart { --min-size, --max-size }
+-- map the values onto the bars' widths; connector { display: block } fills the --gap
+-- lines between stages, from one bar's ends to the next's (Plotly connector).
 local C = require("dbdash.render.charts.lib.common")
 local F = require("dbdash.render.charts.funnel.common")
 local W = require("dbdash.util.width")
@@ -31,17 +33,29 @@ function M.render(rs, show, ctx)
   local chart = ctx.css:get()
   local align, gap = chart["--align"] or "center", math.max(0, tonumber(chart["--gap"]) or 0)
   local room = math.max(1, ctx.width - lw - vw - pw - 6)
+  local shown, ch, cg = F.connector(ctx)
+  local prev -- the bar before: { pad, len }
   for i, st in ipairs(stages) do
-    if i > 1 then
-      for _ = 1, gap do
-        out.lines[#out.lines + 1] = ""
-      end
-    end
     local t = texts[i]
-    local len = widest > 0 and math.max(1, math.floor(st.value / widest * room + 0.5)) or 1
+    local len = math.max(1, math.floor(F.size(ctx, show, st.value, widest) * room + 0.5))
     local pad = align == "left" and 0
       or align == "right" and room - len
       or math.floor((room - len) / 2)
+    if i > 1 then
+      for k = 1, gap do
+        local line = ""
+        if shown then -- the band from the bar before to this one, k / (gap + 1) of the way
+          local f = k / (gap + 1)
+          local a = math.floor(prev[1] + (pad - prev[1]) * f + 0.5)
+          local b = math.floor(prev[1] + prev[2] + (pad + len - prev[1] - prev[2]) * f + 0.5)
+          local s = lw + 2 + a
+          line = (" "):rep(s) .. ch:rep(math.max(1, b - a))
+          out.hl[#out.hl + 1] = { row = #out.lines, col_s = s, col_e = #line, group = cg }
+        end
+        out.lines[#out.lines + 1] = line
+      end
+    end
+    prev = { pad, len }
     local spans = {}
     local line = string.rep(" ", lw - W.width(t.label)) .. t.label
     spans[#spans + 1] = { #line - #t.label, #line, F.part(ctx, i, "label") }

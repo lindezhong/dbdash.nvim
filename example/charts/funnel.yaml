@@ -85,3 +85,21 @@ panels:
       format: "{:,}"
     style:
       chart: { renderer: vertical, --align: bottom }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "min, max, --min-size, --max-size, connector"
+      description: |
+        `min: 0` and `max: 1000` map onto `--min-size: 0.1` and `--max-size: 0.9` of the
+        room (ECharts minSize, maxSize). `connector { display: block }` fills the `--gap`
+        lines between stages with a band from each bar to the next (Plotly connector).
+      label_column: stage
+      value_column: n
+      min: 0
+      max: 1000
+    style:
+      chart: { --gap: 1, --min-size: 0.1, --max-size: 0.9 }
+      connector: { display: block }

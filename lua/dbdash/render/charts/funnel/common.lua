@@ -71,4 +71,24 @@ function M.part(ctx, i, tag)
   return g
 end
 
+---The share of the room stage `v` takes (ECharts funnel): show.min / max (default 0 and
+---the largest value) mapped onto chart { --min-size, --max-size } (shares of the room,
+---default 0 and 1).
+function M.size(ctx, show, v, widest)
+  local chart = ctx.css:get()
+  local lo, hi = tonumber(nn(show.min)) or 0, tonumber(nn(show.max)) or widest
+  local a, b = chart["--min-size"] or 0, chart["--max-size"] or 1
+  local f = hi > lo and (v - lo) / (hi - lo) or 1
+  return a + math.max(0, math.min(1, f)) * (b - a)
+end
+
+---Whether the connectors show (connector { display: block }; Plotly funnel connector),
+---and their character and group.
+---@return boolean shown, string ch, string? group
+function M.connector(ctx)
+  local st = ctx.css:get("connector")
+  local ch = type(st.content) == "string" and st.content ~= "" and st.content or "░"
+  return st.display ~= "none", ch, ctx.css:hl("connector")
+end
+
 return M

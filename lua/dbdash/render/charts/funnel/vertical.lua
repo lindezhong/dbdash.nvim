@@ -1,7 +1,8 @@
 -- A funnel turned on its side (ECharts funnel, orient: horizontal): a column per stage
 -- from left to right, as tall as its share of the tallest (chart { --align }: center, the
 -- default, top or bottom; --gap: blank columns between the stages), its value and
--- percentage over it, its label under it:
+-- percentage over it, its label under it (show.min / max, --min-size, --max-size and
+-- connector as the horizontal one's: the band fills the gap columns):
 --   1,000   640   410   180
 --    100%   64%   41%   18%
 --    ████
@@ -34,6 +35,8 @@ function M.render(rs, show, ctx)
   local rows = math.max(3, math.min(ctx.plot_height or 9, ctx.height - 3))
   local g = require("dbdash.render.charts.lib.grid").new(rows + 3, #stages * (slot + gap))
   local bw = math.max(1, slot - 1)
+  local shown, band, cg = F.connector(ctx)
+  local prev -- the column before: { right edge, top, bottom }
   for i, st in ipairs(stages) do
     local c0 = (i - 1) * (slot + gap)
     local function centered(text)
@@ -41,8 +44,20 @@ function M.render(rs, show, ctx)
     end
     g:text(0, centered(texts[i].value), texts[i].value, F.part(ctx, i, "value"))
     g:text(1, centered(texts[i].percent), texts[i].percent, F.part(ctx, i, "percent"))
-    local h = widest > 0 and math.max(1, math.floor(st.value / widest * rows + 0.5)) or 1
+    local h = math.max(1, math.floor(F.size(ctx, show, st.value, widest) * rows + 0.5))
     local top = align == "top" and 0 or align == "bottom" and rows - h or math.floor((rows - h) / 2)
+    if prev and shown then -- the band from the column before to this one
+      local span = c0 - prev[1]
+      for x = prev[1], c0 - 1 do
+        local f = (x - prev[1] + 1) / (span + 1)
+        local a = math.floor(prev[2] + (top - prev[2]) * f + 0.5)
+        local b = math.floor(prev[3] + (top + h - 1 - prev[3]) * f + 0.5)
+        for r = a, b do
+          g:put(2 + r, x, band, cg)
+        end
+      end
+    end
+    prev = { c0 + bw, top, top + h - 1 }
     local group = C.color(ctx, show, i, nil, st.label)
     for r = top, top + h - 1 do
       for x = c0, c0 + bw - 1 do

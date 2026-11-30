@@ -1665,7 +1665,8 @@ configs (|dbdash-examples|). Every field has a tag:
           type: number
           default: 0
           description: >-
-            gauge, bargauge, bullet: the value at the start of the bar.
+            gauge, bargauge, bullet: the value at the start of the bar;
+            funnel: at the narrowest bar.
 <
                                                 *dbdash-schema-show.max* >yaml
         max:
@@ -1673,7 +1674,8 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             gauge, bargauge, bullet: the value at its end (more than min; a
             gauge's default is 100, the others' the largest value); radar: the
-            scale's end on every spoke (default the largest value).
+            scale's end on every spoke (default the largest value); funnel:
+            the value at the widest bar.
 <
                                          *dbdash-schema-show.axes_range* >yaml
         axes_range:
@@ -2581,6 +2583,18 @@ configs (|dbdash-examples|). Every field has a tag:
             minimum: 0
             default: 0
             description: "series (pie circle): moved out, of the radius."
+          "--min-size":
+            type: number
+            minimum: 0
+            maximum: 1
+            default: 0
+            description: "chart (funnel): the share of the room min takes."
+          "--max-size":
+            type: number
+            minimum: 0
+            maximum: 1
+            default: 1
+            description: "chart (funnel): the share of the room max takes."
           "--align":
             enum: [center, left, right, top, bottom]
             default: center
