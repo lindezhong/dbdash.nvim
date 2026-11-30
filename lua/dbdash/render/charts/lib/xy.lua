@@ -58,6 +58,8 @@ M.numeric_ticks = numeric_ticks
 ---@field group string
 ---@field points dbdash.render.PlotPoint[]
 ---@field column string? its column (y_columns)
+---@field stack string? its stack (y_columns' stack_group; stacked: the others' of it)
+---@field below integer? the series it is stacked on
 ---@field hidden boolean? series { display: none }: no points, not in the legend
 
 ---Collect the series to plot.
@@ -146,6 +148,7 @@ local function collect(rs, show, ctx, kind)
     series[i] = {
       label = s.label,
       column = s.column,
+      stack = s.stack,
       group = C.color(ctx, show, i, nil, s.label),
       points = pts,
     }
@@ -223,27 +226,35 @@ local function plotted_values(series, stacked, ys, xs)
       p.value = p.value or p.y -- its value (transform: negative draws -value)
     end
   end
-  if stacked == "percent" then -- every x sums to 100 (ECharts 100% stacking)
+  if stacked == "percent" then -- every x of a stack sums to 100 (ECharts 100% stacking)
     local total = {}
     for _, s in ipairs(series) do
+      local t = total[s.stack or ""] or {}
+      total[s.stack or ""] = t
       for _, p in ipairs(s.points) do
-        total[p.x] = (total[p.x] or 0) + p.y
+        t[p.x] = (t[p.x] or 0) + p.y
       end
     end
     for _, s in ipairs(series) do
+      local t = total[s.stack or ""]
       for _, p in ipairs(s.points) do
-        p.y = total[p.x] ~= 0 and p.y / total[p.x] * 100 or 0
+        p.y = t[p.x] ~= 0 and p.y / t[p.x] * 100 or 0
       end
     end
   end
-  if stacked then -- cumulative values; each layer keeps its base
-    for i = 2, #series do
-      local below = series[i - 1].points
-      for _, p in ipairs(series[i].points) do
-        local b = interp(below, p.x) or 0
-        p.base = b
-        p.y = p.y + b
+  if stacked then -- cumulative values on the series below in its stack (stack_group)
+    local last = {}
+    for i, s in ipairs(series) do
+      local j = last[s.stack or ""]
+      if j then
+        s.below = j
+        for _, p in ipairs(s.points) do
+          local b = interp(series[j].points, p.x) or 0
+          p.base = b
+          p.y = p.y + b
+        end
       end
+      last[s.stack or ""] = i
     end
   end
   if ys.name ~= "linear" or xs.name ~= "linear" then
@@ -460,8 +471,9 @@ local function fill_area(plot, si)
     local y = interp(pts, x)
     if y then
       local base = 0
-      if plot.stacked and si > 1 then
-        base = interp(plot.series[si - 1].points, x) or 0
+      local below = plot.stacked and plot.series[si].below
+      if below then
+        base = interp(plot.series[below].points, x) or 0
       end
       local top = math.floor(canvas:to_py(y) + 0.5)
       local bottom = math.floor(canvas:to_py(math.max(base, plot.ylo)) + 0.5)

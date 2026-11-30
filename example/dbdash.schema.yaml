@@ -658,6 +658,11 @@ definitions:
             enum: [bar, line]
             default: bar
             description: "combo: drawn as bars or as a line."
+          stack_group:
+            type: string
+            description: >-
+              area, line (stacked): the stack it is in, stacked on the
+              others of it only (ECharts stack, Grafana stacking group).
           transform:
             enum: [negative]
             description: >-

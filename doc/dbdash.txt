@@ -1219,9 +1219,11 @@ series columns (long, |dbdash-chart-series|): >sql
 
   x_column       the x values (required)
   y_column       one series' values; or
-  y_columns      several: names or `{ column, label, transform }`
-                 (`transform: negative` draws it below zero, Grafana
-                 negative-Y; its labels and legend keep its values)
+  y_columns      several: names or `{ column, label, transform,
+                 stack_group }` (`transform: negative` draws it below
+                 zero, Grafana negative-Y, its labels and legend keep its
+                 values; `stack_group`: stacked, it is stacked on the
+                 others of its group only, ECharts stack)
   series_column  long data: the series of each row
   fill_between   `[a, b]` (or pairs `[[a, b], ...]`): the space between two
                  series filled in a's color (Grafana fillBelowTo; series

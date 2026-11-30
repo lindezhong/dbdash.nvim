@@ -164,3 +164,23 @@ panels:
         - { column: sent, transform: negative }
       unit: decbytes
       legend_calcs: [max]
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 40 + abs(random() % 30) AS web_in,
+               20 + abs(random() % 20) AS api_in, 10 + abs(random() % 10) AS web_out,
+               5 + abs(random() % 10) AS api_out
+        FROM h
+    show:
+      type: area
+      title: "stacked, y_columns' stack_group"
+      description: |
+        With `stacked: true`, `stack_group` stacks a series on the others of its group only
+        (ECharts `stack`): the inbound series make one stack, the outbound another.
+      x_column: hour
+      stacked: true
+      y_columns:
+        - { column: web_in, stack_group: in }
+        - { column: api_in, stack_group: in }
+        - { column: web_out, stack_group: out }
+        - { column: api_out, stack_group: out }

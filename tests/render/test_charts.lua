@@ -151,6 +151,36 @@ T["line, area: transform: negative draws a series below zero, its values as they
   eq(text:find("max 25", 1, true) ~= nil, true) -- the legend's calcs of its values
 end
 
+T["area: stack_group stacks each group on its own"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "t", type = "integer" },
+    { name = "a", type = "integer" },
+    { name = "b", type = "integer" },
+    { name = "c", type = "integer" },
+    { name = "d", type = "integer" },
+  }, { { 1, 10, 10, 5, 5 }, { 2, 20, 10, 5, 10 }, { 3, 15, 15, 10, 5 } })
+  local show = {
+    type = "area",
+    x_column = "t",
+    stacked = true,
+    y_columns = {
+      { column = "a", stack_group = "in" },
+      { column = "b", stack_group = "in" },
+      { column = "c", stack_group = "out" },
+      { column = "d", stack_group = "out" },
+    },
+  }
+  golden(show, rs, "stack_group")
+  -- the in group reaches 30, the whole of them (one stack) 45: the axis tells them apart
+  local grouped = table.concat(render.render(rs, show, SIZE).lines, "\n")
+  local one = vim.deepcopy(show)
+  for _, e in ipairs(one.y_columns) do
+    e.stack_group = nil
+  end
+  local whole = table.concat(render.render(rs, one, SIZE).lines, "\n")
+  eq({ grouped:find("40", 1, true) ~= nil, whole:find("40", 1, true) ~= nil }, { false, true })
+end
+
 T["line: series { --dash }"] = function()
   local style = { ["series:nth-child(2)"] = { ["--dash"] = 3 } }
   golden(LINE, fx.hourly_visits(), "dash", style)
