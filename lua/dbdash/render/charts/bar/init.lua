@@ -28,6 +28,7 @@ local M = {
   },
   properties = P.pick({
     "gap",
+    "background",
     "position",
     "color-scale",
     "color-steps",

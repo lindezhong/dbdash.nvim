@@ -885,6 +885,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --position                    legend: right, bottom, top, left; bar
                                 value: end, inside
   --display-mode                legend: list, table (of legend_calcs)
+  --background                  bar: bar: its track's color (░)
   --dash                        line, area: series: a dashed line, a dot
                                 every N (2 or more)
   --sort                        legend: name, or one of legend_calcs
@@ -1311,8 +1312,10 @@ value and series columns (long, |dbdash-chart-series|): >sql
                  value, a range (its text "from–to"); as lollipops a
                  dumbbell, a dot at each end
 
-Style: `series { color }`, `bar { width, --gap }` (`width`: columns or
-lines per bar; `--gap`: blank ones between categories), `value { display,
+Style: `series { color }`, `bar { width, --gap, --background }` (`width`:
+columns or lines per bar; `--gap`: blank ones between categories;
+`--background: <color>` each bar's track, the rest of its lane, in ░,
+ECharts showBackground), `value { display,
 --position }` (`--position: inside` writes the value inside the end of the
 bar), `bar[category=Food]` / `bar.<category>` one bar, `chart {
 --color-scale, --color-steps }` (each bar in its value's color, as a heat

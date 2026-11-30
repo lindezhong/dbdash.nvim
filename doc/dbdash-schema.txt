@@ -2320,6 +2320,9 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               Charts with a legend: legend: right, bottom, top or left; bar,
               histogram: value: end or inside the bar.
+          "--background":
+            type: string
+            description: "bar: bar: its track, the rest of its lane, in ░."
           "--dash":
             type: integer
             minimum: 2

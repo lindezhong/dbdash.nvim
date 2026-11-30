@@ -747,6 +747,13 @@ T["bar: chart { --color-scale, --color-steps } colors each bar by its value"] = 
   golden(show, fx.departments(), "color_steps", vim.tbl_extend("force", steps, chart("vertical")))
 end
 
+T["bar: bar { --background } tracks"] = function()
+  local show = { type = "bar", x_column = "department", y_columns = { "headcount" } }
+  local style = { bar = { ["--background"] = "DbDashMuted" }, value = { display = "block" } }
+  golden(show, fx.departments(), "background", style)
+  golden(show, fx.departments(), "background", vim.tbl_extend("force", style, chart("vertical")))
+end
+
 T["bar: the legend's calcs as a table"] = function()
   golden(
     {

@@ -165,6 +165,7 @@ M.mark_group = mark_group
 ---@field xlabel string?
 ---@field ylabel string?
 ---@field show table the show
+---@field background string? the tracks' group (bar { --background })
 ---@field show_values boolean
 ---@field fine boolean
 ---@field glyph string?
@@ -239,6 +240,13 @@ local function bar_line(ctx, g, r, i, text, o, hl)
     for ch in W.chars(c[2]) do
       chars[k], groups[k] = ch, c[3]
       k = k + 1
+    end
+  end
+  if o.background then -- the bar's track (ECharts showBackground): the rest of its lane
+    for k = 0, g.room - 1 do
+      if not chars[k] then
+        chars[k], groups[k] = "░", o.background
+      end
     end
   end
   if not g.stacked then
@@ -596,6 +604,13 @@ local function vertical_bar(ctx, g, v, i, b, o)
     local down = total < 0
     local h = v.height_of(down and math.max(lo, neg) or pos)
     put_value(g, o, text, c0 + math.floor((bw - W.width(text)) / 2), h, v.slot, svg, down)
+  end
+  if o.background then -- the bar's track (ECharts showBackground): the rest of its lane
+    for c = c0, math.min(g.cols - 1, c0 + width_all - 1) do
+      for r = 0, g.rows - 1 do
+        g:put(r, c, "░", o.background, true)
+      end
+    end
   end
   return c0 + math.floor(width_all / 2)
 end
@@ -965,6 +980,9 @@ function M.options(show, ctx, legend)
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     show = show,
+    -- bar { --background: <color> }: each bar's track (ECharts showBackground)
+    background = bar["--background"]
+      and require("dbdash.css.hl").group({ color = bar["--background"] }),
     show_values = value.display ~= "none",
     -- stacked: percent, each bar's segments their shares of it, in percent
     value_number = nn(show.stacked) == "percent"

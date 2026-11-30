@@ -1,0 +1,31 @@
+│                       ┌───────────────────────────────────────────────┐
+  ^ 23-170 DbDashBorder
+│                    IT │■■■■■■■■■■■■■■■░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 42 │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-71 DbDashSeries1
+  ^ 71-155 DbDashMuted
+  ^ 156-158 DbDashNumber
+  ^ 159-162 DbDashBorder
+│                    HR │■■■░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 7  │
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-35 DbDashSeries1
+  ^ 35-155 DbDashMuted
+  ^ 156-157 DbDashNumber
+  ^ 159-162 DbDashBorder
+│               Finance │■■■■■░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░ 15 │
+  ^ 15-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-41 DbDashSeries1
+  ^ 41-155 DbDashMuted
+  ^ 156-158 DbDashNumber
+  ^ 159-162 DbDashBorder
+│Research & Development │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 120│
+  ^ 0-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-155 DbDashSeries1
+  ^ 156-159 DbDashNumber
+  ^ 159-162 DbDashBorder
+│                       └───────────────────────────────────────────────┘
+  ^ 23-170 DbDashBorder

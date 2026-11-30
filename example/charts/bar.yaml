@@ -306,3 +306,21 @@ panels:
       y_columns: [errors]
     style:
       chart: { renderer: vertical, --color-scale: ["#2e7d32", "#f9a825", "#c62828"] }
+  - query:
+      sql: |
+        SELECT 'disk' AS resource, 72 AS used UNION ALL SELECT 'memory', 45
+        UNION ALL SELECT 'cpu', 91
+    show:
+      type: bar
+      title: "bar { --background }: tracks"
+      description: |
+        `bar { --background: <color> }` draws each bar's track, the rest of its lane, in ░
+        (ECharts `showBackground`); with `axes.y_axis.max_value` the tracks show the
+        whole.
+      x_column: resource
+      y_columns: [used]
+      unit: percent
+      axes:
+        y_axis: { min_value: 0, max_value: 100 }
+    style:
+      bar: { --background: DbDashMuted }
