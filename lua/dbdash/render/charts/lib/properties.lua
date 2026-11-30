@@ -54,6 +54,15 @@ M.orientation = {
   damage = "relayout",
 }
 
+---connector { --connect: between | spanning }: a waterfall's connector between its bars
+---or across them (Plotly connector.mode).
+M.connect = {
+  inherited = false,
+  initial = "between",
+  parse = syntax.enum("between", "spanning"),
+  damage = "repaint",
+}
+
 ---chart { --ticks: N }: about how many ticks a gauge has (ECharts splitNumber).
 M.ticks = { inherited = false, initial = nil, parse = syntax.int(2), damage = "relayout" }
 

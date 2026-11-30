@@ -166,6 +166,7 @@ M.mark_group = mark_group
 ---@field ylabel string?
 ---@field show table the show
 ---@field background string? the tracks' group (bar { --background })
+---@field connectors { levels: number[], mode: string, group: string }? a waterfall's
 ---@field min_length integer? bar { --min-length }: a value's bar at least that long
 ---@field show_values boolean
 ---@field fine boolean
@@ -626,6 +627,30 @@ local function vertical_bar(ctx, g, v, i, b, o)
   return c0 + math.floor(width_all / 2)
 end
 
+---A waterfall's connectors (o.connectors: a level each from bar k to bar k + 1): ┄ at the
+---level's row between the bars (between) or across them (spanning), over blank cells.
+local function connectors(o, g, v, n)
+  local cn = o.connectors
+  if not cn then
+    return
+  end
+  for k = 1, n - 1 do
+    local level = cn.levels[k]
+    if level then
+      local r = math.max(0, math.min(g.rows - 1, g.rows - math.ceil(v.height_of(level))))
+      local s1 = (k - 1) * v.slot + math.floor((v.slot - v.bw) / 2)
+      local s2 = k * v.slot + math.floor((v.slot - v.bw) / 2)
+      local a, z = s1 + v.bw, s2 - 1
+      if cn.mode == "spanning" then
+        a, z = s1, s2 + v.bw - 1
+      end
+      for c = a, math.min(g.cols - 1, z) do
+        g:put(r, c, "┄", cn.group, true)
+      end
+    end
+  end
+end
+
 ---show.thresholds' lines on vertical bars (thresholds_style line: ─, dashed: ┄) over the
 ---empty cells.
 local function vertical_threshold_lines(ctx, o, g, lo, hi)
@@ -738,6 +763,7 @@ function M.vertical(ctx, bars, o)
     centers[i] = vertical_bar(ctx, g, v, i, b, o)
   end
   vertical_threshold_lines(ctx, o, g, lo, hi)
+  connectors(o, g, v, #bars)
   -- Reference lines: a row of ┄ at the value over the empty cells, the label at the end.
   for _, m in ipairs(mark_values(o.marks, all, o.value_number)) do
     local r = rows - 1 - math.floor(v.height_of(m.value))

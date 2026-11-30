@@ -786,6 +786,7 @@ Elements                                                 *dbdash-css-elements*
         mark-area    mark_areas' bands (.<class>: color, background-color)
         threshold    thresholds_style's lines and bands (.<class>)
         bar[category][series]  one per bar (.<category>) > value
+        connector    a waterfall's lines from total to total
         cell[x][y]   one per heat map cell
         stat         one per value (value_columns) > value (.<threshold
                      class>), unit, label, delta (.up, .down, .same),
@@ -886,6 +887,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 between stages
   --segments                    gauge: in N segments, gaps between them
   --ticks                       gauge: about how many ticks
+  --connect                     waterfall: connector: between (default) or
+                                spanning the bars
   --orientation                 stat: several values side by side
                                 (horizontal) or one under the other
   --start-angle                 pie (circle): where the slices start,
@@ -1909,13 +1912,20 @@ optionally a measure column whose `total` rows are the total so far: >sql
 
   x_column        the steps (required)
   y_column        the change of each (required; a total row's is not read)
-  measure_column  `total`: the total so far, a bar from zero; anything
-                  else (relative) a change
+  measure_column  `total`: the total so far, a bar from base; `absolute`:
+                  the total set to y_column (Plotly's); anything else
+                  (relative) a change
+  base            where the total starts (default 0; Plotly base)
+  text_info       a change's text: delta (default), final (the total
+                  after it) or initial (before it)
   axes.y_axis     min_value, max_value, format (|dbdash-chart-axes|)
   mark_lines      levels on the value axis
 
-Style: `bar.increase`, `bar.decrease`, `bar.total` (their groups below,
-|dbdash-highlights|), `bar[category=...]` one bar, `bar { width, --gap }`,
+Style: `bar.increase`, `bar.decrease`, `bar.total`, `bar.absolute` (their
+groups below, |dbdash-highlights|), `bar[category=...]` one bar, `connector
+{ display: block; --connect }` (vertical: ┄ at each total to the next bar,
+between them or, `--connect: spanning`, across them; Plotly connector), `bar
+{ width, --gap }`,
 `value { display, --position }` as a bar chart's (|dbdash-chart-bar|).
 Renderers: `vertical` (default) and `horizontal`. Example:
 `example/charts/waterfall.yaml`.

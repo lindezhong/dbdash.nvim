@@ -8,7 +8,9 @@ local M = {
   render = function(rs, show, ctx)
     local o = bars.options(show, ctx, nil)
     o.stacked, o.fine = false, false
-    return bars.vertical(ctx, W.bars(rs, show, ctx), o)
+    local list = W.bars(rs, show, ctx)
+    o.connectors = W.connectors(ctx, list)
+    return bars.vertical(ctx, list, o)
   end,
 }
 

@@ -56,3 +56,25 @@ panels:
       bar.increase: { color: "#26a69a" }
       bar.decrease: { color: "#ef5350" }
       value: { --position: inside }
+  - query:
+      sql: |
+        SELECT 'Opening' AS step, 1000 AS amount, 'absolute' AS m
+        UNION ALL SELECT 'Sales', 420, 'relative' UNION ALL SELECT 'Costs', -310, 'relative'
+        UNION ALL SELECT 'Q1', 0, 'total' UNION ALL SELECT 'Restated', 1050, 'absolute'
+        UNION ALL SELECT 'Sales', 380, 'relative' UNION ALL SELECT 'Close', 0, 'total'
+    show:
+      type: waterfall
+      title: "measure absolute, base, text_info, connector"
+      description: |
+        `absolute` in measure_column sets the total to the row's value (Plotly's);
+        `base: 800` starts the axis' bars there; `text_info: final` writes the total after
+        each change; `connector { display: block }` draws ┄ from each total to the next bar
+        (`--connect: spanning` across the bars, as here; `between` only between them).
+      x_column: step
+      y_column: amount
+      measure_column: m
+      base: 800
+      text_info: final
+    style:
+      connector: { display: block, --connect: spanning }
+      value: { display: block }

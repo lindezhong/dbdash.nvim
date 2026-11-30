@@ -1296,7 +1296,22 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: >-
             waterfall: `total` in it makes a row the total so far (a bar from
-            zero); other values (relative) change the total by y_column.
+            base), `absolute` sets the total to y_column (Plotly's); other
+            values (relative) change the total by y_column.
+<
+                                               *dbdash-schema-show.base* >yaml
+        base:
+          type: number
+          default: 0
+          description: "waterfall: where the total starts (Plotly base)."
+<
+                                          *dbdash-schema-show.text_info* >yaml
+        text_info:
+          enum: [delta, final, initial]
+          default: delta
+          description: >-
+            waterfall: a change's text: the change, the total after it
+            (final) or before it (initial); a total's is its total.
 <
                                       *dbdash-schema-show.volume_column* >yaml
         volume_column:
@@ -2408,6 +2423,12 @@ configs (|dbdash-examples|). Every field has a tag:
             type: integer
             minimum: 2
             description: "chart (gauge): about how many ticks."
+          "--connect":
+            enum: [between, spanning]
+            default: between
+            description: >-
+              waterfall: connector: between the bars or across them
+              (Plotly connector.mode).
           "--orientation":
             enum: [horizontal, vertical]
             default: horizontal

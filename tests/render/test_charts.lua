@@ -1955,6 +1955,50 @@ T["waterfall: vertical and horizontal, totals"] = function()
   golden(WATERFALL, ledger(), "ledger", chart("horizontal"))
 end
 
+T["waterfall: measure absolute, base, text_info, connector"] = function()
+  local Wf = require("dbdash.render.charts.waterfall.common")
+  local rs = require("dbdash.db.resultset").new({
+    { name = "step", type = "string" },
+    { name = "amount", type = "number" },
+    { name = "m", type = "string" },
+  }, {
+    { "Open", 1000, "absolute" },
+    { "In", 300, "relative" },
+    { "Out", -500, "relative" },
+    { "Close", 0, "total" },
+  })
+  local show = vim.tbl_extend("force", WATERFALL, { base = 500 })
+  eq(
+    vim.tbl_map(function(st)
+      return { st.kind, st.from, st.value, st.after }
+    end, Wf.steps(rs, show)),
+    {
+      { "absolute", 500, 500, 1000 },
+      { "increase", 1000, 300, 1300 },
+      { "decrease", 1300, -500, 800 },
+      { "total", 500, 300, 800 },
+    }
+  )
+  local function texts(info)
+    return vim.tbl_map(
+      function(b)
+        return b.text
+      end,
+      Wf.bars(rs, vim.tbl_extend("force", show, { text_info = info }), render.ctx({ width = 80 }))
+    )
+  end
+  eq(texts(nil), { "1000", "300", "-500", "800" })
+  eq(texts("final"), { "1000", "1300", "800", "800" })
+  eq(texts("initial"), { "1000", "1000", "1300", "800" })
+  golden(
+    show,
+    rs,
+    "connector",
+    { connector = { display = "block" }, value = { display = "block" } }
+  )
+  golden(show, rs, "spanning", { connector = { display = "block", ["--connect"] = "spanning" } })
+end
+
 T["waterfall: steps float from the running total, classes"] = function()
   local Wf = require("dbdash.render.charts.waterfall.common")
   local steps = Wf.steps(ledger(), WATERFALL)

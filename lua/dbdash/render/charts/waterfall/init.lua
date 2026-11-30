@@ -7,15 +7,25 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "vertical", "horizontal" },
-  -- bar[category] (.increase, .decrease, .total) > value, mark
+  -- bar[category] (.increase, .decrease, .total, .absolute) > value, mark, connector
   parts = content.parts(function(rs, show)
     local bars = {}
     for i, s in ipairs(require("dbdash.render.charts.waterfall.common").steps(rs, show)) do
       bars[i] = s
     end
-    return { bars = bars, marks = nn(show.mark_lines) or {} }
+    return { bars = bars, marks = nn(show.mark_lines) or {}, connector = { true } }
   end, {
     G.marks(),
+    {
+      kind = "connector",
+      tag = "connector",
+      fields = function()
+        return {}
+      end,
+      sig = function()
+        return "connector"
+      end,
+    },
     {
       kind = "bars",
       tag = "bar",
@@ -33,9 +43,13 @@ local M = {
   style = {
     ["chart.waterfall bar.increase"] = { color = "DbDashWaterfallIncrease" },
     ["chart.waterfall bar.decrease"] = { color = "DbDashWaterfallDecrease" },
-    ["chart.waterfall bar.total"] = { color = "DbDashWaterfallTotal" },
+    ["chart.waterfall bar.total, chart.waterfall bar.absolute"] = {
+      color = "DbDashWaterfallTotal",
+    },
+    ["chart.waterfall connector"] = { display = "none", color = "DbDashMuted" },
   },
-  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
+  -- connector { --connect: between | spanning } (Plotly connector.mode)
+  properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc", "connect" }),
   highlights = {
     DbDashWaterfallIncrease = { link = "DiagnosticOk" },
     DbDashWaterfallDecrease = { link = "DiagnosticError" },

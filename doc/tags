@@ -201,6 +201,7 @@ dbdash-schema-show.axes.x_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.x_axi
 dbdash-schema-show.axes.y2_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y2_axis*
 dbdash-schema-show.axes.y_axis	dbdash-schema.txt	/*dbdash-schema-show.axes.y_axis*
 dbdash-schema-show.bandwidth	dbdash-schema.txt	/*dbdash-schema-show.bandwidth*
+dbdash-schema-show.base	dbdash-schema.txt	/*dbdash-schema-show.base*
 dbdash-schema-show.bin_range	dbdash-schema.txt	/*dbdash-schema-show.bin_range*
 dbdash-schema-show.bin_width	dbdash-schema.txt	/*dbdash-schema-show.bin_width*
 dbdash-schema-show.bins	dbdash-schema.txt	/*dbdash-schema-show.bins*
@@ -301,6 +302,7 @@ dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_col
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
+dbdash-schema-show.text_info	dbdash-schema.txt	/*dbdash-schema-show.text_info*
 dbdash-schema-show.text_mode	dbdash-schema.txt	/*dbdash-schema-show.text_mode*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
