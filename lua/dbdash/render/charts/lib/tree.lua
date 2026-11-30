@@ -23,15 +23,38 @@ local function node(name, parent)
   return n
 end
 
----Children and values, bottom-up.
-local function sum(n)
-  local v = n.self
+---Children and values, bottom-up: a node's value is its own plus its children's
+---(branch_values remainder, the default), or its own when it is more (total: a branch's
+---row holds its whole; Plotly branchvalues), its own the rest.
+local function sum(n, total)
+  local v = 0
   for _, c in ipairs(n.children) do
-    v = v + sum(c)
+    v = v + sum(c, total)
   end
-  n.value = v
+  if total and #n.children > 0 and n.self > 0 then
+    n.value = math.max(n.self, v)
+    n.self = n.value - v
+  else
+    n.value = n.self + v
+  end
   n.by_name = nil
-  return v
+  return n.value
+end
+
+---The node of `steps` (names, from the root's child down) under `root`, made as needed;
+---`v` adds to its own value.
+local function add_path(root, steps, v)
+  local at = root
+  for _, step in ipairs(steps) do
+    local child = at.by_name[step]
+    if not child then
+      child = node(step, at)
+      at.by_name[step] = child
+      at.children[#at.children + 1] = child
+    end
+    at = child
+  end
+  at.self = at.self + v
 end
 
 ---The tree of path_column: a node per path's step (the same path's rows add up).
@@ -43,19 +66,13 @@ local function from_paths(rs, show, root)
     local v = vi and C.num(row[vi]) or (not vi and 1) or nil
     local path = row[pi]
     if v and v > 0 and path ~= nil and path ~= vim.NIL then
-      local at = root
+      local steps = {}
       for step in (C.text(path) .. sep):gmatch("(.-)" .. vim.pesc(sep)) do
         if step ~= "" then
-          local child = at.by_name[step]
-          if not child then
-            child = node(step, at)
-            at.by_name[step] = child
-            at.children[#at.children + 1] = child
-          end
-          at = child
+          steps[#steps + 1] = step
         end
       end
-      at.self = at.self + v
+      add_path(root, steps, v)
     end
   end
 end
@@ -104,17 +121,23 @@ local function from_parents(rs, show, root)
   depths(root)
 end
 
----The tree of the rows: path_column, else id_column and parent_column. Its root is named
----`root_name` ("all").
+---The tree of the rows: path_column, else id_column and parent_column (else `paths`: a
+---list of { steps, value } its caller made, a treemap's groups and labels). Its root is
+---named `root_name` ("all"); show.branch_values: remainder (default) or total.
+---@param paths { steps: string[], value: number }[]?
 ---@return dbdash.render.charts.tree.Node root
-function M.build(rs, show, root_name)
+function M.build(rs, show, root_name, paths)
   local root = node(root_name or "all")
-  if nn(show.path_column) or not nn(show.id_column) then
+  if paths and not nn(show.path_column) and not nn(show.id_column) then
+    for _, p in ipairs(paths) do
+      add_path(root, p.steps, p.value)
+    end
+  elseif nn(show.path_column) or not nn(show.id_column) then
     from_paths(rs, show, root)
   else
     from_parents(rs, show, root)
   end
-  sum(root)
+  sum(root, nn(show.branch_values) == "total")
   return root
 end
 

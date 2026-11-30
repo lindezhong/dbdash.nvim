@@ -911,8 +911,8 @@ definitions:
       separator:
         type: string
         description: >-
-          text: between the cells of a row (default " "); flame, sunburst:
-          between the steps of path_column (default ";").
+          text: between the cells of a row (default " "); flame, sunburst,
+          treemap: between the steps of path_column (default ";").
       reverse:
         type: boolean
         description: "text: the last row first (newest on top)."
@@ -975,17 +975,34 @@ definitions:
       path_column:
         type: string
         description: >-
-          flame, sunburst: each row's path from the root (folded stacks:
-          main;query;parse), its steps split by separator.
+          flame, sunburst, treemap: each row's path from the root (folded
+          stacks: main;query;parse), its steps split by separator.
       id_column:
         type: string
         description: >-
-          flame, sunburst: each row's id, with parent_column (an adjacency
-          list) instead of path_column.
+          flame, sunburst, treemap: each row's id, with parent_column (an
+          adjacency list) instead of path_column.
       parent_column:
         type: string
         description: >-
-          flame, sunburst: the id of each row's parent; empty for a root.
+          flame, sunburst, treemap: the id of each row's parent; empty for
+          a root.
+      branch_values:
+        enum: [remainder, total]
+        default: remainder
+        description: >-
+          flame, sunburst, treemap: a branch's row value is its own, its
+          children's added (remainder), or its whole (total; Plotly
+          branchvalues).
+      max_depth:
+        type: integer
+        minimum: 1
+        description: "treemap: the deepest level laid out (deeper: whole)."
+      min_visible:
+        type: number
+        description: >-
+          treemap: a node of a smaller value is left blank (ECharts
+          visibleMin).
       group_column:
         type: string
         description: >-
@@ -1388,6 +1405,14 @@ definitions:
             - { required: [path_column] }
             - { required: [id_column, parent_column] }
       - if:
+          properties: { type: { const: treemap } }
+          required: [type]
+        then:
+          anyOf:
+            - { required: [label_column, value_column] }
+            - { required: [path_column] }
+            - { required: [id_column, parent_column] }
+      - if:
           properties: { type: { enum: [sankey, graph] } }
           required: [type]
         then: { required: [source_column, target_column] }
@@ -1413,7 +1438,7 @@ definitions:
         then: { required: [x_column, series_column, value_column] }
       - if:
           properties:
-            type: { enum: [bargauge, funnel, bullet, treemap] }
+            type: { enum: [bargauge, funnel, bullet] }
           required: [type]
         then: { required: [label_column, value_column] }
       - if:
@@ -1869,6 +1894,11 @@ definitions:
           description: >-
             waterfall: connector: between the bars or across them
             (Plotly connector.mode).
+        "--tiling":
+          enum: [squarify, binary, slice, dice, slice-dice]
+          default: squarify
+          description: >-
+            chart (treemap): how children are laid out (d3's tilings).
         "--orientation":
           enum: [horizontal, vertical]
           default: horizontal

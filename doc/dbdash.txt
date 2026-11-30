@@ -781,7 +781,7 @@ Elements                                                 *dbdash-css-elements*
                      (lines, bars: y_columns' error_column), > value
                      (lines, areas: each point's), end-label (lines,
                      areas: the name at the end), outlier, mean (box
-                     plots)
+                     plots), group-label (treemaps: a branch's name)
         mark[label]  one per mark_lines entry (.<class>)
         mark-area    mark_areas' bands (.<class>: color, background-color)
         threshold    thresholds_style's lines and bands (.<class>)
@@ -889,6 +889,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --ticks                       gauge: about how many ticks
   --connect                     waterfall: connector: between (default) or
                                 spanning the bars
+  --tiling                      treemap: squarify, binary, slice, dice,
+                                slice-dice
   --orientation                 stat: several values side by side
                                 (horizontal) or one under the other
   --start-angle                 pie (circle): where the slices start,
@@ -2094,8 +2096,8 @@ min up, the target as ━). Example: `example/charts/bullet.yaml`.
 ------------------------------------------------------------------------------
 Treemap                                                *dbdash-chart-treemap*
 
-Shares of a whole as rectangles as large as their values, grouped one level
-deep (ECharts and Plotly treemap; the colors do not show here): >
+A tree's shares as rectangles as large as their values, each node's children
+inside it (ECharts and Plotly treemap; the colors do not show here): >
     orders 420███ items██ events 380██ ████ users███
     █████████████ ███████ ████████████ ████ ████████
     █████████████ ███████ ████████████ ████ ████████
@@ -2106,7 +2108,8 @@ deep (ECharts and Plotly treemap; the colors do not show here): >
     █████████████ refunds ████████████ ████ tags 25█
     ■ sales  ■ logs  ■ core
 <Data: a label column and a value column, one row per rectangle, and
-optionally a group column: >sql
+optionally a group column (two levels); or a tree as a flame graph's: a path
+column, or id and parent columns (|dbdash-chart-flame|): >sql
   SELECT relname, pg_total_relation_size(oid) / 1048576 AS mb, nspname
   FROM pg_class JOIN pg_namespace n ON n.oid = relnamespace
   WHERE relkind = 'r'
@@ -2118,18 +2121,29 @@ squarified layout (Bruls, Huizing, van Wijk) keeps the rectangles near square,
 a cell counting one column wide and two tall; a rectangle keeps a blank
 column and line from the next. Fields:
 
-  label_column, value_column   the rectangles (both required)
+  label_column, value_column   the rectangles (both required, or a tree:)
   group_column   the group of each row: the groups' rectangles first, their
                  rows inside
+  path_column, separator, id_column, parent_column
+                 a tree of any depth (lib/tree, as a flame graph's)
+  branch_values  remainder (default: a branch's row is its own value, its
+                 children's added) or total (its whole; Plotly)
+  max_depth      the deepest level laid out (a deeper node: whole)
+  min_visible    a node of a smaller value is left blank (ECharts
+                 visibleMin)
   format, unit, decimals, prefix
                  the values' text (|dbdash-chart-numbers|)
 
-Style: each group (else each row) is a series: `series:nth-child(N)
+Style: each node of the first level is a series: `series:nth-child(N)
 { color }` (else the palette's) > `value`, the name and value written on a
 rectangle's first line when they fit (else the name alone; `text-align`,
-`text-overflow: ellipsis`, `display: none`); `legend` (the groups; `display:
-none` hides it). Renderer: `squarified`. Example:
-`example/charts/treemap.yaml`.
+`text-overflow: ellipsis`, `display: none`), `group-label` (`display:
+block`: a branch's name and value on a line over its children, ECharts
+upperLabel); `legend` (the first level, when it has children; `display:
+none` hides it); `chart { --tiling }` (squarify, the default, binary, slice,
+dice or slice-dice: d3's tilings), `chart { --color-scale, --color-scheme
+}` (each rectangle by its value, as a heat map's). Renderer: `squarified`.
+Example: `example/charts/treemap.yaml`.
 
 ------------------------------------------------------------------------------
 Radar                                                    *dbdash-chart-radar*

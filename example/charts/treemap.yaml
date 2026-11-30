@@ -55,3 +55,46 @@ panels:
       "series:nth-child(2)": { color: "#91cc75" }
       "series:nth-child(3)": { color: "#fac858" }
       value: { text-overflow: ellipsis }
+  - query:
+      sql: |
+        SELECT 'home/ann/photos' AS path, 400 AS mb UNION ALL SELECT 'home/ann/docs', 120
+        UNION ALL SELECT 'home/bob/music', 300 UNION ALL SELECT 'home/bob/code', 90
+        UNION ALL SELECT 'var/log', 150 UNION ALL SELECT 'var/cache', 60
+        UNION ALL SELECT 'etc', 8
+    show:
+      type: treemap
+      title: "path_column: a tree; group-label, --tiling, min_visible"
+      description: |
+        `path_column` makes a tree of any depth (split by `separator`, as a flame graph's;
+        or id_column and parent_column); each node's children are inside it,
+        `group-label { display: block }` writes a branch's name over them (ECharts
+        `upperLabel`). `chart { --tiling: binary }` lays them out by halves (d3's tilings:
+        squarify, binary, slice, dice, slice-dice); `min_visible: 10` leaves `etc` blank;
+        `max_depth` would stop at a level.
+      path_column: path
+      separator: /
+      value_column: mb
+      unit: MB
+      min_visible: 10
+    style:
+      group-label: { display: block }
+      chart: { --tiling: binary }
+  - query:
+      sql: |
+        SELECT 'all' AS id, '' AS parent, 1000 AS budget UNION ALL SELECT 'eng', 'all', 600
+        UNION ALL SELECT 'ops', 'all', 250 UNION ALL SELECT 'web', 'eng', 300
+        UNION ALL SELECT 'data', 'eng', 200
+    show:
+      type: treemap
+      title: "id_column, branch_values: total; --color-scheme"
+      description: |
+        `branch_values: total` reads a branch's row as its whole (Plotly `branchvalues`):
+        eng's 600 holds web and data, the rest its own. `chart { --color-scheme }` colors
+        each rectangle by its value, as a heat map's.
+      id_column: id
+      parent_column: parent
+      value_column: budget
+      branch_values: total
+      max_depth: 2
+    style:
+      chart: { --color-scheme: viridis }

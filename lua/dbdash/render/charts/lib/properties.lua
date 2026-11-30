@@ -63,6 +63,15 @@ M.connect = {
   damage = "repaint",
 }
 
+---chart { --tiling }: how a treemap lays its children out (d3's tilings): squarify, binary,
+---slice, dice, slice-dice.
+M.tiling = {
+  inherited = false,
+  initial = "squarify",
+  parse = syntax.enum("squarify", "binary", "slice", "dice", "slice-dice"),
+  damage = "relayout",
+}
+
 ---chart { --ticks: N }: about how many ticks a gauge has (ECharts splitNumber).
 M.ticks = { inherited = false, initial = nil, parse = syntax.int(2), damage = "relayout" }
 

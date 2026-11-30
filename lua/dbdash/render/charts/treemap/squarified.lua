@@ -1,56 +1,48 @@
--- A treemap: the rows as rectangles as large as their values, laid out by the squarified
--- algorithm (Bruls, Huizing, van Wijk) so they stay near square (a cell counts as one
--- column wide and two tall); with group_column, the groups first, their rows inside:
+-- A treemap: a tree's nodes as rectangles as large as their values, each node's children
+-- laid out inside it (ECharts and Plotly treemap):
 --   ███████████████ █████████ ██████
 --   █Engineering 42 █Sales 31 █Ops 18
 --   ███████████████ █████████ ██████
 --   ███████████████ █████████ ██████
+-- The tree (lib/tree): path_column, or id_column and parent_column, else group_column and
+-- label_column (a group's rows inside it) or label_column alone; value_column. A node
+-- deeper than max_depth is drawn whole. chart { --tiling } lays children out (d3's):
+-- squarify (default: near square; a cell counts as one column wide and two tall), binary,
+-- slice (one under the other), dice (side by side), slice-dice (by depth, in turns).
 -- A rectangle keeps a blank column and line from the next; its name and value are written
--- on its first line when they fit (series > value: text-align, text-overflow, display).
--- Each group (else each row) is a series: series:nth-child(N) { color }, else the palette.
+-- on its first line when they fit (series > value: text-align, text-overflow, display); a
+-- branch's name on a line over its children (group-label { display: block }). Each node
+-- of the first level is a series: series:nth-child(N) { color }, else the palette; chart {
+-- --color-scale, --color-scheme } colors each by its value instead. min_visible: smaller
+-- nodes are left blank (ECharts visibleMin).
 local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local S = require("dbdash.render.charts.lib.states")
+local T = require("dbdash.render.charts.lib.tree")
 local nn = require("dbdash.util.null").nn
 
 local M = { name = "squarified" }
 
----@class dbdash.render.charts.treemap.Item
----@field label string
----@field value number
----@field group string?
-
----The rows with a positive value (label_column, value_column, group_column), the largest
----first, and the groups in order of their totals (nil without group_column).
----@return dbdash.render.charts.treemap.Item[] items, string[]? groups
-function M.items(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
-  local gi = nn(show.group_column) and C.col(rs, show.group_column, "group_column")
-  local items, totals, groups = {}, {}, nil
-  for _, row in ipairs(rs.rows) do
-    local v = C.num(row[vi])
-    if v and v > 0 then
-      local g = gi and C.text(row[gi]) or nil
-      items[#items + 1] = { label = C.text(row[li]), value = v, group = g }
-      if g then
-        if not totals[g] then
-          groups = groups or {}
-          groups[#groups + 1] = g
-        end
-        totals[g] = (totals[g] or 0) + v
+---The tree of the rows (lib/tree), its children the largest first.
+---@return dbdash.render.charts.tree.Node
+function M.tree(rs, show)
+  local paths
+  if not nn(show.path_column) and not nn(show.id_column) then
+    local li = C.col(rs, nn(show.label_column), "label_column")
+    local vi = C.col(rs, nn(show.value_column), "value_column")
+    local gi = nn(show.group_column) and C.col(rs, show.group_column, "group_column")
+    paths = {}
+    for _, row in ipairs(rs.rows) do
+      local v = C.num(row[vi])
+      if v and v > 0 then
+        local steps = gi and { C.text(row[gi]), C.text(row[li]) } or { C.text(row[li]) }
+        paths[#paths + 1] = { steps = steps, value = v }
       end
     end
   end
-  table.sort(items, function(a, b)
-    return a.value > b.value
-  end)
-  if groups then
-    table.sort(groups, function(a, b)
-      return totals[a] > totals[b]
-    end)
-  end
-  return items, groups
+  local root = T.build(rs, show, "all", paths)
+  T.sort(root)
+  return root
 end
 
 ---The worst aspect ratio of a row of `areas` laid along a side of length `w`.
@@ -117,6 +109,77 @@ function M.layout(values, x, y, w, h)
   return out
 end
 
+---`values` side by side (dice: along x) or one under the other (slice: along y).
+local function strips(values, x, y, w, h, along_x)
+  local total = 0
+  for _, v in ipairs(values) do
+    total = total + v
+  end
+  local out, at = {}, 0
+  for i, v in ipairs(values) do
+    local share = total > 0 and v / total or 0
+    if along_x then
+      out[i] = { x = x + at * w, y = y, w = share * w, h = h }
+    else
+      out[i] = { x = x, y = y + at * h, w = w, h = share * h }
+    end
+    at = at + share
+  end
+  return out
+end
+
+---Binary layout (d3 treemapBinary): the values split in two halves of about equal sums,
+---across the longer side, recursively.
+local function binary(values, x, y, w, h, out, from, to)
+  out, from, to = out or {}, from or 1, to or #values
+  if from > to then
+    return out
+  end
+  if from == to then
+    out[from] = { x = x, y = y, w = w, h = h }
+    return out
+  end
+  local total = 0
+  for i = from, to do
+    total = total + values[i]
+  end
+  local half, acc, mid = total / 2, 0, from
+  for i = from, to - 1 do
+    acc = acc + values[i]
+    mid = i
+    if acc >= half then
+      break
+    end
+  end
+  local left = 0
+  for i = from, mid do
+    left = left + values[i]
+  end
+  local share = total > 0 and left / total or 0.5
+  if w >= h then
+    binary(values, x, y, w * share, h, out, from, mid)
+    binary(values, x + w * share, y, w * (1 - share), h, out, mid + 1, to)
+  else
+    binary(values, x, y, w, h * share, out, from, mid)
+    binary(values, x, y + h * share, w, h * (1 - share), out, mid + 1, to)
+  end
+  return out
+end
+
+---The rectangles of `values` by chart { --tiling } at `depth`.
+function M.tile(tiling, values, x, y, w, h, depth)
+  if tiling == "slice" then
+    return strips(values, x, y, w, h, false)
+  elseif tiling == "dice" then
+    return strips(values, x, y, w, h, true)
+  elseif tiling == "slice-dice" then -- d3: slice at even depths, dice at odd ones
+    return strips(values, x, y, w, h, depth % 2 == 1)
+  elseif tiling == "binary" then
+    return binary(values, x, y, w, h)
+  end
+  return M.layout(values, x, y, w, h)
+end
+
 ---Cell bounds of a rectangle in layout units (a cell: 1 wide, 2 tall): columns c0..c1, lines
 ---r0..r1, a blank column and line kept from the next one when there is room (not at the
 ---chart's edge, `cols` x `rows`).
@@ -132,72 +195,108 @@ local function cells(r, cols, rows)
   return c0, c1, r0, r1
 end
 
+---The boxes to draw: { node, rect, series (its first level's index), header } of every
+---node shown, a branch's children inside it (under its header line, group-label).
+local function boxes(root, show, ctx, cols, rows)
+  local tiling = ctx.css:get()["--tiling"] or "squarify"
+  local depth_max = tonumber(nn(show.max_depth))
+  local headers = ctx.css:get("group-label").display ~= "none"
+  local out = {}
+  local function place(n, rect, series)
+    local kids = #n.children > 0 and (not depth_max or n.depth < depth_max)
+    if n.depth > 0 then
+      local header = kids and headers and rect.h >= 4 -- room for a line and children
+      out[#out + 1] = { node = n, rect = rect, series = series, header = header, branch = kids }
+      if header then
+        rect = { x = rect.x, y = rect.y + 2, w = rect.w, h = rect.h - 2 }
+      end
+    end
+    if not kids then
+      return
+    end
+    local values = vim.tbl_map(function(c)
+      return c.value
+    end, n.children)
+    for k, r in pairs(M.tile(tiling, values, rect.x, rect.y, rect.w, rect.h, n.depth)) do
+      place(n.children[k], r, series or k)
+    end
+  end
+  place(root, { x = 0, y = 0, w = cols, h = rows * 2 })
+  return out
+end
+
+---Each box's color: its first level's series color, else (chart { --color-scale,
+-----color-scheme, --color-steps }) its value's along the scale (lib/colorscale).
+local function colors(ctx, show, root, list)
+  local chart = ctx.css:get()
+  if chart["--color-scale"] or chart["--color-scheme"] or chart["--color-steps"] then
+    local lo, hi
+    for _, b in ipairs(list) do
+      lo, hi =
+        math.min(lo or b.node.value, b.node.value), math.max(hi or b.node.value, b.node.value)
+    end
+    local scale = require("dbdash.render.charts.lib.colorscale").colors(
+      show,
+      { lo = lo or 0, hi = hi or 0 },
+      ctx
+    )
+    return function(b)
+      return ctx.color(scale.color(b.node.value))
+    end
+  end
+  return function(b)
+    return C.color(ctx, show, b.series, nil, root.children[b.series].name)
+  end
+end
+
 function M.render(rs, show, ctx)
-  local items, groups = M.items(rs, show)
-  if #items == 0 then
+  local root = M.tree(rs, show)
+  if root.value <= 0 then
     local msg = "(no positive values)"
     return {
       lines = { msg },
       hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },
     }
   end
+  local groups = nil -- the first level, when it has children: the legend
+  for _, c in ipairs(root.children) do
+    if #c.children > 0 then
+      groups = vim.tbl_map(function(n)
+        return n.name
+      end, root.children)
+      break
+    end
+  end
   local cols = math.max(4, ctx.width)
   local legend_pos = groups and C.legend_position(ctx, #groups) or "none"
   local rows =
     math.max(2, math.min(ctx.plot_height or 12, ctx.height - (legend_pos ~= "none" and 1 or 0)))
-  -- the rectangle of each item: the groups first, their items inside
-  local rects, series_of = {}, {}
-  if groups then
-    local totals, members = {}, {}
-    for _, g in ipairs(groups) do
-      totals[#totals + 1], members[g] = 0, {}
-    end
-    local gindex = {}
-    for k, g in ipairs(groups) do
-      gindex[g] = k
-    end
-    for _, it in ipairs(items) do
-      local k = gindex[it.group]
-      totals[k] = totals[k] + it.value
-      table.insert(members[it.group], it)
-    end
-    local grects = M.layout(totals, 0, 0, cols, rows * 2)
-    for k, g in ipairs(groups) do
-      local values = vim.tbl_map(function(it)
-        return it.value
-      end, members[g])
-      local gr = grects[k]
-      for n, r in pairs(M.layout(values, gr.x, gr.y, gr.w, gr.h)) do
-        rects[#rects + 1] = { item = members[g][n], rect = r }
-        series_of[#rects] = k
-      end
-    end
-  else
-    local values = vim.tbl_map(function(it)
-      return it.value
-    end, items)
-    for n, r in pairs(M.layout(values, 0, 0, cols, rows * 2)) do
-      rects[#rects + 1] = { item = items[n], rect = r }
-      series_of[#rects] = n
-    end
-  end
+  local list = boxes(root, show, ctx, cols, rows)
+  local color = colors(ctx, show, root, list)
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
   local texts = {}
-  local f = N.spec(show)
-  for k, e in ipairs(rects) do
-    local i = series_of[k]
-    local name = groups and groups[i] or e.item.label
-    local group = C.color(ctx, show, i, nil, name)
-    local c0, c1, r0, r1 = cells(e.rect, cols, rows)
-    for r = r0, r1 do
-      for c = c0, c1 do
-        g:put(r, c, "█", group)
+  local f, min = N.spec(show), tonumber(nn(show.min_visible))
+  local _, hg = C.item_part(ctx, "series", 1, "group-label", ctx.css:hl("group-label"))
+  for _, b in ipairs(list) do
+    local group = color(b)
+    local c0, c1, r0, r1 = cells(b.rect, cols, rows)
+    local visible = not min or b.node.value >= min
+    if visible and not b.branch then
+      for r = r0, r1 do
+        for c = c0, c1 do
+          g:put(r, c, "█", group)
+        end
       end
+      local value = N.text(b.node.value, f)
+      texts[#texts + 1] = S.value_of(ctx, b.series, b.node.name .. " " .. value, c0, c1, group, r0)
+        or S.value_of(ctx, b.series, b.node.name, c0, c1, group, r0)
+    elseif visible and b.header then -- the branch's name on its first line
+      local text = require("dbdash.util.width").truncate(
+        b.node.name .. " " .. N.text(b.node.value, f),
+        c1 - c0 + 1
+      )
+      g:text(r0, c0, text, hg)
     end
-    local value = N.text(e.item.value, f)
-    local text = S.value_of(ctx, i, e.item.label .. " " .. value, c0, c1, group, r0)
-      or S.value_of(ctx, i, e.item.label, c0, c1, group, r0)
-    texts[#texts + 1] = text
   end
   S.write(g, texts)
   local out = g:output()

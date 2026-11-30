@@ -2362,11 +2362,72 @@ T["treemap: the layout covers the area, near square; items and groups"] = functi
     eq(math.abs(r.w * r.h - ({ 6, 6, 4, 3, 2, 2, 1 })[i]) < 1e-9, true)
   end
   eq(math.abs(area - 24) < 1e-9, true)
-  local items, groups =
-    Tm.items(tables(), vim.tbl_extend("force", TREEMAP, { group_column = "schema" }))
-  eq({ #items, items[1].label, groups }, { 8, "orders", { "sales", "logs", "core" } }) -- 0 left out
+  local root = Tm.tree(tables(), vim.tbl_extend("force", TREEMAP, { group_column = "schema" }))
+  local groups, leaves = {}, 0
+  for i, g in ipairs(root.children) do
+    groups[i] = g.name
+    leaves = leaves + #g.children
+  end
+  -- the groups the largest first, their rows inside; 0 left out
+  eq(
+    { leaves, root.children[1].children[1].name, groups },
+    { 8, "orders", { "sales", "logs", "core" } }
+  )
   local text = text_of(render.render(tables(), TREEMAP, { width = 56, height = 10 }))
   eq(text:find("orders 420", 1, true) ~= nil, true)
+end
+
+local function disk()
+  return require("dbdash.db.resultset").new(
+    { { name = "path", type = "string" }, { name = "mb", type = "number" } },
+    {
+      { "home/ann/photos", 400 },
+      { "home/ann/docs", 120 },
+      { "home/bob/music", 300 },
+      { "var/log", 150 },
+      { "var/cache", 60 },
+      { "etc", 8 },
+    }
+  )
+end
+
+T["treemap: a tree (path_column), group-label, max_depth, tilings"] = function()
+  local show = { type = "treemap", path_column = "path", separator = "/", value_column = "mb" }
+  golden(show, disk(), "tree", { ["group-label"] = { display = "block" } })
+  golden(vim.tbl_extend("force", show, { max_depth = 1 }), disk(), "max_depth")
+  for _, tiling in ipairs({ "binary", "slice", "dice", "slice-dice" }) do
+    golden(show, disk(), "tiling_" .. tiling, { chart = { ["--tiling"] = tiling } })
+  end
+  local Tm = require("dbdash.render.charts.treemap.squarified")
+  for _, tiling in ipairs({ "squarify", "binary", "slice", "dice", "slice-dice" }) do
+    local area = 0
+    for _, r in pairs(Tm.tile(tiling, { 5, 3, 2 }, 0, 0, 10, 4, 0)) do
+      area = area + r.w * r.h
+    end
+    eq({ tiling, math.abs(area - 40) < 1e-9 }, { tiling, true })
+  end
+end
+
+T["treemap, lib/tree: branch_values total, colors by value, min_visible"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "id", type = "string" },
+    { name = "parent", type = "string" },
+    { name = "v", type = "number" },
+  }, { { "all", "", 100 }, { "a", "all", 60 }, { "b", "all", 30 }, { "a1", "a", 20 } })
+  local Tr = require("dbdash.render.charts.lib.tree")
+  local total = Tr.build(
+    rs,
+    { id_column = "id", parent_column = "parent", value_column = "v", branch_values = "total" }
+  )
+  local all = total.children[1]
+  eq({ all.value, all.children[1].value, all.children[1].self }, { 100, 60, 40 })
+  local rem = Tr.build(rs, { id_column = "id", parent_column = "parent", value_column = "v" })
+  eq(rem.children[1].value, 210)
+  local show = { type = "treemap", path_column = "path", separator = "/", value_column = "mb" }
+  golden(show, disk(), "color_scheme", { chart = { ["--color-scheme"] = "blues" } })
+  local o = render.render(disk(), vim.tbl_extend("force", show, { min_visible = 100 }), SIZE)
+  eq(text_of(o):find("cache", 1, true), nil) -- 60 < 100: left blank (not in the legend)
+  eq(text_of(render.render(disk(), show, SIZE)):find("cache", 1, true) ~= nil, true)
 end
 
 local function cars()

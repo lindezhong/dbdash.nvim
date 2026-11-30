@@ -1,23 +1,21 @@
--- The treemap chart type (ARCHITECTURE.md#extending): shares of a whole as rectangles, as
--- large as their values, grouped one level deep (ECharts and Plotly treemap).
+-- The treemap chart type (ARCHITECTURE.md#extending): a tree's shares as rectangles, as
+-- large as their values, each node's children inside it (ECharts and Plotly treemap).
 local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "squarified" },
-  -- series[name] (one per group, else one per item) > value, legend > legend-item (groups)
+  -- series[name] (one per node of the first level) > value, group-label; legend >
+  -- legend-item (the first level, when it has children)
   parts = content.parts(function(rs, show)
-    local items, groups = require("dbdash.render.charts.treemap.squarified").items(rs, show)
-    local names = {}
-    if groups then
-      names = groups
-    else
-      for i, it in ipairs(items) do
-        names[i] = it.label
-      end
+    local root = require("dbdash.render.charts.treemap.squarified").tree(rs, show)
+    local names, branches = {}, false
+    for i, c in ipairs(root.children) do
+      names[i] = c.name
+      branches = branches or #c.children > 0
     end
-    return { series = names, legend = groups or {} }
-  end, { G.series({ "value" }), G.legend() }),
+    return { series = names, legend = branches and names or {} }
+  end, { G.series({ "value", "group-label" }), G.legend() }),
   style = {
     -- a rectangle's name and value, on its color, when they fit
     ["chart.treemap value"] = {
@@ -25,7 +23,16 @@ local M = {
       ["text-align"] = "left",
       ["text-overflow"] = "clip",
     },
+    -- a branch's name over its children (ECharts upperLabel), hidden by default
+    ["chart.treemap group-label"] = { display = "none", color = "DbDashText" },
   },
+  properties = require("dbdash.render.charts.lib.properties").pick({
+    "tiling",
+    "color-scale",
+    "color-steps",
+    "color-scheme",
+    "color-reverse",
+  }),
 }
 
 return M
