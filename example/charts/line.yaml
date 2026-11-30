@@ -420,3 +420,20 @@ panels:
         - { value: 70, class: warning }
         - { value: 90, class: danger }
       thresholds_style: dashed+area
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 200 + abs(random() % 300) AS latency FROM h
+    show:
+      type: line
+      title: "mark_areas: a range of values, a range of x"
+      description: |
+        `mark_areas` draws bands behind the data (ECharts `markArea`): from `from` to `to` of
+        the values (axis y, the default), or of the x axis (axis x: here the hours 09:00 to
+        17:00); `label` is written at its top left, `mark-area.<class>` colors it.
+      x_column: hour
+      y_columns: [latency]
+      unit: ms
+      mark_areas:
+        - { from: 0, to: 300, label: SLO, class: success }
+        - { from: "09:00", to: "17:00", axis: x, label: office hours }

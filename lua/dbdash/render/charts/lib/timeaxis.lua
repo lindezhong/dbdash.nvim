@@ -95,6 +95,34 @@ function M.draw_marks(g, marks, lo, hi, only_blank)
   return ticks
 end
 
+---mark_areas over a time axis (lib/bands; from and to are times, or now; nil: the axis'
+---end): a band of the columns behind `out` (a grid's output), their labels as ticks.
+---@return { col: integer, label: string }[]
+function M.paint_areas(ctx, show, out, lo, hi, cols)
+  local B = require("dbdash.render.charts.lib.bands")
+  local ticks = {}
+  for _, a in ipairs(B.areas(show)) do
+    local from = math.max(lo, a.from ~= nil and M.value(a.from, show) or lo)
+    local to = math.min(hi, a.to ~= nil and M.value(a.to, show) or hi)
+    if to > from then
+      local c1 = math.min(cols - 1, M.col_of(from, lo, hi, cols))
+      local c2 = math.max(c1, math.min(cols - 1, M.col_of(to, lo, hi, cols) - 1))
+      B.paint(
+        out,
+        0,
+        #out.lines - 1,
+        c1,
+        c2,
+        B.group(ctx, "mark-area", a.classes, "background-color")
+      )
+      if a.label then
+        ticks[#ticks + 1] = { col = c1, label = a.label }
+      end
+    end
+  end
+  return ticks
+end
+
 ---The axis' ticks with the marks' labels: a tick that would overlap a label gives way.
 ---@return { col: integer, label: string }[]
 function M.with_marks(ticks, mark_ticks)

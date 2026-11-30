@@ -781,6 +781,8 @@ Elements                                                 *dbdash-css-elements*
                      (lines, bars: y_columns' error_column), > value,
                      outlier, mean (box plots)
         mark[label]  one per mark_lines entry (.<class>)
+        mark-area    mark_areas' bands (.<class>: color, background-color)
+        threshold    thresholds_style's lines and bands (.<class>)
         bar[category][series]  one per bar (.<category>) > value
         cell[x][y]   one per heat map cell
         stat         one per value (value_columns) > value (.<threshold
@@ -1086,6 +1088,13 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
   thresholds, thresholds_style
                the thresholds as lines, bands or series colors (line,
                area, scatter, bubble, bar; |dbdash-thresholds|)
+  mark_areas   `[{ from, to, axis, label, class }]` (ECharts markArea): a
+               band behind the data from `from` to `to` (null: the axis'
+               end), of values (axis y, the default) or of x values
+               (axis x: numbers, categories, times); its label at its top
+               left (not on horizontal bars); `mark-area.<class> {
+               background-color }` colors it (line, area, scatter, bubble,
+               bar, and the times of timeline and gantt)
 
 Time axes                                            *dbdash-chart-time-axes*
 

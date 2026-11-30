@@ -82,10 +82,12 @@ function M.render(rs, show, ctx)
       )
     end
   end
-  spec.xticks =
-    X.with_marks(X.ticks(show, lo, hi, cols), X.draw_marks(g, X.marks(ctx, show), lo, hi))
+  local mark_ticks = X.draw_marks(g, X.marks(ctx, show), lo, hi)
   S.write(g, texts)
-  return ctx.frame.render(ctx, spec, g:output())
+  local out = g:output()
+  vim.list_extend(mark_ticks, X.paint_areas(ctx, show, out, lo, hi, cols))
+  spec.xticks = X.with_marks(X.ticks(show, lo, hi, cols), mark_ticks)
+  return ctx.frame.render(ctx, spec, out)
 end
 
 return M

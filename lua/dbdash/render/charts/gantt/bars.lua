@@ -133,9 +133,11 @@ function M.render(rs, show, ctx)
     spec.yticks[i] = { row = i - 1, label = l }
   end
   -- marks over blank cells: a bar stays whole
-  spec.xticks =
-    X.with_marks(X.ticks(show, lo, hi, cols), X.draw_marks(g, X.marks(ctx, show), lo, hi, true))
-  return ctx.frame.render(ctx, spec, g:output())
+  local mark_ticks = X.draw_marks(g, X.marks(ctx, show), lo, hi, true)
+  local out = g:output()
+  vim.list_extend(mark_ticks, X.paint_areas(ctx, show, out, lo, hi, cols))
+  spec.xticks = X.with_marks(X.ticks(show, lo, hi, cols), mark_ticks)
+  return ctx.frame.render(ctx, spec, out)
 end
 
 return M

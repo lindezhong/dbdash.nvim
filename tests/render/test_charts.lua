@@ -1276,6 +1276,36 @@ T["thresholds_style: lines, areas, series colors (line, bar)"] = function()
   eq(B.bands({ thresholds = th, thresholds_below = true })[1], { to = 0, class = "success" })
 end
 
+T["mark_areas: bands of values, categories or times (xy, bars, timeline)"] = function()
+  local function bands(o)
+    local n = 0
+    for _, h in ipairs(o.hl) do
+      n = n + (h.priority == 50 and 1 or 0)
+    end
+    return n
+  end
+  local areas = {
+    { from = 0, to = 1000, label = "target", class = "success" },
+    { from = 2, to = 4, axis = "x", label = "Q2" },
+  }
+  local line = { type = "line", x_column = "m", y_columns = { "v" }, mark_areas = areas }
+  golden(line, profit(), "mark_areas")
+  local bar = { type = "bar", x_column = "m", y_columns = { "v" }, mark_areas = areas }
+  golden(bar, profit(), "mark_areas", chart("vertical"))
+  eq(bands(render.render(profit(), bar, SIZE)) > 0, true) -- horizontal: bands, no labels
+  in_zone(0, function()
+    local tl = vim.tbl_extend("force", TIMELINE, {
+      mark_areas = { { from = "2026-11-29 12:00", to = "2026-11-29 14:00", label = "maint" } },
+    })
+    golden(tl, services(), "mark_areas")
+  end)
+  eq(require("dbdash.render.charts.lib.bands").areas({ mark_areas = { { to = 5 } } })[1], {
+    to = 5,
+    axis = "y",
+    classes = {},
+  })
+end
+
 T["bar: times as labels, by their step or axes.x_axis.format"] = function()
   in_zone(0, function()
     local days = require("dbdash.db.resultset").new(

@@ -1190,6 +1190,27 @@ definitions:
         default: false
         description: >-
           Thresholds apply at or below their value (lower is worse).
+      mark_areas:
+        type: array
+        description: >-
+          line, area, scatter, bubble, bar, timeline, gantt: bands behind
+          the data (ECharts markArea), mark-area.<class> {
+          background-color }.
+        items:
+          type: object
+          properties:
+            from:
+              type: [number, string, "null"]
+              description: "Where it starts: a value, an x, a time or now."
+            to:
+              type: [number, string, "null"]
+              description: "Where it ends (null: the axis' end)."
+            axis:
+              enum: [x, y]
+              default: y
+              description: "y: values; x: the x axis (times on time axes)."
+            label: { type: string }
+            class: { type: string }
       thresholds_style:
         enum: ["off", line, dashed, area, line+area, dashed+area, series]
         default: "off"

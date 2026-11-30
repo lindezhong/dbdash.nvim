@@ -344,6 +344,62 @@ local function horizontal_thresholds(ctx, o, body, cols, col_of, minv, maxv)
   end
 end
 
+---The bars from category `from` to `to` (labels; nil: the first, the last): their indexes.
+local function category_range(bars, from, to)
+  local a, z = 1, #bars
+  for i, b in ipairs(bars) do
+    if from ~= nil and b.label == tostring(from) then
+      a = i
+    end
+    if to ~= nil and b.label == tostring(to) then
+      z = i
+    end
+  end
+  return math.min(a, z), math.max(a, z)
+end
+
+---mark_areas on horizontal bars (lib/bands): a band of columns over the values (axis y),
+---or of the lines of the categories from..to (axis x).
+local function horizontal_areas(ctx, o, body, rows, cols, col_of, minv, maxv)
+  local B = require("dbdash.render.charts.lib.bands")
+  local areas = B.areas(o.show)
+  if #areas == 0 then
+    return
+  end
+  for i, l in ipairs(body.lines) do -- the bands reach past the bars
+    body.lines[i] = l .. string.rep(" ", math.max(0, cols - W.width(l)))
+  end
+  local bars, index = {}, {}
+  for _, r in ipairs(rows) do
+    if r.bar and not index[r.bar] then
+      bars[#bars + 1] = r.bar
+      index[r.bar] = #bars
+    end
+  end
+  for _, a in ipairs(areas) do
+    local g = B.group(ctx, "mark-area", a.classes, "background-color")
+    if a.axis == "x" then
+      local first, last = category_range(bars, a.from, a.to)
+      local r1, r2
+      for i, r in ipairs(rows) do
+        local k = r.bar and index[r.bar]
+        if k and k >= first and k <= last then
+          r1, r2 = r1 or i - 1, i - 1
+        end
+      end
+      if r1 then
+        B.paint(body, r1, r2, 0, cols - 1, g)
+      end
+    else
+      local from = math.max(minv, tonumber(a.from) or minv)
+      local to = math.min(maxv, tonumber(a.to) or maxv)
+      if to > from then
+        B.paint(body, 0, #body.lines - 1, col_of(from), col_of(to) - 1, g)
+      end
+    end
+  end
+end
+
 ---Reference lines of horizontal bars: a column of ┆ at each value, their labels on a line
 ---below the bars (added to `lines`; returns whether it was).
 local function horizontal_marks(ctx, lines, hl, marks, col_of)
@@ -438,6 +494,7 @@ function M.horizontal(ctx, bars, o)
     end
   end
   horizontal_thresholds(ctx, o, { lines = lines, hl = hl }, cols, col_of, minv, maxv)
+  horizontal_areas(ctx, o, { lines = lines, hl = hl }, rows, cols, col_of, minv, maxv)
   if horizontal_marks(ctx, lines, hl, mark_values(o.marks, all, o.value_number), col_of) then
     spec.min_rows = #lines
   end
@@ -566,6 +623,36 @@ local function vertical_threshold_lines(ctx, o, g, lo, hi)
   end
 end
 
+---mark_areas on vertical bars (lib/bands): bands of rows over the values (axis y) or of
+---the columns of the categories from..to (axis x), their labels written at their top left
+---(over blank cells); the bands to paint after the grid's output.
+local function vertical_areas(ctx, o, g, bars, v, lo, hi)
+  local B = require("dbdash.render.charts.lib.bands")
+  local out = {}
+  for _, a in ipairs(B.areas(o.show)) do
+    local bg = B.group(ctx, "mark-area", a.classes, "background-color")
+    local r1, r2, c1, c2 = 0, g.rows - 1, 0, g.cols - 1
+    if a.axis == "x" then
+      local first, last = category_range(bars, a.from, a.to)
+      c1, c2 = (first - 1) * v.slot, last * v.slot - 1
+    else
+      local from = math.max(lo, tonumber(a.from) or lo)
+      local to = math.min(hi, tonumber(a.to) or hi)
+      r1, r2 = g.rows - math.ceil(v.height_of(to)), g.rows - 1 - math.floor(v.height_of(from))
+    end
+    out[#out + 1] = { r1, r2, c1, c2, bg }
+    if a.label then
+      local group = ctx.css:hl("mark-area", { classes = a.classes })
+      local k = 0
+      for ch in W.chars(a.label) do
+        g:put(math.max(0, r1), math.min(g.cols - 1, c1 + k), ch, group, true)
+        k = k + 1
+      end
+    end
+  end
+  return out
+end
+
 ---show.thresholds' areas on vertical bars (thresholds_style area): bands of rows.
 local function vertical_threshold_areas(ctx, o, out, v, lo, hi)
   local B = require("dbdash.render.charts.lib.bands")
@@ -638,8 +725,13 @@ function M.vertical(ctx, bars, o)
       end
     end
   end
+  local areas = vertical_areas(ctx, o, g, bars, v, lo, hi)
   local out = g:output()
   vertical_threshold_areas(ctx, o, out, v, lo, hi)
+  local B = require("dbdash.render.charts.lib.bands")
+  for _, a in ipairs(areas) do
+    B.paint(out, a[1], a[2], a[3], a[4], a[5])
+  end
   -- Label every bar, truncated to its slot; with very narrow slots, label every k-th bar.
   spec.xticks = {}
   local every = slot >= 4 and 1 or math.ceil(4 / slot)

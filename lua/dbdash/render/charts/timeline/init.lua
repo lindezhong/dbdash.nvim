@@ -22,4 +22,7 @@ local M = {
   },
 }
 
+-- mark_areas (lib/bands): mark-area.<class> { color, background-color }
+M.style = require("dbdash.render.charts.lib.bands").with_style("timeline", M.style)
+
 return M

@@ -15,6 +15,11 @@ local STYLE = {
   ["threshold.info"] = { color = "DiagnosticInfo", ["background-color"] = "#1d2b3a" },
   ["threshold.warning"] = { color = "DiagnosticWarn", ["background-color"] = "#3a331d" },
   ["threshold.danger"] = { color = "DiagnosticError", ["background-color"] = "#3a1f22" },
+  ["mark-area"] = { color = "DbDashMuted", ["background-color"] = "#2a2a3a" },
+  ["mark-area.success"] = { color = "DiagnosticOk", ["background-color"] = "#1f3326" },
+  ["mark-area.info"] = { color = "DiagnosticInfo", ["background-color"] = "#1d2b3a" },
+  ["mark-area.warning"] = { color = "DiagnosticWarn", ["background-color"] = "#3a331d" },
+  ["mark-area.danger"] = { color = "DiagnosticError", ["background-color"] = "#3a1f22" },
 }
 
 ---Chart type `t`'s style with the bands' defaults (scoped to chart.<t>).
@@ -59,10 +64,30 @@ function M.bands(show)
   return out
 end
 
----The group of element `tag` with `classes` (a class at least): its color (`what`
----"color") or its background (`what` "background-color") alone; nil without one.
+---show.mark_areas (ECharts markArea): { from, to, axis ("y" or "x"), label, classes }
+---(from or to nil: the axis' end).
+---@return { from: any, to: any, axis: string, label: string?, classes: string[] }[]
+function M.areas(show)
+  local out = {}
+  for _, a in ipairs(nn(show.mark_areas) or {}) do
+    local class = nn(a.class)
+    out[#out + 1] = {
+      from = nn(a.from),
+      to = nn(a.to),
+      axis = nn(a.axis) == "x" and "x" or "y",
+      label = nn(a.label) and tostring(nn(a.label)) or nil,
+      classes = class and { class } or {},
+    }
+  end
+  return out
+end
+
+---The group of element `tag` with `classes`: its color (`what` "color") or its
+---background (`what` "background-color") alone; nil without one (a threshold's without a
+---class: none, its class is what colors it).
 function M.group(ctx, tag, classes, what)
-  if not classes or #classes == 0 then
+  classes = classes or {}
+  if tag == "threshold" and #classes == 0 then
     return nil
   end
   local c = ctx.css:get(tag, { classes = classes })[what]

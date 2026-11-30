@@ -505,6 +505,24 @@ local function draw_series(plot, si)
   end
 end
 
+---The x coordinate of a value of the config: a time (or now) on a time axis, a category's
+---label, else a number; nil when it is none.
+local function x_of(plot, v)
+  local xaxis, x = plot.xaxis, nil
+  if xaxis.time then -- a time, or now
+    x = require("dbdash.render.charts.lib.timeaxis").value(v, plot.show)
+  elseif not xaxis.numeric then -- a category: its label
+    for i, l in ipairs(xaxis.labels or {}) do
+      if l == tostring(v) then
+        x = i
+      end
+    end
+  else
+    x = tonumber(v)
+  end
+  return x and plot.xs.fwd(x)
+end
+
 ---The y coordinate of value v on the plot (its scale's), or the plot's end when nil (or not
 ---shown: log of a value not above zero).
 local function coord(plot, v, end_)
@@ -527,6 +545,38 @@ local function draw_threshold_lines(plot)
       plot.canvas:line(plot.xlo, y, plot.xhi, y, g, ts.dashed and 2 or nil)
     end
   end
+end
+
+---mark_areas (ECharts markArea): { from, to, axis, label, class }, a band of rows (y, the
+---default: values) or of columns (x: numbers, categories, times) behind the data; its label
+---on the band's first line. Returns the bands to paint after the canvas renders.
+local function draw_mark_areas(plot)
+  local B = require("dbdash.render.charts.lib.bands")
+  local canvas, out = plot.canvas, {}
+  for _, a in ipairs(B.areas(plot.show)) do
+    local g = B.group(plot.ctx, "mark-area", a.classes, "background-color")
+    local tg = plot.ctx.css:hl("mark-area", { classes = a.classes })
+    if a.axis == "x" then
+      local x1, x2 = x_of(plot, a.from), x_of(plot, a.to)
+      x1, x2 = x1 or plot.xlo, x2 or plot.xhi
+      local _, c1 = canvas:cell_of(math.min(x1, x2), plot.ylo)
+      local _, c2 = canvas:cell_of(math.max(x1, x2), plot.ylo)
+      out[#out + 1] = { 0, canvas.rows - 1, c1, c2, g }
+      if a.label then
+        label_at(canvas, 0, c1, a.label, tg)
+      end
+    else
+      local y1 = coord(plot, tonumber(a.from), plot.ylo)
+      local y2 = coord(plot, tonumber(a.to), plot.yhi)
+      local r1 = canvas:cell_of(plot.xlo, math.max(math.min(y1, y2), plot.ylo))
+      local r2 = canvas:cell_of(plot.xlo, math.min(math.max(y1, y2), plot.yhi))
+      out[#out + 1] = { r1, r2, 0, canvas.cols - 1, g }
+      if a.label then
+        label_at(canvas, math.min(r1, r2), 0, a.label, tg)
+      end
+    end
+  end
+  return out
 end
 
 ---show.thresholds as areas (thresholds_style area): each step's band of rows behind it.
@@ -568,22 +618,8 @@ end
 
 ---A vertical reference line at x (a category's label, or a number) with its label on top.
 local function mark_x(plot, m, v, group)
-  local canvas, xaxis = plot.canvas, plot.xaxis
-  local x
-  if xaxis.time then -- a time, or now
-    x = require("dbdash.render.charts.lib.timeaxis").value(v, plot.show)
-  elseif not xaxis.numeric then -- a category: its label
-    for i, l in ipairs(xaxis.labels or {}) do
-      if l == tostring(v) then
-        x = i
-      end
-    end
-  else
-    x = tonumber(v)
-  end
-  if x then
-    x = plot.xs.fwd(x)
-  end
+  local canvas = plot.canvas
+  local x = x_of(plot, v)
   if x then
     canvas:line(x, plot.ylo, x, plot.yhi, group, 2)
     if nn(m.label) then
@@ -700,9 +736,14 @@ function M.render(rs, show, ctx, kind)
   end
   draw_mark_lines(plot)
   draw_mark_points(plot)
+  local areas = draw_mark_areas(plot)
   local lines, hl = plot.canvas:render()
   local body = { lines = lines, hl = hl }
   paint_threshold_areas(plot, body)
+  local B = require("dbdash.render.charts.lib.bands")
+  for _, a in ipairs(areas) do
+    B.paint(body, a[1], a[2], a[3], a[4], a[5])
+  end
   return ctx.frame.render(ctx, spec, body)
 end
 

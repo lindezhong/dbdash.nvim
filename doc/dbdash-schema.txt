@@ -1545,6 +1545,39 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             Thresholds apply at or below their value (lower is worse).
 <
+                                         *dbdash-schema-show.mark_areas* >yaml
+        mark_areas:
+          type: array
+          description: >-
+            line, area, scatter, bubble, bar, timeline, gantt: bands behind
+            the data (ECharts markArea), mark-area.<class> {
+            background-color }.
+          items:
+            type: object
+            properties:
+<
+                                    *dbdash-schema-show.mark_areas.from* >yaml
+              from:
+                type: [number, string, "null"]
+                description: "Where it starts: a value, an x, a time or now."
+<
+                                      *dbdash-schema-show.mark_areas.to* >yaml
+              to:
+                type: [number, string, "null"]
+                description: "Where it ends (null: the axis' end)."
+<
+                                    *dbdash-schema-show.mark_areas.axis* >yaml
+              axis:
+                enum: [x, y]
+                default: y
+                description: "y: values; x: the x axis (times on time axes)."
+<
+                                   *dbdash-schema-show.mark_areas.label* >yaml
+              label: { type: string }
+<
+                                   *dbdash-schema-show.mark_areas.class* >yaml
+              class: { type: string }
+<
                                    *dbdash-schema-show.thresholds_style* >yaml
         thresholds_style:
           enum: ["off", line, dashed, area, line+area, dashed+area, series]
