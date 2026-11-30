@@ -291,9 +291,11 @@ dbdash-schema-show.overlay_columns.label	dbdash-schema.txt	/*dbdash-schema-show.
 dbdash-schema-show.parent_column	dbdash-schema.txt	/*dbdash-schema-show.parent_column*
 dbdash-schema-show.path_column	dbdash-schema.txt	/*dbdash-schema-show.path_column*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
+dbdash-schema-show.points	dbdash-schema.txt	/*dbdash-schema-show.points*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
 dbdash-schema-show.pretty_json	dbdash-schema.txt	/*dbdash-schema-show.pretty_json*
 dbdash-schema-show.progress_column	dbdash-schema.txt	/*dbdash-schema-show.progress_column*
+dbdash-schema-show.quartile_method	dbdash-schema.txt	/*dbdash-schema-show.quartile_method*
 dbdash-schema-show.range	dbdash-schema.txt	/*dbdash-schema-show.range*
 dbdash-schema-show.ranges	dbdash-schema.txt	/*dbdash-schema-show.ranges*
 dbdash-schema-show.reduce	dbdash-schema.txt	/*dbdash-schema-show.reduce*

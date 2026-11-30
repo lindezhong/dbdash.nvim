@@ -781,8 +781,9 @@ Elements                                                 *dbdash-css-elements*
                      values), errorbar
                      (lines, bars: y_columns' error_column), > value
                      (lines, areas: each point's), end-label (lines,
-                     areas: the name at the end), outlier, mean (box
-                     plots), group-label (treemaps: a branch's name)
+                     areas: the name at the end), outlier, far-outlier,
+                     point, mean (box plots), group-label (treemaps: a
+                     branch's name)
         mark[label]  one per mark_lines entry (.<class>)
         mark-area    mark_areas' bands (.<class>: color, background-color)
         threshold    thresholds_style's lines and bands (.<class>)
@@ -894,6 +895,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --color-by                    flame: name, self or value
   --link-color                  sankey: source (default) or target
   --arrow                       graph: edge: an arrow at each target
+  --notched                     boxplot: chart: notches at the median
+  --sd                          boxplot: mean: its standard deviation
   --tiling                      treemap: squarify, binary, slice, dice,
                                 slice-dice
   --orientation                 stat: several values side by side
@@ -1416,10 +1419,20 @@ The spread of values per category: median, quartiles, whiskers, outliers: >
   whiskers         iqr (default: 1.5 IQR), minmax (the extremes), or two
                    percentiles such as `[5, 95]`; values beyond them are
                    outliers
+  points           outliers (default), suspected (those past 3 IQR as ◆,
+                   `far-outlier`), all (every value on a line by its box,
+                   `point`) or none (whiskers to the extremes; Plotly
+                   boxpoints)
+  quartile_method  linear (default, interpolated), exclusive or inclusive
+                   (the medians of the halves without or with the median;
+                   Plotly quartilemethod)
   axes             |dbdash-chart-axes|
 
-Style: `series` (a box, `series:nth-child(N)`), `outlier`, `mean` (hidden by
-default), `value` (the numbers in a box, hidden by default). Renderers:
+Style: `series` (a box, `series:nth-child(N)`), `outlier`, `far-outlier`,
+`point`, `mean` (hidden by default; `--sd: true` marks a standard deviation
+around it, Plotly boxmean sd), `value` (the numbers in a box, hidden by
+default), `chart { --notched: true }` (╲ ╱ at the median's confidence
+interval, 1.57 IQR / √n; Plotly notched). Renderers:
 `boxdraw` (default, horizontal) and `vertical`. Example:
 `example/charts/boxplot.yaml`.
 

@@ -901,6 +901,45 @@ T["histogram: normalize (Plotly histnorm), cumulative decreasing, series_column"
   )
 end
 
+T["boxplot: quartile_method, points, --notched, mean { --sd }"] = function()
+  local B = require("dbdash.render.charts.boxplot.boxdraw")
+  local v = { 1, 2, 3, 4, 5, 6, 7 }
+  eq({ B.quartiles(v, "linear") }, { 2.5, 4, 5.5 })
+  eq({ B.quartiles(v, "exclusive") }, { 2, 4, 6 })
+  eq({ B.quartiles(v, "inclusive") }, { 2.5, 4, 5.5 })
+  eq({ B.quartiles({ 1, 2, 3, 4, 5, 6 }, "exclusive") }, { 2, 3.5, 5 })
+  local s = B.stats({ 1, 2, 3, 4, 5, 6, 7, 30, 100 })
+  eq(s.outliers, { 30, 100 })
+  eq(s.far, { true, true })
+  eq(math.abs(s.notch[2] - s.median - 1.57 * (s.q3 - s.q1) / 3) < 1e-9, true)
+  local rs = require("dbdash.db.resultset").new({ { name = "v", type = "number" } }, {
+    { 1 },
+    { 2 },
+    { 3 },
+    { 4 },
+    { 5 },
+    { 6 },
+    { 7 },
+    { 8 },
+    { 9 },
+    { 10 },
+    { 14 },
+    { 40 },
+  })
+  local style = { chart = { ["--notched"] = true }, mean = { display = "block", ["--sd"] = true } }
+  golden({ type = "boxplot", value_column = "v", points = "suspected" }, rs, "suspected", style)
+  golden({ type = "boxplot", value_column = "v", points = "all" }, rs, "points_all")
+  local vstyle =
+    vim.tbl_extend("force", style, { chart = { renderer = "vertical", ["--notched"] = true } })
+  golden({ type = "boxplot", value_column = "v" }, rs, "vertical_notched", vstyle)
+  local none = render.render(
+    rs,
+    { type = "boxplot", value_column = "v", points = "none" },
+    { width = 60 }
+  )
+  eq(table.concat(none.lines):find("•", 1, true), nil) -- whiskers to the extremes
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

@@ -1,0 +1,71 @@
+│  ┌────────────────────────────────────────────────────────────────────┐
+  ^ 2-212 DbDashBorder
+│  │  ╷   ┌────┬───┐       ╷                                            │
+  ^ 2-5 DbDashBorder
+  ^ 7-10 DbDashSeries1
+  ^ 13-16 DbDashSeries1
+  ^ 16-19 DbDashSeries1
+  ^ 19-22 DbDashSeries1
+  ^ 22-25 DbDashSeries1
+  ^ 25-28 DbDashSeries1
+  ^ 28-31 DbDashSeries1
+  ^ 31-34 DbDashSeries1
+  ^ 34-37 DbDashSeries1
+  ^ 37-40 DbDashSeries1
+  ^ 40-43 DbDashSeries1
+  ^ 50-53 DbDashSeries1
+  ^ 97-100 DbDashBorder
+│v │  ├───┤    │   ├───────┤                                           •│
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 7-10 DbDashSeries1
+  ^ 10-13 DbDashSeries1
+  ^ 13-16 DbDashSeries1
+  ^ 16-19 DbDashSeries1
+  ^ 19-22 DbDashSeries1
+  ^ 26-29 DbDashSeries1
+  ^ 32-35 DbDashSeries1
+  ^ 35-38 DbDashSeries1
+  ^ 38-41 DbDashSeries1
+  ^ 41-44 DbDashSeries1
+  ^ 44-47 DbDashSeries1
+  ^ 47-50 DbDashSeries1
+  ^ 50-53 DbDashSeries1
+  ^ 53-56 DbDashSeries1
+  ^ 56-59 DbDashSeries1
+  ^ 102-105 DbDashSeries1
+  ^ 105-108 DbDashBorder
+│  │  ╵   └────┴───┘       ╵                                            │
+  ^ 2-5 DbDashBorder
+  ^ 7-10 DbDashSeries1
+  ^ 13-16 DbDashSeries1
+  ^ 16-19 DbDashSeries1
+  ^ 19-22 DbDashSeries1
+  ^ 22-25 DbDashSeries1
+  ^ 25-28 DbDashSeries1
+  ^ 28-31 DbDashSeries1
+  ^ 31-34 DbDashSeries1
+  ^ 34-37 DbDashSeries1
+  ^ 37-40 DbDashSeries1
+  ^ 40-43 DbDashSeries1
+  ^ 50-53 DbDashSeries1
+  ^ 97-100 DbDashBorder
+│  │  ·· · ·· · ·· · ·     ·                                           ·│
+  ^ 2-5 DbDashBorder
+  ^ 7-9 DbDashSeries1
+  ^ 9-11 DbDashSeries1
+  ^ 12-14 DbDashSeries1
+  ^ 15-17 DbDashSeries1
+  ^ 17-19 DbDashSeries1
+  ^ 20-22 DbDashSeries1
+  ^ 23-25 DbDashSeries1
+  ^ 25-27 DbDashSeries1
+  ^ 28-30 DbDashSeries1
+  ^ 31-33 DbDashSeries1
+  ^ 38-40 DbDashSeries1
+  ^ 83-85 DbDashSeries1
+  ^ 85-88 DbDashBorder
+│  └────────────────────────────────────────────────────────────────────┘
+  ^ 2-212 DbDashBorder
+│   0               10               20              30               40
+  ^ 0-71 DbDashAxis

@@ -5,6 +5,11 @@
 -- Whiskers reach the furthest values within 1.5 IQR (show.whiskers: iqr), the extremes
 -- (minmax), or two percentiles ([5, 95]); values beyond are outliers (outlier { display:
 -- none } hides them). value { display: block } writes q1, the median and q3 under each box.
+-- show.points (Plotly boxpoints): outliers (default), suspected (those past 3 IQR the
+-- far-outlier element), all (every value on a line under its box) or none (whiskers to
+-- the extremes). show.quartile_method: linear (default), exclusive or inclusive (Plotly).
+-- chart { --notched } narrows the box at the median's confidence interval; mean { --sd }
+-- marks the mean's standard deviation ‹ ›.
 local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
@@ -23,11 +28,39 @@ local function quantile(sorted, q)
 end
 M.quantile = quantile
 
----Five-number summary plus outliers and mean. `whiskers`: "iqr" (1.5 IQR, default),
----"minmax", or { lo_percentile, hi_percentile }.
-function M.stats(values, whiskers)
+---The median of sorted[from..to].
+local function median_of(sorted, from, to)
+  if to < from then
+    return nil
+  end
+  local n = to - from + 1
+  local mid = from + math.floor((n - 1) / 2)
+  return n % 2 == 1 and sorted[mid] or (sorted[mid] + sorted[mid + 1]) / 2
+end
+
+---The quartiles by `method` (Plotly quartilemethod): linear (interpolated, numpy's),
+---exclusive (medians of the halves without the median) or inclusive (with it).
+function M.quartiles(sorted, method)
+  local n = #sorted
+  local med = quantile(sorted, 0.5)
+  if (method == "exclusive" or method == "inclusive") and n >= 2 then
+    local half = math.floor(n / 2)
+    local odd = n % 2 == 1
+    local lo_to, hi_from = half, n - half + 1
+    if odd and method == "inclusive" then
+      lo_to, hi_from = half + 1, half + 1
+    end
+    return median_of(sorted, 1, lo_to) or med, med, median_of(sorted, hi_from, n) or med
+  end
+  return quantile(sorted, 0.25), med, quantile(sorted, 0.75)
+end
+
+---Five-number summary plus outliers (far: past 3 IQR), mean, standard deviation and the
+---median's notch (1.57 IQR / √n). `whiskers`: "iqr" (1.5 IQR, default), "minmax", or
+---{ lo_percentile, hi_percentile }; `method` the quartiles' (M.quartiles).
+function M.stats(values, whiskers, method)
   table.sort(values)
-  local q1, med, q3 = quantile(values, 0.25), quantile(values, 0.5), quantile(values, 0.75)
+  local q1, med, q3 = M.quartiles(values, method)
   local iqr = q3 - q1
   local lo_fence, hi_fence = q1 - 1.5 * iqr, q3 + 1.5 * iqr
   if whiskers == "minmax" then
@@ -36,17 +69,26 @@ function M.stats(values, whiskers)
     lo_fence = quantile(values, (tonumber(whiskers[1]) or 5) / 100)
     hi_fence = quantile(values, (tonumber(whiskers[2]) or 95) / 100)
   end
-  local wlo, whi, outliers, sum = nil, nil, {}, 0
+  local wlo, whi, outliers, far, sum = nil, nil, {}, {}, 0
   for _, v in ipairs(values) do
     sum = sum + v
     if v < lo_fence or v > hi_fence then
       outliers[#outliers + 1] = v
+      far[#outliers] = v < q1 - 3 * iqr or v > q3 + 3 * iqr
     else
       wlo = wlo and math.min(wlo, v) or v
       whi = whi and math.max(whi, v) or v
     end
   end
+  local mean, sq = sum / #values, 0
+  for _, v in ipairs(values) do
+    sq = sq + (v - mean) ^ 2
+  end
+  local notch = 1.57 * iqr / math.sqrt(#values)
   return {
+    sd = math.sqrt(sq / #values),
+    notch = { med - notch, med + notch },
+    far = far,
     q1 = q1,
     median = med,
     q3 = q3,
@@ -54,8 +96,9 @@ function M.stats(values, whiskers)
     whi = whi or q3,
     min = values[1],
     max = values[#values],
-    mean = sum / #values,
+    mean = mean,
     outliers = outliers,
+    values = values,
     n = #values,
   }
 end
@@ -84,7 +127,8 @@ function M.groups(rs, show)
   end
   local stats, values, lo, hi = {}, {}, nil, nil
   for i, cat in ipairs(order) do
-    stats[i] = M.stats(groups[cat], nn(show.whiskers))
+    local whiskers = nn(show.points) == "none" and "minmax" or nn(show.whiskers)
+    stats[i] = M.stats(groups[cat], whiskers, nn(show.quartile_method))
     values[i] = groups[cat] -- sorted by stats
     lo = math.min(lo or stats[i].min, stats[i].min)
     hi = math.max(hi or stats[i].max, stats[i].max)
@@ -92,12 +136,40 @@ function M.groups(rs, show)
   return order, stats, lo, hi, values
 end
 
+---What both renderers draw on a box's middle line, as { value, ch, group }: its mean (+;
+---mean { --sd }: ‹ › a standard deviation away) and its outliers (• and, show.points:
+---suspected, ◆ past 3 IQR); and show.points: all's values, apart.
+function M.marks(ctx, show, i, s, group)
+  local out, points = {}, nil
+  local show_means, g_mean = C.item_part(ctx, "series", i, "mean", group)
+  if show_means then
+    out[#out + 1] = { s.mean, "+", g_mean }
+    if C.item_style(ctx, "series", i, "mean", "mean")["--sd"] == true then
+      out[#out + 1] = { s.mean - s.sd, "‹", g_mean }
+      out[#out + 1] = { s.mean + s.sd, "›", g_mean }
+    end
+  end
+  local mode = nn(show.points) or "outliers"
+  local show_outliers, g_out = C.item_part(ctx, "series", i, "outlier", group)
+  local _, g_far = C.item_part(ctx, "series", i, "far-outlier", g_out)
+  if show_outliers and mode ~= "none" then
+    for k, v in ipairs(s.outliers) do
+      local far = mode == "suspected" and s.far[k]
+      out[#out + 1] = { v, far and "◆" or "•", far and g_far or g_out }
+    end
+  end
+  if mode == "all" then
+    local _, g_point = C.item_part(ctx, "series", i, "point", group)
+    points = { values = s.values, group = g_point }
+  end
+  return out, points
+end
+
 ---Box i on rows top..top+2 (`col` maps a value to its column): whiskers, box, median,
----mean and outliers, and q1, median, q3 under it when its values show.
+---its marks (M.marks), show.points: all's values on the next line, and q1, median, q3
+---under them when its values show. chart { --notched }: ╲ ╱ at the median's notch.
 local function draw_box(ctx, show, g, i, s, label, top, col)
   local group = C.color(ctx, show, i, nil, label)
-  local show_means, g_mean = C.item_part(ctx, "series", i, "mean", group)
-  local show_outliers, g_out = C.item_part(ctx, "series", i, "outlier", group)
   local box_values, g_value = C.item_part(ctx, "series", i, "value", ctx.css:hl("value"))
   local mid, bot = top + 1, top + 2
   local a, q1, m, q3, b = col(s.wlo), col(s.q1), col(s.median), col(s.q3), col(s.whi)
@@ -123,12 +195,23 @@ local function draw_box(ctx, show, g, i, s, label, top, col)
     g:put(mid, x[1], x[3], group)
     g:put(bot, x[1], x[4], group)
   end
-  if show_means then
-    g:put(mid, col(s.mean), "+", g_mean, true)
+  if ctx.css:get()["--notched"] == true then
+    for k, v in ipairs(s.notch) do
+      local c = col(v)
+      if c > q1 and c < q3 and c ~= m then
+        g:put(top, c, k == 1 and "╲" or "╱", group)
+        g:put(bot, c, k == 1 and "╱" or "╲", group)
+      end
+    end
   end
-  if show_outliers then
-    for _, v in ipairs(s.outliers) do
-      g:put(mid, col(v), "•", g_out, true)
+  local marks, points = M.marks(ctx, show, i, s, group)
+  for _, mk in ipairs(marks) do
+    g:put(mid, col(mk[1]), mk[2], mk[3])
+  end
+  if points then -- every value on the line under the box
+    bot = bot + 1
+    for _, v in ipairs(points.values) do
+      g:put(bot, col(v), "·", points.group)
     end
   end
   if box_values then -- q1, median, q3 under the box, where they fit
@@ -160,7 +243,10 @@ function M.render(rs, show, ctx)
   for i = 1, #order do
     show_values = show_values or (C.item_part(ctx, "series", i, "value"))
   end
-  local rows = #order * 4 - (show_values and 0 or 1)
+  -- a box's lines: itself, show.points: all's values, its own values, else a blank one
+  local extra = (nn(show.points) == "all" and 1 or 0) + (show_values and 1 or 0)
+  local per = 3 + math.max(extra, 1)
+  local rows = #order * per - (extra == 0 and 1 or 0)
   local spec = {
     xlabel = axes.xlabel or axes.ylabel,
     placement = axes.placement,
@@ -175,8 +261,8 @@ function M.render(rs, show, ctx)
   end
   spec.yticks = {}
   for i, s in ipairs(stats) do
-    draw_box(ctx, show, g, i, s, order[i], (i - 1) * 4, col)
-    spec.yticks[#spec.yticks + 1] = { row = (i - 1) * 4 + 1, label = order[i] }
+    draw_box(ctx, show, g, i, s, order[i], (i - 1) * per, col)
+    spec.yticks[#spec.yticks + 1] = { row = (i - 1) * per + 1, label = order[i] }
   end
   local values, labels = ctx.ticks(lo, hi, math.max(2, math.min(8, math.floor(cols / 10))))
   spec.xticks = {}

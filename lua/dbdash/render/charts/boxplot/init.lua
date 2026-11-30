@@ -7,7 +7,7 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "boxdraw", "vertical" },
-  -- series (a box) > value, outlier, mean
+  -- series (a box) > value, outlier, far-outlier, point, mean
   parts = content.parts(function(rs, show)
     local vi = C.col(rs, nn(show.value_column), "value_column")
     local ci = nn(show.category_column) and C.col(rs, show.category_column, "category_column")
@@ -22,11 +22,14 @@ local M = {
       end
     end
     return { series = order }
-  end, { G.series({ "value", "outlier", "mean" }) }),
+  end, { G.series({ "value", "outlier", "far-outlier", "point", "mean" }) }),
   style = {
     ["chart.boxplot value"] = { display = "none" }, -- numbers in boxes
     ["mean"] = { display = "none" }, -- box plot means
+    ["chart.boxplot far-outlier"] = { color = "DiagnosticError" }, -- points: suspected
   },
+  -- chart { --notched }, mean { --sd }
+  properties = require("dbdash.render.charts.lib.properties").pick({ "notched", "sd" }),
 }
 
 return M

@@ -81,6 +81,14 @@ M["link-color"] = {
   damage = "repaint",
 }
 
+---chart { --notched: true }: a box narrows at its median's confidence interval (boxplot;
+---Plotly notched).
+M.notched = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
+
+---mean { --sd: true }: the mean's standard deviation around it, ‹ and › (boxplot; Plotly
+---boxmean: sd).
+M.sd = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
+
 ---edge { --arrow: true }: an arrow at each edge's target (graph; ECharts edgeSymbol).
 M.arrow = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
 

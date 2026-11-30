@@ -6,7 +6,8 @@
 --     └───┘     q1
 --       │
 --      ─┴─      whisker cap (wlo)
--- The options are those of boxdraw: show.whiskers; outlier, mean and value elements.
+-- The options are those of boxdraw: show.whiskers, points, quartile_method; outlier,
+-- far-outlier, point, mean and value elements; chart { --notched }, mean { --sd }.
 local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
@@ -18,9 +19,6 @@ local M = { name = "vertical" }
 ---mean and outliers, the median beside it when its values show.
 local function draw_box(ctx, show, g, i, s, label, c, half, row)
   local group = C.color(ctx, show, i, nil, label)
-  -- the box's own value, outlier and mean elements
-  local show_means, g_mean = C.item_part(ctx, "series", i, "mean", group)
-  local show_outliers, g_out = C.item_part(ctx, "series", i, "outlier", group)
   local show_values, g_value = C.item_part(ctx, "series", i, "value", ctx.css:hl("value"))
   local a, q1, m, q3, b = row(s.wlo), row(s.q1), row(s.median), row(s.q3), row(s.whi)
   for r = b + 1, q3 - 1 do
@@ -50,12 +48,23 @@ local function draw_box(ctx, show, g, i, s, label, c, half, row)
   g:put(q1, c + half, "┘", group)
   g:put(m, c - half, "├", group)
   g:put(m, c + half, "┤", group)
-  if show_means then
-    g:put(row(s.mean), c, "+", g_mean)
+  if ctx.css:get()["--notched"] == true then -- ╲ ╱ at the median's notch
+    for k, v in ipairs(s.notch) do
+      local r = row(v)
+      if r < q1 and r > q3 and r ~= m then
+        g:put(r, c - half, k == 1 and "╱" or "╲", group)
+        g:put(r, c + half, k == 1 and "╲" or "╱", group)
+      end
+    end
   end
-  if show_outliers then
-    for _, v in ipairs(s.outliers) do
-      g:put(row(v), c, "•", g_out, true)
+  local marks, points = boxdraw.marks(ctx, show, i, s, group)
+  for _, mk in ipairs(marks) do -- a standard deviation's marks across the whisker: –
+    local ch = (mk[2] == "‹" or mk[2] == "›") and "–" or mk[2]
+    g:put(row(mk[1]), c, ch, mk[3])
+  end
+  if points then -- every value in the column left of the box
+    for _, v in ipairs(points.values) do
+      g:put(row(v), c - half - 1, "·", points.group)
     end
   end
   if show_values then -- the median beside the box

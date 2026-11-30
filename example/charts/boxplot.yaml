@@ -90,3 +90,26 @@ panels:
         whiskers at the 10th and 90th percentiles; the rest are outliers.
       value_column: ms
       whiskers: [10, 90]
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT CASE i % 2 WHEN 0 THEN 'api' ELSE 'web' END AS service,
+               20 + (i * 37) % 60 + CASE WHEN i % 13 = 0 THEN 300 ELSE 0 END AS ms
+        FROM n
+    show:
+      type: boxplot
+      title: "points: suspected, quartile_method, --notched, mean { --sd }"
+      description: |
+        `points: suspected` marks outliers past 3 IQR as ◆ (`far-outlier`); `all` would put
+        every value on a line under its box, `none` stretch the whiskers to the extremes.
+        `quartile_method: exclusive` takes the medians of the halves. `--notched` narrows
+        each box at its median's confidence interval; `mean { --sd }` marks the standard
+        deviation around the mean as ‹ ›.
+      category_column: service
+      value_column: ms
+      points: suspected
+      quartile_method: exclusive
+    style:
+      chart: { --notched: true }
+      mean: { display: block, --sd: true }
+      point: { color: DbDashMuted }

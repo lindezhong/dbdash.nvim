@@ -1050,6 +1050,23 @@ configs (|dbdash-examples|). Every field has a tag:
             histogram: counts, shares of all values (percent, probability),
             per unit of the value (density), or both (Plotly histnorm).
 <
+                                             *dbdash-schema-show.points* >yaml
+        points:
+          enum: [outliers, suspected, all, none]
+          default: outliers
+          description: >-
+            boxplot: outliers, those past 3 IQR marked (suspected), every
+            value (all), or none and whiskers to the extremes (Plotly
+            boxpoints).
+<
+                                    *dbdash-schema-show.quartile_method* >yaml
+        quartile_method:
+          enum: [linear, exclusive, inclusive]
+          default: linear
+          description: >-
+            boxplot: quartiles interpolated, or the medians of the halves
+            without or with the median (Plotly quartilemethod).
+<
                                            *dbdash-schema-show.whiskers* >yaml
         whiskers:
           description: >-
@@ -2587,6 +2604,14 @@ configs (|dbdash-examples|). Every field has a tag:
             default: source
             description: >-
               chart (sankey): a band in its source's or its target's color.
+          "--notched":
+            type: boolean
+            default: false
+            description: "boxplot: chart: notches at the median."
+          "--sd":
+            type: boolean
+            default: false
+            description: "boxplot: mean: its standard deviation."
           "--arrow":
             type: boolean
             default: false
