@@ -124,8 +124,15 @@ local function collect(rs, show, ctx, kind)
       end
       if x and y then
         local below, above = C.error_of(s, row)
-        pts[#pts + 1] =
-          { x = x, y = y, brk = gap or nil, elo = below and y - below, ehi = above and y + above }
+        local sign = s.negative and -1 or 1 -- transform: negative mirrors it
+        pts[#pts + 1] = {
+          x = x,
+          y = sign * y,
+          value = y,
+          brk = gap or nil,
+          elo = below and sign * (y - below),
+          ehi = above and sign * (y + above),
+        }
         gap = false
       elseif x and nulls == "gap" and #pts > 0 then
         gap = true -- Chart.js spanGaps: false: a NULL breaks the line
@@ -213,6 +220,7 @@ local function plotted_values(series, stacked, ys, xs)
     for _, p in ipairs(s.points) do
       all_y[#all_y + 1] = p.y
       p.real = p.y
+      p.value = p.value or p.y -- its value (transform: negative draws -value)
     end
   end
   if stacked == "percent" then -- every x sums to 100 (ECharts 100% stacking)
@@ -313,7 +321,7 @@ local function frame_spec(plot, axes)
     if not s.hidden then
       local v = {}
       for _, p in ipairs(s.points) do
-        v[#v + 1] = p.real
+        v[#v + 1] = p.value
       end
       values[#values + 1] = v
       legend[#legend + 1] =
@@ -457,7 +465,7 @@ local function fill_area(plot, si)
       end
       local top = math.floor(canvas:to_py(y) + 0.5)
       local bottom = math.floor(canvas:to_py(math.max(base, plot.ylo)) + 0.5)
-      for py = bottom, top do
+      for py = math.min(bottom, top), math.max(bottom, top) do -- below zero too
         canvas:pixel(px, py, group)
       end
     end
@@ -534,7 +542,7 @@ local function draw_labels(plot, si)
   if shown then
     for _, p in ipairs(s.points) do
       local row, col = canvas:cell_of(p.x, p.y)
-      local text = N.text(p.real, plot.ynumber)
+      local text = N.text(p.value, plot.ynumber)
       local w = W.width(text)
       local r = row > 0 and row - 1 or row + 1
       local c = math.max(0, math.min(canvas.cols - w, col - math.floor(w / 2)))
@@ -815,11 +823,11 @@ function M.render(rs, show, ctx, kind)
   plot.tstyle = require("dbdash.render.charts.lib.bands").style(show)
   ---A point's color: its value's class (thresholds_style: series), else its series'.
   plot.color_of = function(p, s)
-    if not plot.tstyle.series or p.real == nil then
+    if not plot.tstyle.series or p.value == nil then
       return s.group
     end
     local B = require("dbdash.render.charts.lib.bands")
-    return B.group(ctx, "threshold", C.value_classes(p.real, show), "color") or s.group
+    return B.group(ctx, "threshold", C.value_classes(p.value, show), "color") or s.group
   end
   plot.all_y = plotted_values(series, stacked, plot.ys, plot.xs)
   if not ranges(plot, axes) then

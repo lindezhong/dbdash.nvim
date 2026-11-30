@@ -1,0 +1,82 @@
+│    ┌─────────────────────────────────────────────────────┐
+  ^ 4-169 DbDashBorder
+│ 60 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀50⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│ ■ rx  max 50
+  ^ 1-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 82-84 DbDashNumber
+  ^ 162-165 DbDashBorder
+  ^ 166-169 DbDashSeries1
+  ^ 169-172 DbDashLegend
+  ^ 172-180 DbDashLegend
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣤⣤⣤⣤⣀⣀⣀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│ ■ tx  max 25
+  ^ 4-7 DbDashBorder
+  ^ 76-109 DbDashSeries1
+  ^ 166-169 DbDashBorder
+  ^ 170-173 DbDashSeries2
+  ^ 173-176 DbDashLegend
+  ^ 176-184 DbDashLegend
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣠⣤⣴⣶⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣶⣶⣶⣦⣤⣤⣤⣤⣀⣀⣀⣀40│
+  ^ 4-7 DbDashBorder
+  ^ 49-160 DbDashSeries1
+  ^ 160-162 DbDashNumber
+  ^ 162-165 DbDashBorder
+│ 40 │30⠀⠀⠀⣀⣀⣠⣤⣴⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 1-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 7-9 DbDashNumber
+  ^ 18-162 DbDashSeries1
+  ^ 162-165 DbDashBorder
+│    │⣴⣶⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 4-7 DbDashBorder
+  ^ 7-166 DbDashSeries1
+  ^ 166-169 DbDashBorder
+│    │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 4-7 DbDashBorder
+  ^ 7-166 DbDashSeries1
+  ^ 166-169 DbDashBorder
+│ 20 │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 1-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 7-166 DbDashSeries1
+  ^ 166-169 DbDashBorder
+│    │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 4-7 DbDashBorder
+  ^ 7-166 DbDashSeries1
+  ^ 166-169 DbDashBorder
+│  0 │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 2-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 7-166 DbDashSeries1
+  ^ 166-169 DbDashBorder
+│    │10⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
+  ^ 4-7 DbDashBorder
+  ^ 7-9 DbDashNumber
+  ^ 9-162 DbDashSeries2
+  ^ 162-165 DbDashBorder
+│    │⠛⠿⠿⠿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿15│
+  ^ 4-7 DbDashBorder
+  ^ 7-160 DbDashSeries2
+  ^ 160-162 DbDashNumber
+  ^ 162-165 DbDashBorder
+│-20 │⠀⠀⠀⠀⠀⠀⠀⠉⠉⠙⠛⠛⠻⠿⠿⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿25⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠿⠿⠿⠿⠛⠛⠛⠛⠋⠉│
+  ^ 0-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 28-82 DbDashSeries2
+  ^ 82-84 DbDashNumber
+  ^ 84-162 DbDashSeries2
+  ^ 162-165 DbDashBorder
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠉⠙⠛⠛⠻⠿⠿⠿⠿⠟⠛⠛⠛⠛⠉⠉⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 61-124 DbDashSeries2
+  ^ 166-169 DbDashBorder
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 166-169 DbDashBorder
+│-40 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 166-169 DbDashBorder
+│    └─────────────────────────────────────────────────────┘
+  ^ 4-169 DbDashBorder
+│     1.0         1.5          2.0          2.5          3.0
+  ^ 0-59 DbDashAxis

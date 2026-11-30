@@ -198,6 +198,7 @@ end
 ---@field column string
 ---@field index integer
 ---@field label string
+---@field negative boolean? transform: negative
 
 ---The error of series `s` in `row`: how far below and above its value its error bar goes
 ---(error_column, else error_low_column / error_high_column); nil without one.
@@ -243,6 +244,8 @@ function M.series(rs, show)
       err = col_of("error_column"),
       err_lo = col_of("error_low_column"),
       err_hi = col_of("error_high_column"),
+      -- transform: negative draws it below zero (Grafana negative-Y; its values stay)
+      negative = nn(spec.transform) == "negative",
     }
   end
   return out

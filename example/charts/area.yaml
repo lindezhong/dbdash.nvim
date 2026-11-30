@@ -145,3 +145,22 @@ panels:
       y_column: mobile
     style:
       chart: { canvas: ascii }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 200 + abs(random() % 300) AS received,
+               50 + abs(random() % 150) AS sent
+        FROM h
+    show:
+      type: area
+      title: "y_columns' transform: negative"
+      description: |
+        `transform: negative` on a `y_columns` entry draws it below zero (Grafana's
+        negative-Y), so received and sent face each other; its legend and labels keep the
+        values as they are.
+      x_column: hour
+      y_columns:
+        - received
+        - { column: sent, transform: negative }
+      unit: decbytes
+      legend_calcs: [max]

@@ -658,6 +658,12 @@ definitions:
             enum: [bar, line]
             default: bar
             description: "combo: drawn as bars or as a line."
+          transform:
+            enum: [negative]
+            description: >-
+              line, area: negative draws the series below zero (Grafana
+              negative-Y, e.g. sent against received); its labels and
+              legend keep its values.
           axis:
             type: string
             pattern: "^y([2-9]|[1-9][0-9])?$"

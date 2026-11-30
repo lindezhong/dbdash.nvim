@@ -133,6 +133,24 @@ T["line, area: value labels and end labels"] = function()
   })
 end
 
+T["line, area: transform: negative draws a series below zero, its values as they are"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "t", type = "integer" },
+    { name = "rx", type = "integer" },
+    { name = "tx", type = "integer" },
+  }, { { 1, 30, 10 }, { 2, 50, 25 }, { 3, 40, 15 } })
+  local show = {
+    type = "area",
+    x_column = "t",
+    y_columns = { "rx", { column = "tx", transform = "negative" } },
+    legend_calcs = { "max" },
+  }
+  golden(show, rs, "negative", { value = { display = "block" } })
+  local text = table.concat(render.render(rs, show, SIZE).lines, "\n")
+  eq(text:find("-20", 1, true) ~= nil, true) -- the axis goes below zero
+  eq(text:find("max 25", 1, true) ~= nil, true) -- the legend's calcs of its values
+end
+
 T["line: series { --dash }"] = function()
   local style = { ["series:nth-child(2)"] = { ["--dash"] = 3 } }
   golden(LINE, fx.hourly_visits(), "dash", style)

@@ -789,6 +789,14 @@ configs (|dbdash-examples|). Every field has a tag:
               default: bar
               description: "combo: drawn as bars or as a line."
 <
+                                        *dbdash-schema-series.transform* >yaml
+            transform:
+              enum: [negative]
+              description: >-
+                line, area: negative draws the series below zero (Grafana
+                negative-Y, e.g. sent against received); its labels and
+                legend keep its values.
+<
                                              *dbdash-schema-series.axis* >yaml
             axis:
               type: string

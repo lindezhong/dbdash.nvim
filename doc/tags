@@ -192,6 +192,7 @@ dbdash-schema-series.error_high_column	dbdash-schema.txt	/*dbdash-schema-series.
 dbdash-schema-series.error_low_column	dbdash-schema.txt	/*dbdash-schema-series.error_low_column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
 dbdash-schema-series.mark	dbdash-schema.txt	/*dbdash-schema-series.mark*
+dbdash-schema-series.transform	dbdash-schema.txt	/*dbdash-schema-series.transform*
 dbdash-schema-show	dbdash-schema.txt	/*dbdash-schema-show*
 dbdash-schema-show.args_show	dbdash-schema.txt	/*dbdash-schema-show.args_show*
 dbdash-schema-show.axes	dbdash-schema.txt	/*dbdash-schema-show.axes*
