@@ -963,6 +963,16 @@ definitions:
         default: false
         description: >-
           text: a line that is JSON indented, its keys in order.
+      mode:
+        enum: [plain, markdown, code]
+        default: plain
+        description: >-
+          text: the rows as one text highlighted by treesitter, markdown
+          or code_language (Grafana's text panel modes).
+      code_language:
+        type: string
+        default: plaintext
+        description: "text, mode code: the treesitter language."
       highlight:
         type: array
         description: >-

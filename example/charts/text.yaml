@@ -121,3 +121,32 @@ panels:
       level_column: auto
       dedup: numbers
       pretty_json: true
+  - query:
+      sql: |
+        SELECT '# Release 2.4' AS line
+        UNION ALL SELECT ''
+        UNION ALL SELECT 'The **query cache** is now *on* by default; see [the docs](https://example.org).'
+        UNION ALL SELECT ''
+        UNION ALL SELECT '- `max_rows` defaults to 5000'
+        UNION ALL SELECT '- panels refresh on their own'
+    show:
+      type: text
+      title: "mode: markdown"
+      description: |
+        `mode: markdown` highlights the rows as one markdown text with Neovim's treesitter
+        (its highlights query), leaving out what it conceals: `**`, a link's address, a
+        code block's fences (Grafana's text panel, markdown mode).
+      mode: markdown
+  - query:
+      sql: |
+        SELECT 'local function greet(name)' AS line
+        UNION ALL SELECT '  return "hello, " .. name -- a comment'
+        UNION ALL SELECT 'end'
+    show:
+      type: text
+      title: "mode: code, code_language"
+      description: |
+        `mode: code` highlights the rows as `code_language` (here lua) by its treesitter
+        parser; without the parser they show as they are.
+      mode: code
+      code_language: lua

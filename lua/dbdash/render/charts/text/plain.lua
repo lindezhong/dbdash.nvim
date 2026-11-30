@@ -3,6 +3,8 @@
 -- in a cell start new lines, tabs expand to 8-column stops. show.column_list picks and
 -- orders the columns, show.reverse puts the last row first, show.highlight gives lines
 -- that match a pattern a class.
+-- show.mode: markdown or code (code_language) highlight the rows as one text
+-- (charts/text/markup.lua; Grafana's text panel modes).
 -- Appearance (CSS): line { text-align, white-space (nowrap: cut instead of wrapping),
 -- word-break (break-all), text-overflow, color }, line.<class>, line-number { display:
 -- block }, chart { line-clamp: N } (lines shown).
@@ -29,11 +31,64 @@ local function expand_tabs(line)
   return table.concat(out)
 end
 
+---The screen lines of a line `width` wide (wrapped, else cut: line { white-space:
+---nowrap }), each { text, at } (its first byte's offset in the line).
+local function pieces_of(line, width, ls)
+  if ls["white-space"] == "nowrap" then
+    -- CSS text-overflow: clip by default (the UA sheet), a string to mark the cut
+    return { { text = W.truncate(line, width, require("dbdash.css").ellipsis(ls)), at = 0 } }
+  end
+  local out, pos = {}, 1
+  for _, piece in ipairs(W.wrap(line, width, ls["word-break"] == "break-all" and "char" or "word")) do
+    local s = piece ~= "" and line:find(piece, pos, true) or pos
+    out[#out + 1] = { text = piece, at = s - 1 }
+    pos = s + #piece
+  end
+  return out
+end
+
+---The logical lines of the line elements: { text, n (its element's number), node,
+---spans }; show.mode markdown or code: the rows as one text, highlighted (markup.lua).
+local function logical_lines(show, line_nodes, null_text)
+  local NULL = require("dbdash.render.charts.text.content").NULL
+  local out = {}
+  for n, ln in ipairs(line_nodes) do
+    local text = ln.text or ""
+    if text:find(NULL, 1, true) then
+      text = text:gsub(NULL, null_text)
+    end
+    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
+      out[#out + 1] = { text = expand_tabs(line), n = n, node = ln, spans = {} }
+    end
+  end
+  local nn = require("dbdash.util.null").nn
+  local mode = nn(show.mode) or "plain"
+  if mode == "plain" then
+    return out
+  end
+  local doc = {}
+  for i, l in ipairs(out) do
+    doc[i] = l.text
+  end
+  local lang = mode == "markdown" and "markdown" or (nn(show.code_language) or "plaintext")
+  local lines, rows, spans =
+    require("dbdash.render.charts.text.markup").highlight(table.concat(doc, "\n"), tostring(lang))
+  local res = {}
+  for i, t in ipairs(lines) do
+    local src = out[rows[i] + 1]
+    res[i] = { text = t, n = src.n, node = src.node, spans = {} }
+  end
+  for _, sp in ipairs(spans) do
+    table.insert(res[sp[1] + 1].spans, { sp[2], sp[3], sp[4] })
+  end
+  return res
+end
+
 ---@param _rs dbdash.db.ResultSet
----@param _show table
+---@param show table
 ---@param ctx dbdash.render.Ctx
 ---@return dbdash.render.Output
-function M.render(_rs, _show, ctx)
+function M.render(_rs, show, ctx)
   local css = ctx.css
   local style = require("dbdash.css.style")
   local hl = require("dbdash.css.hl")
@@ -58,30 +113,29 @@ function M.render(_rs, _show, ctx)
   local body = {} -- { text, group, n, align }
   local nw = numbers and (#tostring(#line_nodes) + 1) or 0
   local width = math.max(ctx.width - nw, 10)
-  local NULL = require("dbdash.render.charts.text.content").NULL
-  for n, ln in ipairs(line_nodes) do
-    local ls = style.get(ln)
-    local text = ln.text or ""
-    if text:find(NULL, 1, true) then
-      text = text:gsub(NULL, null_text)
-    end
+  local seen = {}
+  for _, l in ipairs(logical_lines(show, line_nodes, null_text)) do
+    local ls = style.get(l.node)
     local group = hl.group(ls)
     local align = ls["text-align"] ~= "start" and ls["text-align"] or "left"
-    local first = true
-    for line in (text .. "\n"):gmatch("([^\n]*)\n") do
-      line = expand_tabs(line)
-      local pieces
-      if ls["white-space"] ~= "nowrap" then
-        pieces = W.wrap(line, width, ls["word-break"] == "break-all" and "char" or "word")
-      else
-        -- CSS text-overflow: clip by default (the UA sheet), a string to mark the cut
-        pieces = { W.truncate(line, width, require("dbdash.css").ellipsis(ls)) }
+    for _, piece in ipairs(pieces_of(l.text, width, ls)) do
+      local spans = {} -- the highlights in the piece
+      for _, sp in ipairs(l.spans) do
+        local a = math.max(sp[1], piece.at) - piece.at
+        local b = math.min(sp[2], piece.at + #piece.text) - piece.at
+        if b > a then
+          spans[#spans + 1] = { a, b, sp[3] }
+        end
       end
-      for _, piece in ipairs(pieces) do
-        body[#body + 1] =
-          { text = piece, group = group, n = first and n or nil, align = align, node = ln }
-        first = false
-      end
+      body[#body + 1] = {
+        text = piece.text,
+        group = group,
+        n = not seen[l.n] and l.n or nil,
+        align = align,
+        node = l.node,
+        spans = spans,
+      }
+      seen[l.n] = true
     end
   end
   local max = css:get()["line-clamp"]
@@ -113,7 +167,11 @@ function M.render(_rs, _show, ctx)
         { row = #lines - 1, col_s = 0, col_e = #prefix, group = ctx.css:hl("line-number") }
     end
     if b.text ~= "" then
-      hls[#hls + 1] = { row = #lines - 1, col_s = #line - #b.text, col_e = #line, group = b.group }
+      local s = #line - #b.text
+      hls[#hls + 1] = { row = #lines - 1, col_s = s, col_e = #line, group = b.group }
+      for _, sp in ipairs(b.spans) do -- markdown, code: over the line's color
+        hls[#hls + 1] = { row = #lines - 1, col_s = s + sp[1], col_e = s + sp[2], group = sp[3] }
+      end
     end
   end
   if hidden > 0 then

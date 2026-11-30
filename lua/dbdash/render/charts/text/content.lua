@@ -24,6 +24,8 @@ function M.key(show)
     show.level_column,
     show.dedup,
     show.pretty_json,
+    show.mode,
+    show.code_language,
   }
 end
 

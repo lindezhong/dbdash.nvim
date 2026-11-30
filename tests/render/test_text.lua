@@ -123,4 +123,46 @@ T["no rows; truncated results"] = function()
   })
 end
 
+T["mode: markdown and code, treesitter's highlights, concealed parts out"] = function()
+  local M = require("dbdash.render.charts.text.markup")
+  local out, rows, spans = M.highlight("A **b** [c](http://x)\n\n```\ncode\n```", "markdown")
+  eq(out, { "A b c", "", "code" })
+  eq(rows, { 0, 1, 3 })
+  local groups = {}
+  for _, sp in ipairs(spans) do
+    groups[sp[4]] = { sp[1], sp[2], sp[3] }
+  end
+  eq(groups["@markup.strong.markdown_inline"], { 0, 2, 3 })
+  eq(groups["@markup.link.label.markdown_inline"], { 0, 4, 5 })
+  -- without the language's parser: the text as it is
+  eq({ M.highlight("a\nb", "no-such-language") }, { { "a", "b" }, { 0, 1 }, {} })
+  local r = rs({ { "src", "string" } }, { { "local x = 1" }, { "return x" } })
+  local o = render.render(
+    r,
+    { type = "text", mode = "code", code_language = "lua" },
+    { width = 40 }
+  )
+  local kw = {}
+  for _, h in ipairs(o.hl) do
+    if h.group == "@keyword.lua" or h.group == "@keyword.return.lua" then
+      kw[#kw + 1] = { h.row, h.col_s, h.col_e }
+    end
+  end
+  eq(kw, { { 0, 0, 5 }, { 1, 0, 6 } })
+  -- wrapped: a highlight follows its words to the next line
+  local w = render.render(
+    rs({ { "t", "string" } }, { { "aaaa bbbb cccc dddd **eeee**" } }),
+    { type = "text", mode = "markdown" },
+    { width = 20 }
+  )
+  eq(w.lines, { "aaaa bbbb cccc dddd", "eeee" })
+  local strong
+  for _, h in ipairs(w.hl) do
+    if h.group == "@markup.strong.markdown_inline" then
+      strong = { h.row, h.col_s, h.col_e }
+    end
+  end
+  eq(strong, { 1, 0, 4 })
+end
+
 return T

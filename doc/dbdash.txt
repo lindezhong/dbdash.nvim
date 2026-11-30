@@ -2548,6 +2548,15 @@ query shows one line per row: >sql
                  letters and numbers): consecutive repeats in one line,
                  their count after it (×N; Grafana's dedup)
   pretty_json    true: a line that is JSON indented, its keys in order
+  mode           plain (default), markdown or code (Grafana's text panel
+                 modes): the rows as one text, highlighted by Neovim's
+                 treesitter as a buffer of that language would be (its
+                 highlights query; the groups `@<capture>.<lang>`), what
+                 the query conceals left out (markdown's `**`, a link's
+                 address, the fences of a code block); without the
+                 language's parser the text as it is
+  code_language  code: the treesitter language (lua, sql, json, ...;
+                 default plaintext: none)
 
 Strings are shown as they are, newlines in a cell start new lines, NULL is
 `cell.null { content }` (default empty). Lines wider than the window wrap
