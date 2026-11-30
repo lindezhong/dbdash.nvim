@@ -1,0 +1,24 @@
+│ ██████████████████████████████████████████████████████████████████████
+  ^ 1-106 DbDashSeries1
+  ^ 106-169 DbDashSeries2
+  ^ 169-211 DbDashSeries3
+│ ██████████████████████████████████████████████████████████████████████
+  ^ 1-106 DbDashSeries1
+  ^ 106-169 DbDashSeries2
+  ^ 169-211 DbDashSeries3
+│
+│ ■ web    50   50.0%
+  ^ 1-4 DbDashSeries1
+  ^ 4-10 DbDashLegend
+  ^ 10-14 DbDashNumber
+  ^ 14-22 DbDashMuted
+│ ■ App    30   30.0%
+  ^ 1-4 DbDashSeries2
+  ^ 4-10 DbDashLegend
+  ^ 10-14 DbDashNumber
+  ^ 14-22 DbDashMuted
+│ ■ store  20   20.0%
+  ^ 1-4 DbDashSeries3
+  ^ 4-10 DbDashLegend
+  ^ 10-14 DbDashNumber
+  ^ 14-22 DbDashMuted

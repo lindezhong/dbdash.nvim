@@ -1,0 +1,42 @@
+│⠀⠀⠀⠀⠀⠀⣠⣤⣶⣾⣿⣿⣿⣿⣷⣶⣤⣄⠀⠀⠀⠀⠀⠀
+  ^ 18-54 DbDashSeries1
+│⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 9-63 DbDashSeries1
+│⠀⠀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⠀⠀
+  ^ 6-66 DbDashSeries1
+│⠀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⠀
+  ^ 3-69 DbDashSeries1
+│⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇   ■ web    50   50.0%
+  ^ 0-72 DbDashSeries1
+  ^ 75-78 DbDashSeries1
+  ^ 78-84 DbDashLegend
+  ^ 84-88 DbDashNumber
+  ^ 88-96 DbDashMuted
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿   ■ App    30   30.0%
+  ^ 0-72 DbDashSeries1
+  ^ 75-78 DbDashSeries2
+  ^ 78-84 DbDashLegend
+  ^ 84-88 DbDashNumber
+  ^ 88-96 DbDashMuted
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿   ■ store  20   20.0%
+  ^ 0-36 DbDashSeries2
+  ^ 36-72 DbDashSeries3
+  ^ 75-78 DbDashSeries3
+  ^ 78-84 DbDashLegend
+  ^ 84-88 DbDashNumber
+  ^ 88-96 DbDashMuted
+│⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏
+  ^ 0-36 DbDashSeries2
+  ^ 36-72 DbDashSeries3
+│⠀⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠀
+  ^ 3-39 DbDashSeries2
+  ^ 39-69 DbDashSeries3
+│⠀⠀⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠀⠀
+  ^ 6-42 DbDashSeries2
+  ^ 42-66 DbDashSeries3
+│⠀⠀⠀⠈⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠁⠀⠀⠀
+  ^ 9-42 DbDashSeries2
+  ^ 42-63 DbDashSeries3
+│⠀⠀⠀⠀⠀⠀⠙⠛⠿⢿⣿⣿⣿⣿⡿⠿⠛⠋⠀⠀⠀⠀⠀⠀
+  ^ 18-45 DbDashSeries2
+  ^ 45-54 DbDashSeries3

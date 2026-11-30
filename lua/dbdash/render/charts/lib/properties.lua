@@ -65,6 +65,17 @@ M.angle = {
   damage = "relayout",
 }
 
+---chart { --start-angle: N }: where an arc's sweep starts, degrees clockwise from 12
+---o'clock (ECharts startAngle, Plotly rotation); --direction: clockwise |
+---counterclockwise, which way it goes.
+M["start-angle"] = { inherited = false, initial = nil, parse = syntax.number, damage = "relayout" }
+M.direction = {
+  inherited = false,
+  initial = "clockwise",
+  parse = syntax.enum("clockwise", "counterclockwise"),
+  damage = "relayout",
+}
+
 ---chart { --hole: 0.6 }: a hole in the middle, a share of the radius (a pie's doughnut, a
 ---sunburst's center).
 M.hole = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }

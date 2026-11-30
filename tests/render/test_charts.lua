@@ -812,6 +812,44 @@ T["color scales: --color-scheme, --color-reverse (heatmap, calendar, bar)"] = fu
   )
 end
 
+T["pie: wide data, --start-angle, --direction"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "web", type = "integer" },
+    { name = "app", type = "integer" },
+    { name = "store", type = "integer" },
+  }, { { 50, 30, 20 }, { 1, 1, 1 } })
+  local show =
+    { type = "pie", value_columns = { "web", { column = "app", label = "App" }, "store" } }
+  golden(show, rs, "wide")
+  local circle = { chart = { renderer = "circle" } }
+  golden(show, rs, "start_ccw", {
+    chart = { renderer = "circle", ["--start-angle"] = 90, ["--direction"] = "counterclockwise" },
+  })
+  local a = render.render(rs, show, vim.tbl_extend("force", SIZE, { style = circle }))
+  local b = render.render(
+    rs,
+    show,
+    vim.tbl_extend("force", SIZE, {
+      style = { chart = { renderer = "circle", ["--start-angle"] = 90 } },
+    })
+  )
+  eq(table.concat(a.lines) == table.concat(b.lines), true) -- the same pixels, but colors
+  local function groups(o)
+    local out = {}
+    for _, h in ipairs(o.hl) do
+      out[#out + 1] = h.group
+    end
+    return table.concat(out, ",")
+  end
+  eq(groups(a) ~= groups(b), true)
+  local arc = require("dbdash.render.charts.lib.arc")
+  eq(
+    { arc.fraction(1, 0, 360), arc.fraction(1, 0, 360, 90), arc.fraction(1, 0, 360, 0, true) },
+    { 0.25, 0, 0.75 }
+  )
+  eq({ arc.fraction(0, 1, 180), arc.fraction(0, 1, 180, 0) }, { 0.5, 0 })
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

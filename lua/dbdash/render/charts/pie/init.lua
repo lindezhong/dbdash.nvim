@@ -22,16 +22,20 @@ local M = {
     ["percent"] = { color = "DbDashMuted" },
     ["series.other"] = { color = "DbDashMuted" },
   },
-  properties = vim.tbl_extend("error", P.pick({ "position", "angle", "hole" }), {
-    -- chart { --rose: radius | area }: a Nightingale rose (circle; ECharts roseType): the
-    -- slices' angles equal, their radii (or areas) following their values
-    ["--rose"] = {
-      inherited = false,
-      initial = "none",
-      parse = syntax.enum("none", "radius", "area"),
-      damage = "relayout",
-    },
-  }),
+  properties = vim.tbl_extend(
+    "error",
+    P.pick({ "position", "angle", "hole", "start-angle", "direction" }),
+    {
+      -- chart { --rose: radius | area }: a Nightingale rose (circle; ECharts roseType): the
+      -- slices' angles equal, their radii (or areas) following their values
+      ["--rose"] = {
+        inherited = false,
+        initial = "none",
+        parse = syntax.enum("none", "radius", "area"),
+        damage = "relayout",
+      },
+    }
+  ),
 }
 
 return M

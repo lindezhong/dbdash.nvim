@@ -6,17 +6,32 @@ local W = require("dbdash.util.width")
 
 local M = {}
 
----Positive slices from label_column / value_column, with colors.
+---Positive slices from label_column / value_column (else the first row's value_columns:
+---wide data), with colors.
 ---@return { label: string, value: number, group: string, other: boolean? }[] items, number sum
 function M.items(rs, show, ctx)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
   local items, sum = {}, 0
-  for _, row in ipairs(rs.rows) do
-    local v = C.num(row[vi])
-    if v and v > 0 then
-      items[#items + 1] = { label = C.text(row[li]), value = v }
-      sum = sum + v
+  local wide = nn(show.value_columns)
+  if wide and not nn(show.value_column) then -- wide data: a slice per column of the first row
+    local row = rs.rows[1] or {}
+    for _, e in ipairs(wide) do
+      local col = type(e) == "table" and nn(e.column) or e
+      local v = C.num(row[C.col(rs, col, "value_columns")])
+      if v and v > 0 then
+        items[#items + 1] =
+          { label = type(e) == "table" and nn(e.label) or tostring(col), value = v }
+        sum = sum + v
+      end
+    end
+  else
+    local li = C.col(rs, nn(show.label_column), "label_column")
+    local vi = C.col(rs, nn(show.value_column), "value_column")
+    for _, row in ipairs(rs.rows) do
+      local v = C.num(row[vi])
+      if v and v > 0 then
+        items[#items + 1] = { label = C.text(row[li]), value = v }
+        sum = sum + v
+      end
     end
   end
   -- show.sort (asc / desc by value) and show.top: the first N, the rest as one slice

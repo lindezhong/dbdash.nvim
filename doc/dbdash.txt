@@ -882,6 +882,9 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --gap                         bar, histogram, waterfall: bar: columns or
                                 lines between categories; funnel: chart:
                                 between stages
+  --start-angle                 pie (circle): where the slices start,
+                                degrees clockwise from 12 o'clock
+  --direction                   pie (circle): clockwise, counterclockwise
   --position                    legend: right, bottom, top, left; bar
                                 value: end, inside
   --display-mode                legend: list, table (of legend_calcs)
@@ -1521,7 +1524,9 @@ Shares of a whole, as a proportional bar (default) or a circle: >
   show: { type: pie, label_column: dept, value_column: n }
 <Fields:
 
-  label_column, value_column   the slices (both required)
+  label_column, value_column   the slices (both required, or:)
+  value_columns  wide data: a slice per column of the first row (names or
+                 `{ column, label }`)
   sort           asc or desc: by value
   top            the first N slices, the rest in one
   other_label    that slice's name (default "Other"; styled `series.other`)
@@ -1532,7 +1537,9 @@ Style: `series` (a slice), `series.other`, `chart { --hole, --angle, --rose }`
 (circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut, 0.5 and
 more shows the total; `--angle: 180` draws the upper half, 240 a horseshoe;
 `--rose: radius` draws a Nightingale rose, ECharts roseType: the slices'
-angles equal, their radii following their values, `area` their areas), `legend
+angles equal, their radii following their values, `area` their areas;
+`--start-angle: 90` starts the slices at 3 o'clock, degrees clockwise from 12;
+`--direction: counterclockwise` turns them the other way), `legend
 { --position }`, `legend-item label`, `value`, `percent`. Renderers: `bar`
 (default) and `circle` (on a canvas). Example: `example/charts/pie.yaml`.
 

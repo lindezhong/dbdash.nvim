@@ -46,7 +46,7 @@ end
 ---Fill the circle: each pixel takes the color of the slice its angle falls in along the
 ---sweep (lib/arc.lua: clockwise from 12 o'clock; 180 / 240 left to right over the top); a
 ---hole of donut * r.
-local function fill(canvas, items, sum, donut, angle, rose)
+local function fill(canvas, items, sum, donut, angle, rose, start, ccw)
   local arc = require("dbdash.render.charts.lib.arc")
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local cx, cy = wpx / 2, hpx / 2
@@ -67,7 +67,7 @@ local function fill(canvas, items, sum, donut, angle, rose)
     for x = 0, wpx - 1 do
       local dx, dy = x + 0.5 - cx, y + 0.5 - cy
       local d2 = dx * dx + dy * dy
-      local f = d2 <= r * r and d2 >= (donut * r) ^ 2 and arc.fraction(dx, dy, angle)
+      local f = d2 <= r * r and d2 >= (donut * r) ^ 2 and arc.fraction(dx, dy, angle, start, ccw)
       if f then
         local slice = #items
         for i, b in ipairs(bounds) do
@@ -165,16 +165,18 @@ function M.render(rs, show, ctx)
   local donut = math.max(0, math.min(chart["--hole"] or 0, 0.9))
   local angle = chart["--angle"] or 360
   local rose = chart["--rose"] ~= "none" and chart["--rose"] or nil
+  -- --start-angle, --direction (ECharts startAngle, clockwise; Plotly rotation, direction)
+  local start, ccw = require("dbdash.render.charts.lib.arc").placement(chart)
   if lw > ctx.width then -- shorten labels until the legend fits the window
     legend = P.legend(items, sum, show, math.max(3, 30 - (lw - ctx.width)), ctx)
     lw = legend_width(legend)
   end
-  local cols, rows, beside = size(ctx, legend, lw, pos, angle)
+  local cols, rows, beside = size(ctx, legend, lw, pos, start and 360 or angle)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
-  fill(canvas, items, sum, donut, angle, rose)
+  fill(canvas, items, sum, donut, angle, rose, start, ccw)
   local body, body_hl = canvas:render()
   if angle < 360 then -- keep the rows the sweep covers
-    local keep = require("dbdash.render.charts.lib.arc").rows(rows, angle)
+    local keep = require("dbdash.render.charts.lib.arc").rows(rows, angle, start)
     body = { unpack(body, 1, keep) }
     body_hl = vim.tbl_filter(function(h)
       return h.row < keep

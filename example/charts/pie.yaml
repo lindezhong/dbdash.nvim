@@ -137,3 +137,17 @@ panels:
       value_column: visits
     style:
       chart: { renderer: circle, --rose: radius }
+  - query:
+      sql: |
+        SELECT 520 AS web, 310 AS app, 170 AS store
+    show:
+      type: pie
+      title: "value_columns: wide data; --start-angle, --direction"
+      description: |
+        `value_columns` makes a slice of each column of the first row (wide data, names or
+        `{ column, label }`). `chart { --start-angle: 90 }` starts the slices at 3 o'clock
+        (degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),
+        `--direction: counterclockwise` turns them the other way.
+      value_columns: [web, app, { column: store, label: retail }]
+    style:
+      chart: { renderer: circle, --start-angle: 90, --direction: counterclockwise }
