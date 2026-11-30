@@ -57,6 +57,7 @@ M.numeric_ticks = numeric_ticks
 ---@field label string
 ---@field group string
 ---@field points dbdash.render.PlotPoint[]
+---@field hidden boolean? series { display: none }: no points, not in the legend
 
 ---Collect the series to plot.
 ---@return dbdash.render.PlotSeries[] series
@@ -301,16 +302,16 @@ end
 ---@return table spec, integer cols, integer rows
 local function frame_spec(plot, axes)
   local ctx = plot.ctx
-  local legend = {}
+  local legend, values = {}, {} -- the shown series, their real values for the calcs
   for i, s in ipairs(plot.series) do
-    legend[i] =
-      { label = s.label, group = s.group, label_group = C.item_hl(ctx, "legend", i, "legend") }
-  end
-  local values = {} -- each series' real values, for the legend's calcs
-  for i, s in ipairs(plot.series) do
-    values[i] = {}
-    for _, p in ipairs(s.points) do
-      values[i][#values[i] + 1] = p.real
+    if not s.hidden then
+      local v = {}
+      for _, p in ipairs(s.points) do
+        v[#v + 1] = p.real
+      end
+      values[#values + 1] = v
+      legend[#legend + 1] =
+        { label = s.label, group = s.group, label_group = C.item_hl(ctx, "legend", i, "legend") }
     end
   end
   local spec = {
@@ -319,7 +320,7 @@ local function frame_spec(plot, axes)
     placement = axes.placement,
     legend = legend,
     legend_calcs = C.legend_calcs(plot.show, legend, values, axes.ynumber),
-    legend_position = C.legend_position(ctx, #plot.series),
+    legend_position = C.legend_position(ctx, #legend),
     height = ctx.plot_height,
   }
   -- Size the margin with a first set of tick labels, then compute the real ticks.
@@ -610,6 +611,11 @@ function M.render(rs, show, ctx, kind)
   local stacked = (kind == "area" and nn(show.stacked)) or false ---@type boolean|string
   stacked = (stacked == true or stacked == "percent") and stacked or false
   local series, xaxis = collect(rs, show, ctx, kind)
+  for i, s in ipairs(series) do -- series { display: none }: kept for their numbers, empty
+    if not C.shown(ctx, i, s.label) then
+      s.hidden, s.points = true, {}
+    end
+  end
   local plot = {
     ctx = ctx,
     show = show,

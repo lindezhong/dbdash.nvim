@@ -290,6 +290,15 @@ function M.color(ctx, _, i, _, name)
   return ctx.css:hl("series", M.series_spec(i, name)) or ctx.palette(i)
 end
 
+---Whether the i-th series (named `name`) is drawn: its element's display is not none
+---(series { display: none } hides it: not drawn, not in the legend; Chart.js hidden).
+function M.shown(ctx, i, name)
+  local node = require("dbdash.render.content.find").item(ctx.css.node, "series", i)
+  local st = node and require("dbdash.css.style").get(node)
+    or ctx.css:get("series", M.series_spec(i, name))
+  return st.display ~= "none"
+end
+
 ---Highlight group of an item's element (render/content/chart.lua: "legend", "marks", ...),
 ---else of the chart's part `tag` (charts drawn without their content).
 function M.item_hl(ctx, kind, i, tag, child)

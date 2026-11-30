@@ -383,3 +383,20 @@ panels:
       legend_calcs: [mean, max, lastNotNull]
     style:
       legend: { --position: bottom, --display-mode: table, --sort: mean, --sort-desc: true }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 900 + abs(random() % 200) AS total,
+               80 + abs(random() % 40) AS errors, 20 + abs(random() % 20) AS retries
+        FROM h
+    show:
+      type: line
+      title: "series { display: none }"
+      description: |
+        `series.<name> { display: none }` hides a series (Chart.js `hidden`): it is not drawn,
+        not in the legend and not in the axis' range, so the others fill the plot (here the
+        large `total` is hidden).
+      x_column: hour
+      y_columns: [total, errors, retries]
+    style:
+      series.total: { display: none }

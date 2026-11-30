@@ -22,6 +22,7 @@ local M = { name = "vertical" }
 ---@field index integer its column
 ---@field mark "bar"|"line"
 ---@field axis "y"|"y2"
+---@field n integer? its number among all of them (shown ones: C.shown)
 
 ---The series of y_columns (names, or { column, label, mark, axis }; a name is a bar on y).
 ---@return dbdash.render.charts.combo.Series[]
@@ -135,32 +136,41 @@ local function sized(ctx, spec, y, y2)
   return ctx.frame.plot_size(ctx, spec)
 end
 
-function M.render(rs, show, ctx)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local series = M.series(rs, show)
-  local stacked = nn(show.stacked) == true
-  local axes, a2 = C.axes(show), y2_axis(show)
-  local r = ranges(rs, series, stacked)
-  local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax, axes.ysoft)
-  local lo2, hi2 = C.limits(ctx, r.y2[1], r.y2[2], a2.min, a2.max)
-  local legend = {}
+---The legend of the series, and its calcs (C.legend_calcs) of their values.
+local function legend_of(ctx, show, rs, series, axes)
+  local legend, values = {}, {}
   for i, s in ipairs(series) do
     legend[i] = {
       label = s.label,
-      group = C.color(ctx, show, i, nil, s.label),
-      label_group = C.item_hl(ctx, "legend", i, "legend"),
+      group = C.color(ctx, show, s.n, nil, s.label),
+      label_group = C.item_hl(ctx, "legend", s.n, "legend"),
       symbol = s.mark == "line" and "─" or "■",
     }
-  end
-  local values = {} -- each series' values, for the legend's calcs
-  for i, s in ipairs(series) do
     values[i] = {}
     for _, row in ipairs(rs.rows) do
       values[i][#values[i] + 1] = C.num(row[s.index])
     end
   end
+  return legend, C.legend_calcs(show, legend, values, axes.ynumber)
+end
+
+function M.render(rs, show, ctx)
+  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local series = {} -- the shown ones (C.shown), each keeping its number n
+  for i, s in ipairs(M.series(rs, show)) do
+    if C.shown(ctx, i, s.label) then
+      s.n = i
+      series[#series + 1] = s
+    end
+  end
+  local stacked = nn(show.stacked) == true
+  local axes, a2 = C.axes(show), y2_axis(show)
+  local r = ranges(rs, series, stacked)
+  local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax, axes.ysoft)
+  local lo2, hi2 = C.limits(ctx, r.y2[1], r.y2[2], a2.min, a2.max)
+  local legend, calcs = legend_of(ctx, show, rs, series, axes)
   local spec = {
-    legend_calcs = C.legend_calcs(show, legend, values, axes.ynumber),
+    legend_calcs = calcs,
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     right_axes = r.y2[3] and { { labels = {}, label = a2.title } } or nil,

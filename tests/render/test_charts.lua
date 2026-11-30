@@ -63,6 +63,31 @@ T["legend: calcs, a table, top and left, sorted"] = function()
   eq(out.lines[1]:find("legend_calcs: unknown reduce 'avg'", 1, true) ~= nil, true)
 end
 
+T["series { display: none }: not drawn, not in the legend (line, bar, combo)"] = function()
+  local hide = { ["series:nth-child(1)"] = { display = "none" } }
+  local function text(o)
+    return table.concat(o.lines, "\n")
+  end
+  local line =
+    render.render(fx.hourly_visits(), LINE, vim.tbl_extend("force", SIZE, { style = hide }))
+  eq(
+    { text(line):find("visits", 1, true), text(line):find("Signups", 1, true) ~= nil },
+    { nil, false }
+  )
+  golden(LINE, fx.hourly_visits(), "hidden_series", hide)
+  local bar = { type = "bar", x_column = "department", y_columns = { "headcount", "id" } }
+  local o = render.render(fx.departments(), bar, vim.tbl_extend("force", SIZE, { style = hide }))
+  eq(text(o):find("headcount", 1, true), nil)
+  eq(#text(o) < #text(render.render(fx.departments(), bar, SIZE)), true)
+  local combo = {
+    type = "combo",
+    x_column = "department",
+    y_columns = { "headcount", { column = "id", mark = "line" } },
+  }
+  o = render.render(fx.departments(), combo, vim.tbl_extend("force", SIZE, { style = hide }))
+  eq(text(o):find("headcount", 1, true), nil)
+end
+
 T["line asciichart"] = function()
   golden(LINE, fx.hourly_visits(), "visits", chart("asciichart"))
 end

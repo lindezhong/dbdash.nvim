@@ -1112,7 +1112,9 @@ Line, area and bar charts take their series in one of two shapes:
 An x column of numbers is a numeric axis; anything else is categories in the
 order of the rows. A series is the `series` element `series:nth-child(N)`
 (`series.<name>` when its name is an identifier): its color is its
-`color`, else the palette's Nth (`palette`: theme or tableau, |dbdash-css|).
+`color`, else the palette's Nth (`palette`: theme or tableau, |dbdash-css|);
+`display: none` hides it (line, area, scatter, bubble, bar, combo: not drawn,
+not in the legend, not in the range; Chart.js hidden).
 The legend shows with two series or more (`legend { display: none }` hides
 it, `legend { --position: bottom | top | left }` moves it under, above or
 left of the chart). `legend_calcs` adds each series' calculations to it

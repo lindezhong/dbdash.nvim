@@ -606,6 +606,29 @@ end
 
 ---Bars from x_column and y_column / y_columns / series_column (bar charts), sorted and
 ---cut to style.top. Returns the bars and the legend (several series).
+---The legend and the bars' segments without the hidden series (C.shown).
+local function without_hidden(ctx, bars, legend)
+  local hidden, kept = {}, {}
+  for i, e in ipairs(legend) do
+    if C.shown(ctx, i, e.label) then
+      kept[#kept + 1] = e
+    else
+      hidden[e.label] = true
+    end
+  end
+  if #kept == #legend then
+    return legend
+  end
+  for _, b in ipairs(bars) do
+    if b.segments then
+      b.segments = vim.tbl_filter(function(sg)
+        return not hidden[sg.series]
+      end, b.segments)
+    end
+  end
+  return kept
+end
+
 ---The legend's calcs (C.legend_calcs) of each series' values, by its label.
 local function legend_calcs(show, bars, legend)
   local by = {}
@@ -710,6 +733,7 @@ function M.from_show(rs, show, ctx)
     end
   end
   if legend then
+    legend = without_hidden(ctx, bars, legend)
     legend.calcs = legend_calcs(show, bars, legend)
   end
   return ordered(bars, show), legend
