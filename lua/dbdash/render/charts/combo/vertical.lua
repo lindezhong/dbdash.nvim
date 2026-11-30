@@ -6,10 +6,11 @@
 --          │ ██  ██  ██  ██  ██  ██  ██ │
 --        0 │ ██  ██  ██  ██  ██  ██  ██ │ 0%
 --          └──────────────────────────────┘
--- y_columns entries are { column, label, mark: bar | line, axis: y | y2 }: bars side by
+-- y_columns entries are { column, label, mark: bar | line, axis: y | y2 | y3 ... }: bars side by
 -- side (or stacked, show.stacked) in each x value's slot, lines (on a braille canvas, over
--- the bars) through the slots' middles; a series on y2 uses the right axis
--- (axes.y2_axis). The x values are categories in row order.
+-- the bars) through the slots' middles; a series on y2, y3, ... uses a right axis
+-- (axes.y2_axis, axes.y3_axis, ...; outwards in their order). The x values are categories
+-- in row order.
 local C = require("dbdash.render.charts.lib.common")
 local bars = require("dbdash.render.charts.lib.bars")
 local W = require("dbdash.util.width")
@@ -21,7 +22,7 @@ local M = { name = "vertical" }
 ---@field label string
 ---@field index integer its column
 ---@field mark "bar"|"line"
----@field axis "y"|"y2"
+---@field axis string y, or a right axis: y2, y3, ...
 ---@field n integer? its number among all of them (shown ones: C.shown)
 
 ---The series of y_columns (names, or { column, label, mark, axis }; a name is a bar on y).
@@ -35,15 +36,15 @@ function M.series(rs, show)
       label = s.label,
       index = s.index,
       mark = nn(spec.mark) == "line" and "line" or "bar",
-      axis = nn(spec.axis) == "y2" and "y2" or "y",
+      axis = tostring(nn(spec.axis) or "y"):match("^y%d*$") and nn(spec.axis) or "y",
     }
   end
   return out
 end
 
----The settings of axes.y2_axis (as C.axes' of y_axis).
-local function y2_axis(show)
-  local a = nn((nn(show.axes) or {}).y2_axis) or {}
+---The settings of a right axis, axes.<name>_axis (as C.axes' of y_axis).
+local function side_axis(show, name)
+  local a = nn((nn(show.axes) or {})[name .. "_axis"]) or {}
   return {
     title = nn(a.title),
     min = tonumber(nn(a.min_value)),
@@ -54,15 +55,18 @@ end
 
 ---The range of each axis over its series: bars from zero (stacked: their sums).
 local function ranges(rs, series, stacked)
-  local r = { y = { 0, 0, false }, y2 = { 0, 0, false } }
+  local r = { y = { 0, 0, false } }
+  for _, s in ipairs(series) do
+    r[s.axis] = r[s.axis] or { 0, 0, false }
+  end
   for _, row in ipairs(rs.rows) do
-    local pos = { y = 0, y2 = 0 }
+    local pos = {}
     for _, s in ipairs(series) do
       local v = C.num(row[s.index])
       if v then
         local a = r[s.axis]
         if s.mark == "bar" and stacked then
-          pos[s.axis] = pos[s.axis] + v
+          pos[s.axis] = (pos[s.axis] or 0) + v
           v = pos[s.axis]
         end
         if not a[3] and s.mark == "line" then
@@ -118,22 +122,41 @@ local function draw_marks(ctx, show, rs, series, g, row_of)
 end
 
 ---Size the plot with the ticks of the left axis (y = { lo, hi, format }) and of the right
----one (y2, or nil): their labels take room, and the rows decide where the ticks go.
+---ones (each { lo, hi, format, axis }, `axis` its frame's right axis): their labels take
+---room, and the rows decide where the ticks go.
 ---@return integer cols, integer rows
-local function sized(ctx, spec, y, y2)
+local function sized(ctx, spec, y, rights)
   local _, labels = C.y_ticks(ctx, y[1], y[2], 15, y[3])
   spec.ylabels = labels
-  local right = spec.right_axes and spec.right_axes[#spec.right_axes] -- y2: the outer one
-  if y2 then
-    local _, labels2 = C.y_ticks(ctx, y2[1], y2[2], 15, y2[3])
-    right.labels = labels2
+  for _, a in ipairs(rights) do
+    a.axis.labels = select(2, C.y_ticks(ctx, a[1], a[2], 15, a[3]))
   end
   local _, rows = ctx.frame.plot_size(ctx, spec)
   spec.yticks, spec.ylabels = C.y_ticks(ctx, y[1], y[2], rows, y[3])
-  if y2 then
-    right.ticks, right.labels = C.y_ticks(ctx, y2[1], y2[2], rows, y2[3])
+  for _, a in ipairs(rights) do
+    a.axis.ticks, a.axis.labels = C.y_ticks(ctx, a[1], a[2], rows, a[3])
   end
   return ctx.frame.plot_size(ctx, spec)
+end
+
+---The right axes (y2, y3, ... in their order) of the ranges `r`: each one's limits (by
+---name), its ticks' settings for `sized`, and its frame's right axis.
+local function right_axes_of(ctx, show, r)
+  local lims, rights, right_axes = {}, {}, {}
+  local names = vim.tbl_filter(function(k)
+    return k ~= "y" and r[k][3]
+  end, vim.tbl_keys(r))
+  table.sort(names, function(a, b)
+    return tonumber(a:sub(2)) < tonumber(b:sub(2))
+  end)
+  for _, name in ipairs(names) do
+    local a = side_axis(show, name)
+    local l, h = C.limits(ctx, r[name][1], r[name][2], a.min, a.max)
+    lims[name] = { l, h }
+    right_axes[#right_axes + 1] = { labels = {}, label = a.title }
+    rights[#rights + 1] = { l, h, a.number, axis = right_axes[#right_axes] }
+  end
+  return lims, rights, right_axes
 end
 
 ---The legend of the series, and its calcs (C.legend_calcs) of their values.
@@ -164,22 +187,23 @@ function M.render(rs, show, ctx)
     end
   end
   local stacked = nn(show.stacked) == true
-  local axes, a2 = C.axes(show), y2_axis(show)
+  local axes = C.axes(show)
   local r = ranges(rs, series, stacked)
   local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax, axes.ysoft)
-  local lo2, hi2 = C.limits(ctx, r.y2[1], r.y2[2], a2.min, a2.max)
+  local lims, rights, right_axes = right_axes_of(ctx, show, r)
+  lims.y = { lo, hi }
   local legend, calcs = legend_of(ctx, show, rs, series, axes)
   local spec = {
     legend_calcs = calcs,
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
-    right_axes = r.y2[3] and { { labels = {}, label = a2.title } } or nil,
+    right_axes = #right_axes > 0 and right_axes or nil,
     placement = axes.placement,
     height = ctx.plot_height,
     legend = legend,
     legend_position = C.legend_position(ctx, #series),
   }
-  local cols, rows = sized(ctx, spec, { lo, hi, axes.ynumber }, r.y2[3] and { lo2, hi2, a2.number })
+  local cols, rows = sized(ctx, spec, { lo, hi, axes.ynumber }, rights)
   local n = math.max(1, #rs.rows)
   local slot = math.max(1, math.floor(cols / n))
   local nbars = 0
@@ -189,10 +213,7 @@ function M.render(rs, show, ctx)
   local gap = ctx.css:get("bar")["--gap"] or (slot > 2 and 1 or 0)
   local bw = math.max(1, math.floor((slot - gap) / ((stacked or nbars == 0) and 1 or nbars)))
   local function height_of(v, axis)
-    local l, h = lo, hi
-    if axis == "y2" then
-      l, h = lo2, hi2
-    end
+    local l, h = lims[axis][1], lims[axis][2]
     return h > l and math.max(0, v - l) / (h - l) * rows or 0
   end
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
@@ -203,7 +224,12 @@ function M.render(rs, show, ctx)
   for k, row in ipairs(rs.rows) do
     local c0 = (k - 1) * slot
     local center = c0 + slot / 2
-    local b, top = 0, { y = 0, y2 = 0 }
+    local b, top =
+      0, setmetatable({}, {
+        __index = function()
+          return 0
+        end,
+      })
     for i, s in ipairs(series) do
       local v = C.num(row[s.index])
       if v and s.mark == "bar" then

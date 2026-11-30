@@ -88,6 +88,43 @@ T["series { display: none }: not drawn, not in the legend (line, bar, combo)"] =
   eq(text(o):find("headcount", 1, true), nil)
 end
 
+T["combo: right axes y2, y3, outwards"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "m", type = "string" },
+    { name = "orders", type = "integer" },
+    { name = "rate", type = "number" },
+    { name = "ms", type = "integer" },
+  }, { { "Jan", 120, 0.12, 900 }, { "Feb", 150, 0.18, 1400 }, { "Mar", 90, 0.09, 2100 } })
+  local show = {
+    type = "combo",
+    x_column = "m",
+    y_columns = {
+      "orders",
+      { column = "rate", mark = "line", axis = "y2" },
+      { column = "ms", mark = "line", axis = "y3" },
+    },
+    axes = {
+      y2_axis = { title = "rate", format = "{:.0%}" },
+      y3_axis = { title = "ms", unit = "ms" },
+    },
+  }
+  golden(show, rs, "three_axes")
+  local o = render.render(rs, show, SIZE)
+  eq(o.lines[1]:match("rate%s+ms%s*$") ~= nil, true) -- the titles, outwards
+end
+
+T["calendar: days to dates without os.date (before 1970 too)"] = function()
+  local K = require("dbdash.render.charts.calendar.common")
+  eq({ K.civil(0) }, { 1970, 1, 1 })
+  eq({ K.civil(-1) }, { 1969, 12, 31 })
+  eq({ K.civil(-25567) }, { 1900, 1, 1 })
+  eq({ K.civil(11016) }, { 2000, 2, 29 })
+  for d = 20000, 21000, 37 do
+    local t = os.date("!*t", d * 86400) --[[@as osdate]]
+    eq({ K.civil(d) }, { t.year, t.month, t.day })
+  end
+end
+
 T["line asciichart"] = function()
   golden(LINE, fx.hourly_visits(), "visits", chart("asciichart"))
 end

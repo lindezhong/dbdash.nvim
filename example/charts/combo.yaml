@@ -62,3 +62,23 @@ panels:
     style:
       bar: { --gap: 2 }
       "series:nth-child(3)": { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 120 AS orders, 0.12 AS refund_rate, 900 AS p99
+        UNION ALL SELECT 'Feb', 150, 0.18, 1400 UNION ALL SELECT 'Mar', 90, 0.09, 2100
+        UNION ALL SELECT 'Apr', 130, 0.11, 1200
+    show:
+      type: combo
+      title: "axes y2, y3: several right axes"
+      description: |
+        A series' `axis` may be any of y2, y3, ... (Chart.js `yAxisID`): each is a right
+        axis, outwards in their order, with its own `axes.y3_axis` (title, range, format,
+        unit).
+      x_column: month
+      y_columns:
+        - orders
+        - { column: refund_rate, label: refunds, mark: line, axis: y2 }
+        - { column: p99, mark: line, axis: y3 }
+      axes:
+        y2_axis: { title: refunds, format: "{:.0%}" }
+        y3_axis: { title: p99, unit: ms }

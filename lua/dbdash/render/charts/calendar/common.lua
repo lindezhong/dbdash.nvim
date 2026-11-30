@@ -87,19 +87,33 @@ function M.weekday_label(days, r)
   return WEEKDAYS[M.weekday(days.start + r) + 1]
 end
 
+---The year, month and day of day number `d` (days since 1970-01-01, before it too:
+---Windows' os.date has no times before 1970), Howard Hinnant's civil_from_days.
+---@return integer year, integer month, integer day
+function M.civil(d)
+  local z = d + 719468
+  local era = math.floor(z / 146097)
+  local doe = z - era * 146097
+  local yoe = math.floor(
+    (doe - math.floor(doe / 1460) + math.floor(doe / 36524) - math.floor(doe / 146096)) / 365
+  )
+  local doy = doe - (365 * yoe + math.floor(yoe / 4) - math.floor(yoe / 100))
+  local mp = math.floor((5 * doy + 2) / 153)
+  local day = doy - math.floor((153 * mp + 2) / 5) + 1
+  local month = mp < 10 and mp + 3 or mp - 9
+  return yoe + era * 400 + (month <= 2 and 1 or 0), month, day
+end
+
 ---The month whose 1st is in the week at column `w` ("Nov"), else for the first week shown
 ---its own month (and true: it gives way to the next label), else nil.
 ---@return string? label, boolean? fallback
 function M.month_label(days, w, first_week)
   local function month(d)
-    return MONTHS[
-      (os.date("!*t", d * DAY) --[[@as osdate]]).month
-    ]
+    return MONTHS[select(2, M.civil(d))]
   end
   local d0 = days.start + w * 7
   for k = 0, 6 do
-    local f = os.date("!*t", (d0 + k) * DAY) --[[@as osdate]]
-    if f.day == 1 then
+    if select(3, M.civil(d0 + k)) == 1 then
       return month(d0 + k), false
     end
   end

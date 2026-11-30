@@ -791,10 +791,12 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                              *dbdash-schema-series.axis* >yaml
             axis:
-              enum: [y, y2]
+              type: string
+              pattern: "^y([2-9]|[1-9][0-9])?$"
               default: y
               description: >-
-                combo: on the left axis or the right one (axes.y2_axis).
+                combo: on the left axis (y) or a right one (y2, y3, ...:
+                axes.y2_axis, axes.y3_axis, ...; outwards in their order).
 <
                                      *dbdash-schema-series.error_column* >yaml
             error_column:
@@ -957,6 +959,12 @@ configs (|dbdash-examples|). Every field has a tag:
               $ref: "#/definitions/axis"
               description: >-
                 combo: the right axis, of the series with axis: y2.
+          patternProperties:
+            "^y([3-9]|[1-9][0-9])_axis$":
+              $ref: "#/definitions/axis"
+              description: >-
+                combo: the further right axes (y3_axis, ...), of the series
+                with that axis.
 <
                                             *dbdash-schema-show.stacked* >yaml
         stacked:
