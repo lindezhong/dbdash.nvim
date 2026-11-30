@@ -1290,6 +1290,22 @@ configs (|dbdash-examples|). Every field has a tag:
             violin: the kernel density's bandwidth, in the values' units
             (default Silverman's rule of thumb).
 <
+                                         *dbdash-schema-show.scale_mode* >yaml
+        scale_mode:
+          enum: [width, count]
+          default: width
+          description: >-
+            violin: every violin as wide at its peak, or by how many values
+            it has (Plotly scalemode).
+<
+                                          *dbdash-schema-show.span_mode* >yaml
+        span_mode:
+          enum: [hard, soft]
+          default: hard
+          description: >-
+            violin: from its smallest to its largest value, or two
+            bandwidths further (Plotly spanmode).
+<
                                       *dbdash-schema-show.source_column* >yaml
         source_column:
           type: string

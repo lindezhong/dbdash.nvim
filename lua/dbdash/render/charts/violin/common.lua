@@ -1,16 +1,38 @@
 -- What a violin chart's renderers share: the values of each category, their kernel
--- density (Gaussian; the bandwidth by Silverman's rule of thumb, else show.bandwidth), and
--- drawing a violin on a canvas.
+-- density (Gaussian; the bandwidth by Silverman's rule of thumb, else show.bandwidth),
+-- each violin's width (show.scale_mode: width, the same for all; count, by how many values
+-- it has; Plotly scalemode) and span (show.span_mode: hard, its smallest to its largest
+-- value; soft, two bandwidths further; Plotly spanmode), and drawing a violin on a canvas.
 local B = require("dbdash.render.charts.boxplot.boxdraw")
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----The categories, their statistics, the range of all values and each one's sorted values
----(boxplot's groups); nil without values.
+---The categories, their statistics, the range of all values (and of the violins' tails,
+---span_mode: soft) and each one's sorted values (boxplot's groups); nil without values.
 function M.data(rs, show)
-  return B.groups(rs, show)
+  local order, stats, lo, hi, values = B.groups(rs, show)
+  if order then
+    ---@cast lo -nil
+    ---@cast hi -nil
+    for _, sp in ipairs(M.spans(values, stats, show)) do
+      lo, hi = math.min(lo, sp[1]), math.max(hi, sp[2])
+    end
+  end
+  return order, stats, lo, hi, values
+end
+
+---Each violin's span: its smallest to its largest value (span_mode: hard, the default),
+---else two bandwidths beyond them (soft).
+---@return { [1]: number, [2]: number }[]
+function M.spans(values, stats, show)
+  local out = {}
+  for i, vs in ipairs(values) do
+    local pad = nn(show.span_mode) == "soft" and 2 * M.bandwidth(vs, show, stats[i]) or 0
+    out[i] = { stats[i].min - pad, stats[i].max + pad }
+  end
+  return out
 end
 
 ---The bandwidth of `values` (sorted): show.bandwidth, else Silverman's rule of thumb
@@ -43,20 +65,30 @@ function M.density(values, h, y)
   return sum / (#values * h * math.sqrt(2 * math.pi))
 end
 
----Each category's density at `steps` + 1 points from lo to hi, and the largest of all.
----@return number[][] densities, number top
+---Each category's width at `steps` + 1 points from lo to hi (its density, 1 at its peak;
+---scale_mode: count, times its share of the most values), the largest (1), and each one's
+---factor from a density to its width.
+---@return number[][] widths, number top, number[] scale
 function M.densities(values, stats, show, lo, hi, steps)
-  local out, top = {}, 0
+  local out, scale, most = {}, {}, 0
+  for _, vs in ipairs(values) do
+    most = math.max(most, #vs)
+  end
   for i, vs in ipairs(values) do
     local h = M.bandwidth(vs, show, stats[i])
+    local raw, peak = {}, 0
+    for k = 0, steps do
+      raw[k] = #vs > 0 and M.density(vs, h, lo + (hi - lo) * k / steps) or 0
+      peak = math.max(peak, raw[k])
+    end
+    local share = nn(show.scale_mode) == "count" and #vs / math.max(most, 1) or 1
+    scale[i] = peak > 0 and share / peak or 0
     out[i] = {}
     for k = 0, steps do
-      local d = M.density(vs, h, lo + (hi - lo) * k / steps)
-      out[i][k] = d
-      top = math.max(top, d)
+      out[i][k] = raw[k] * scale[i]
     end
   end
-  return out, top
+  return out, 1, scale
 end
 
 ---The two values of split_column (its first two, in order of appearance) and each
@@ -122,13 +154,14 @@ function M.jitter(k, half)
   return ((k * 37) % 19 / 18 - 0.5) * half
 end
 
----The groups of the i-th violin's parts: its body (the series' color), its median and its
----box (false when hidden).
+---The groups of the i-th violin's parts: its body (the series' color), its median, its
+---box and its mean (false when hidden; mean { display: block }, Plotly meanline).
 function M.groups(ctx, show, i, name)
   local body = C.color(ctx, show, i, nil, name)
   local _, median = C.item_part(ctx, "series", i, "median", ctx.css:hl("median"))
   local shown, box = C.item_part(ctx, "series", i, "box", ctx.css:hl("box"))
-  return body, median, shown and box or false
+  local mshown, mean = C.item_part(ctx, "series", i, "mean", ctx.css:hl("mean"))
+  return body, median, shown and box or false, mshown and mean or false
 end
 
 return M

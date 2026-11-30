@@ -116,3 +116,23 @@ panels:
       side: positive
     style:
       chart: { renderer: horizontal }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) FROM n WHERE i <= 20
+    show:
+      type: violin
+      title: "scale_mode: count, span_mode: soft, mean"
+      description: |
+        `scale_mode: count` makes web (20 values) narrower than api (60); `span_mode: soft`
+        lets the tails go two bandwidths past the values (Plotly scalemode, spanmode).
+        `mean { display: block }` draws the mean as a dashed line (Plotly meanline).
+      category_column: service
+      value_column: ms
+      scale_mode: count
+      span_mode: soft
+    style:
+      mean: { display: block, color: DiagnosticWarn }

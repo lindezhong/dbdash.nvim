@@ -2836,6 +2836,31 @@ T["violin: a ridgeline, lower hills over the ones above"] = function()
   eq(text:find("api", 1, true) ~= nil and text:find("web", 1, true) ~= nil, true)
 end
 
+T["violin: scale_mode, span_mode, mean"] = function()
+  local V = require("dbdash.render.charts.violin.common")
+  local B = require("dbdash.render.charts.boxplot.boxdraw")
+  local values = { { 1, 2, 3, 4 }, { 1, 2, 3, 4, 5, 6, 7, 8 } }
+  local stats = { B.stats(vim.deepcopy(values[1])), B.stats(vim.deepcopy(values[2])) }
+  local function peak(d)
+    local m = 0
+    for k = 0, #d do
+      m = math.max(m, d[k])
+    end
+    return m
+  end
+  local w = V.densities(values, stats, {}, 0, 9, 90)
+  eq({ math.floor(peak(w[1]) * 100 + 0.5), math.floor(peak(w[2]) * 100 + 0.5) }, { 100, 100 })
+  local c = V.densities(values, stats, { scale_mode = "count" }, 0, 9, 90)
+  eq({ math.floor(peak(c[1]) * 100 + 0.5), math.floor(peak(c[2]) * 100 + 0.5) }, { 50, 100 })
+  local hard, soft = V.spans(values, stats, {}), V.spans(values, stats, { span_mode = "soft" })
+  eq({ hard[1][1], hard[1][2] }, { 1, 4 })
+  eq(soft[1][1] < 1 and soft[1][2] > 4, true)
+  local _, _, lo, hi = V.data(latencies(), vim.tbl_extend("force", VIOLIN, { span_mode = "soft" }))
+  local _, _, hlo, hhi = V.data(latencies(), VIOLIN)
+  eq(lo < hlo and hi > hhi, true) -- the axis covers the tails
+  golden(VIOLIN, latencies(), "mean", { mean = { display = "block", color = "#ff0000" } })
+end
+
 T["violin: bandwidth, density"] = function()
   local V = require("dbdash.render.charts.violin.common")
   local values = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }

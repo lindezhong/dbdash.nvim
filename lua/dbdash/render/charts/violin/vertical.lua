@@ -40,6 +40,7 @@ function M.render(rs, show, ctx)
   local canvas = ctx.canvas(cols, rows, { 0, cols }, { lo, hi })
   local hpx = canvas:height_px()
   local dens, top = V.densities(values, stats, show, lo, hi, hpx - 1)
+  local spans = V.spans(values, stats, show)
   local names, split = V.split(rs, show, order)
   local sdens, sgroups
   if split and names then -- a density for each half; the scale the largest of them all
@@ -69,14 +70,14 @@ function M.render(rs, show, ctx)
   local _, pg = C.item_part(ctx, "series", 1, "point", ctx.css:hl("point"))
   local show_points = C.item_style(ctx, "series", 1, "point", "point").display ~= "none"
   for i, name in ipairs(order) do
-    local body, median, box = V.groups(ctx, show, i, name)
+    local body, median, box, mean = V.groups(ctx, show, i, name)
     local center = (i - 0.5) * slot * canvas.px_x
     local half = slot * canvas.px_x * 0.45
     for _, h in ipairs(V.halves(show, i, dens, sdens, body, sgroups)) do
       for py = 0, hpx - 1 do
         local y = lo + (hi - lo) * py / (hpx - 1)
         local w = top > 0 and (h.dens[py] or 0) / top * half or 0
-        if w >= 0.5 and y >= stats[i].min and y <= stats[i].max then
+        if w >= 0.5 and y >= spans[i][1] and y <= spans[i][2] then
           local a, b = center, center + w
           if h.dir < 0 then
             a, b = center - w, center
@@ -95,6 +96,9 @@ function M.render(rs, show, ctx)
     local xc = (i - 0.5) * slot
     local mw = slot * 0.3
     canvas:line(xc - mw, stats[i].median, xc + mw, stats[i].median, median)
+    if mean then -- dashed
+      canvas:line(xc - mw, stats[i].mean, xc + mw, stats[i].mean, mean, 2)
+    end
     if box then
       canvas:line(xc, stats[i].q1, xc, stats[i].q3, box)
     end

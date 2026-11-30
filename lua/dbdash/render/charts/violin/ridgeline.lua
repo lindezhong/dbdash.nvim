@@ -53,18 +53,19 @@ function M.render(rs, show, ctx)
   local cols, rows = ctx.frame.plot_size(ctx, spec)
   local canvas = ctx.canvas(cols, rows, { lo, hi }, { 0, rows })
   local wpx = canvas:width_px()
-  local dens, top = V.densities(values, stats, show, lo, hi, wpx - 1)
+  local dens, top, scale = V.densities(values, stats, show, lo, hi, wpx - 1)
+  local spans = V.spans(values, stats, show)
   local band = (rows - per) / #order -- lines per band; the first hill rises into the top
   spec.yticks = {}
   for i, name in ipairs(order) do
-    local body, median = V.groups(ctx, show, i, name)
+    local body, median, _, mean = V.groups(ctx, show, i, name)
     local base_row = per + i * band -- from the top: the band's baseline
     local base = (rows - base_row) * canvas.px_y -- in pixels from the bottom
     local peak = band * canvas.px_y * M.OVERLAP
     for px = 0, wpx - 1 do
       local x = lo + (hi - lo) * px / (wpx - 1)
       local h = top > 0 and dens[i][px] / top * peak or 0
-      if x >= stats[i].min and x <= stats[i].max then
+      if x >= spans[i][1] and x <= spans[i][2] then
         -- a lower hill covers the one above it where it is: cleared, then drawn
         for py = math.floor(base), math.floor(base + h) do
           clear(canvas, px, py)
@@ -72,10 +73,15 @@ function M.render(rs, show, ctx)
         end
       end
     end
-    local hm = top > 0
-        and V.density(values[i], V.bandwidth(values[i], show, stats[i]), stats[i].median) / top * band * M.OVERLAP
-      or 0
-    canvas:line(stats[i].median, rows - base_row, stats[i].median, rows - base_row + hm, median)
+    local h = V.bandwidth(values[i], show, stats[i])
+    local function up(v, group, dash) -- a line up the hill at v
+      local hv = V.density(values[i], h, v) * scale[i] / top * band * M.OVERLAP
+      canvas:line(v, rows - base_row, v, rows - base_row + hv, group, dash)
+    end
+    up(stats[i].median, median)
+    if mean then
+      up(stats[i].mean, mean, 2)
+    end
     spec.yticks[i] = { row = math.min(rows - 1, math.floor(base_row) - 1), label = labels[i] }
   end
   spec.xticks = require("dbdash.render.charts.lib.xy").numeric_ticks(

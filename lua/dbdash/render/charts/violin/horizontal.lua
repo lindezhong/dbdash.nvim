@@ -35,19 +35,20 @@ function M.render(rs, show, ctx)
   local canvas = ctx.canvas(cols, rows, { lo, hi }, { 0, rows })
   local wpx = canvas:width_px()
   local dens, top = V.densities(values, stats, show, lo, hi, wpx - 1)
+  local spans = V.spans(values, stats, show)
   local slot = rows / #order
   spec.yticks = {}
   local _, pg = C.item_part(ctx, "series", 1, "point", ctx.css:hl("point"))
   local show_points = C.item_style(ctx, "series", 1, "point", "point").display ~= "none"
   for i, name in ipairs(order) do
-    local body, median, box = V.groups(ctx, show, i, name)
+    local body, median, box, mean = V.groups(ctx, show, i, name)
     local yc = rows - (i - 0.5) * slot -- the middle line, from the bottom
     local center, half = yc * canvas.px_y, slot * canvas.px_y * 0.45
     for _, hv in ipairs(V.halves(show, i, dens, nil, body)) do
       for px = 0, wpx - 1 do
         local x = lo + (hi - lo) * px / (wpx - 1)
         local h = top > 0 and (hv.dens[px] or 0) / top * half or 0
-        if h >= 0.5 and x >= stats[i].min and x <= stats[i].max then
+        if h >= 0.5 and x >= spans[i][1] and x <= spans[i][2] then
           local a, b = center, center + h -- positive: the upper half
           if hv.dir < 0 then
             a, b = center - h, center
@@ -65,6 +66,9 @@ function M.render(rs, show, ctx)
     end
     local mh = slot * 0.3
     canvas:line(stats[i].median, yc - mh, stats[i].median, yc + mh, median)
+    if mean then -- dashed
+      canvas:line(stats[i].mean, yc - mh, stats[i].mean, yc + mh, mean, 2)
+    end
     if box then
       canvas:line(stats[i].q1, yc, stats[i].q3, yc, box)
     end
