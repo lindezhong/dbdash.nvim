@@ -221,9 +221,12 @@ dbdash-schema-show.column_list.alias	dbdash-schema.txt	/*dbdash-schema-show.colu
 dbdash-schema-show.column_list.align	dbdash-schema.txt	/*dbdash-schema-show.column_list.align*
 dbdash-schema-show.column_list.column	dbdash-schema.txt	/*dbdash-schema-show.column_list.column*
 dbdash-schema-show.column_list.decimals	dbdash-schema.txt	/*dbdash-schema-show.column_list.decimals*
+dbdash-schema-show.column_list.display	dbdash-schema.txt	/*dbdash-schema-show.column_list.display*
 dbdash-schema-show.column_list.format	dbdash-schema.txt	/*dbdash-schema-show.column_list.format*
 dbdash-schema-show.column_list.height	dbdash-schema.txt	/*dbdash-schema-show.column_list.height*
 dbdash-schema-show.column_list.mappings	dbdash-schema.txt	/*dbdash-schema-show.column_list.mappings*
+dbdash-schema-show.column_list.max	dbdash-schema.txt	/*dbdash-schema-show.column_list.max*
+dbdash-schema-show.column_list.min	dbdash-schema.txt	/*dbdash-schema-show.column_list.min*
 dbdash-schema-show.column_list.no_value	dbdash-schema.txt	/*dbdash-schema-show.column_list.no_value*
 dbdash-schema-show.column_list.prefix	dbdash-schema.txt	/*dbdash-schema-show.column_list.prefix*
 dbdash-schema-show.column_list.thresholds	dbdash-schema.txt	/*dbdash-schema-show.column_list.thresholds*

@@ -1,0 +1,51 @@
+│┏━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+  ^ 0-195 DbDashBorder
+│┃ host ┃ cpu            ┃ trend ┃ meta           ┃ tags         ┃
+  ^ 0-3 DbDashBorder
+  ^ 4-8 DbDashHeader
+  ^ 9-12 DbDashBorder
+  ^ 13-27 DbDashHeader
+  ^ 28-31 DbDashBorder
+  ^ 32-37 DbDashHeader
+  ^ 38-41 DbDashBorder
+  ^ 42-56 DbDashHeader
+  ^ 57-60 DbDashBorder
+  ^ 61-73 DbDashHeader
+  ^ 74-77 DbDashBorder
+│┡━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+  ^ 0-195 DbDashBorder
+││ a    │ ██▌        25  │ ▁▅▃█  │ {              │  web   prod  │
+  ^ 0-3 DbDashBorder
+  ^ 9-12 DbDashBorder
+  ^ 34-37 DbDashBorder
+  ^ 52-55 DbDashBorder
+  ^ 71-74 DbDashBorder
+  ^ 75-87 DbDashCss_Normal_DbDashSeries1___
+  ^ 88-91 DbDashBorder
+││      │                │       │   "zone": "eu" │              │
+  ^ 0-3 DbDashBorder
+  ^ 9-12 DbDashBorder
+  ^ 28-31 DbDashBorder
+  ^ 38-41 DbDashBorder
+  ^ 57-60 DbDashBorder
+  ^ 61-73 DbDashCss_Normal_DbDashSeries1___
+  ^ 74-77 DbDashBorder
+││      │                │       │ }              │              │
+  ^ 0-3 DbDashBorder
+  ^ 9-12 DbDashBorder
+  ^ 28-31 DbDashBorder
+  ^ 38-41 DbDashBorder
+  ^ 57-60 DbDashBorder
+  ^ 61-73 DbDashCss_Normal_DbDashSeries1___
+  ^ 74-77 DbDashBorder
+││ b    │ ██████████ 100 │ █▆▁   │ plain          │  db          │
+  ^ 0-3 DbDashBorder
+  ^ 9-12 DbDashBorder
+  ^ 13-47 DiagnosticError
+  ^ 48-51 DbDashBorder
+  ^ 64-67 DbDashBorder
+  ^ 83-86 DbDashBorder
+  ^ 87-99 DbDashCss_Normal_DbDashSeries1___
+  ^ 100-103 DbDashBorder
+│└──────┴────────────────┴───────┴────────────────┴──────────────┘
+  ^ 0-195 DbDashBorder

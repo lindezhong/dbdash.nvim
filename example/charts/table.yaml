@@ -241,3 +241,27 @@ panels:
       frozen_columns: 2
     style:
       row-number: { display: block }
+
+  - query:
+      sql: |
+        SELECT 'web-1' AS host, 42 AS cpu, '3,5,4,8,6' AS trend, 'web, prod' AS tags,
+               '{"zone":"eu","rack":7}' AS meta
+        UNION ALL SELECT 'db-1', 93, '9,9,8,9,10', 'db, prod', '{"zone":"us"}'
+        UNION ALL SELECT 'ci-1', 12, '1,0,2,1,0', 'ci', 'none'
+    show:
+      type: table
+      title: "column_list display: gauge, sparkline, pill, json, color-background"
+      description: |
+        A column's `display` is how its cells show (Grafana's cell display modes): `gauge`
+        (`lcd-gauge`, `gradient-gauge`) a bar from `min` to `max` before the value,
+        `sparkline` numbers as ▁▃▆, `pill` each item of a list on a color, `json` indented,
+        `color-background` the threshold class's color behind the text.
+      column_list:
+        - host
+        - { column: cpu, display: gauge, min: 0, max: 100, unit: percent,
+            thresholds: [{ value: 90, class: danger }] }
+        - { column: trend, display: sparkline }
+        - { column: tags, display: pill }
+        - { column: meta, display: json }
+        - { column: cpu, alias: load, display: color-background,
+            thresholds: [{ value: 0, class: success }, { value: 90, class: danger }] }

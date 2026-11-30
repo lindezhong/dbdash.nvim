@@ -116,7 +116,7 @@ T["every CSS property and element is documented and in the schema"] = function()
   for sel in pairs(selectors) do
     for piece in (sel .. ","):gmatch("([^,]*),") do
       for tag in piece:gmatch("([%a][%w-]*)") do
-        if not piece:find("%." .. tag) and not elements:find(tag, 1, true) then
+        if not piece:find("%." .. vim.pesc(tag)) and not elements:find(tag, 1, true) then
           missing_el[#missing_el + 1] = tag
         end
       end

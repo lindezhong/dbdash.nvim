@@ -2485,6 +2485,13 @@ The rows as a table (the default chart): >
                   show's (|dbdash-chart-numbers|), `no_value` the text of
                   its NULLs (else `cell.null { content }`), `mappings` a
                   text and a class for its values (else the show's),
+                  `display` how its cells show (Grafana's display modes):
+                  color-text (default), color-background (the class's
+                  color behind it), gauge, lcd-gauge, gradient-gauge (a
+                  bar before the value, from `min` to `max`, else 0 to
+                  the largest), sparkline (a JSON array or numbers apart
+                  by commas), json (indented), pill (each value of a
+                  comma list on a color),
                   `thresholds` a class on its cells (|dbdash-thresholds|)
   sort            order the rows: a column, or `{ column, order: asc |
                   desc }` (NULLs last; DataTables order)

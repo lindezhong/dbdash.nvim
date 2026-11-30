@@ -271,6 +271,53 @@ T["mappings: a cell's text and class, a column's else the show's"] = function()
   eq({ o.lines[4]:sub(1, 6), o.lines[6] }, { "│ A ", "│ c │    - │" })
 end
 
+T["column_list display: gauges, sparkline, json, pill, color-background"] = function()
+  local rs = resultset.new({
+    { name = "host", type = "string" },
+    { name = "cpu", type = "integer" },
+    { name = "trend", type = "string" },
+    { name = "meta", type = "string" },
+    { name = "tags", type = "string" },
+  }, {
+    { "a", 25, "1,3,2,5", '{"zone":"eu"}', "web, prod" },
+    { "b", 100, "[5,4,1]", "plain", "db" },
+  })
+  local o = out(rs, {
+    column_list = {
+      "host",
+      { column = "cpu", display = "gauge", thresholds = { { value = 90, class = "danger" } } },
+      { column = "trend", display = "sparkline" },
+      { column = "meta", display = "json" },
+      { column = "tags", display = "pill" },
+    },
+  }, 100)
+  helpers.golden("table/box/display", o)
+  local text = table.concat(o.lines, "\n")
+  eq(text:find("│ ██▌        25 ", 1, true) ~= nil, true) -- a quarter of 0..100, at the left
+  eq(text:find("▁▅▃█", 1, true) ~= nil, true)
+  eq(text:find('"zone": "eu"', 1, true) ~= nil, true)
+  eq(text:find(" web   prod ", 1, true) ~= nil, true)
+  local C = require("dbdash.render.charts.table.content")
+  eq(
+    C.display({ display = "lcd-gauge" }, 50, 50, "50", { 0, 100 }),
+    "▮▮▮▮▮▯▯▯▯▯ 50"
+  )
+  local bg = out(rs, {
+    column_list = {
+      {
+        column = "cpu",
+        display = "color-background",
+        thresholds = { { value = 90, class = "danger" } },
+      },
+    },
+  })
+  local found = false
+  for _, h in ipairs(bg.hl) do
+    found = found or (h.group or ""):find("DiagnosticError", 1, true) ~= nil
+  end
+  eq(found, true)
+end
+
 T["row-number, footer, frozen_columns"] = function()
   local rs = resultset.new({
     { name = "name", type = "string" },

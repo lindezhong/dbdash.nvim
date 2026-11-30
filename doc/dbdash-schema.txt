@@ -1892,6 +1892,23 @@ configs (|dbdash-examples|). Every field has a tag:
                                *dbdash-schema-show.column_list.mappings* >yaml
                   mappings: { $ref: "#/definitions/mappings" }
 <
+                                *dbdash-schema-show.column_list.display* >yaml
+                  display:
+                    enum: [color-text, color-background, gauge, lcd-gauge,
+                           gradient-gauge, sparkline, json, pill]
+                    default: color-text
+                    description: >-
+                      How its cells show (Grafana's cell display modes): a
+                      gauge bar before the value (min, max: its range),
+                      numbers as a sparkline, JSON indented, values as pills,
+                      the class's color behind the text.
+<
+                                    *dbdash-schema-show.column_list.min* >yaml
+                  min: { type: number, description: "A gauge's start." }
+<
+                                    *dbdash-schema-show.column_list.max* >yaml
+                  max: { type: number, description: "A gauge's end." }
+<
                              *dbdash-schema-show.column_list.thresholds* >yaml
                   thresholds:
                     $ref: "#/definitions/thresholds"

@@ -33,6 +33,18 @@ local M = {
     ["rule"] = { display = "none" }, -- lines between table rows
     ["row-number"] = { display = "none", color = "DbDashMuted" }, -- a column of numbers
     ["footer"] = { color = "DbDashHeader" }, -- show.footer's lines
+    -- column_list display: color-background (the class's color behind the text), pill
+    ["cell.color-background.success"] = { ["background-color"] = "DiagnosticOk", color = "Normal" },
+    ["cell.color-background.info"] = { ["background-color"] = "DiagnosticInfo", color = "Normal" },
+    ["cell.color-background.warning"] = {
+      ["background-color"] = "DiagnosticWarn",
+      color = "Normal",
+    },
+    ["cell.color-background.danger"] = {
+      ["background-color"] = "DiagnosticError",
+      color = "Normal",
+    },
+    ["cell.pill"] = { ["background-color"] = "DbDashSeries1", color = "Normal" },
   },
 }
 

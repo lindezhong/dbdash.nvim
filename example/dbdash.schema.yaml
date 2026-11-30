@@ -1433,6 +1433,17 @@ definitions:
                   description: >-
                     The text of NULL cells (else cell.null { content }).
                 mappings: { $ref: "#/definitions/mappings" }
+                display:
+                  enum: [color-text, color-background, gauge, lcd-gauge,
+                         gradient-gauge, sparkline, json, pill]
+                  default: color-text
+                  description: >-
+                    How its cells show (Grafana's cell display modes): a
+                    gauge bar before the value (min, max: its range),
+                    numbers as a sparkline, JSON indented, values as pills,
+                    the class's color behind the text.
+                min: { type: number, description: "A gauge's start." }
+                max: { type: number, description: "A gauge's end." }
                 thresholds:
                   $ref: "#/definitions/thresholds"
                   description: >-

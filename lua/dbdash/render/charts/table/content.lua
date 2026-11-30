@@ -44,7 +44,14 @@ function M.columns(rs, show)
           width = t and tonumber(nn(spec.width)) or nil,
           height = t and tonumber(nn(spec.height)) or nil,
           number = N.spec(t and spec or nil, base),
-          align = (t and nn(spec.align)) or ((ltype and NUMERIC[ltype]) and "right" or "left"),
+          -- a cell display mode (Grafana's): gauge, lcd-gauge, gradient-gauge, sparkline,
+          -- json, pill, color-text (the default), color-background
+          display = t and nn(spec.display) or nil,
+          min = t and tonumber(nn(spec.min)) or nil,
+          max = t and tonumber(nn(spec.max)) or nil,
+          align = (t and nn(spec.align))
+            or ((t and tostring(nn(spec.display) or ""):find("gauge")) and "left")
+            or ((ltype and NUMERIC[ltype]) and "right" or "left"),
           ltype = ltype,
           thresholds = t and nn(spec.thresholds) and T.steps(
             spec.thresholds,
@@ -98,6 +105,87 @@ function M.footer(rs, show, cols)
       texts[1] = id
     end
     out[#out + 1] = { label = id, texts = texts }
+  end
+  return out
+end
+
+local EIGHTHS = { "▏", "▎", "▍", "▌", "▋", "▊", "▉", "█" }
+
+---A gauge cell's bar (10 cells): `f` (0..1) of it filled, eighths at its end (lcd: ▮ and
+---▯ cells, a lit one per tenth).
+local function gauge_bar(f, lcd)
+  f = math.max(0, math.min(1, f))
+  if lcd then
+    local lit = math.floor(f * 10 + 0.5)
+    return ("▮"):rep(lit) .. ("▯"):rep(10 - lit)
+  end
+  local len = f * 10
+  local full = math.floor(len)
+  local rest = math.floor((len - full) * 8 + 0.5)
+  if rest == 8 then
+    full, rest = full + 1, 0
+  end
+  local bar = ("█"):rep(full) .. (rest > 0 and EIGHTHS[rest] or "")
+  return bar .. (" "):rep(10 - full - (rest > 0 and 1 or 0))
+end
+
+---The numbers of a sparkline cell: a JSON array, or numbers apart by commas or spaces.
+local function numbers_of(v)
+  local out = {}
+  local ok, list = pcall(vim.json.decode, tostring(v))
+  if ok and type(list) == "table" then
+    for _, x in ipairs(list) do
+      out[#out + 1] = tonumber(x)
+    end
+    return out
+  end
+  for x in tostring(v):gmatch("[^,%s%[%]]+") do
+    out[#out + 1] = tonumber(x)
+  end
+  return out
+end
+
+---A cell's text by its column's display mode (Grafana's cell display modes); `text` as
+---it is for the others. `range` is the column's { lo, hi } (gauges).
+function M.display(col, v, n, text, range)
+  local mode = col.display
+  if (mode == "gauge" or mode == "lcd-gauge" or mode == "gradient-gauge") and n then
+    local lo, hi = range[1], range[2]
+    local f = hi > lo and (n - lo) / (hi - lo) or 1
+    return gauge_bar(f, mode == "lcd-gauge") .. " " .. text
+  elseif mode == "sparkline" then
+    local nums = numbers_of(v)
+    return require("dbdash.render.charts.stat.common").sparkline(nums, math.max(2, #nums)) or text
+  elseif mode == "json" then
+    if type(v) == "string" then
+      return require("dbdash.render.charts.text.content").pretty_json(v) or text
+    end
+    return vim.json.encode(v)
+  elseif mode == "pill" then -- each value a chip
+    local items = {}
+    for item in tostring(v):gmatch("[^,]+") do
+      items[#items + 1] = " " .. vim.trim(item) .. " "
+    end
+    return table.concat(items, " ")
+  end
+  return text
+end
+
+---Each gauge column's range, by column: its min / max, else from 0 (or its smallest,
+---below 0) to its largest value.
+local function ranges(rs, cols)
+  local out = {}
+  for _, col in ipairs(cols) do
+    if col.index and col.display and col.display:find("gauge") then
+      local lo, hi = 0, 0
+      for _, row in ipairs(rs.rows) do
+        local n = tonumber(row[col.index])
+        if n then
+          lo, hi = math.min(lo, n), math.max(hi, n)
+        end
+      end
+      out[col] = { col.min or lo, col.max or hi }
+    end
   end
   return out
 end
@@ -158,6 +246,7 @@ function M.build(chart, rs, show)
   local fmt = require("dbdash.render.format").value_text
   local N = require("dbdash.render.charts.lib.numbers")
   local Mp = require("dbdash.render.charts.lib.mappings")
+  local gauge_ranges = ranges(rs, cols)
   content.set(tbl, {
     data = {
       columns = cols,
@@ -188,12 +277,16 @@ function M.build(chart, rs, show)
       elseif n and N.custom(col.number) then
         text = N.text(n, col.number)
       end
+      text = M.display(col, v, n, text, gauge_ranges[col])
       local classes
       if mapped and mapped.class then
         classes = { mapped.class }
       elseif col.thresholds then
         local _, step = T.level(v, col.thresholds, col.below)
         classes = T.classes(step)
+      end
+      if col.display == "color-background" or col.display == "pill" then -- its colors' class
+        classes = vim.list_extend({ col.display }, classes or {})
       end
       return { text = text, classes = classes, attrs = { column = col.label } }
     end)
