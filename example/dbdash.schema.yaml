@@ -1823,6 +1823,17 @@ definitions:
           description: >-
             chart (heatmap, calendar, bar): the colors from low to high,
             "#rrggbb" (ECharts visualMap inRange.color).
+        "--color-scheme":
+          enum: [viridis, magma, plasma, inferno, cividis, turbo, blues,
+                 greens, reds, oranges, purples, greys, ylorrd, rdylgn,
+                 rdbu, spectral]
+          description: >-
+            chart (heatmap, calendar, bar): a named color scale
+            (matplotlib's, ColorBrewer's); --color-scale wins over it.
+        "--color-reverse":
+          type: boolean
+          default: false
+          description: "chart: the color scale from high to low."
         "--color-steps":
           type: array
           description: >-

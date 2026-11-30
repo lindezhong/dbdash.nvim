@@ -120,3 +120,20 @@ panels:
       bins: [10, 8]
     style:
       chart: { renderer: block }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+        SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    show:
+      type: heatmap
+      title: "--color-scheme, --color-reverse"
+      description: |
+        `chart { --color-scheme }` picks a named scale (matplotlib's viridis, magma,
+        plasma, inferno, cividis, turbo; ColorBrewer's blues, greens, reds, oranges,
+        purples, greys, ylorrd, rdylgn, rdbu, spectral); `--color-reverse: true` runs it
+        from high to low (Plotly `reversescale`).
+      x_column: kb
+      y_column: ms
+      bins: [10, 8]
+    style:
+      chart: { renderer: block, --color-scheme: ylorrd, --color-reverse: true }

@@ -78,6 +78,34 @@ M["color-scale"] = {
   damage = "repaint",
 }
 
+---chart { --color-scheme: name }: a named color scale (lib/colorscale SCHEMES); chart {
+-----color-reverse: true }: the scale from high to low.
+M["color-scheme"] = {
+  inherited = false,
+  initial = nil,
+  parse = syntax.enum(
+    "viridis",
+    "magma",
+    "plasma",
+    "inferno",
+    "cividis",
+    "turbo",
+    "blues",
+    "greens",
+    "reds",
+    "oranges",
+    "purples",
+    "greys",
+    "ylorrd",
+    "rdylgn",
+    "rdbu",
+    "spectral"
+  ),
+  damage = "repaint",
+}
+M["color-reverse"] =
+  { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
+
 ---chart { --color-steps: [{ value, color }, ...] }: a color from each value up (heatmap,
 ---calendar).
 M["color-steps"] = {

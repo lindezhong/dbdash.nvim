@@ -33,6 +33,8 @@ local M = {
     "position",
     "color-scale",
     "color-steps",
+    "color-scheme",
+    "color-reverse",
     "display-mode",
     "sort",
     "sort-desc",

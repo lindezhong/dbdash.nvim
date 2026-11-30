@@ -895,6 +895,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 low to high
   --color-steps                 heatmap, calendar, bar: [{ value, color }]
                                 (piecewise)
+  --color-scheme                heatmap, calendar, bar: a named scale
+  --color-reverse               heatmap, calendar, bar: the scale reversed
 A property that is none of these and does not start with -- is an error.
 
 The default sheet hides what is optional: countdowns, grid lines, point
@@ -1429,8 +1431,12 @@ A value per x / y cell, as a color (colors do not show here): >
                  the values' text: in the cells, the legend
                  (|dbdash-chart-numbers|)
 
-Style: `chart { --color-scale, --color-steps }` (`--color-scale`: the colors
-from low to high, "#rrggbb" stops, ECharts visualMap inRange.color;
+Style: `chart { --color-scale, --color-scheme, --color-reverse,
+--color-steps }` (`--color-scale`: the colors from low to high, "#rrggbb"
+stops, ECharts visualMap inRange.color; `--color-scheme`: a named scale,
+matplotlib's viridis, magma, plasma, inferno, cividis, turbo or
+ColorBrewer's blues, greens, reds, oranges, purples, greys, ylorrd, rdylgn,
+rdbu, spectral; `--color-reverse: true` from high to low;
 `--color-steps: [{ value, color }]`: piecewise, a value takes the color of
 the highest step it reaches), `cell[x][y]`, `value` (numbers in cells,
 hidden by default), `legend` (the scale under the chart; `display: none`

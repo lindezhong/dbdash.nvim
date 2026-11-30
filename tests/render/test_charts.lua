@@ -777,6 +777,41 @@ T["histogram: histfunc sums, averages, min or max of y_column per bin"] = functi
   )
 end
 
+T["color scales: --color-scheme, --color-reverse (heatmap, calendar, bar)"] = function()
+  local CS = require("dbdash.render.charts.lib.colorscale")
+  local function ctx(sheet)
+    return { css = {
+      get = function()
+        return sheet
+      end,
+    } }
+  end
+  local s = CS.colors({}, { lo = 0, hi = 1 }, ctx({ ["--color-scheme"] = "viridis" }))
+  eq({ s.color(0), s.color(1) }, { "#440154", "#fde725" })
+  s = CS.colors(
+    {},
+    { lo = 0, hi = 1 },
+    ctx({ ["--color-scheme"] = "viridis", ["--color-reverse"] = true })
+  )
+  eq({ s.color(0), s.color(1) }, { "#fde725", "#440154" })
+  -- a scale of its own wins over a scheme
+  s = CS.colors(
+    {},
+    { lo = 0, hi = 1 },
+    ctx({ ["--color-scheme"] = "reds", ["--color-scale"] = { "#000000", "#ffffff" } })
+  )
+  eq(s.color(1), "#ffffff")
+  for name, stops in pairs(CS.SCHEMES) do
+    eq({ name, #stops >= 5 }, { name, true })
+  end
+  golden(
+    { type = "heatmap", x_column = "hour", y_column = "day", value_column = "activity" },
+    fx.activity(),
+    "scheme",
+    { chart = { ["--color-scheme"] = "magma", ["--color-reverse"] = true } }
+  )
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

@@ -16,7 +16,7 @@ local M = {
     ["chart.calendar cell.empty"] = { color = "DbDashMuted", content = "·" },
   },
   -- chart { --color-scale, --color-steps } as a heat map's; legend { display: none }
-  properties = P.pick({ "position", "color-scale", "color-steps" }),
+  properties = P.pick({ "position", "color-scale", "color-steps", "color-scheme", "color-reverse" }),
 }
 
 return M

@@ -32,7 +32,7 @@ local M = {
   },
   -- chart { --color-scale, --color-steps }: the colors values go through (shared with
   -- calendar)
-  properties = P.pick({ "position", "color-scale", "color-steps" }),
+  properties = P.pick({ "position", "color-scale", "color-steps", "color-scheme", "color-reverse" }),
 }
 
 return M
