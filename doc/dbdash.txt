@@ -811,7 +811,8 @@ Elements                                                 *dbdash-css-elements*
                      delta; range (one per band: range:nth-child(N))
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
-        label        the names of a sankey's nodes, a radar's measures
+        label        the names of a sankey's or chord's nodes, a radar's
+                     measures
         edge         a graph's links; edge-label: their values; a tree's edges
         node, leaf   a tree's nodes (leaf: without children), label, value,
                      bar (indent)
@@ -896,10 +897,12 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --hole                        pie circle, sunburst: the hole, a share of the
                                 radius
   --rose                        pie circle: none, radius, area (a rose)
-  --angle                       pie circle, gauge arc: how far it sweeps,
-                                1 to 360 degrees (180: a half)
-  --pad-angle                   pie circle: degrees between slices
-  --min-angle                   pie circle: the smallest slice's degrees
+  --angle                       pie circle, gauge arc, chord: how far it
+                                sweeps, 1 to 360 degrees (180: a half)
+  --pad-angle                   pie circle, chord: degrees between arcs
+  --min-angle                   pie circle, chord: the smallest arc's
+                                degrees
+  --ring                        chord: the ring's inner edge (0.85)
   --pull                        pie circle: series: moved out, of the radius
   --mode                        bargauge: basic, gradient, lcd
   --name-placement              bargauge: left, top, hidden
@@ -918,7 +921,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --connect                     waterfall: connector: between (default) or
                                 spanning the bars
   --color-by                    flame: name, self or value
-  --link-color                  sankey: source (default) or target
+  --link-color                  sankey, chord: source (default) or target
   --node-align                  sankey: justify (default), left, right
   --arrow                       graph: edge: an arrow at each target
   --lines                       scatter, bubble: series: the points joined
@@ -928,13 +931,14 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 slice-dice
   --orientation                 stat: several values side by side
                                 (horizontal) or one under the other
-  --start-angle                 pie (circle), sunburst: where the slices
-                                start, degrees clockwise from 12 o'clock
-  --direction                   pie (circle), sunburst: clockwise,
+  --start-angle                 pie (circle), sunburst, chord: where the
+                                slices start, degrees clockwise from 12
+  --direction                   pie (circle), sunburst, chord: clockwise,
                                 counterclockwise
   --position                    legend: right, bottom, top, left; bar
                                 value: end, inside; tree label: right,
-                                left, top, bottom
+                                left, top, bottom; chord label: outside,
+                                inside
   --orient                      tree: lr, rl (horizontal), tb, bt
                                 (vertical)
   --edge                        tree: orthogonal (default), polyline
@@ -1048,6 +1052,7 @@ left out.
   contour    a grid's contour lines and bands    x_column, y_column, value
   splom      every pair of measures as a scatter y_columns
   parcats    rows' paths through categories      y_columns
+  chord      flows between nodes round a ring    source, target_column
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -2641,6 +2646,37 @@ blocks), `label` (the categories' names, right of the blocks, left of the
 last's), `dimension` (the names over the columns), `legend`. Renderer:
 `canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
 `example/charts/parcats.yaml`.
+
+------------------------------------------------------------------------------
+Chord                                                    *dbdash-chart-chord*
+
+Flows between nodes round a ring (ECharts chord): each node an arc as long
+as its flows in and out, each flow a chord between its ends' arcs, as wide
+as its value: >
+                     worker   cdn⣴⣶⣶⣶⣶⣦⣤⣄⡀
+                           ⣀⣴⣾⣿⡿⡛⠫⠩⡩⡫⠫⠛⠛⡿⣿⣷⣦⣀ web
+                         ⢠⣾⣿⠿⠫⠢⠠⠨⠊⠂⠪⠪⡨⡨⡨⡨⡠⡩⠻⣿⣷⡄
+                 cache  ⣰⣿⡟⠫⡢⡠⠪⡪⡨ ⠢⡪⡪⡢⠢⡠⡨⡀⡠⡢⠪⢻⣿⣆
+                      ⢀⣿⡿⡂⡪ ⡪⡪⡪⡢⡀⠨⡈⡢⡨⡪⡪⡪⡪⡪⡢⡊⡈⡨⢿⣿⡀
+                    db ⠹⣿⣧⡪⠨⡢⠨⡂⠈⡪⡪⡪⡪⠪⡊⡪⡊⡪⠪⡪⡪⠢⡂⣼⣿⠏
+                         ⠉⠻⢿⣿⣾⣤⣤⣢⣂⣂⣂⣢⣦⣶⣿⡿⠟api
+<Data: as a sankey's (|dbdash-chart-sankey|): a source column, a target
+column and optionally a value column, one row per flow (the same pair's
+rows add up). Fields: source_column, target_column, value_column.
+
+A chord is drawn as Bézier curves from its source's share of the ring
+through the middle to its target's, every other pixel, in its source's color.
+Style: a node is a series (`series.<name> { color }`, else the palette's);
+`chart { --start-angle, --angle, --direction }` where the arcs start, how
+far they sweep and which way, as a pie's (ECharts startAngle, endAngle,
+clockwise), `--pad-angle` degrees between the arcs (padAngle, default 2),
+`--min-angle` the least an arc takes (minAngle), `--ring: 0.85` the ring's
+inner edge, a share of its radius (radius), `--link-color: source | target`
+a chord's color (lineStyle.color); `label` (the names; `--position:
+outside | inside` the ring, `display: none` hides them), `link-value`
+(`display: block`: each chord's value at its middle; edgeLabel). Renderer:
+`canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
+`example/charts/chord.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*

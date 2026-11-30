@@ -927,6 +927,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - contour
             - splom
             - parcats
+            - chord
             - parallel
             - sankey
             - graph
@@ -2247,7 +2248,7 @@ configs (|dbdash-examples|). Every field has a tag:
               - { required: [path_column] }
               - { required: [id_column, parent_column] }
         - if:
-            properties: { type: { enum: [sankey, graph] } }
+            properties: { type: { enum: [sankey, graph, chord] } }
             required: [type]
           then: { required: [source_column, target_column] }
         - if:
@@ -2821,19 +2822,19 @@ configs (|dbdash-examples|). Every field has a tag:
             exclusiveMinimum: 0
             maximum: 360
             description: >-
-              chart (pie circle, gauge arc): how far it sweeps, in degrees;
-              180 the upper half, 240 a horseshoe, 360 the whole circle (a
-              pie's default; a gauge's is 180).
+              chart (pie circle, gauge arc, chord): how far it sweeps, in
+              degrees; 180 the upper half, 240 a horseshoe, 360 the whole
+              circle (a pie's and a chord's default; a gauge's is 180).
           "--pad-angle":
             type: number
             minimum: 0
             default: 0
-            description: "chart (pie circle): degrees between slices."
+            description: "chart (pie circle, chord): degrees between arcs."
           "--min-angle":
             type: number
             minimum: 0
             default: 0
-            description: "chart (pie circle): a slice's least degrees."
+            description: "chart (pie circle, chord): an arc's least degrees."
           "--pull":
             type: number
             minimum: 0
@@ -2894,11 +2895,12 @@ configs (|dbdash-examples|). Every field has a tag:
               bar, histogram: bar: columns or lines between categories;
               heatmap: cell: columns between cells.
           "--position":
-            enum: [right, bottom, top, left, end, inside]
+            enum: [right, bottom, top, left, end, inside, outside]
             description: >-
               Charts with a legend: legend: right, bottom, top or left; bar,
               histogram: value: end or inside the bar; tree: label: right,
-              left, top or bottom of its node.
+              left, top or bottom of its node; chord: label: outside or
+              inside the ring.
           "--orient":
             enum: [lr, rl, tb, bt]
             description: >-
@@ -2945,7 +2947,14 @@ configs (|dbdash-examples|). Every field has a tag:
             enum: [source, target]
             default: source
             description: >-
-              chart (sankey): a band in its source's or its target's color.
+              chart (sankey, chord): a band in its source's or its target's
+              color.
+          "--ring":
+            type: number
+            minimum: 0
+            maximum: 0.95
+            default: 0.85
+            description: "chart (chord): the ring's inner edge, a share."
           "--node-align":
             enum: [justify, left, right]
             default: justify
@@ -2980,12 +2989,13 @@ configs (|dbdash-examples|). Every field has a tag:
           "--start-angle":
             type: number
             description: >-
-              chart (pie circle, sunburst): where the slices start, degrees
-              clockwise from 12 o'clock (ECharts startAngle, Plotly rotation).
+              chart (pie circle, sunburst, chord): where the slices start,
+              degrees clockwise from 12 o'clock (ECharts startAngle, Plotly
+              rotation).
           "--direction":
             enum: [clockwise, counterclockwise]
             default: clockwise
-            description: "chart (pie circle, sunburst): which way they go."
+            description: "chart (pie circle, sunburst, chord): which way."
           "--dash":
             type: integer
             minimum: 2

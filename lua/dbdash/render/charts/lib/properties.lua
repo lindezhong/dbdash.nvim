@@ -5,11 +5,12 @@ local syntax = require("dbdash.css.properties").syntax
 local M = {}
 
 ---legend { --position: right | bottom | top | left }; bar value { --position: end |
----inside }.
+---inside }; a tree's label { --position: right | left | top | bottom }; a chord's label {
+-----position: outside | inside }.
 M.position = {
   inherited = false,
   initial = nil,
-  parse = syntax.enum("right", "bottom", "top", "left", "end", "inside"),
+  parse = syntax.enum("right", "bottom", "top", "left", "end", "inside", "outside"),
   damage = "relayout",
 }
 
@@ -152,6 +153,10 @@ M["pad-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage
 ---chart { --min-angle: N }: the smallest slice's degrees, the others smaller for it
 ---(ECharts minAngle).
 M["min-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
+
+---chart { --ring: F }: a chord diagram's ring's inner edge, a share of its radius
+---(ECharts chord radius).
+M.ring = { inherited = false, initial = 0.85, parse = syntax.number, damage = "relayout" }
 
 ---series { --pull: F }: a slice moved out from the center by F of the radius (Plotly pull).
 M.pull = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }

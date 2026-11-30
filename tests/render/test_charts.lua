@@ -3861,4 +3861,24 @@ T["parcats: dimensions, paths, sort_paths, bundle, shapes"] = function()
   )
 end
 
+T["chord: arcs by flow, pad and min angles, chords, labels"] = function()
+  local Ch = require("dbdash.render.charts.chord.canvas")
+  local nodes = { { into = 0, out = 30 }, { into = 30, out = 0 }, { into = 0, out = 0.3 } }
+  local arcs = Ch.arcs(nodes, 360, 0, 36)
+  eq(arcs[3].to - arcs[3].from >= 0.1 - 1e-9, true) -- at least 36 degrees
+  local padded = Ch.arcs({ { into = 0, out = 1 }, { into = 1, out = 0 } }, 360, 36, 0)
+  eq(padded[1].from, 0.05) -- half the pad on each side
+  local rs = require("dbdash.db.resultset").new({
+    { name = "a", type = "string" },
+    { name = "b", type = "string" },
+    { name = "n", type = "number" },
+  }, { { "web", "api", 50 }, { "api", "db", 30 }, { "api", "cache", 20 }, { "worker", "db", 25 } })
+  local show = { type = "chord", source_column = "a", target_column = "b", value_column = "n" }
+  golden(show, rs, "services", { ["link-value"] = { display = "block" } })
+  golden(show, rs, "inside", {
+    label = { ["--position"] = "inside" },
+    chart = { ["--ring"] = 0.6, ["--link-color"] = "target" },
+  })
+end
+
 return T

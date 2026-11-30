@@ -32,6 +32,7 @@ dbdash-chart-bubble	dbdash.txt	/*dbdash-chart-bubble*
 dbdash-chart-bullet	dbdash.txt	/*dbdash-chart-bullet*
 dbdash-chart-calendar	dbdash.txt	/*dbdash-chart-calendar*
 dbdash-chart-candlestick	dbdash.txt	/*dbdash-chart-candlestick*
+dbdash-chart-chord	dbdash.txt	/*dbdash-chart-chord*
 dbdash-chart-combo	dbdash.txt	/*dbdash-chart-combo*
 dbdash-chart-contour	dbdash.txt	/*dbdash-chart-contour*
 dbdash-chart-flame	dbdash.txt	/*dbdash-chart-flame*
