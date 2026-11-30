@@ -73,11 +73,6 @@ function M.check(list)
     if type(s) ~= "table" or tonumber(nn(s.value)) == nil then
       return ("thresholds[%d]: value must be a number"):format(i - 1)
     end
-    if nn(s.color) ~= nil then
-      return ('thresholds[%d]: color is appearance: give the step a class and color it in style (e.g. class: danger, or "value.danger": { color: ... })'):format(
-        i - 1
-      )
-    end
     if
       nn(s.class) ~= nil and (type(s.class) ~= "string" or not s.class:match("^[%a_][%w_-]*$"))
     then

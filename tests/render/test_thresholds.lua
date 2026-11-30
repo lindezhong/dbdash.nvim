@@ -32,7 +32,6 @@ S["check: config errors"] = function()
   eq(T.check(STEPS), nil)
   eq(T.check({ value = 1 }), "thresholds must be a list of { value, class, notify }")
   eq(T.check({ { class = "danger" } }), "thresholds[0]: value must be a number")
-  eq(T.check({ { value = 1, color = "red" } }):find("color is appearance", 1, true) ~= nil, true)
   eq(T.check({ { value = 1, class = "a b" } }), "thresholds[0]: class must be a class name")
   eq(T.check({ { value = 1, notify = "yes" } }), "thresholds[0]: notify must be true or false")
 end

@@ -295,24 +295,11 @@ local SPEC = {
 ---Check `opts` against SPEC; invalid or unknown entries are reported and replaced by the
 ---default, so a typo never breaks startup.
 ---@return string[] errors
--- Appearance options that moved into setup({ style }).
-local MOVED = {
-  styles = 'style: { ["chart.line"] = { renderer = "...", canvas = "..." } }',
-  ["dashboard.icons"] = 'style: { ["description-icon"] = { content = "ⓘ" } }',
-  ["defaults.height"] = "style: { plot = { height = N } }",
-  ["defaults.min_height"] = 'style: { plot = { ["min-height"] = N } }',
-  ["defaults.countdown_format"] = 'style: { countdown = { content = "..." } }',
-  palette = "style: { chart = { palette = name } }",
-}
-
 local function validate(opts, spec, dflt, path, errors)
   for k, v in pairs(opts) do
     local name = path .. tostring(k)
     local check = spec[k]
-    if MOVED[name] then
-      errors[#errors + 1] = ("%s: appearance moved to %s"):format(name, MOVED[name])
-      opts[k] = nil
-    elseif check == nil then
+    if check == nil then
       errors[#errors + 1] = name .. ": unknown option"
       opts[k] = nil
     elseif type(check) == "table" then

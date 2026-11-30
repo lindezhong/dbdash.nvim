@@ -80,12 +80,6 @@ T["args are normalized"] = function()
   eq(cfg.panels[1].query.args[2].default, nil)
 end
 
-T["key: in args is rejected with a hint"] = function()
-  local msg = err_of(MINIMAL .. "  args:\n    - key: x\n      default: 1\n")
-  eq(msg:find("rename it to 'name:'", 1, true) ~= nil, true)
-  eq(msg:find(":7:", 1, true) ~= nil, true)
-end
-
 T["validation errors name the field and position"] = function()
   eq(
     err_of("database:\n  url: oracle://h/x\nquery:\n  sql: x\n"):find("Oracle is not supported")
@@ -482,15 +476,6 @@ panels:
     ):find("unknown argument 'nope'") ~= nil,
     true
   )
-  -- The old places are errors.
-  eq(
-    err_of(MINIMAL .. "  args_show: true\n"):find("'args_show' moved to show.args_show") ~= nil,
-    true
-  )
-  eq(
-    err_of(MINIMAL .. "args_show: true\n"):find("'args_show' moved to show.args_show") ~= nil,
-    true
-  )
 end
 
 T["arg_refs finds the argument names a template or Lua code reads"] = function()
@@ -524,26 +509,6 @@ T["show.refresh_hidden is a boolean, with a top-level default"] = function()
     )
   )
   eq({ cfg.panels[1].show.refresh_hidden, cfg.panels[2].show.refresh_hidden }, { true, false })
-end
-
-T["appearance fields moved into style sheets say where"] = function()
-  local function moved(yaml, want)
-    local msg = err_of(yaml)
-    eq({ yaml, msg:find(want, 1, true) ~= nil }, { yaml, true })
-  end
-  moved(
-    MINIMAL .. "layout: { columns: 3 }\n",
-    "'layout' is appearance and moved to style: dashboard {"
-  )
-  moved(MINIMAL .. "show_countdown: true\n", "header countdown { display: block }")
-  moved(MINIMAL .. "show: { style: { border: true } }\n", "'show.style' is appearance")
-  moved(MINIMAL .. "show: { height: 5 }\n", "plot { height: N }")
-  moved(MINIMAL .. "show: { colors: [red] }\n", "series")
-  moved(
-    "database: { url: 'sqlite:///:memory:' }\npanels:\n  - query: { sql: x }\n    show: { span: 2 }\n",
-    "'panels[1].show.span' is appearance"
-  )
-  moved(MINIMAL .. "show: { axes: { x_axis: { grid: true } } }\n", 'grid.x" { display: block }')
 end
 
 T["style sheets: parsed in order, errors name the declaration's line"] = function()

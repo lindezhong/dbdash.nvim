@@ -9,9 +9,6 @@ local nn = require("dbdash.util.null").nn
 ---@return dbdash.ArgSpec
 local function spec(ctx, a, path)
   a = ctx:expect(path, a, "map")
-  if nn(a.key) ~= nil and nn(a.name) == nil then
-    ctx:fail(path .. ".key", "'key:' is no longer supported in args; rename it to 'name:'")
-  end
   local show, required = nn(a.show), nn(a.required)
   local out = {
     name = ctx:expect(path .. ".name", a.name, "string"),

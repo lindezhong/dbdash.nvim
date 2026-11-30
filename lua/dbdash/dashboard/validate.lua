@@ -2,9 +2,8 @@
 -- title, description and interval (a refresh of every panel); each panel's query (sql,
 -- transform, autoescape, max_rows, timeout; a driver may leave sql out) and its show's
 -- common fields (title, description, interval, args_show, refresh_hidden); fields of one
--- chart are not top-level defaults when there are panels; fields that moved into style
--- sheets say where. Also the intervals (at least a second) and refresh_hidden (not for a
--- source that sends data).
+-- chart are not top-level defaults when there are panels. Also the intervals (at least a
+-- second) and refresh_hidden (not for a source that sends data).
 local map = require("dbdash.util.map")
 local nn = require("dbdash.util.null").nn
 
@@ -18,44 +17,6 @@ local DEFAULTS = setmetatable({}, {
     return options.current.defaults[k]
   end,
 })
-
--- Appearance moved into style sheets (:help dbdash-css): where each old field went.
-local MOVED = {
-  ["layout"] = "style: dashboard { grid-template-columns, grid-template-rows, grid-template-areas, column-gap, row-gap }",
-  ["show_countdown"] = "style: header countdown { display: block }",
-  ["countdown_format"] = 'style: countdown { content: "Next update: {time}s" }',
-  ["show.style"] = "style (a style sheet: selector -> properties; per panel: panels[].style)",
-  ["show.span"] = 'style: panel { grid-column: "span N" }',
-  ["show.area"] = "style: panel { grid-area: name }",
-  ["show.row"] = "style: panel { grid-row: N }",
-  ["show.column"] = "style: panel { grid-column: N }",
-  ["show.row_span"] = 'style: panel { grid-row: "N / span M" }',
-  ["show.height"] = "style: plot { height: N }",
-  ["show.min_height"] = "style: plot { min-height: N }",
-  ["show.width"] = "style: chart { max-width: N }",
-  ["show.renderer"] = "style: chart { renderer: name }",
-  ["show.canvas"] = "style: chart { canvas: name }",
-  ["show.colors"] = 'style: "series.<name>" or "series:nth-child(N)" { color }',
-  ["show.palette"] = "style: chart { palette: name }",
-  ["show.legend"] = "style: legend { display: none } / legend { position: bottom }",
-  ["show.line_style"] = "style: series { curve, fill }, point { display, content }; show.span_gaps",
-  ["show.show_countdown"] = "style: countdown { display: block } (in the panel's style)",
-  ["show.countdown_format"] = 'style: countdown { content: "..." }',
-  ["show.color_mode"] = 'style: "value.<class>" { background-color } (thresholds give classes)',
-  ["show.text_size"] = "style: value { font-size: normal }",
-  ["show.delta"] = "style: delta { display: none }",
-  ["show.sparkline"] = "style: sparkline { display: none }",
-}
-
----Report a field that moved into style sheets.
-local function moved(ctx, path)
-  ctx:fail(
-    path,
-    "'%s' is appearance and moved to %s",
-    path,
-    MOVED[path:gsub("^panels%[%d+%]%.", "")]
-  )
-end
 
 -- Fields that describe one chart: with panels they cannot be top-level defaults.
 local PANEL_ONLY = {
@@ -98,9 +59,6 @@ end
 
 ---The dashboard-wide fields: interval, title, description.
 local function dashboard_fields(ctx, cfg, data)
-  if nn(data.args_show) ~= nil then
-    ctx:fail("args_show", "'args_show' moved to show.args_show")
-  end
   cfg.refresh_all = ctx:duration("interval", nn(data.interval))
   if cfg.refresh_all and cfg.refresh_all < 1000 then
     ctx:fail("interval", "interval must be at least 1s")
@@ -109,11 +67,6 @@ local function dashboard_fields(ctx, cfg, data)
   -- The dashboard's description: a template rendered as Markdown (:DbDashDescribe).
   cfg.description = ctx:expect("description", data.description, "string", true)
   cfg.description_line = (ctx.pos["description"] or {}).line or 1
-  for _, k in ipairs({ "layout", "show_countdown", "countdown_format" }) do
-    if nn(data[k]) ~= nil then
-      moved(ctx, k)
-    end
-  end
 end
 
 ---A panel's query: what the driver runs (webhook:// has no request; http(s):// needs its
@@ -127,9 +80,6 @@ local function query(ctx, p)
     q = map.new()
   end
   q = ctx:expect(prefix .. "query", q, "map")
-  if nn(q.args_show) ~= nil then
-    ctx:fail(prefix .. "query.args_show", "'args_show' moved to show.args_show")
-  end
   local sql = ctx:expect(prefix .. "query.sql", q.sql, "string", optional) or ""
   local sp = ctx.pos[prefix .. "query.sql"]
   local transform = ctx:expect(prefix .. "query.transform", q.transform, "string", true)
@@ -170,22 +120,6 @@ local function show(ctx, s, top_interval, prefix)
   end
   if out.interval < 1000 then
     ctx:fail(prefix .. "show.interval", "interval must be at least 1s")
-  end
-  for k in pairs(MOVED) do
-    local field = k:match("^show%.(.+)$")
-    if field and nn(s[field]) ~= nil then
-      moved(ctx, prefix .. k)
-    end
-  end
-  for _, axis in ipairs({ "x_axis", "y_axis" }) do
-    local a = nn((nn(s.axes) or {})[axis])
-    if a and nn(a.grid) ~= nil then
-      ctx:fail(
-        ("%sshow.axes.%s.grid"):format(prefix, axis),
-        'grid lines are appearance: style: "grid.%s" { display: block }',
-        axis:sub(1, 1)
-      )
-    end
   end
   local as = nn(s.args_show)
   if as ~= nil and type(as) ~= "boolean" then
