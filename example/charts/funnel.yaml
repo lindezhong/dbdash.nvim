@@ -103,3 +103,19 @@ panels:
     style:
       chart: { --gap: 1, --min-size: 0.1, --max-size: 0.9 }
       connector: { display: block }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "triangle: --base-ratio, --aspect, --text-position"
+      description: |
+        One trapezoid narrowing down, each stage a band whose area is its share (Plotly
+        funnelarea); `--base-ratio: 0.2` the bottom a fifth of the top, `--aspect: 0.5` twice
+        as wide as tall. `--text-position: none` would leave the texts out.
+      label_column: stage
+      value_column: n
+    style:
+      chart: { renderer: triangle, --base-ratio: 0.2, --aspect: 0.5, --text-position: inside }
+      percent: { display: none }

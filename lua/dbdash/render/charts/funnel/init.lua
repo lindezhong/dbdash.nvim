@@ -6,7 +6,7 @@ local P = require("dbdash.render.charts.lib.properties")
 local syntax = require("dbdash.css.properties").syntax
 
 local M = {
-  renderers = { "horizontal", "vertical" },
+  renderers = { "horizontal", "vertical", "triangle" },
   -- series[name] (one per stage) > label, value, percent; connector (between stages)
   parts = content.parts(function(rs, show)
     local names = {}
@@ -37,6 +37,22 @@ local M = {
     -- chart { --min-size, --max-size }: the shares of the room show.min and max take
     -- (ECharts minSize, maxSize)
     ["--min-size"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" },
+    -- triangle: the bottom's width, a share of the top's; the height against the width;
+    -- the stages' texts inside them or none (Plotly funnelarea baseratio, aspectratio,
+    -- textposition)
+    ["--base-ratio"] = {
+      inherited = false,
+      initial = 0.3,
+      parse = syntax.number,
+      damage = "relayout",
+    },
+    ["--aspect"] = { inherited = false, initial = 1, parse = syntax.number, damage = "relayout" },
+    ["--text-position"] = {
+      inherited = false,
+      initial = "inside",
+      parse = syntax.enum("inside", "none"),
+      damage = "relayout",
+    },
     ["--max-size"] = { inherited = false, initial = 1, parse = syntax.number, damage = "relayout" },
     -- chart { --align }: where the stages' bars are (ECharts funnelAlign): center (the
     -- default), left or right (horizontal), top or bottom (vertical)

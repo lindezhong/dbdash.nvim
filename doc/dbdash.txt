@@ -911,6 +911,9 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --cell-width                  status: chart: a cell's share of its slot
   --boundary-gap                area (stream): room over and under it
   --min-size, --max-size        funnel: shares of the room of min and max
+  --base-ratio, --aspect        funnel triangle: the bottom's width (of the
+                                top's); the height against the width
+  --text-position               funnel triangle: inside, none
   --value-mode                  bargauge: color, text, hidden
   --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
@@ -2100,7 +2103,7 @@ left or right (horizontal; left: proportional bars), top or bottom
 `chart { --min-size, --max-size }` the shares of the room min and max take
 (default 0 and 1; ECharts minSize, maxSize); `connector` (`display: block`:
 a band in the gaps from each bar to the next, `content` its character, ░;
-Plotly connector). Renderers: `horizontal` (default, as above) and
+Plotly connector). Renderers: `horizontal` (default, as above),
 `vertical` (the stages side by side, ECharts orient: horizontal): >
      1,000    640     410     180
      100%     64%     41%     18%
@@ -2110,6 +2113,17 @@ Plotly connector). Renderers: `horizontal` (default, as above) and
     ██████  ██████  ██████
     ██████  ██████  ██████  ██████
     Visits  Signups Trials  Orders
+<and `triangle` (the stages as bands of one trapezoid narrowing down, each
+band's area its share; Plotly funnelarea): >
+    ███████████████████████████████████████████████
+      ██████████████Visits 1000 100%██████████████
+       █████████Signups 640 64%█████████
+            █████Trials 410 41%█████
+              ██Orders 180 18%███
+<its `chart { --base-ratio: 0.3 }` the bottom's width, a share of the
+top's (0: a triangle; baseratio), `--aspect: 1` the height against the
+width (aspectratio), `--text-position: inside | none` the stages' label,
+value and percent on their middle lines, or none (textposition).
 <Example: `example/charts/funnel.yaml`.
 
 ------------------------------------------------------------------------------

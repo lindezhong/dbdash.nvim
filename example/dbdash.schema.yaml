@@ -2171,6 +2171,21 @@ definitions:
           maximum: 1
           default: 1
           description: "chart (funnel): the share of the room max takes."
+        "--base-ratio":
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.3
+          description: "chart (funnel triangle): the bottom's width."
+        "--aspect":
+          type: number
+          exclusiveMinimum: 0
+          default: 1
+          description: "chart (funnel triangle): height against width."
+        "--text-position":
+          enum: [inside, none]
+          default: inside
+          description: "chart (funnel triangle): the stages' texts."
         "--align":
           enum: [center, left, right, top, bottom]
           default: center

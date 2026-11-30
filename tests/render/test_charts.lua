@@ -3967,4 +3967,19 @@ T["pie: a stacked rose (series_column, --rose, --radial-scale, stacked: false)"]
   eq({ #items, items[1].label, items[1].value }, { 4, "N", 7 })
 end
 
+T["funnel: triangle (areas by share, --base-ratio, --aspect, --text-position)"] = function()
+  local Tr = require("dbdash.render.charts.funnel.triangle")
+  eq(Tr.depth(0.5, 1), 0.5) -- a rectangle: halfway down
+  eq(math.abs(Tr.depth(1, 0.3) - 1) < 1e-9, true)
+  local t = Tr.depth(0.5, 0) -- a triangle: the top half of the area above 1 - sqrt(1/2)
+  eq(math.abs(t - (1 - math.sqrt(0.5))) < 1e-9, true)
+  golden(FUNNEL, stages(), "triangle", { chart = { renderer = "triangle", ["--aspect"] = 0.5 } })
+  local o = render.render(stages(), FUNNEL, {
+    width = 60,
+    height = 10,
+    style = { chart = { renderer = "triangle", ["--text-position"] = "none" } },
+  })
+  eq(text_of(o):find("Visits", 1, true), nil)
+end
+
 return T
