@@ -292,7 +292,8 @@ end
 local function add(f, text, spans)
   f.lines[#f.lines + 1] = text
   for _, s in ipairs(spans or {}) do
-    f.hl[#f.hl + 1] = { row = #f.lines - 1, col_s = s[1], col_e = s[2], group = s[3] }
+    f.hl[#f.hl + 1] =
+      { row = #f.lines - 1, col_s = s[1], col_e = s[2], group = s[3], priority = s[4] }
   end
 end
 
@@ -336,7 +337,7 @@ local function plot_row(f, body, r, ylab, rlab)
   b.put(line)
   for _, h in ipairs(body.hl) do
     if h.row == r then
-      b.spans[#b.spans + 1] = { base + h.col_s, base + h.col_e, h.group }
+      b.spans[#b.spans + 1] = { base + h.col_s, base + h.col_e, h.group, h.priority }
     end
   end
   local pad = f.cols - W.width(line)

@@ -1,0 +1,51 @@
+│  ┌────────────────────────────────────────────────────────────────────┐
+  ^ 2-212 DbDashBorder
+│1 │■■■■■■■■■■┆-800      ┆                       ┆                      │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 5-35 DbDashSeries1
+  ^ 35-38 DiagnosticOk
+  ^ 38-42 DbDashNumber
+  ^ 48-51 DiagnosticWarn
+  ^ 74-77 DiagnosticError
+  ^ 99-102 DbDashBorder
+│2 │ -20      ┆          ┆                       ┆                      │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-9 DbDashNumber
+  ^ 15-18 DiagnosticOk
+  ^ 28-31 DiagnosticWarn
+  ^ 54-57 DiagnosticError
+  ^ 79-82 DbDashBorder
+│3 │ 0        ┆          ┆                       ┆                      │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-7 DbDashNumber
+  ^ 15-18 DiagnosticOk
+  ^ 28-31 DiagnosticWarn
+  ^ 54-57 DiagnosticError
+  ^ 79-82 DbDashBorder
+│4 │ 15       ┆          ┆                       ┆                      │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 6-8 DbDashNumber
+  ^ 15-18 DiagnosticOk
+  ^ 28-31 DiagnosticWarn
+  ^ 54-57 DiagnosticError
+  ^ 79-82 DbDashBorder
+│5 │          ■■■■ 300   ┆                       ┆                      │
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 15-27 DbDashSeries1
+  ^ 28-31 DbDashNumber
+  ^ 34-37 DiagnosticWarn
+  ^ 60-63 DiagnosticError
+  ^ 85-88 DbDashBorder
+│6 │          ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 4500│
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 15-174 DbDashSeries1
+  ^ 175-179 DbDashNumber
+  ^ 179-182 DbDashBorder
+│  └────────────────────────────────────────────────────────────────────┘
+  ^ 2-212 DbDashBorder

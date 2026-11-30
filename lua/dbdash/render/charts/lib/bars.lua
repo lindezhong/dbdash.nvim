@@ -164,6 +164,7 @@ M.mark_group = mark_group
 ---@class dbdash.render.charts.lib.bars.HorizontalOpts
 ---@field xlabel string?
 ---@field ylabel string?
+---@field show table the show
 ---@field show_values boolean
 ---@field fine boolean
 ---@field glyph string?
@@ -317,6 +318,32 @@ local function mark_column(lines, hl, c, group)
   end
 end
 
+---show.thresholds on horizontal bars (thresholds_style, lib/bands): a column of ┆ at each
+---step (line, dashed), a band of columns behind it (area).
+local function horizontal_thresholds(ctx, o, body, cols, col_of, minv, maxv)
+  local B = require("dbdash.render.charts.lib.bands")
+  local ts = B.style(o.show)
+  if not (ts.line or ts.dashed or ts.area) then
+    return
+  end
+  for _, b in ipairs(B.bands(o.show)) do
+    if ts.area then
+      for i, l in ipairs(body.lines) do -- the band reaches past the bars
+        body.lines[i] = l .. string.rep(" ", math.max(0, cols - W.width(l)))
+      end
+      local from, to = math.max(minv, b.from or minv), math.min(maxv, b.to or maxv)
+      if to > from then
+        local g = B.group(ctx, "threshold", { b.class }, "background-color")
+        B.paint(body, 0, #body.lines - 1, col_of(from), col_of(to) - 1, g)
+      end
+    end
+    local v = nn(o.show.thresholds_below) == true and b.to or b.from
+    if (ts.line or ts.dashed) and v and v >= minv and v <= maxv then
+      mark_column(body.lines, body.hl, col_of(v), B.group(ctx, "threshold", { b.class }, "color"))
+    end
+  end
+end
+
 ---Reference lines of horizontal bars: a column of ┆ at each value, their labels on a line
 ---below the bars (added to `lines`; returns whether it was).
 local function horizontal_marks(ctx, lines, hl, marks, col_of)
@@ -410,6 +437,7 @@ function M.horizontal(ctx, bars, o)
       lines[i] = l .. string.rep(" ", math.max(0, cols - W.width(l)))
     end
   end
+  horizontal_thresholds(ctx, o, { lines = lines, hl = hl }, cols, col_of, minv, maxv)
   if horizontal_marks(ctx, lines, hl, mark_values(o.marks, all, o.value_number), col_of) then
     spec.min_rows = #lines
   end
@@ -515,6 +543,47 @@ local function vertical_bar(ctx, g, v, i, b, o)
   return c0 + math.floor(width_all / 2)
 end
 
+---show.thresholds' lines on vertical bars (thresholds_style line: ─, dashed: ┄) over the
+---empty cells.
+local function vertical_threshold_lines(ctx, o, g, lo, hi)
+  local B = require("dbdash.render.charts.lib.bands")
+  local ts = B.style(o.show)
+  if not (ts.line or ts.dashed) then
+    return
+  end
+  for _, b in ipairs(B.bands(o.show)) do
+    local at = nn(o.show.thresholds_below) == true and b.to or b.from
+    if at and at >= lo and at <= hi then
+      -- the row of a tick at it (C.y_ticks)
+      local r = g.rows - 1 - math.floor((at - lo) / (hi - lo) * (g.rows - 1) + 0.5)
+      local group = B.group(ctx, "threshold", { b.class }, "color")
+      for c = 0, g.cols - 1 do
+        if r >= 0 and r < g.rows then
+          g:put(r, c, ts.dashed and "┄" or "─", group, true)
+        end
+      end
+    end
+  end
+end
+
+---show.thresholds' areas on vertical bars (thresholds_style area): bands of rows.
+local function vertical_threshold_areas(ctx, o, out, v, lo, hi)
+  local B = require("dbdash.render.charts.lib.bands")
+  if not B.style(o.show).area then
+    return
+  end
+  local rows = #out.lines
+  for _, b in ipairs(B.bands(o.show)) do
+    local from, to = math.max(lo, b.from or lo), math.min(hi, b.to or hi)
+    if to > from then
+      local top = rows - math.ceil(v.height_of(to))
+      local bottom = rows - 1 - math.floor(v.height_of(from))
+      local g = B.group(ctx, "threshold", { b.class }, "background-color")
+      B.paint(out, top, bottom, 0, math.huge, g)
+    end
+  end
+end
+
 ---Vertical bars: columns with eighth-block tops, category labels below.
 function M.vertical(ctx, bars, o)
   local stacked = o.stacked
@@ -555,6 +624,7 @@ function M.vertical(ctx, bars, o)
   for i, b in ipairs(bars) do
     centers[i] = vertical_bar(ctx, g, v, i, b, o)
   end
+  vertical_threshold_lines(ctx, o, g, lo, hi)
   -- Reference lines: a row of ┄ at the value over the empty cells, the label at the end.
   for _, m in ipairs(mark_values(o.marks, all, o.value_number)) do
     local r = rows - 1 - math.floor(v.height_of(m.value))
@@ -569,6 +639,7 @@ function M.vertical(ctx, bars, o)
     end
   end
   local out = g:output()
+  vertical_threshold_areas(ctx, o, out, v, lo, hi)
   -- Label every bar, truncated to its slot; with very narrow slots, label every k-th bar.
   spec.xticks = {}
   local every = slot >= 4 and 1 or math.ceil(4 / slot)
@@ -606,6 +677,14 @@ end
 
 ---Bars from x_column and y_column / y_columns / series_column (bar charts), sorted and
 ---cut to style.top. Returns the bars and the legend (several series).
+---A single series' bar color: its value's class (thresholds_style: series, Grafana's
+---color from thresholds), else the series'.
+local function series_color(ctx, show, v, label)
+  local B = require("dbdash.render.charts.lib.bands")
+  local g = B.style(show).series and B.group(ctx, "threshold", C.value_classes(v, show), "color")
+  return g or C.color(ctx, show, 1, nil, label)
+end
+
 ---The legend and the bars' segments without the hidden series (C.shown).
 local function without_hidden(ctx, bars, legend)
   local hidden, kept = {}, {}
@@ -708,7 +787,7 @@ function M.from_show(rs, show, ctx)
             value = from and v - from or v,
             from = from or nil, -- from_column: a bar from it to the value (a dumbbell)
             text = from and (N.text(from, vf) .. "–" .. N.text(v, vf)) or nil,
-            group = bar_group(ctx, k, C.color(ctx, show, 1, nil, label)),
+            group = bar_group(ctx, k, series_color(ctx, show, v, label)),
             item = k,
           }
         end
@@ -746,6 +825,7 @@ function M.options(show, ctx, legend)
   return {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
+    show = show,
     show_values = value.display ~= "none",
     value_number = axes.ynumber,
     stacked = nn(show.stacked) == true,

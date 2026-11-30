@@ -29,4 +29,7 @@ local M = {
   properties = P.pick({ "gap", "position", "display-mode", "sort", "sort-desc" }),
 }
 
+-- the thresholds' lines and areas (lib/bands): threshold.<class> { color, background-color }
+M.style = require("dbdash.render.charts.lib.bands").with_style("bar", M.style)
+
 return M

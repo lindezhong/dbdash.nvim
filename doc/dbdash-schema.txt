@@ -1545,6 +1545,16 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             Thresholds apply at or below their value (lower is worse).
 <
+                                   *dbdash-schema-show.thresholds_style* >yaml
+        thresholds_style:
+          enum: ["off", line, dashed, area, line+area, dashed+area, series]
+          default: "off"
+          description: >-
+            line, area, scatter, bubble, bar: how the thresholds are drawn
+            (Grafana's thresholds style): a line at each step, its band
+            behind the data, or each value in its class color (series);
+            threshold.<class> { color, background-color }.
+<
                                         *dbdash-schema-show.column_list* >yaml
         column_list:
           type: array

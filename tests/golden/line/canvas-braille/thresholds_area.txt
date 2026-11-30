@@ -1,0 +1,87 @@
+│      ┌────────────────────────────────────────────────────────────────┐
+  ^ 6-204 DbDashBorder
+│ 6000 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 1-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 198-201 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│ 4000 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡰⠁│
+  ^ 1-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 195-201 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⠊⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 189-195 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⢄⠔⠅⠄⠄⠄│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a1f22___
+  ^ 9-201 DbDashCss___3a331d___
+  ^ 9-183 DiagnosticError
+  ^ 183-192 DbDashSeries1
+  ^ 192-201 DiagnosticError
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡠⠃⠀⠀⠀⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a331d___
+  ^ 180-186 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│ 2000 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠊⠀⠀⠀⠀⠀⠀⠀│
+  ^ 1-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a331d___
+  ^ 174-180 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠔⠁⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___3a331d___
+  ^ 168-177 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂⡢⠊⠂⠂⠂⠂⠂⠂⠂⠂⠂⠂│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___1f3326___
+  ^ 9-201 DbDashCss___3a331d___
+  ^ 9-165 DiagnosticWarn
+  ^ 165-171 DbDashSeries1
+  ^ 171-201 DiagnosticWarn
+  ^ 201-204 DbDashBorder
+│    0 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣀⣀⣀⣀⣀⣀⡠⠤⠤⠎⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___1f3326___
+  ^ 135-165 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠁⠁⠁⠁⠁⠁⣁⣁⡡⠥⠵⠓⠋⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁│
+  ^ 6-9 DbDashBorder
+  ^ 9-201 DbDashCss___1f3326___
+  ^ 9-27 DiagnosticOk
+  ^ 27-135 DbDashSeries1
+  ^ 135-201 DiagnosticOk
+  ^ 201-204 DbDashBorder
+│      │⠤⠔⠒⠒⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 9-27 DbDashSeries1
+  ^ 201-204 DbDashBorder
+│      │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 6-9 DbDashBorder
+  ^ 201-204 DbDashBorder
+│-2000 │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-5 DbDashAxis
+  ^ 6-9 DbDashBorder
+  ^ 201-204 DbDashBorder
+│      └────────────────────────────────────────────────────────────────┘
+  ^ 6-204 DbDashBorder
+│       1            2           3            4           5            6
+  ^ 0-71 DbDashAxis

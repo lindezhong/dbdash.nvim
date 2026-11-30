@@ -688,6 +688,20 @@ counts. Which values a chart's thresholds judge is its type's (`levels`,
 |dbdash-extend-chart|). Query failures are not thresholds: they show in the
 dashboard and notify once.
 
+Line, area, scatter, bubble and bar charts draw their thresholds with
+`thresholds_style` (Grafana's thresholds style): `off` (default), `line`
+or `dashed` (a line at each step), `area` (each step's band behind the
+data), `line+area`, `dashed+area`, or `series` (each point, line segment or
+bar of one series in its value's class color; a value mapping's class
+counts). The colors are `threshold.<class> { color, background-color }`
+(default: the classes' Diagnostic colors, the bands dark tints of them): >yaml
+  show: { type: line, thresholds_style: dashed+area,
+          thresholds: [{ value: 0, class: success },
+                       { value: 80, class: danger }] }
+  style:
+    threshold.danger: { background-color: DiffDelete }
+<
+
 Style sheets                                                      *dbdash-css*
 
 All appearance is written in style sheets, as in a browser. A style sheet is
@@ -1069,6 +1083,9 @@ Grid lines are the `grid.x` / `grid.y` elements, hidden by default
                extremes (line, area, scatter, bubble)
   trend_line   `linear`: a dashed least-squares line per series (line,
                scatter, bubble)
+  thresholds, thresholds_style
+               the thresholds as lines, bands or series colors (line,
+               area, scatter, bubble, bar; |dbdash-thresholds|)
 
 Time axes                                            *dbdash-chart-time-axes*
 

@@ -286,6 +286,7 @@ dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
+dbdash-schema-show.thresholds_style	dbdash-schema.txt	/*dbdash-schema-show.thresholds_style*
 dbdash-schema-show.time_format	dbdash-schema.txt	/*dbdash-schema-show.time_format*
 dbdash-schema-show.time_zone	dbdash-schema.txt	/*dbdash-schema-show.time_zone*
 dbdash-schema-show.title	dbdash-schema.txt	/*dbdash-schema-show.title*

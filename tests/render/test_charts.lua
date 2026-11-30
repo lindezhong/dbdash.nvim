@@ -1224,6 +1224,58 @@ T["bar: vertical bars below zero: grouped, stacked, centered zero"] = function()
   )
 end
 
+T["thresholds_style: lines, areas, series colors (line, bar)"] = function()
+  local th = {
+    { value = 0, class = "success" },
+    { value = 1000, class = "warning" },
+    { value = 3000, class = "danger" },
+  }
+  local line = { type = "line", x_column = "m", y_columns = { "v" }, thresholds = th }
+  local function bands(o)
+    return #vim.tbl_filter(function(h)
+      return h.priority == 50
+    end, o.hl)
+  end
+  golden(
+    vim.tbl_extend("force", line, { thresholds_style = "dashed+area" }),
+    profit(),
+    "thresholds_area"
+  )
+  golden(
+    vim.tbl_extend("force", line, { thresholds_style = "series" }),
+    profit(),
+    "thresholds_series"
+  )
+  local o =
+    render.render(profit(), vim.tbl_extend("force", line, { thresholds_style = "area" }), SIZE)
+  eq(bands(o) > 0, true)
+  eq(bands(render.render(profit(), line, SIZE)), 0) -- off by default
+  local bar = { type = "bar", x_column = "m", y_columns = { "v" }, thresholds = th }
+  golden(
+    vim.tbl_extend("force", bar, { thresholds_style = "line+area" }),
+    profit(),
+    "thresholds",
+    chart("vertical")
+  )
+  golden(vim.tbl_extend("force", bar, { thresholds_style = "line" }), profit(), "thresholds")
+  o = render.render(profit(), vim.tbl_extend("force", bar, { thresholds_style = "series" }), SIZE)
+  local classes = {}
+  for _, h in ipairs(o.hl) do
+    classes[h.group] = true
+  end
+  eq(
+    { classes.DiagnosticError, classes.DiagnosticWarn, classes.DiagnosticOk },
+    { true, nil, true } -- 4500 danger, 0 .. 300 success; no value in warning's band
+  )
+  local B = require("dbdash.render.charts.lib.bands")
+  eq(B.bands({ thresholds = th }), {
+    { from = 0, to = 1000, class = "success" },
+    { from = 1000, to = 3000, class = "warning" },
+    { from = 3000, class = "danger" },
+  })
+  eq(B.bands({ thresholds = th, thresholds_below = true })[1], { to = 0, class = "success" })
+end
+
 T["bar: times as labels, by their step or axes.x_axis.format"] = function()
   in_zone(0, function()
     local days = require("dbdash.db.resultset").new(

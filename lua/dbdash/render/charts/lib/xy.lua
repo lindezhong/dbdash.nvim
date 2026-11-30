@@ -469,7 +469,7 @@ local function draw_series(plot, si)
   end
   if kind == "scatter" then
     for _, p in ipairs(pts) do
-      draw_point(canvas, p, marker, s.group)
+      draw_point(canvas, p, marker, plot.color_of(p, s))
     end
   elseif kind == "bubble" then
     draw_bubbles(plot, s, marker)
@@ -479,12 +479,12 @@ local function draw_series(plot, si)
     end
     for i = 1, #pts - 1 do
       if not pts[i + 1].brk then
-        segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], s.group)
+        segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], plot.color_of(pts[i + 1], s))
       end
     end
     if marker or #pts == 1 or show_points then
       for _, p in ipairs(pts) do
-        draw_point(canvas, p, marker, s.group)
+        draw_point(canvas, p, marker, plot.color_of(p, s))
       end
     end
   end
@@ -501,6 +501,49 @@ local function draw_series(plot, si)
     local a, b = regression(pts)
     if a then
       canvas:line(plot.xlo, a + b * plot.xlo, plot.xhi, a + b * plot.xhi, s.group, 2)
+    end
+  end
+end
+
+---The y coordinate of value v on the plot (its scale's), or the plot's end when nil (or not
+---shown: log of a value not above zero).
+local function coord(plot, v, end_)
+  local y = v and plot.ys.fwd(v)
+  return y or end_
+end
+
+---show.thresholds as lines (thresholds_style line, dashed: Grafana's), under the data.
+local function draw_threshold_lines(plot)
+  local ts = plot.tstyle
+  if not (ts.line or ts.dashed) then
+    return
+  end
+  local B = require("dbdash.render.charts.lib.bands")
+  for _, b in ipairs(B.bands(plot.show)) do
+    local v = nn(plot.show.thresholds_below) == true and b.to or b.from
+    local y = v and plot.ys.fwd(v)
+    if y and y >= plot.ylo and y <= plot.yhi then
+      local g = B.group(plot.ctx, "threshold", { b.class }, "color")
+      plot.canvas:line(plot.xlo, y, plot.xhi, y, g, ts.dashed and 2 or nil)
+    end
+  end
+end
+
+---show.thresholds as areas (thresholds_style area): each step's band of rows behind it.
+local function paint_threshold_areas(plot, body)
+  if not plot.tstyle.area then
+    return
+  end
+  local B = require("dbdash.render.charts.lib.bands")
+  local canvas = plot.canvas
+  for _, b in ipairs(B.bands(plot.show)) do
+    local lo = math.max(plot.ylo, coord(plot, b.from, plot.ylo))
+    local hi = math.min(plot.yhi, coord(plot, b.to, plot.yhi))
+    if hi > lo then
+      local r1 = canvas:cell_of(plot.xlo, lo)
+      local r2 = canvas:cell_of(plot.xlo, hi)
+      local g = B.group(plot.ctx, "threshold", { b.class }, "background-color")
+      B.paint(body, r1, r2, 0, canvas.cols - 1, g)
     end
   end
 end
@@ -629,6 +672,15 @@ function M.render(rs, show, ctx, kind)
     xs = (xaxis.numeric and not xaxis.time) and axes.xscale
       or require("dbdash.render.charts.lib.scales").of("linear", nil, axes.xscale.reverse),
   }
+  plot.tstyle = require("dbdash.render.charts.lib.bands").style(show)
+  ---A point's color: its value's class (thresholds_style: series), else its series'.
+  plot.color_of = function(p, s)
+    if not plot.tstyle.series or p.real == nil then
+      return s.group
+    end
+    local B = require("dbdash.render.charts.lib.bands")
+    return B.group(ctx, "threshold", C.value_classes(p.real, show), "color") or s.group
+  end
   plot.all_y = plotted_values(series, stacked, plot.ys, plot.xs)
   if not ranges(plot, axes) then
     return {
@@ -642,13 +694,16 @@ function M.render(rs, show, ctx, kind)
   local yr = plot.ys.reverse and { plot.yhi, plot.ylo } or { plot.ylo, plot.yhi }
   plot.canvas = ctx.canvas(cols, rows, xr, yr)
   draw_grid(plot, spec)
+  draw_threshold_lines(plot)
   for si = #series, 1, -1 do
     draw_series(plot, si)
   end
   draw_mark_lines(plot)
   draw_mark_points(plot)
   local lines, hl = plot.canvas:render()
-  return ctx.frame.render(ctx, spec, { lines = lines, hl = hl })
+  local body = { lines = lines, hl = hl }
+  paint_threshold_areas(plot, body)
+  return ctx.frame.render(ctx, spec, body)
 end
 
 M.interp = interp

@@ -261,3 +261,21 @@ panels:
     style:
       chart: { renderer: vertical }
       value: { display: block }
+  - query:
+      sql: |
+        SELECT 'api' AS svc, 120 AS p99 UNION ALL SELECT 'db', 480 UNION ALL SELECT 'cache', 15
+        UNION ALL SELECT 'auth', 260
+    show:
+      type: bar
+      title: "thresholds_style: series, line"
+      description: |
+        `thresholds_style: series` colors each bar by its value's class (Grafana's color
+        from thresholds); `line+area` would draw the steps behind them instead.
+      x_column: svc
+      y_columns: [p99]
+      unit: ms
+      thresholds:
+        - { value: 0, class: success }
+        - { value: 200, class: warning }
+        - { value: 400, class: danger }
+      thresholds_style: series

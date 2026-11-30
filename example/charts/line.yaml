@@ -400,3 +400,23 @@ panels:
       y_columns: [total, errors, retries]
     style:
       series.total: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 30 + abs(random() % 70) AS cpu FROM h
+    show:
+      type: line
+      title: "thresholds, thresholds_style: dashed+area"
+      description: |
+        `thresholds_style` draws the thresholds on the plot (Grafana's thresholds style):
+        `line` / `dashed` a line at each step, `area` each step's band behind the data,
+        `series` each point in its value's class color. `threshold.<class> { color,
+        background-color }` colors them (`:help dbdash-thresholds`).
+      x_column: hour
+      y_columns: [cpu]
+      unit: percent
+      thresholds:
+        - { value: 0, class: success }
+        - { value: 70, class: warning }
+        - { value: 90, class: danger }
+      thresholds_style: dashed+area
