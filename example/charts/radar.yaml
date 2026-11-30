@@ -99,3 +99,35 @@ panels:
       max: 100
     style:
       chart: { canvas: ascii }
+  - query:
+      sql: |
+        SELECT 'speed (km/h)' AS m, 210 AS car UNION ALL SELECT 'range (km)', 520
+        UNION ALL SELECT 'price (k$)', 42 UNION ALL SELECT 'seats', 5 UNION ALL SELECT 'rating', 4.2
+    show:
+      type: radar
+      title: "axes_range: a range per spoke"
+      description: |
+        Measures of different units each get their range (ECharts `indicator`): `axes_range`
+        entries by label, `{ label, min, max }`; the others go from 0 to `max` (or,
+        `max_column`, each spoke's end from its row).
+      label_column: m
+      y_columns: [car]
+      max: 5
+      axes_range:
+        - { label: "speed (km/h)", min: 100, max: 250 }
+        - { label: "range (km)", max: 800 }
+        - { label: "price (k$)", min: 20, max: 80 }
+        - { label: seats, min: 2, max: 9 }
+  - query:
+      sql: |
+        SELECT 'cpu' AS m, 3.2 AS used, 8 AS capacity UNION ALL SELECT 'memory', 24, 32
+        UNION ALL SELECT 'disk', 410, 1000 UNION ALL SELECT 'net', 0.6, 1
+    show:
+      type: radar
+      title: "max_column: each spoke's end from its row"
+      description: |
+        `max_column` takes each spoke's end from its row (each resource's capacity), so
+        each spoke shows its use as a share of it.
+      label_column: m
+      y_columns: [used]
+      max_column: capacity

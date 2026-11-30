@@ -2455,6 +2455,29 @@ T["radar: polygons on spokes, fill, rings off"] = function()
   })
 end
 
+T["radar: axes_range and max_column, a range per measure"] = function()
+  local Rd = require("dbdash.render.charts.radar.canvas")
+  local measures = Rd.data(cars(), RADAR)
+  local r = Rd.ranges(cars(), {
+    label_column = "m",
+    axes_range = { { label = "price", min = 50, max = 90 }, { label = "speed", max = 200 } },
+  }, measures, 100)
+  eq({ r[1], r[2], r[5] }, { { 0, 200 }, { 0, 100 }, { 50, 90 } })
+  golden(
+    vim.tbl_extend("force", RADAR, {
+      axes_range = { { label = "price", min = 50, max = 90 }, { label = "speed", max = 200 } },
+    }),
+    cars(),
+    "axes_range"
+  )
+  local rs = cars()
+  table.insert(rs.columns, { name = "top", type = "number" })
+  for i, row in ipairs(rs.rows) do
+    row[4] = ({ 100, 100, 80, 100, 120 })[i]
+  end
+  eq(Rd.ranges(rs, { label_column = "m", max_column = "top" }, measures, 100)[3], { 0, 80 })
+end
+
 T["radar: wide and long data, too few measures"] = function()
   local Rd = require("dbdash.render.charts.radar.canvas")
   local measures, series = Rd.data(cars(), RADAR)

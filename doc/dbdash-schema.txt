@@ -1591,6 +1591,32 @@ configs (|dbdash-examples|). Every field has a tag:
             gauge's default is 100, the others' the largest value); radar: the
             scale's end on every spoke (default the largest value).
 <
+                                         *dbdash-schema-show.axes_range* >yaml
+        axes_range:
+          type: array
+          description: >-
+            radar: a spoke's own range (ECharts indicator min / max), by its
+            label; the others 0 to max.
+          items:
+            type: object
+            required: [label]
+            properties:
+<
+                                   *dbdash-schema-show.axes_range.label* >yaml
+              label: { type: string }
+<
+                                     *dbdash-schema-show.axes_range.min* >yaml
+              min: { type: number }
+<
+                                     *dbdash-schema-show.axes_range.max* >yaml
+              max: { type: number }
+<
+                                         *dbdash-schema-show.max_column* >yaml
+        max_column:
+          type: string
+          description: >-
+            radar: each spoke's end, the column's value in its row.
+<
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
           enum: [percent, absolute]

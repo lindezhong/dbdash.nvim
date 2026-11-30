@@ -2172,6 +2172,8 @@ and a series column (long), one row per measure: >sql
   y_columns      the series (wide): names or `{ column, label }`; or
   y_column, series_column   long: a series per value of series_column
   max            the scale's end on every spoke (default the largest value)
+  axes_range     a spoke's own range: `[{ label, min, max }]` (ECharts
+                 indicator); max_column: each spoke's end from its row
 
 Style: a series is `series:nth-child(N)` / `series.<label>` (`color`;
 `--fill: true` fills its polygon); `ring` (at half and the whole of the

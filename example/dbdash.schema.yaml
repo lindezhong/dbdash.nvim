@@ -1236,6 +1236,22 @@ definitions:
           gauge, bargauge, bullet: the value at its end (more than min; a
           gauge's default is 100, the others' the largest value); radar: the
           scale's end on every spoke (default the largest value).
+      axes_range:
+        type: array
+        description: >-
+          radar: a spoke's own range (ECharts indicator min / max), by its
+          label; the others 0 to max.
+        items:
+          type: object
+          required: [label]
+          properties:
+            label: { type: string }
+            min: { type: number }
+            max: { type: number }
+      max_column:
+        type: string
+        description: >-
+          radar: each spoke's end, the column's value in its row.
       delta_mode:
         enum: [percent, absolute]
         default: percent

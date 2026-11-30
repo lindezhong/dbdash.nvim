@@ -55,6 +55,33 @@ function M.data(rs, show)
   return measures, series
 end
 
+---Each measure's range { lo, hi } (ECharts indicator min / max): 0 to the shared max (show.max,
+---else the largest value), or show.axes_range's entry of its label ({ label, min, max }),
+---or max_column's value in its row.
+---@return { [1]: number, [2]: number }[]
+function M.ranges(rs, show, measures, max)
+  local out, by = {}, {}
+  for _, e in ipairs(nn(show.axes_range) or {}) do
+    by[tostring(nn(e.label))] = e
+  end
+  local mi = nn(show.max_column) and C.col(rs, show.max_column, "max_column")
+  local row_max = {}
+  if mi then
+    local li = C.col(rs, nn(show.label_column), "label_column")
+    for _, row in ipairs(rs.rows) do
+      local m = C.text(row[li])
+      row_max[m] = row_max[m] or C.num(row[mi])
+    end
+  end
+  for k, m in ipairs(measures) do
+    local e = by[m] or {}
+    local lo = tonumber(nn(e.min)) or 0
+    local hi = tonumber(nn(e.max)) or row_max[m] or max
+    out[k] = { lo, hi > lo and hi or lo + 1 }
+  end
+  return out
+end
+
 ---Whether pixel (x, y) is inside the polygon `pts` ({ { x, y } ... }).
 local function inside(pts, x, y)
   local yes, j = false, #pts
@@ -152,6 +179,7 @@ function M.render(rs, show, ctx)
     end
   end
   max = max > 0 and max or 1
+  local ranges = M.ranges(rs, show, measures, max)
   local lw = 0
   for _, m in ipairs(measures) do
     lw = math.max(lw, W.width(m))
@@ -180,7 +208,8 @@ function M.render(rs, show, ctx)
     legend[i] = { label = s.label, group = group }
     local pts = {}
     for k = 1, n do
-      local x, y = at(k, math.max(0, math.min(1, (s.values[k] or 0) / max)))
+      local lo, hi = ranges[k][1], ranges[k][2]
+      local x, y = at(k, math.max(0, math.min(1, ((s.values[k] or lo) - lo) / (hi - lo))))
       pts[k] = { x, y }
     end
     if C.item_style(ctx, "series", i, "series")["--fill"] then
