@@ -12,12 +12,27 @@ local M = {
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }
-  end, { G.series({ "point", "value", "end-label" }), G.legend(), G.marks() }),
-  properties = P.pick({ "curve", "dash", "fill", "position", "display-mode", "sort", "sort-desc" }),
+  end, { G.series({ "point", "value", "end-label", "series-label" }), G.legend(), G.marks() }),
+  -- chart { --boundary-gap } (stacked: stream)
+  properties = vim.tbl_extend(
+    "error",
+    P.pick({ "curve", "dash", "fill", "position", "display-mode", "sort", "sort-desc" }),
+    {
+      -- room over and under a stream, a share of its height (ECharts boundaryGap)
+      ["--boundary-gap"] = {
+        inherited = false,
+        initial = 0.05,
+        parse = require("dbdash.css.properties").syntax.number,
+        damage = "relayout",
+      },
+    }
+  ),
   style = {
     ["chart.area point"] = { display = "none" }, -- markers on lines
     ["chart.area value"] = { display = "none" }, -- each point's value (value { display })
     ["chart.area end-label"] = { display = "none" }, -- the series' name at its end
+    -- stacked: stream: the series' names at their widest
+    ["chart.area series-label"] = { display = "none", color = "DbDashText" },
   },
 }
 

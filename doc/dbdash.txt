@@ -781,7 +781,8 @@ Elements                                                 *dbdash-css-elements*
                      values; radars: the vertices), errorbar
                      (lines, bars: y_columns' error_column), > value
                      (lines, areas: each point's), end-label (lines,
-                     areas: the name at the end), outlier, far-outlier,
+                     areas: the name at the end), series-label (a
+                     stream's names), outlier, far-outlier,
                      point, mean (box plots), group-label (treemaps: a
                      branch's name)
         mark[label]  one per mark_lines entry (.<class>)
@@ -907,6 +908,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --mode                        bargauge: basic, gradient, lcd
   --name-placement              bargauge: left, top, hidden
   --cell-width                  status: chart: a cell's share of its slot
+  --boundary-gap                area (stream): room over and under it
   --min-size, --max-size        funnel: shares of the room of min and max
   --value-mode                  bargauge: color, text, hidden
   --align                       funnel: center, left, right, top, bottom
@@ -1345,10 +1347,15 @@ A line chart filled down to the axis, the series stacked or not: >
 <Data and fields: those of a line chart (|dbdash-chart-line|), and
 
   stacked        true: each series on the ones before it; percent: stacked
-                 to 100%
+                 to 100%; stream: stacked and centered on zero, each x's
+                 stack moved down by half its sum (a stream graph,
+                 ECharts themeRiver)
 
-Style as a line chart (`point` hidden, always filled). Renderer: `canvas`.
-Example: `example/charts/area.yaml`.
+Style as a line chart (`point` hidden, always filled); stream:
+`series-label` (`display: block`: each series' name where its band is
+widest), `chart { --boundary-gap: 0.05 }` (room over and under the stream,
+a share of its height; ECharts boundaryGap). Renderer: `canvas`. Example:
+`example/charts/area.yaml`.
 
 ------------------------------------------------------------------------------
 Bar                                                        *dbdash-chart-bar*

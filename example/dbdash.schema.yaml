@@ -836,12 +836,13 @@ definitions:
               with that axis.
       stacked:
         description: >-
-          area: stack the series (true), or stack them to 100% (percent);
+          area: stack the series (true), stack them to 100% (percent), or
+          centered on zero (stream; ECharts themeRiver);
           bar: segments on top of each other (true), each bar to 100%
           (percent); combo: its bars on top of each other (true).
         oneOf:
           - type: boolean
-          - const: percent
+          - enum: [percent, stream]
       sort:
         description: >-
           table: order the rows (DataTables order): a column name, or {
@@ -2330,6 +2331,11 @@ definitions:
           type: boolean
           default: false
           description: "chart (parcats): a color's paths together."
+        "--boundary-gap":
+          type: number
+          minimum: 0
+          default: 0.05
+          description: "chart (area, stacked: stream): room over and under."
         "--coloring":
           enum: [fill, heatmap, lines, none]
           default: fill

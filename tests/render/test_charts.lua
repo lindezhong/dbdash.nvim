@@ -3881,4 +3881,27 @@ T["chord: arcs by flow, pad and min angles, chords, labels"] = function()
   })
 end
 
+T["area: stacked: stream, series-label, --boundary-gap"] = function()
+  local rows = {}
+  for x = 1, 12 do
+    rows[#rows + 1] = { x, 5 + (x * 3) % 7, 3 + (x % 4) * 2, 2 + (x * 5) % 6 }
+  end
+  local rs = resultset.new({
+    { name = "x", type = "integer" },
+    { name = "a", type = "number" },
+    { name = "b", type = "number" },
+    { name = "c", type = "number" },
+  }, rows)
+  local show = { type = "area", x_column = "x", y_columns = { "a", "b", "c" }, stacked = "stream" }
+  golden(
+    show,
+    rs,
+    "stream",
+    { ["series-label"] = { display = "block" }, chart = { ["--boundary-gap"] = 0 } }
+  )
+  -- centered: at every x the stack's top is minus its bottom
+  local o = render.render(rs, show, { width = 60, height = 14 })
+  eq(text_of(o):find(" 0 │", 1, true) ~= nil, true)
+end
+
 return T

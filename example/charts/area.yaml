@@ -184,3 +184,23 @@ panels:
         - { column: api_in, stack_group: in }
         - { column: web_out, stack_group: out }
         - { column: api_out, stack_group: out }
+  - query:
+      sql: |
+        WITH RECURSIVE d(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM d WHERE i < 30)
+        SELECT i AS day, 20 + (i * 7) % 15 AS search, 10 + (i * 3) % 12 AS social,
+               5 + (i * 5) % 9 AS direct
+        FROM d
+    show:
+      type: area
+      title: "stacked: stream, series-label, --boundary-gap"
+      description: |
+        `stacked: stream` centers the stack on zero (a stream graph, ECharts themeRiver);
+        `series-label { display: block }` writes each source where its band is widest;
+        `--boundary-gap: 0.1` keeps a tenth of the height over and under it.
+      x_column: day
+      y_columns: [search, social, direct]
+      stacked: stream
+    style:
+      chart: { --boundary-gap: 0.1 }
+      series-label: { display: block }
+      legend: { display: none }

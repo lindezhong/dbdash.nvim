@@ -2,7 +2,9 @@
 --
 -- Options after Chart.js / ECharts: show.nulls (C.nulls: gap, zero, connect),
 -- axes.*.scale (log), axes.*.ticks (how many), mark_lines (reference lines: value, mean,
--- min, max), mark_points (max, min), show.stacked (area: true or percent),
+-- min, max), mark_points (max, min), show.stacked (area: true, percent, or stream: the
+-- stack centered on zero, ECharts themeRiver; series-label { display: block } the series'
+-- names at their widest, chart { --boundary-gap } room over and under),
 -- show.trend_line: linear, show.size_range (bubble radii); scatter and bubble:
 -- label_column (each point's text), color_by_column (each point's color by its value along
 -- chart { --color-scale, --color-scheme }, a scale under the chart; Plotly marker.color),
@@ -63,6 +65,7 @@ M.numeric_ticks = numeric_ticks
 ---@field column string? its column (y_columns)
 ---@field stack string? its stack (y_columns' stack_group; stacked: the others' of it)
 ---@field below integer? the series it is stacked on
+---@field floor { x: number, y: number }[]? stacked: stream: the first's bottom edge
 ---@field hidden boolean? series { display: none }: no points, not in the legend
 
 ---Collect the series to plot.
@@ -231,15 +234,15 @@ local function plotted_values(series, stacked, ys, xs)
       p.value = p.value or p.y -- its value (transform: negative draws -value)
     end
   end
-  if stacked == "percent" then -- every x of a stack sums to 100 (ECharts 100% stacking)
-    local total = {}
-    for _, s in ipairs(series) do
-      local t = total[s.stack or ""] or {}
-      total[s.stack or ""] = t
-      for _, p in ipairs(s.points) do
-        t[p.x] = (t[p.x] or 0) + p.y
-      end
+  local total = {} -- each stack's sum at each x
+  for _, s in ipairs(series) do
+    local t = total[s.stack or ""] or {}
+    total[s.stack or ""] = t
+    for _, p in ipairs(s.points) do
+      t[p.x] = (t[p.x] or 0) + p.y
     end
+  end
+  if stacked == "percent" then -- every x of a stack sums to 100 (ECharts 100% stacking)
     for _, s in ipairs(series) do
       local t = total[s.stack or ""]
       for _, p in ipairs(s.points) do
@@ -260,6 +263,22 @@ local function plotted_values(series, stacked, ys, xs)
         end
       end
       last[s.stack or ""] = i
+    end
+  end
+  if stacked == "stream" then -- each x's stack moved down by half its sum: centered on 0
+    for _, s in ipairs(series) do
+      local t = total[s.stack or ""]
+      if not s.below then
+        s.floor = {}
+      end
+      for _, p in ipairs(s.points) do
+        local half = (t[p.x] or 0) / 2
+        p.y = p.y - half
+        p.base = (p.base or 0) - half
+        if s.floor then
+          s.floor[#s.floor + 1] = { x = p.x, y = -half }
+        end
+      end
     end
   end
   if ys.name ~= "linear" or xs.name ~= "linear" then
@@ -286,7 +305,8 @@ local function ranges(plot, axes)
     for _, p in ipairs(s.points) do
       xlo = math.min(xlo or p.x, p.x)
       xhi = math.max(xhi or p.x, p.x)
-      ylo = math.min(ylo or p.y, p.y, p.elo or p.y) -- an error bar's ends too
+      -- an error bar's ends too; a stream's bottom edge
+      ylo = math.min(ylo or p.y, p.y, p.elo or p.y, plot.stacked == "stream" and p.base or p.y)
       yhi = math.max(yhi or p.y, p.y, p.ehi or p.y)
     end
   end
@@ -323,6 +343,10 @@ local function ranges(plot, axes)
     end
   elseif xlo == xhi then
     xlo, xhi = xlo - 0.5, xhi + 0.5
+  end
+  if plot.stacked == "stream" then -- chart { --boundary-gap }: room over and under it
+    local gap = (plot.ctx.css:get()["--boundary-gap"] or 0.05) * (yhi - ylo)
+    ylo, yhi = ylo - gap, yhi + gap
   end
   plot.xlo, plot.xhi, plot.ylo, plot.yhi = xlo, xhi, ylo, yhi
   return true
@@ -485,6 +509,8 @@ local function fill_area(plot, si)
       local below = plot.stacked and plot.series[si].below
       if below then
         base = interp(plot.series[below].points, x) or 0
+      elseif plot.series[si].floor then -- stream: the stack's bottom edge
+        base = interp(plot.series[si].floor, x) or 0
       end
       local top = math.floor(canvas:to_py(y) + 0.5)
       local bottom = math.floor(canvas:to_py(math.max(base, plot.ylo)) + 0.5)
@@ -642,6 +668,30 @@ local function draw_series(plot, si)
     local a, b = regression(pts)
     if a then
       canvas:line(plot.xlo, a + b * plot.xlo, plot.xhi, a + b * plot.xhi, s.group, 2)
+    end
+  end
+end
+
+---A stream's series' names (series-label { display: block }; ECharts themeRiver label):
+---each in the middle of its band where the band is widest.
+local function draw_series_labels(plot)
+  if plot.stacked ~= "stream" then
+    return
+  end
+  local ctx, canvas = plot.ctx, plot.canvas
+  for si, s in ipairs(plot.series) do
+    local shown, g = C.item_part(ctx, "series", si, "series-label", ctx.css:hl("series-label"))
+    local best, at
+    for _, p in ipairs(s.points) do
+      local w = p.y - (p.base or 0)
+      if not best or w > best then
+        best, at = w, p
+      end
+    end
+    if shown and at then
+      local row, col = canvas:cell_of(at.x, (at.y + (at.base or 0)) / 2)
+      local w = W.width(s.label)
+      canvas:text(row, math.max(0, math.min(canvas.cols - w, col - math.floor(w / 2))), s.label, g)
     end
   end
 end
@@ -849,7 +899,7 @@ end
 function M.render(rs, show, ctx, kind)
   local axes = C.axes(show)
   local stacked = (kind == "area" and nn(show.stacked)) or false ---@type boolean|string
-  stacked = (stacked == true or stacked == "percent") and stacked or false
+  stacked = (stacked == true or stacked == "percent" or stacked == "stream") and stacked or false
   local series, xaxis = collect(rs, show, ctx, kind)
   for i, s in ipairs(series) do -- series { display: none }: kept for their numbers, empty
     if not C.shown(ctx, i, s.label) then
@@ -908,6 +958,7 @@ function M.render(rs, show, ctx, kind)
   for si = #series, 1, -1 do
     draw_series(plot, si)
   end
+  draw_series_labels(plot)
   draw_mark_lines(plot)
   draw_mark_points(plot)
   local areas = draw_mark_areas(plot)
