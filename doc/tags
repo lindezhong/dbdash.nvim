@@ -276,6 +276,7 @@ dbdash-schema-show.row_thresholds	dbdash-schema.txt	/*dbdash-schema-show.row_thr
 dbdash-schema-show.row_thresholds.below	dbdash-schema.txt	/*dbdash-schema-show.row_thresholds.below*
 dbdash-schema-show.row_thresholds.column	dbdash-schema.txt	/*dbdash-schema-show.row_thresholds.column*
 dbdash-schema-show.row_thresholds.steps	dbdash-schema.txt	/*dbdash-schema-show.row_thresholds.steps*
+dbdash-schema-show.sampling	dbdash-schema.txt	/*dbdash-schema-show.sampling*
 dbdash-schema-show.scale_max	dbdash-schema.txt	/*dbdash-schema-show.scale_max*
 dbdash-schema-show.scale_min	dbdash-schema.txt	/*dbdash-schema-show.scale_min*
 dbdash-schema-show.separator	dbdash-schema.txt	/*dbdash-schema-show.separator*

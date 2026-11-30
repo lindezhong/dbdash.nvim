@@ -1082,6 +1082,14 @@ configs (|dbdash-examples|). Every field has a tag:
                 maxItems: 2
                 items: { type: string }
 <
+                                           *dbdash-schema-show.sampling* >yaml
+        sampling:
+          enum: [lttb, max, min, average]
+          description: >-
+            line, area: more points than the plot has pixel columns are
+            sampled to about one a column (ECharts sampling): lttb (the
+            shape's points), max, min or average of each bucket.
+<
                                               *dbdash-schema-show.nulls* >yaml
         nulls:
           enum: [connect, gap, zero]

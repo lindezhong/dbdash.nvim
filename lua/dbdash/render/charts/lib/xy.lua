@@ -841,6 +841,13 @@ function M.render(rs, show, ctx, kind)
   local xr = plot.xs.reverse and { plot.xhi, plot.xlo } or { plot.xlo, plot.xhi }
   local yr = plot.ys.reverse and { plot.yhi, plot.ylo } or { plot.ylo, plot.yhi }
   plot.canvas = ctx.canvas(cols, rows, xr, yr)
+  local sampling = nn(show.sampling) -- a point a pixel column at most (lib/sampling)
+  if sampling and (kind == "line" or kind == "area") then
+    local S = require("dbdash.render.charts.lib.sampling")
+    for _, s in ipairs(series) do
+      s.points = S.sample(s.points, plot.canvas:width_px(), sampling)
+    end
+  end
   draw_grid(plot, spec)
   draw_threshold_lines(plot)
   draw_fill_between(plot)

@@ -474,3 +474,18 @@ panels:
     style:
       series.p99: { color: "#3b4252", --dash: 2 }
       series.p1: { color: "#3b4252", --dash: 2 }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
+        SELECT i AS t, abs(random() % 50) + (CASE WHEN i % 4999 = 0 THEN 200 ELSE 0 END) AS v
+        FROM n
+    show:
+      type: line
+      title: "sampling: lttb (20000 points)"
+      description: |
+        `sampling` draws a series of more points than the plot has pixel columns from about
+        one point a column (ECharts `sampling`): `lttb` keeps its shape, the spikes too;
+        `max`, `min` and `average` keep each bucket's largest, smallest or mean value.
+      x_column: t
+      y_columns: [v]
+      sampling: lttb

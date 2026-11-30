@@ -1226,6 +1226,9 @@ series columns (long, |dbdash-chart-series|): >sql
   fill_between   `[a, b]` (or pairs `[[a, b], ...]`): the space between two
                  series filled in a's color (Grafana fillBelowTo; series
                  labels or columns), e.g. a min-max band
+  sampling       lttb, max, min or average: more points than the plot has
+                 pixel columns sampled to about one a column (ECharts
+                 sampling; lttb keeps the shape, peaks included)
   nulls          what a NULL value is: connect (default: left out, the
                  line goes on), gap (it breaks the line; Chart.js
                  spanGaps: false) or zero (0; a bar of 0)
