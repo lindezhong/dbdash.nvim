@@ -1346,7 +1346,7 @@ definitions:
       delta_mode:
         enum: [percent, absolute]
         default: percent
-        description: "stat: the change as a percentage or an amount."
+        description: "stat, bullet: the change as a percentage or amount."
       neutral:
         type: number
         description: >-
@@ -1357,13 +1357,14 @@ definitions:
         description: >-
           stat: the change against this value, or a column's (reduced as
           the value is), instead of the previous refresh (Grafana percent
-          change against a reference).
+          change against a reference); bullet: each row's change from it,
+          or from the column's value in the row.
       delta_colors:
         enum: [standard, inverted, same]
         default: standard
         description: >-
-          stat: the change's class: its own direction (standard), up and
-          down swapped (inverted: a rise is bad), or same.
+          stat, bullet: the change's class: its own direction (standard),
+          up and down swapped (inverted: a rise is bad), or same.
       text_mode:
         enum: [auto, value, value_and_name, name, none]
         default: auto

@@ -65,3 +65,21 @@ panels:
     style:
       chart: { renderer: vertical }
       target: { color: DiagnosticError }
+  - query:
+      sql: |
+        SELECT 'Revenue' AS kpi, 92 AS pct, 100 AS goal, 85 AS last_month
+        UNION ALL SELECT 'Profit', 61, 80, 66 UNION ALL SELECT 'Orders', 104, 90, 104
+    show:
+      type: bullet
+      title: "delta_reference: a column"
+      description: |
+        `delta_reference: last_month` writes each row's change from its own last_month after
+        its value (`delta.up`, `.down`, `.same`; Plotly indicator delta.reference);
+        `delta_mode: absolute` as an amount, not a percentage.
+      label_column: kpi
+      value_column: pct
+      target_column: goal
+      ranges: [60, 90, 120]
+      unit: "%"
+      delta_reference: last_month
+      delta_mode: absolute

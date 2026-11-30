@@ -8,21 +8,41 @@ local M = {}
 ---The bands' characters, from the first range up (their colors are range:nth-child(N)).
 M.BANDS = { "░", "▒", "▓" }
 
----The rows: { label, value, target? } of label_column, value_column and target_column
----(rows whose value is not a number are left out).
----@return { label: string, value: number, target: number? }[]
+---The rows: { label, value, target?, ref? } of label_column, value_column and
+---target_column, and show.delta_reference (a number, or a column: the row's value; rows
+---whose value is not a number are left out).
+---@return { label: string, value: number, target: number?, ref: number? }[]
 function M.items(rs, show)
   local li = C.col(rs, nn(show.label_column), "label_column")
   local vi = C.col(rs, nn(show.value_column), "value_column")
   local ti = nn(show.target_column) and C.col(rs, show.target_column, "target_column")
+  local ref = nn(show.delta_reference)
+  local ri = type(ref) == "string" and C.col(rs, ref, "delta_reference")
   local out = {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])
     if v then
-      out[#out + 1] = { label = C.text(row[li]), value = v, target = ti and C.num(row[ti]) or nil }
+      out[#out + 1] = {
+        label = C.text(row[li]),
+        value = v,
+        target = ti and C.num(row[ti]) or nil,
+        ref = ri and C.num(row[ri]) or tonumber(ref),
+      }
     end
   end
   return out
+end
+
+---A row's change from its reference (show.delta_reference; as a stat's: delta_mode,
+---delta_colors): { text, class } (up, down, same), nil without one.
+function M.delta(it, show)
+  if not it.ref then
+    return nil
+  end
+  local S = require("dbdash.render.charts.stat.common")
+  local N = require("dbdash.render.charts.lib.numbers")
+  local d = S.delta({ it.ref, it.value }, nn(show.delta_mode), N.spec(show))
+  return d and { text = d.text, class = S.delta_class(d.dir, nn(show.delta_colors)) }
 end
 
 ---The bands' upper ends (show.ranges, sorted).

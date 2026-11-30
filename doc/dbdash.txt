@@ -807,8 +807,8 @@ Elements                                                 *dbdash-css-elements*
         candle       candlesticks: candle.up, .down, .doji; wick; volume.up,
                      .down
         task[name]   gantt tasks (.<status>) > progress, milestone
-        bullet[name] bullets: one per row > label, bar, target, value; range
-                     (one per band: range:nth-child(N))
+        bullet[name] bullets: one per row > label, bar, target, value,
+                     delta; range (one per band: range:nth-child(N))
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
         label        the names of a sankey's nodes, a radar's measures
@@ -2158,15 +2158,19 @@ plans. Fields:
   ranges         the bands' upper ends: `[60, 90, 120]` (poor, fair, good)
   min, max       the scale (default 0 and the largest value, target or
                  band end)
+  delta_reference   each row's change from a number or a column of its
+                    row, after its value (as a stat's, with delta_mode and
+                    delta_colors; Plotly indicator delta.reference)
   format, unit, decimals, prefix
                     the values' text (|dbdash-chart-numbers|)
   thresholds        a class on a row's bar and value by steps
   thresholds_below  (|dbdash-thresholds|); each row notifies on its own
 
 Style: `bullet[name]` (one per row) > `label`, `bar` (`.<class>`), `target`,
-`value` (`.<class>`); `range:nth-child(N)` a band's color (muted by
-default). Renderers: `horizontal` (default) and `vertical` (columns from
-min up, the target as ━). Example: `example/charts/bullet.yaml`.
+`value` (`.<class>`), `delta` (`.up`, `.down`, `.same`);
+`range:nth-child(N)` a band's color (muted by default). Renderers:
+`horizontal` (default) and `vertical` (columns from min up, the target as
+━). Example: `example/charts/bullet.yaml`.
 
 ------------------------------------------------------------------------------
 Treemap                                                *dbdash-chart-treemap*

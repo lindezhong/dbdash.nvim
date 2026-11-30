@@ -1,0 +1,24 @@
+│Revenue  ████████████████████████████████████▓▓┃▓▓▓▓▓▓▓▓   92 %  ↓ 8.0%
+  ^ 0-7 DbDashLegend
+  ^ 9-117 DiagnosticWarn
+  ^ 117-123 DbDashMuted
+  ^ 123-126 DbDashText
+  ^ 126-150 DbDashMuted
+  ^ 153-157 DiagnosticWarn
+  ^ 159-167 DiagnosticError
+│Profit   ████████████████████████▒▒▒▒▒▒┃▒▒▒▒▓▓▓▓▓▓▓▓▓▓▓▓   61 %  ↓ 23.8%
+  ^ 0-6 DbDashLegend
+  ^ 9-81 DbDashSeries1
+  ^ 81-99 DbDashMuted
+  ^ 99-102 DbDashText
+  ^ 102-150 DbDashMuted
+  ^ 153-157 DbDashStatValue
+  ^ 159-168 DiagnosticError
+│Orders   ██████████████████████████████████┃██████▓▓▓▓▓▓  104 %  ↑ 15.6%
+  ^ 0-6 DbDashLegend
+  ^ 9-111 DiagnosticOk
+  ^ 111-114 DbDashText
+  ^ 114-132 DiagnosticOk
+  ^ 132-150 DbDashMuted
+  ^ 152-157 DiagnosticOk
+  ^ 159-168 DiagnosticOk

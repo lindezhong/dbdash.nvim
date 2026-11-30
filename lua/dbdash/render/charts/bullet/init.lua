@@ -10,6 +10,10 @@ local style = {
   ["chart.bullet range"] = { color = "DbDashMuted" },
   ["chart.bullet label"] = { color = "DbDashLegend" },
   ["chart.bullet value"] = { color = "DbDashStatValue" },
+  -- the change from show.delta_reference, as a stat's
+  ["chart.bullet delta.up"] = { color = "DiagnosticOk" },
+  ["chart.bullet delta.down"] = { color = "DiagnosticError" },
+  ["chart.bullet delta.same"] = { color = "DbDashMuted" },
 }
 for _, c in ipairs(CLASSES) do
   local g = ({
@@ -35,13 +39,15 @@ local M = {
     end
     return out
   end,
-  -- bullet[name] (one per row) > label, bar (.<threshold class>), target, value; range
-  -- (one per show.ranges band: range:nth-child(N))
+  -- bullet[name] (one per row) > label, bar (.<threshold class>), target, value, delta
+  -- (.up, .down, .same); range (one per show.ranges band: range:nth-child(N))
   parts = content.parts(function(rs, show)
     local classes = require("dbdash.render.charts.lib.common").value_classes
+    local B = require("dbdash.render.charts.bullet.common")
     local bullets = {}
-    for i, it in ipairs(require("dbdash.render.charts.bullet.common").items(rs, show)) do
-      bullets[i] = { name = it.label, classes = classes(it.value, show) }
+    for i, it in ipairs(B.items(rs, show)) do
+      local d = B.delta(it, show)
+      bullets[i] = { name = it.label, classes = classes(it.value, show), delta = d and d.class }
     end
     return { bullets = bullets }
   end, {
@@ -52,14 +58,17 @@ local M = {
         return content.named(b.name)
       end,
       parts = function(node, b)
-        for _, tag in ipairs({ "label", "bar", "target", "value" }) do
+        for _, tag in ipairs({ "label", "bar", "target", "value", "delta" }) do
           require("dbdash.render.content").children(node, tag, { 1 }, function()
+            if tag == "delta" then
+              return { classes = b.delta and { b.delta } or nil }
+            end
             return (tag == "bar" or tag == "value") and { classes = b.classes } or {}
           end)
         end
       end,
       sig = function(b)
-        return b.name .. "\2" .. table.concat(b.classes, ".")
+        return b.name .. "\2" .. table.concat(b.classes, ".") .. "\2" .. tostring(b.delta)
       end,
     },
   }),

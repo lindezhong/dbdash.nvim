@@ -2487,6 +2487,17 @@ T["bullet: horizontal and vertical, bands, targets"] = function()
   golden(BULLET, kpis(), "kpis", chart("vertical"))
 end
 
+T["bullet: delta_reference, a column or a number"] = function()
+  local show = vim.tbl_extend("force", BULLET, { delta_reference = "t" })
+  golden(show, kpis(), "delta")
+  golden(show, kpis(), "delta", { chart = { renderer = "vertical" } })
+  local B = require("dbdash.render.charts.bullet.common")
+  local items = B.items(kpis(), vim.tbl_extend("force", BULLET, { delta_reference = 100 }))
+  eq(B.delta(items[1], { delta_colors = "inverted" }), { text = "↓ 8.0%", class = "up" })
+  eq(B.delta(items[3], { delta_mode = "absolute" }).text, "↑ 4")
+  eq(B.delta(B.items(kpis(), BULLET)[1], BULLET), nil)
+end
+
 T["bullet: range, bands, levels per row"] = function()
   local B = require("dbdash.render.charts.bullet.common")
   local items = B.items(kpis(), BULLET)
