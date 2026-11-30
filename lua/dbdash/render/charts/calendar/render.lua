@@ -1,7 +1,6 @@
 -- What a calendar's renderers share: the month line, the rows of weekdays with their
 -- labels, the cells (each renderer's), and the scale under them (a heat map's).
 local K = require("dbdash.render.charts.calendar.common")
-local H = require("dbdash.render.charts.heatmap.common")
 local W = require("dbdash.util.width")
 
 local M = {}
@@ -76,7 +75,7 @@ function M.render(rs, show, ctx, o)
     end
     add((line:gsub(" +$", "")), row_spans)
   end
-  return H.legend(ctx, out, { lo = days.lo, hi = days.hi }, left, scale, show)
+  return require("dbdash.render.charts.lib.colorscale").legend(ctx, out, scale, left, show)
 end
 
 return M

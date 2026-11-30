@@ -1214,7 +1214,11 @@ definitions:
           histogram, boxplot, heatmap, pie; stat and gauge: the value
           (default the first numeric column).
       category_column: { type: string }
-      label_column: { type: string }
+      label_column:
+        type: string
+        description: >-
+          A name per row (pie, funnel, treemap, ...); scatter, bubble: a
+          text right of each point.
       size_column: { type: string }
       color_column:
         type: string
@@ -1313,8 +1317,8 @@ definitions:
       color_by_column:
         type: string
         description: >-
-          parallel: each line colored by its number along a color scale
-          (Plotly line.color).
+          parallel: each line, scatter, bubble: each point colored by its
+          number along a color scale (Plotly line.color, marker.color).
       max_column:
         type: string
         description: >-
@@ -2012,6 +2016,10 @@ definitions:
           default: source
           description: >-
             chart (sankey): a band in its source's or its target's color.
+        "--lines":
+          type: boolean
+          default: false
+          description: "scatter, bubble: series: the points joined."
         "--notched":
           type: boolean
           default: false

@@ -940,6 +940,40 @@ T["boxplot: quartile_method, points, --notched, mean { --sd }"] = function()
   eq(table.concat(none.lines):find("•", 1, true), nil) -- whiskers to the extremes
 end
 
+T["scatter, bubble: label_column, series { --lines }, color_by_column"] = function()
+  local rs = resultset.new({
+    { name = "x", type = "number" },
+    { name = "y", type = "number" },
+    { name = "name", type = "string" },
+    { name = "load", type = "number" },
+  }, { { 1, 1, "a", 0 }, { 5, 8, "b", 50 }, { 9, 3, "c", 100 } })
+  local show = { type = "scatter", x_column = "x", y_column = "y", label_column = "name" }
+  golden(show, rs, "labels_lines", { series = { ["--lines"] = true } })
+  local o = render.render(
+    rs,
+    vim.tbl_extend("force", show, { color_by_column = "load" }),
+    { width = 40, height = 10 }
+  )
+  eq(
+    o.lines[#o.lines]:find("0 █", 1, true) ~= nil
+      and o.lines[#o.lines]:find("█ 100", 1, true) ~= nil,
+    true
+  )
+  local groups = {}
+  for _, h in ipairs(o.hl) do
+    if h.row < #o.lines - 3 then
+      groups[h.group] = true
+    end
+  end
+  eq(vim.tbl_count(groups) >= 3, true) -- a color a value
+  local b = render.render(
+    rs,
+    { type = "bubble", x_column = "x", y_column = "y", size_column = "load", label_column = "name" },
+    { width = 40, height = 10 }
+  )
+  eq(text_of(b):find("b", 1, true) ~= nil, true) -- c at the right edge: no room
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

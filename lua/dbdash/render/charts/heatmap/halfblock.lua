@@ -72,7 +72,7 @@ function M.render(rs, show, ctx)
   for _, l in ipairs(spec.ylabels) do
     m = math.max(m, W.width(l))
   end
-  return H.legend(ctx, out, g, m + 2, scale, show)
+  return require("dbdash.render.charts.lib.colorscale").legend(ctx, out, scale, m + 2, show)
 end
 
 return M

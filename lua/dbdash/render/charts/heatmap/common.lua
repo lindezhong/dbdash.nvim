@@ -1,7 +1,6 @@
--- Heat map helpers: grid extraction and the legend of its color scale (lib/colorscale).
+-- Heat map helpers: grid extraction (its colors' legend: lib/colorscale).
 local N = require("dbdash.render.charts.lib.numbers")
 local C = require("dbdash.render.charts.lib.common")
-local CS = require("dbdash.render.charts.lib.colorscale")
 local nn = require("dbdash.util.null").nn
 
 local M = {}
@@ -149,42 +148,6 @@ end
 
 function M.get(g, x, y)
   return g.values[x .. "\0" .. y]
-end
-
----Scale legend line appended below the chart (legend { display: none } hides it).
-function M.legend(ctx, out, g, indent, scale, show)
-  if show and C.legend_position(ctx, 2) == "none" then
-    return out
-  end
-  scale = scale or { lo = g.lo, hi = g.hi }
-  local f = show and N.spec(show) or nil
-  local parts, hl = { string.rep(" ", indent) }, {}
-  local pos = indent
-  local function put(s, group)
-    parts[#parts + 1] = s
-    if group then
-      hl[#hl + 1] = { col_s = pos, col_e = pos + #s, group = group }
-    end
-    pos = pos + #s
-  end
-  if scale.steps then
-    for i, st in ipairs(scale.steps) do
-      put((i > 1 and "  " or "") .. "█", ctx.color(st.color))
-      put(" ≥" .. N.text(st.value, f), ctx.css:hl("legend"))
-    end
-  else
-    put(N.text(scale.lo, f) .. " ", ctx.css:hl("axis"))
-    for l = 1, CS.LEVELS do
-      put("█", ctx.color(CS.level_hex(l, scale.stops)))
-    end
-    put(" " .. N.text(scale.hi, f), ctx.css:hl("axis"))
-  end
-  out.lines[#out.lines + 1] = table.concat(parts)
-  for _, h in ipairs(hl) do
-    h.row = #out.lines - 1
-    out.hl[#out.hl + 1] = h
-  end
-  return out
 end
 
 return M

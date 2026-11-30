@@ -81,6 +81,10 @@ M["link-color"] = {
   damage = "repaint",
 }
 
+---series { --lines: true }: a scatter's or bubble chart's points joined in their order
+---(Plotly mode: lines+markers).
+M.lines = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
+
 ---chart { --notched: true }: a box narrows at its median's confidence interval (boxplot;
 ---Plotly notched).
 M.notched = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }

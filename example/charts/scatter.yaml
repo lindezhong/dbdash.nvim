@@ -186,3 +186,25 @@ panels:
       x_column: at
       y_column: ms
       time_format: "%Y-%m-%dT%H:%M:%SZ"
+  - query:
+      sql: |
+        SELECT 'mon' AS day, 120 AS requests, 80 AS ms, 0.2 AS errors
+        UNION ALL SELECT 'tue', 340, 95, 0.4
+        UNION ALL SELECT 'wed', 610, 140, 1.8
+        UNION ALL SELECT 'thu', 450, 110, 0.9
+        UNION ALL SELECT 'fri', 820, 210, 3.1
+    show:
+      type: scatter
+      title: "label_column, color_by_column, series { --lines }"
+      description: |
+        `label_column` writes each point's day beside it; `color_by_column` colors each point
+        by its error rate along a color scale (Plotly marker.color), the scale under the
+        chart. `series { --lines: true }` joins the points in their order (Plotly mode
+        lines+markers).
+      x_column: requests
+      y_column: ms
+      label_column: day
+      color_by_column: errors
+    style:
+      chart: { --color-scheme: ylorrd }
+      series: { --lines: true, --dash: 3 }

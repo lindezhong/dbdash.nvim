@@ -3,7 +3,10 @@
 -- Options after Chart.js / ECharts: show.nulls (C.nulls: gap, zero, connect),
 -- axes.*.scale (log), axes.*.ticks (how many), mark_lines (reference lines: value, mean,
 -- min, max), mark_points (max, min), show.stacked (area: true or percent),
--- show.trend_line: linear, show.size_range (bubble radii).
+-- show.trend_line: linear, show.size_range (bubble radii); scatter and bubble:
+-- label_column (each point's text), color_by_column (each point's color by its value along
+-- chart { --color-scale, --color-scheme }, a scale under the chart; Plotly marker.color),
+-- series { --lines: true } (the points joined in their order; Plotly mode lines+markers).
 -- Appearance (CSS): series { curve: step | step-before | step-after | step-middle, fill,
 -- color } (series:nth-child(N), series.<name>), point { display, content (a marker
 -- character) }, grid.x / grid.y { display: block } (grid lines).
@@ -73,6 +76,7 @@ local function collect(rs, show, ctx, kind)
     local si = nn(show.size_column) and C.col(rs, show.size_column, "size_column")
     local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
     local li = nn(show.label_column) and C.col(rs, show.label_column, "label_column")
+    local vi = nn(show.color_by_column) and C.col(rs, show.color_by_column, "color_by_column")
     local by_cat, order = {}, {}
     local is_time = C.is_time(rs, xi, show)
     for _, row in ipairs(rs.rows) do
@@ -89,6 +93,7 @@ local function collect(rs, show, ctx, kind)
           y = y,
           size = si and C.num(row[si]) or nil,
           text = li and C.text(row[li]) or nil,
+          cv = vi and C.num(row[vi]) or nil,
         })
       end
     end
@@ -411,6 +416,17 @@ local function draw_point(canvas, p, marker, group)
   end
 end
 
+---A point's text (label_column) right of it, when it fits.
+local function draw_text(canvas, p, group)
+  if p.text then
+    local col = math.floor(canvas:to_px(p.x) / canvas.px_x) + 1
+    local row = canvas.rows - 1 - math.floor(canvas:to_py(p.y) / canvas.px_y)
+    if col + W.width(p.text) <= canvas.cols then
+      canvas:text(row, col, p.text, group)
+    end
+  end
+end
+
 ---Bubbles: circles by size (show.size_range: radii in canvas pixels), the point, its text.
 local function draw_bubbles(plot, s, marker)
   local canvas, size_range = plot.canvas, nn(plot.show.size_range)
@@ -430,15 +446,10 @@ local function draw_bubbles(plot, s, marker)
   end
   for _, p in ipairs(s.points) do
     local f = smax > 0 and p.size and math.sqrt(math.abs(p.size) / smax) or 0
-    canvas:circle(p.x, p.y, radius(f), s.group)
-    draw_point(canvas, p, marker, s.group)
-    if p.text then
-      local col = math.floor(canvas:to_px(p.x) / canvas.px_x) + 1
-      local row = canvas.rows - 1 - math.floor(canvas:to_py(p.y) / canvas.px_y)
-      if col + W.width(p.text) <= canvas.cols then
-        canvas:text(row, col, p.text, s.group)
-      end
-    end
+    local group = plot.color_of(p, s)
+    canvas:circle(p.x, p.y, radius(f), group)
+    draw_point(canvas, p, marker, group)
+    draw_text(canvas, p, group)
   end
 end
 
@@ -589,9 +600,15 @@ local function draw_series(plot, si)
   if kind == "line" or kind == "area" then
     marker = show_points and marker or nil
   end
+  if (kind == "scatter" or kind == "bubble") and sc["--lines"] == true then
+    for i = 1, #pts - 1 do -- in their order (Plotly mode: lines+markers)
+      segment(canvas, pts[i], pts[i + 1], CURVE[sc["--curve"]], s.group, sc["--dash"])
+    end
+  end
   if kind == "scatter" then
     for _, p in ipairs(pts) do
       draw_point(canvas, p, marker, plot.color_of(p, s))
+      draw_text(canvas, p, plot.color_of(p, s))
     end
   elseif kind == "bubble" then
     draw_bubbles(plot, s, marker)
@@ -808,6 +825,26 @@ local function draw_mark_points(plot)
   end
 end
 
+---The color scale of color_by_column's values (lib/colorscale), nil without it.
+local function value_scale(ctx, show, series)
+  if not nn(show.color_by_column) then
+    return nil
+  end
+  local lo, hi
+  for _, s in ipairs(series) do
+    for _, p in ipairs(s.points) do
+      if p.cv then
+        lo, hi = math.min(lo or p.cv, p.cv), math.max(hi or p.cv, p.cv)
+      end
+    end
+  end
+  return require("dbdash.render.charts.lib.colorscale").colors(
+    show,
+    { lo = lo or 0, hi = hi or 0 },
+    ctx
+  )
+end
+
 ---@param kind "line"|"area"|"scatter"|"bubble"
 function M.render(rs, show, ctx, kind)
   local axes = C.axes(show)
@@ -833,8 +870,13 @@ function M.render(rs, show, ctx, kind)
       or require("dbdash.render.charts.lib.scales").of("linear", nil, axes.xscale.reverse),
   }
   plot.tstyle = require("dbdash.render.charts.lib.bands").style(show)
-  ---A point's color: its value's class (thresholds_style: series), else its series'.
+  plot.cscale = value_scale(ctx, show, series)
+  ---A point's color: its color_by_column value's, its value's class (thresholds_style:
+  ---series), else its series'.
   plot.color_of = function(p, s)
+    if plot.cscale and p.cv then
+      return ctx.color(plot.cscale.color(p.cv))
+    end
     if not plot.tstyle.series or p.value == nil then
       return s.group
     end
@@ -876,7 +918,11 @@ function M.render(rs, show, ctx, kind)
   for _, a in ipairs(areas) do
     B.paint(body, a[1], a[2], a[3], a[4], a[5])
   end
-  return ctx.frame.render(ctx, spec, body)
+  local out = ctx.frame.render(ctx, spec, body)
+  if plot.cscale then -- the colors' scale under the chart
+    return require("dbdash.render.charts.lib.colorscale").legend(ctx, out, plot.cscale, 0, show)
+  end
+  return out
 end
 
 M.interp = interp

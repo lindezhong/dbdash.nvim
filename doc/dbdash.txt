@@ -896,6 +896,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --color-by                    flame: name, self or value
   --link-color                  sankey: source (default) or target
   --arrow                       graph: edge: an arrow at each target
+  --lines                       scatter, bubble: series: the points joined
   --notched                     boxplot: chart: notches at the median
   --sd                          boxplot: mean: its standard deviation
   --tiling                      treemap: squarify, binary, slice, dice,
@@ -1512,11 +1513,18 @@ series: >sql
 
   x_column, y_column   the points (both required, numbers)
   color_column   one series per value of it (Chart.js datasets)
+  label_column   a text right of each point (Plotly mode text)
+  color_by_column
+                 each point colored by its number along a color scale,
+                 the scale under the chart (Plotly marker.color; `chart {
+                 --color-scale, --color-scheme, --color-reverse,
+                 --color-steps }` as a heat map's)
   axes, mark_lines, mark_points, trend_line   |dbdash-chart-axes|
 
-Style: `series { color }`, `point { content }` (the marker; a braille dot by
-default), `legend`. Renderer: `canvas`. Example:
-`example/charts/scatter.yaml`.
+Style: `series { color, --lines }` (`--lines: true` joins the points in
+their order, with the line's `--curve` and `--dash`; Plotly mode
+lines+markers), `point { content }` (the marker; a braille dot by default),
+`legend`. Renderer: `canvas`. Example: `example/charts/scatter.yaml`.
 
 ------------------------------------------------------------------------------
 Bubble                                                  *dbdash-chart-bubble*
@@ -1542,7 +1550,6 @@ columns: >sql
 <Fields: those of a scatter chart (|dbdash-chart-scatter|), and
 
   size_column    the size of each point (its radius follows the value)
-  label_column   a label next to each bubble
   size_range     `[min, max]`: smallest and largest radius, in canvas
                  pixels
 
