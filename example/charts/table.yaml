@@ -134,9 +134,12 @@ panels:
       description: |
         `mappings` (a `column_list` entry's, else the show's) give cells a text and a class
         (Grafana value mappings; `cell.<class>` styles it): 500..599 are `danger`, 200 is
-        `OK`; `special: true / false / null` map booleans' text and NULLs.
+        `OK`; `special: true / false / null` map booleans' text and NULLs; a `pattern`'s text
+        replaces its match, `$1` its first group (`/api/users` is `api: users`).
       column_list:
-        - path
+        - column: path
+          mappings:
+            - { pattern: "^/api/(\\w+)", text: "api: $1" }
         - column: code
           mappings:
             - { value: 200, text: OK, class: success }

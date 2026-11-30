@@ -5,6 +5,7 @@
 -- \xHH \uHHHH \u{H...} \cX, and Unicode general categories \p{L} \p{Letter} \P{Nd}
 -- \p{gc=Lu} (also Any, ASCII). Not supported (an error when compiled): backreferences,
 -- lookaround ((?=, (?!, (?<=, (?<!) and other Unicode properties (scripts, binary ones).
+-- exec gives the first match and its groups, replace substitutes $1 .. $99, $&, $$.
 local M = {}
 
 ---Code points of UTF-8 text.
@@ -388,6 +389,11 @@ function P:atom()
   elseif c == 91 then
     return self:set()
   elseif c == 40 then
+    local index -- a capturing group's number, in the order of their (
+    if self:peek() ~= 63 or self:peek(1) == 60 then
+      self.groups = (self.groups or 0) + 1
+      index = self.groups
+    end
     if self:peek() == 63 then -- (?
       local k = self:peek(1)
       if k == 58 then -- (?:
@@ -408,7 +414,7 @@ function P:atom()
     if self:next() ~= 41 then
       fail("missing )")
     end
-    return { t = "group", node = node }
+    return { t = "group", node = node, index = index }
   elseif c == 92 then
     local e = self:next()
     if not e then
@@ -558,8 +564,30 @@ local function single_ok(node, c)
   return set_has(node, c)
 end
 
+-- the groups' spans ({ from, to } code points) of the match being made by exec
+local CAPS
+
+local m
+
+---A group: its node, its span kept in CAPS while exec matches (a capturing one).
+local function group(node, s, i, k)
+  local caps, n = CAPS, node.index
+  if not (caps and n) then
+    return m(node.node, s, i, k)
+  end
+  return m(node.node, s, i, function(j)
+    local saved = caps[n]
+    caps[n] = { i, j }
+    if k(j) then
+      return true
+    end
+    caps[n] = saved
+    return false
+  end)
+end
+
 ---Match `node` against `s` (code points) at `i`; `k(j)` continues with the rest.
-local function m(node, s, i, k)
+function m(node, s, i, k)
   local t = node.t
   if t == "char" or t == "any" or t == "set" then
     if single_ok(node, s[i]) then
@@ -585,7 +613,7 @@ local function m(node, s, i, k)
     end
     return false
   elseif t == "group" then
-    return m(node.node, s, i, k)
+    return group(node, s, i, k)
   elseif t == "bol" then
     return i == 1 and k(i)
   elseif t == "eol" then
@@ -649,16 +677,94 @@ local function m(node, s, i, k)
   error("regex: unknown node " .. tostring(t))
 end
 
+---The byte offset of each code point of `s` (and one past its end).
+local function offsets(s)
+  local out, i = {}, 1
+  while i <= #s do
+    out[#out + 1] = i
+    local b = s:byte(i)
+    i = i + (b < 0x80 and 1 or b < 0xE0 and 2 or b < 0xF0 and 3 or 4)
+  end
+  out[#out + 1] = #s + 1
+  return out
+end
+
+---The first match of `ast` in `s`: its byte range (from, to: past its end) and each of its
+---`groups`' text (nil when it took no part), as JavaScript's RegExp.prototype.exec.
+local function exec(ast, groups, s)
+  local c, off = cps(s), offsets(s)
+  for i = 1, #c + 1 do
+    local caps, finish = {}, nil
+    CAPS = caps
+    local ok, hit = pcall(m, ast, c, i, function(j)
+      finish = j
+      return true
+    end)
+    CAPS = nil
+    if not ok then
+      error(hit, 0)
+    end
+    if hit then
+      local out = { from = off[i], to = off[finish] }
+      for n = 1, groups do
+        local g = caps[n]
+        out[n] = g and s:sub(off[g[1]], off[g[2]] - 1) or nil
+      end
+      return out
+    end
+  end
+  return nil
+end
+
+---`s` with the match `hit` replaced by `with`, where $1 .. $99 are the groups (empty when
+---they took no part), $& the match and $$ a $ (JavaScript's String.prototype.replace).
+local function replace(hit, groups, s, with)
+  if not hit then
+    return s
+  end
+  local text = with:gsub("%$([%d&$][%d]?)", function(ref)
+    if ref:sub(1, 1) == "$" then
+      return "$" .. ref:sub(2)
+    elseif ref:sub(1, 1) == "&" then
+      return s:sub(hit.from, hit.to - 1) .. ref:sub(2)
+    end
+    local n = tonumber(ref)
+    if #ref == 2 and n > groups then -- $12 with one group: $1 then 2
+      n, ref = tonumber(ref:sub(1, 1)), ref:sub(2)
+    else
+      ref = ""
+    end
+    if n == 0 or n > groups then
+      return nil -- left as it is
+    end
+    return (hit[n] or "") .. ref
+  end)
+  return s:sub(1, hit.from - 1) .. text .. s:sub(hit.to)
+end
+
+---@class dbdash.Regex
+---@field pattern string
+---@field test fun(self, s: string): boolean
+---@field exec fun(self, s: string): { from: integer, to: integer, [integer]: string? }?
+---@field replace fun(self, s: string, with: string): string
+
 ---Compile `pattern`; raises { regex = true, message } for invalid or unsupported ones.
----@return { test: fun(self, s: string): boolean }
+---@return dbdash.Regex
 function M.compile(pattern)
   local p = setmetatable({ s = cps(pattern), i = 1 }, P)
   local ast = p:alt()
   if p.i <= #p.s then
     fail("unmatched )")
   end
-  return {
+  local re
+  re = {
     pattern = pattern,
+    exec = function(_, s)
+      return exec(ast, p.groups or 0, s)
+    end,
+    replace = function(_, s, with)
+      return replace(re:exec(s), p.groups or 0, s, with)
+    end,
     ---True when the pattern matches somewhere in `s` (not anchored, like JSON Schema).
     test = function(_, s)
       local c = cps(s)
@@ -672,6 +778,7 @@ function M.compile(pattern)
       return false
     end,
   }
+  return re
 end
 
 local cache = setmetatable({}, { __mode = "v" })

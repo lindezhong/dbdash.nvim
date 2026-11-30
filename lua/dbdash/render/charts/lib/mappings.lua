@@ -2,7 +2,8 @@
 -- show.mappings that matches it:
 --   { value: v, text, class }             the value v (a number or a text)
 --   { range: [from, to], text, class }    a number in from..to (null: open)
---   { pattern: "re", text, class }        a text the ECMAScript regex re matches
+--   { pattern: "re", text, class }        a text the ECMAScript regex re matches; its text
+--                                         replaces the match ($1 its groups, Grafana's)
 --   { special: null | nan | null+nan | true | false | empty, text, class }
 -- The text replaces the value's (no unit); the class goes on its element (as a
 -- threshold's, before it).
@@ -35,6 +36,7 @@ SPECIAL["null+nan"] = function(v)
   return SPECIAL.null(v) or SPECIAL.nan(v)
 end
 
+---Whether `m` matches `v`; a pattern's regex too.
 local function matches(m, v)
   local special = nn(m.special)
   if special ~= nil then
@@ -60,7 +62,7 @@ local function matches(m, v)
   if pattern ~= nil and type(v) == "string" then
     local re, err = require("dbdash.util.ecma_regex").get(pattern)
     if re then
-      return re:test(v)
+      return re:test(v), re
     end
     require("dbdash.util.error").raise("render", ("mappings: pattern %s: %s"):format(pattern, err))
   end
@@ -73,9 +75,14 @@ end
 ---@return dbdash.charts.Mapped?
 function M.match(mappings, v)
   for _, m in ipairs(nn(mappings) or {}) do
-    if matches(m, v) then
+    local ok, re = matches(m, v)
+    if ok then
       local text, class = nn(m.text), nn(m.class)
-      return { text = text ~= nil and tostring(text) or nil, class = class }
+      text = text ~= nil and tostring(text) or nil
+      if re and text then -- the value with its match replaced (String.replace)
+        text = re:replace(v, text)
+      end
+      return { text = text, class = class }
     end
   end
   return nil

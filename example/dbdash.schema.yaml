@@ -1332,7 +1332,8 @@ definitions:
         pattern:
           type: string
           description: >-
-            An ECMAScript regex a text matches (no $1 in the text).
+            An ECMAScript regex a text matches; the text replaces the
+            match ($1 .. $99 its groups, $& the match; Grafana's).
         special:
           enum: ["null", "nan", "null+nan", "true", "false", "empty"]
           description: "NULL, NaN, true, false, or an empty text."

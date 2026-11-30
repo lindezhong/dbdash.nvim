@@ -1008,8 +1008,10 @@ options):
   mappings  value mappings (Grafana's), the first that matches a value:
             `{ value, text, class }` (this value), `{ range: [from, to],
             text, class }` (a number in it; null: open), `{ pattern,
-            text, class }` (an ECMAScript regex; no $1), `{ special: null
-            | nan | null+nan | true | false | empty, text, class }`; the
+            text, class }` (an ECMAScript regex; the text replaces the
+            match, $1 its groups: `{ pattern: "^(\\w+)@.*", text: $1 }`),
+            `{ special: null | nan | null+nan | true | false | empty,
+            text, class }`; the
             text is the value's whole text (no unit), the class goes on
             its element before a threshold's (`value.<class>`, a table's
             `cell.<class>`); a timeline's or status history's state is

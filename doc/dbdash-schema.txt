@@ -1730,7 +1730,8 @@ configs (|dbdash-examples|). Every field has a tag:
           pattern:
             type: string
             description: >-
-              An ECMAScript regex a text matches (no $1 in the text).
+              An ECMAScript regex a text matches; the text replaces the
+              match ($1 .. $99 its groups, $& the match; Grafana's).
 <
                                         *dbdash-schema-mappings.special* >yaml
           special:

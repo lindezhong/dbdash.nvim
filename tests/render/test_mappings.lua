@@ -8,7 +8,7 @@ local MAPS = {
   { value = "maint", text = "maintenance" },
   { range = { 90, NULL }, text = "high", class = "danger" },
   { range = { NULL, 0 }, class = "info" },
-  { pattern = "^err", text = "error", class = "danger" },
+  { pattern = "^err.*", text = "error", class = "danger" },
   { special = "null", text = "unknown" },
   { special = "empty", text = "(empty)" },
   { special = "true", text = "yes" },
@@ -22,6 +22,12 @@ T["the first mapping that matches"] = function()
   eq(M.match(MAPS, 90), { text = "high", class = "danger" }) -- from and to are in it
   eq(M.match(MAPS, -3), { class = "info" })
   eq(M.match(MAPS, "error 42"), { text = "error", class = "danger" })
+  -- a pattern's text replaces its match, $1 its groups (Grafana: value.replace)
+  eq(
+    M.match({ { pattern = "^(\\w+)@.*", text = "user $1" } }, "ann@example.org"),
+    { text = "user ann" }
+  )
+  eq(M.match({ { pattern = "\\d+", text = "N" } }, "err 42 at 7"), { text = "err N at 7" })
   eq(M.match(MAPS, NULL), { text = "unknown" })
   eq(M.match(MAPS, nil), { text = "unknown" })
   eq(M.match(MAPS, ""), { text = "(empty)" })
