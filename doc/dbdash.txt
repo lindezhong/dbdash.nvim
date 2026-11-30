@@ -880,8 +880,11 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --hole                        pie circle, sunburst: the hole, a share of the
                                 radius
   --rose                        pie circle: none, radius, area (a rose)
-  --angle                       pie circle, gauge arc: 360, 240 or 180 (a
-                                half)
+  --angle                       pie circle, gauge arc: how far it sweeps,
+                                1 to 360 degrees (180: a half)
+  --pad-angle                   pie circle: degrees between slices
+  --min-angle                   pie circle: the smallest slice's degrees
+  --pull                        pie circle: series: moved out, of the radius
   --mode                        bargauge: basic, gradient, lcd
   --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
@@ -1581,9 +1584,13 @@ Shares of a whole, as a proportional bar (default) or a circle: >
   format, unit, decimals, prefix
                  the values' text (|dbdash-chart-numbers|)
 
-Style: `series` (a slice), `series.other`, `chart { --hole, --angle, --rose }`
-(circle: `--hole: 0.6` leaves a hole of 60% of the radius, a doughnut, 0.5 and
-more shows the total; `--angle: 180` draws the upper half, 240 a horseshoe;
+Style: `series` (a slice; circle: `--pull: 0.2` moves it out by a fifth of
+the radius, Plotly pull), `series.other`, `chart { --hole, --angle, --rose,
+--pad-angle, --min-angle }` (circle: `--hole: 0.6` leaves a hole of 60% of
+the radius, a doughnut, 0.5 and more shows the total; `--angle: 180` draws
+the upper half, 240 a horseshoe, any degrees up to 360 a sector centered on
+the top; `--pad-angle: 4` leaves 4 degrees between slices, `--min-angle: 15`
+makes no slice smaller than 15 degrees, ECharts padAngle and minAngle;
 `--rose: radius` draws a Nightingale rose, ECharts roseType: the slices'
 angles equal, their radii following their values, `area` their areas;
 `--start-angle: 90` starts the slices at 3 o'clock, degrees clockwise from 12;
@@ -1705,8 +1712,8 @@ stat's), `tick`, `tick-label` (`display: block`: round values on the ring's
 edge and inside it, ┬ and labels under the bar), `threshold-label`
 (`display: block`: the steps' values in their colors, Grafana
 showThresholdLabels), `chart { --angle, --segments, --ticks }` (`--angle`:
-how far the arc sweeps: 180, the default, 240 or 360; `--segments: N` splits
-it in N segments; `--ticks: N` about how many ticks).
+how far the arc sweeps, up to 360 degrees, 180 the default; `--segments: N`
+splits it in N segments; `--ticks: N` about how many ticks).
 Renderers: `arc` (default, on the `braille` canvas; also quadrant,
 block, halfblock, ascii) and `bar`. Example: `example/charts/gauge.yaml`.
 

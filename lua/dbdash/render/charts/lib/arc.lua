@@ -21,6 +21,37 @@ function M.fraction(dx, dy, angle, start, ccw)
   return rel / angle
 end
 
+---The unit vector (dx, dy; dy up) at fraction `f` of a sweep (M.fraction's inverse).
+---@return number dx, number dy
+function M.direction(f, angle, start, ccw)
+  start = start or (angle >= 360 and 0 or -angle / 2)
+  local a = math.rad(start + (ccw and -1 or 1) * f * angle)
+  return math.sin(a), math.cos(a)
+end
+
+---The cumulative ends of slices of `shares` (summing to 1) along a sweep of `angle`
+---degrees: no slice under `min_angle` degrees, the larger ones smaller for them (ECharts
+---minAngle).
+---@return number[]
+function M.bounds(shares, angle, min_angle)
+  local minf = math.min((min_angle or 0) / angle, 1 / math.max(#shares, 1))
+  local small, rest = 0, 0
+  for _, s in ipairs(shares) do
+    if s < minf then
+      small = small + 1
+    else
+      rest = rest + s
+    end
+  end
+  local scale = rest > 0 and (1 - small * minf) / rest or 1
+  local out, acc = {}, 0
+  for i, s in ipairs(shares) do
+    acc = acc + (s < minf and minf or s * scale)
+    out[i] = acc
+  end
+  return out
+end
+
 ---The sweep's start and direction of a chart's computed style (--start-angle,
 -----direction): start (nil: the default), ccw.
 ---@return number? start, boolean ccw

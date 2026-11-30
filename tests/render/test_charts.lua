@@ -974,6 +974,24 @@ T["scatter, bubble: label_column, series { --lines }, color_by_column"] = functi
   eq(text_of(b):find("b", 1, true) ~= nil, true) -- c at the right edge: no room
 end
 
+T["pie: --angle any degrees, --pad-angle, --min-angle, series { --pull }"] = function()
+  local arc = require("dbdash.render.charts.lib.arc")
+  local b = arc.bounds({ 0.9, 0.08, 0.02 }, 360, 36) -- the smallest at least a tenth
+  eq({ b[3] - b[2] >= 0.1 - 1e-9, math.abs(b[3] - 1) < 1e-9 }, { true, true })
+  local dx, dy = arc.direction(0.25, 360)
+  eq({ math.floor(dx + 0.5), math.floor(math.abs(dy) + 0.5) }, { 1, 0 }) -- 3 o'clock
+  local rs = resultset.new(
+    { { name = "k", type = "string" }, { name = "v", type = "integer" } },
+    { { "a", 50 }, { "b", 30 }, { "c", 20 } }
+  )
+  local show = { type = "pie", label_column = "k", value_column = "v" }
+  golden(show, rs, "pull_pad", {
+    chart = { renderer = "circle", ["--pad-angle"] = 10 },
+    ["series:nth-child(2)"] = { ["--pull"] = 0.3 },
+  })
+  golden(show, rs, "angle_90", { chart = { renderer = "circle", ["--angle"] = 90 } })
+end
+
 T["bar: bar { --min-length }"] = function()
   local rs = require("dbdash.db.resultset").new(
     { { name = "k", type = "string" }, { name = "v", type = "integer" } },

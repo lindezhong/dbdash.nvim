@@ -151,3 +151,20 @@ panels:
       value_columns: [web, app, { column: store, label: retail }]
     style:
       chart: { renderer: circle, --start-angle: 90, --direction: counterclockwise }
+  - query:
+      sql: |
+        SELECT 'disk' AS cause, 46 AS incidents UNION ALL SELECT 'network', 31
+        UNION ALL SELECT 'deploy', 18 UNION ALL SELECT 'dns', 2 UNION ALL SELECT 'other', 1
+    show:
+      type: pie
+      title: "--angle: 300, --pad-angle, --min-angle, series { --pull }"
+      description: |
+        `--angle: 300` sweeps 300 degrees centered on the top; `--pad-angle: 3` leaves 3
+        degrees between slices and `--min-angle: 12` keeps the small ones visible
+        (ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the
+        largest slice out (Plotly pull).
+      label_column: cause
+      value_column: incidents
+    style:
+      chart: { renderer: circle, --angle: 300, --pad-angle: 3, --min-angle: 12 }
+      "series:nth-child(1)": { --pull: 0.15 }

@@ -118,19 +118,31 @@ M.dash = { inherited = false, initial = nil, parse = syntax.int(2), damage = "re
 ---series { --fill: true }: fill under the line.
 M.fill = { inherited = false, initial = false, parse = syntax.boolean, damage = "relayout" }
 
----chart { --angle: 180 | 240 | 360 }: how far an arc sweeps (lib/arc.lua); unset, each
----type's own (pie: 360, gauge: 180).
+---chart { --angle: N }: how far an arc sweeps, 1 to 360 degrees (lib/arc.lua; Plotly
+---polar.sector, ECharts endAngle - startAngle); unset, each type's own (pie: 360, gauge:
+---180).
 M.angle = {
   inherited = false,
   initial = nil,
   parse = function(v)
-    if v == 180 or v == 240 or v == 360 then
-      return v
+    local n = tonumber(v)
+    if n and n > 0 and n <= 360 then
+      return n
     end
-    return nil, "expected 180, 240 or 360"
+    return nil, "expected degrees, more than 0 and up to 360"
   end,
   damage = "relayout",
 }
+
+---chart { --pad-angle: N }: degrees left blank between slices (ECharts padAngle).
+M["pad-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
+
+---chart { --min-angle: N }: the smallest slice's degrees, the others smaller for it
+---(ECharts minAngle).
+M["min-angle"] = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
+
+---series { --pull: F }: a slice moved out from the center by F of the radius (Plotly pull).
+M.pull = { inherited = false, initial = 0, parse = syntax.number, damage = "relayout" }
 
 ---chart { --start-angle: N }: where an arc's sweep starts, degrees clockwise from 12
 ---o'clock (ECharts startAngle, Plotly rotation); --direction: clockwise |

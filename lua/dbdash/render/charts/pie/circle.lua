@@ -43,42 +43,84 @@ local function size(ctx, legend, lw, pos, angle)
   return cols_for(rows), rows, beside
 end
 
+---The slice at (dx, dy) from the center (`r` the circle's radius), or nil: along the
+---sweep (o.bounds), inside its radius and out of the hole, off the pad between slices.
+local function slice_at(o, dx, dy, r)
+  local arc = require("dbdash.render.charts.lib.arc")
+  local d2 = dx * dx + dy * dy
+  local f = d2 <= r * r
+    and d2 >= (o.donut * r) ^ 2
+    and arc.fraction(dx, dy, o.angle, o.start, o.ccw)
+  if not f then
+    return nil
+  end
+  local slice = #o.bounds
+  for i, b in ipairs(o.bounds) do
+    if f < b then
+      slice = i
+      break
+    end
+  end
+  local from = o.bounds[slice - 1] or 0
+  if o.pad > 0 and #o.bounds > 1 and (f - from < o.pad or o.bounds[slice] - f < o.pad) then
+    return nil -- the pad between slices (--pad-angle), half on each side
+  end
+  if d2 > (o.radius[slice] * r) ^ 2 then
+    return nil
+  end
+  return slice
+end
+
 ---Fill the circle: each pixel takes the color of the slice its angle falls in along the
 ---sweep (lib/arc.lua: clockwise from 12 o'clock; 180 / 240 left to right over the top); a
----hole of donut * r.
-local function fill(canvas, items, sum, donut, angle, rose, start, ccw)
+---hole of donut * r; chart { --pad-angle, --min-angle }; series { --pull } moves a slice
+---out (the circle smaller for it).
+local function fill(ctx, canvas, items, sum, o)
   local arc = require("dbdash.render.charts.lib.arc")
+  local C = require("dbdash.render.charts.lib.common")
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local cx, cy = wpx / 2, hpx / 2
-  local r = math.min(cx, cy)
-  -- Cumulative slice boundaries as fractions of a full turn; a rose's are equal, its
-  -- slices' radii follow their values (radius) or their areas do (area: the square root)
-  local bounds, acc, radius, top = {}, 0, {}, 0
+  -- a rose's slices are equal, their radii following their values (radius) or their areas
+  -- (area: the square root)
+  local shares, top = {}, 0
   for _, it in ipairs(items) do
     top = math.max(top, it.value)
   end
+  o.radius = {}
   for i, it in ipairs(items) do
-    acc = acc + (rose and 1 / #items or it.value / sum)
-    bounds[i] = acc
+    shares[i] = o.rose and 1 / #items or it.value / sum
     local share = top > 0 and it.value / top or 0
-    radius[i] = not rose and r or r * (rose == "area" and math.sqrt(share) or share)
+    o.radius[i] = not o.rose and 1 or (o.rose == "area" and math.sqrt(share) or share)
   end
+  o.bounds = arc.bounds(shares, o.angle, o.min_angle)
+  o.pad = o.pad_angle / 2 / o.angle
+  local pulls, most = {}, 0
+  for i = 1, #items do
+    local p = tonumber(C.item_style(ctx, "series", i, "series")["--pull"]) or 0
+    if p > 0 then
+      local mid = ((o.bounds[i - 1] or 0) + o.bounds[i]) / 2
+      local ux, uy = arc.direction(mid, o.angle, o.start, o.ccw)
+      pulls[#pulls + 1] = { i = i, ux = ux * p, uy = uy * p }
+      most = math.max(most, p)
+    end
+  end
+  local r = math.min(cx, cy) / (1 + most)
   for y = 0, hpx - 1 do
     for x = 0, wpx - 1 do
       local dx, dy = x + 0.5 - cx, y + 0.5 - cy
-      local d2 = dx * dx + dy * dy
-      local f = d2 <= r * r and d2 >= (donut * r) ^ 2 and arc.fraction(dx, dy, angle, start, ccw)
-      if f then
-        local slice = #items
-        for i, b in ipairs(bounds) do
-          if f < b then
-            slice = i
-            break
-          end
+      local slice = slice_at(o, dx, dy, r)
+      for _, p in ipairs(pulls) do
+        if slice == p.i then
+          slice = nil -- not where it was: moved out
         end
-        if d2 <= radius[slice] ^ 2 then
-          canvas:pixel(x, y, items[slice].group)
+      end
+      for _, p in ipairs(pulls) do
+        if not slice and slice_at(o, dx - p.ux * r, dy - p.uy * r, r) == p.i then
+          slice = p.i
         end
+      end
+      if slice then
+        canvas:pixel(x, y, items[slice].group)
       end
     end
   end
@@ -173,7 +215,15 @@ function M.render(rs, show, ctx)
   end
   local cols, rows, beside = size(ctx, legend, lw, pos, start and 360 or angle)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
-  fill(canvas, items, sum, donut, angle, rose, start, ccw)
+  fill(ctx, canvas, items, sum, {
+    donut = donut,
+    angle = angle,
+    rose = rose,
+    start = start,
+    ccw = ccw,
+    pad_angle = chart["--pad-angle"] or 0,
+    min_angle = chart["--min-angle"] or 0,
+  })
   local body, body_hl = canvas:render()
   if angle < 360 then -- keep the rows the sweep covers
     local keep = require("dbdash.render.charts.lib.arc").rows(rows, angle, start)

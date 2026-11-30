@@ -1,0 +1,46 @@
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│⠀⠀⠀⠀⠀⠀⠀⠀⣀⣤⣤⡀⢀⣤⣤⣀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 24-36 DbDashSeries3
+  ^ 36-48 DbDashSeries1
+│⠀⠀⠀⠀⠀⣠⣴⣿⣿⣿⣿⡇⢸⣿⣿⣿⣿⣦⣄⠀⠀⠀⠀⠀
+  ^ 15-36 DbDashSeries3
+  ^ 36-57 DbDashSeries1
+│⠀⠀⠀⠀⣴⣿⣿⣿⣿⣿⣿⡇⢸⣿⣿⣿⣿⣿⣿⣦⠀⠀⠀⠀
+  ^ 12-36 DbDashSeries3
+  ^ 36-60 DbDashSeries1
+│⠀⠀⠀⠈⠙⠻⢿⣿⣿⣿⣿⣧⣼⣿⣿⣿⣿⣿⣿⣿⣧⠀⠀⠀   ■ a  50   50.0%
+  ^ 9-36 DbDashSeries3
+  ^ 36-63 DbDashSeries1
+  ^ 75-78 DbDashSeries1
+  ^ 78-80 DbDashLegend
+  ^ 80-84 DbDashNumber
+  ^ 84-92 DbDashMuted
+│⢀⡀⠀⠀⠀⠀⠀⠀⠉⠛⠿⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀   ■ b  30   30.0%
+  ^ 0-6 DbDashSeries2
+  ^ 24-36 DbDashSeries3
+  ^ 36-63 DbDashSeries1
+  ^ 75-78 DbDashSeries2
+  ^ 78-80 DbDashLegend
+  ^ 80-84 DbDashNumber
+  ^ 84-92 DbDashMuted
+│⢸⣿⣿⣿⣶⣶⣤⣤⣀⡀⠀⠀⣿⣿⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀   ■ c  20   20.0%
+  ^ 0-30 DbDashSeries2
+  ^ 36-63 DbDashSeries1
+  ^ 75-78 DbDashSeries3
+  ^ 78-80 DbDashLegend
+  ^ 80-84 DbDashNumber
+  ^ 84-92 DbDashMuted
+│⠸⣿⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⢻⣿⣿⣿⣿⣿⣿⣿⡟⠀⠀⠀
+  ^ 0-30 DbDashSeries2
+  ^ 36-63 DbDashSeries1
+│⠀⢻⣿⣿⣿⣿⣿⣿⣿⡇⠀⠀⢸⣿⣿⣿⣿⣿⣿⠟⠀⠀⠀⠀
+  ^ 3-30 DbDashSeries2
+  ^ 36-60 DbDashSeries1
+│⠀⠀⠻⣿⣿⣿⣿⣿⣿⠇⠀⠀⢸⣿⣿⣿⣿⠟⠋⠀⠀⠀⠀⠀
+  ^ 6-30 DbDashSeries2
+  ^ 36-57 DbDashSeries1
+│⠀⠀⠀⠈⠻⢿⣿⣿⣿⠀⠀⠀⠈⠛⠛⠉⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 9-27 DbDashSeries2
+  ^ 36-48 DbDashSeries1
+│⠀⠀⠀⠀⠀⠀⠈⠉⠙⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 18-27 DbDashSeries2

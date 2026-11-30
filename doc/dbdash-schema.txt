@@ -2559,11 +2559,28 @@ configs (|dbdash-examples|). Every field has a tag:
               slices' angles equal, their radii (radius) or areas (area)
               following their values.
           "--angle":
-            enum: [180, 240, 360]
+            type: number
+            exclusiveMinimum: 0
+            maximum: 360
             description: >-
-              chart (pie circle, gauge arc): how far it sweeps; 180 the upper
-              half, 240 a horseshoe, 360 the whole circle (a pie's default; a
-              gauge's is 180).
+              chart (pie circle, gauge arc): how far it sweeps, in degrees;
+              180 the upper half, 240 a horseshoe, 360 the whole circle (a
+              pie's default; a gauge's is 180).
+          "--pad-angle":
+            type: number
+            minimum: 0
+            default: 0
+            description: "chart (pie circle): degrees between slices."
+          "--min-angle":
+            type: number
+            minimum: 0
+            default: 0
+            description: "chart (pie circle): a slice's least degrees."
+          "--pull":
+            type: number
+            minimum: 0
+            default: 0
+            description: "series (pie circle): moved out, of the radius."
           "--align":
             enum: [center, left, right, top, bottom]
             default: center

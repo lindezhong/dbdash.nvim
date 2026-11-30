@@ -24,7 +24,17 @@ local M = {
   },
   properties = vim.tbl_extend(
     "error",
-    P.pick({ "position", "angle", "hole", "start-angle", "direction" }),
+    -- chart { --pad-angle, --min-angle }, series { --pull } (circle)
+    P.pick({
+      "position",
+      "angle",
+      "hole",
+      "start-angle",
+      "direction",
+      "pad-angle",
+      "min-angle",
+      "pull",
+    }),
     {
       -- chart { --rose: radius | area }: a Nightingale rose (circle; ECharts roseType): the
       -- slices' angles equal, their radii (or areas) following their values
