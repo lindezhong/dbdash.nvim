@@ -887,6 +887,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --pull                        pie circle: series: moved out, of the radius
   --mode                        bargauge: basic, gradient, lcd
   --name-placement              bargauge: left, top, hidden
+  --cell-width                  status: chart: a cell's share of its slot
   --value-mode                  bargauge: color, text, hidden
   --align                       funnel: center, left, right, top, bottom
   --body                        candlestick: solid, hollow
@@ -1842,8 +1843,10 @@ blank column between); when they do not fit, the latest show. Fields:
 
 Style: as a timeline's: a state is a series (`series.<state> { color }`) >
 `value` (written in its cells when it fits: `text-align`, `text-overflow:
-ellipsis`, `display: none`), `row { height }`, `legend { --position }`.
-Renderer: `grid`. Example: `example/charts/status.yaml`.
+ellipsis`, `display: none`), `row { height }`, `legend { --position }`,
+`chart { --cell-width: 0.5 }` (a cell's share of its slot, 0 to 1, the rest
+blank; 1 leaves no gap; Grafana colWidth; unset, a blank column between
+cells). Renderer: `grid`. Example: `example/charts/status.yaml`.
 
 ------------------------------------------------------------------------------
 Calendar                                              *dbdash-chart-calendar*

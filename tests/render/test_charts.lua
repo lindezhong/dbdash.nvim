@@ -2481,6 +2481,18 @@ T["status: a cell per time, values, row height, the latest that fit"] = function
   end)
 end
 
+T["status: chart { --cell-width }"] = function()
+  in_zone(0, function()
+    golden(STATUS, hourly_states(), "cell_width", { chart = { ["--cell-width"] = 0.5 } })
+    local full = render.render(
+      hourly_states(),
+      STATUS,
+      { width = 60, height = 10, style = { chart = { ["--cell-width"] = 1 } } }
+    )
+    eq(full.lines[2]:find("█ █", 1, true), nil) -- no gap between cells
+  end)
+end
+
 T["status: states by threshold; timeline and status share lib/states"] = function()
   local S = require("dbdash.render.charts.lib.states")
   local rs = require("dbdash.db.resultset").new({

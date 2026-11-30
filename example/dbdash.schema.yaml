@@ -1984,6 +1984,11 @@ definitions:
           description: >-
             chart (bargauge): how bars are drawn (Grafana displayMode): in
             their threshold's color, in the color of each step, or as cells.
+        "--cell-width":
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1
+          description: "chart (status): a cell's share of its slot."
         "--name-placement":
           enum: [left, top, hidden]
           default: left

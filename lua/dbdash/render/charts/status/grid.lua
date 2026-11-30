@@ -7,7 +7,8 @@
 --          09:00   10:00   11:00
 -- A state is a series (series.<state> { color }); its value is written in its cells when it
 -- fits (series value, as a timeline's); row { height } is a thing's lines; a blank column
--- between cells. When the times do not fit, the latest show.
+-- between cells, else chart { --cell-width: F }: a cell F of its slot (Grafana colWidth;
+-- 1: no gap). When the times do not fit, the latest show.
 local S = require("dbdash.render.charts.lib.states")
 local time = require("dbdash.util.time")
 local nn = require("dbdash.util.null").nn
@@ -37,13 +38,16 @@ function M.render(rs, show, ctx)
   local times = times_of(things)
   local spec, index, legend, rh = S.spec(ctx, show, things, states)
   local cols = ctx.frame.plot_size(ctx, spec)
-  -- cells at least 2 wide with a blank column between, the latest times that fit
-  local cw = math.max(2, math.floor((cols + 1) / #times) - 1)
-  local fit = math.max(1, math.floor((cols + 1) / (cw + 1)))
+  -- slots at least 3 wide, a cell and the gap after it (a column, else --cell-width), the
+  -- latest times that fit
+  local slot = math.max(3, math.floor((cols + 1) / #times))
+  local f = ctx.css:get()["--cell-width"]
+  local cw = f and math.max(1, math.min(slot, math.floor(slot * f + 0.5))) or slot - 1
+  local fit = math.max(1, math.floor((cols + slot - cw) / slot))
   local first = math.max(1, #times - fit + 1)
   local col_of = {}
   for k = first, #times do
-    col_of[times[k]] = (k - first) * (cw + 1)
+    col_of[times[k]] = (k - first) * slot
   end
   local g = require("dbdash.render.charts.lib.grid").new(#things * rh, cols)
   local texts = {}
@@ -78,7 +82,7 @@ function M.render(rs, show, ctx)
   local fmt = nn(xa.format)
     or (span < 86400 and "%H:%M" or span < 365 * 86400 and "%m-%d" or "%Y-%m")
   local width = #time.format(times[first], fmt)
-  local every = math.max(1, math.ceil((width + 2) / (cw + 1)))
+  local every = math.max(1, math.ceil((width + 2) / slot))
   spec.xticks = {}
   for k = first, #times, every do
     spec.xticks[#spec.xticks + 1] =

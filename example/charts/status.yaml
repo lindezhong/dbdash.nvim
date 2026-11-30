@@ -52,11 +52,12 @@ panels:
         FROM d
     show:
       type: status
-      title: "thresholds, time_format, time_zone, row { height }, axes"
+      title: "thresholds, time_format, time_zone, row { height }, axes, --cell-width"
       description: |
         Numbers take the class of the threshold they reach as their state (else their own
         text). `time_format` and `time_zone` read the days; `axes.x_axis.format` writes
-        them; `row { height: 2 }` gives each thing two lines.
+        them; `row { height: 2 }` gives each thing two lines; `--cell-width: 1` leaves no gap
+        between cells (Grafana colWidth).
       x_column: day
       series_column: host
       value_column: load
@@ -72,3 +73,4 @@ panels:
       series.warning: { color: DiagnosticWarn }
       series.danger: { color: DiagnosticError }
       value: { text-overflow: ellipsis }
+      chart: { --cell-width: 1 }

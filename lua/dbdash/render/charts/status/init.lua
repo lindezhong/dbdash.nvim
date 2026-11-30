@@ -18,6 +18,21 @@ local M = {
       ["text-overflow"] = "clip",
     },
   },
+  -- chart { --cell-width: F }: a cell's share of its slot, 0 to 1 (Grafana colWidth)
+  properties = {
+    ["--cell-width"] = {
+      inherited = false,
+      initial = nil,
+      parse = function(v)
+        local n = tonumber(v)
+        if n and n > 0 and n <= 1 then
+          return n
+        end
+        return nil, "expected a share, more than 0 and up to 1"
+      end,
+      damage = "relayout",
+    },
+  },
 }
 
 return M
