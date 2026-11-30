@@ -1937,7 +1937,17 @@ definitions:
         "--fill":
           type: boolean
           description: >-
-            line, area: series: fill down to zero; radar: fill its polygon.
+            line, area: series: fill down to zero; radar: fill its polygon;
+            radar ring: fill every other band.
+        "--grid-shape":
+          enum: [polygon, circle]
+          default: polygon
+          description: "chart (radar): rings through the spokes, or round."
+        "--rings":
+          type: integer
+          minimum: 1
+          default: 2
+          description: "chart (radar): how many rings the scale has."
         "--hole":
           type: number
           minimum: 0

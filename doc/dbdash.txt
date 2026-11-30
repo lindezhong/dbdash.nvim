@@ -778,7 +778,7 @@ Elements                                                 *dbdash-css-elements*
         series[name] one per series, slice or box, in order:
                      series:nth-child(N), series.<name>, series.other;
                      > point (lines, scatter: the markers; violins: the
-                     values), errorbar
+                     values; radars: the vertices), errorbar
                      (lines, bars: y_columns' error_column), > value
                      (lines, areas: each point's), end-label (lines,
                      areas: the name at the end), outlier, far-outlier,
@@ -879,7 +879,10 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --curve                       line, area: series: linear, step,
                                 step-before, step-after, step-middle
   --fill                        line, area: series: true fills under a line;
-                                radar: its polygon
+                                radar: its polygon; radar ring: every
+                                other band
+  --grid-shape                  radar: chart: polygon, circle
+  --rings                       radar: chart: rings over the scale
   --hole                        pie circle, sunburst: the hole, a share of the
                                 radius
   --rose                        pie circle: none, radius, area (a rose)
@@ -2249,9 +2252,14 @@ and a series column (long), one row per measure: >sql
                  indicator); max_column: each spoke's end from its row
 
 Style: a series is `series:nth-child(N)` / `series.<label>` (`color`;
-`--fill: true` fills its polygon); `ring` (at half and the whole of the
-scale) and `spoke` (`display: none` hides them; DbDashGrid), `label` (the
-measures), `legend`. Renderer: `canvas` (`braille` by default; quadrant,
+`--fill: true` fills its polygon) > `point` (`display: block` marks its
+vertices, `content` the marker, ●; ECharts symbol); `ring` (`display: none`
+hides them; `--fill: true` fills every other band between them, ECharts
+splitArea) and `spoke` (`display: none` hides them; DbDashGrid), `label`
+(the measures), `legend`; `chart { --rings: N }` rings over the scale
+(default 2: at half and the whole; ECharts splitNumber), `--grid-shape:
+circle` round rings (default polygon; ECharts shape, Plotly gridshape).
+Renderer: `canvas` (`braille` by default; quadrant,
 block, halfblock, ascii). Example: `example/charts/radar.yaml`.
 
 ------------------------------------------------------------------------------

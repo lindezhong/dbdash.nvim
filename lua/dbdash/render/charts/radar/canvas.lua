@@ -9,7 +9,10 @@
 --               range
 -- The measures are label_column's rows; the series y_columns (or y_column with
 -- series_column: one per value of it). The scale is 0 to show.max (default the largest
--- value). series { --fill: true } fills a polygon.
+-- value). series { --fill: true } fills a polygon; point { display: block } marks its
+-- vertices (content: the marker, ●). chart { --grid-shape: polygon | circle } (ECharts
+-- radar shape), --rings: N (splitNumber, default 2); ring { --fill: true } fills every
+-- other band between rings (splitArea).
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
 local nn = require("dbdash.util.null").nn
@@ -83,7 +86,7 @@ function M.ranges(rs, show, measures, max)
 end
 
 ---Whether pixel (x, y) is inside the polygon `pts` ({ { x, y } ... }).
-local function inside(pts, x, y)
+function M.inside(pts, x, y)
   local yes, j = false, #pts
   for i = 1, #pts do
     local a, b = pts[i], pts[j]
@@ -95,15 +98,64 @@ local function inside(pts, x, y)
   return yes
 end
 
----The grid: rings at half and the whole of the scale (dotted), the spokes (dotted).
+---The points of a ring at radius r: the spokes' (polygon), else around a circle.
+local function ring_points(n, at, r, circle)
+  local pts = {}
+  local steps = circle and 48 or n
+  for k = 1, steps do
+    if circle then
+      local a = 2 * math.pi * (k - 1) / steps
+      pts[k] = { r * math.sin(a), r * math.cos(a) }
+    else
+      pts[k] = { at(k, r) }
+    end
+  end
+  return pts
+end
+
+---Every other band between rings filled (ring { --fill: true }), from the center's.
+local function fill_bands(canvas, n, at, rings, circle, group)
+  local wpx, hpx = canvas:width_px(), canvas:height_px()
+  local polys = {}
+  for k = 1, rings do
+    local ppx = {}
+    for i, p in ipairs(ring_points(n, at, k / rings, circle)) do
+      ppx[i] = { canvas:to_px(p[1]), canvas:to_py(p[2]) }
+    end
+    polys[k] = ppx
+  end
+  for y = 0, hpx - 1 do
+    for x = 0, wpx - 1 do
+      for k = 1, rings do
+        if M.inside(polys[k], x + 0.5, y + 0.5) then
+          if k % 2 == 1 then
+            canvas:pixel(x, y, group)
+          end
+          break
+        end
+      end
+    end
+  end
+end
+
+---The grid: chart { --rings } rings over the scale (dotted but the outer one; polygons or,
+-----grid-shape: circle, circles), the spokes (dotted).
 local function draw_grid(ctx, canvas, n, at)
   local spoke, ring = ctx.css:hl("spoke"), ctx.css:hl("ring")
-  if ctx.css:get("ring").display ~= "none" then
-    for _, r in ipairs({ 0.5, 1 }) do
-      for k = 1, n do
-        local x1, y1 = at(k, r)
-        local x2, y2 = at(k % n + 1, r)
-        canvas:line(x1, y1, x2, y2, ring, r < 1 and 3 or nil)
+  local chart = ctx.css:get()
+  local circle = chart["--grid-shape"] == "circle"
+  local rings = math.max(1, chart["--rings"] or 2)
+  local rs = ctx.css:get("ring")
+  if rs.display ~= "none" then
+    if rs["--fill"] == true then
+      fill_bands(canvas, n, at, rings, circle, ring)
+    end
+    for k = 1, rings do
+      local r = k / rings
+      local pts = ring_points(n, at, r, circle)
+      for i = 1, #pts do
+        local a, b = pts[i], pts[i % #pts + 1]
+        canvas:line(a[1], a[2], b[1], b[2], ring, r < 1 and 3 or nil)
       end
     end
   end
@@ -160,6 +212,51 @@ local function add_legend(ctx, out, legend)
   end
 end
 
+---Each series' polygon (filled with series { --fill }) and its vertices (point); the
+---legend's entries.
+local function draw_series(ctx, show, canvas, series, ranges, at)
+  local n = #ranges
+  local legend = {}
+  for i, s in ipairs(series) do
+    local group = C.color(ctx, show, i, nil, s.label)
+    legend[i] = { label = s.label, group = group }
+    local pts = {}
+    for k = 1, n do
+      local lo, hi = ranges[k][1], ranges[k][2]
+      local x, y = at(k, math.max(0, math.min(1, ((s.values[k] or lo) - lo) / (hi - lo))))
+      pts[k] = { x, y }
+    end
+    if C.item_style(ctx, "series", i, "series")["--fill"] then
+      local wpx, hpx = canvas:width_px(), canvas:height_px()
+      local ppx = {}
+      for k, p in ipairs(pts) do
+        ppx[k] = { canvas:to_px(p[1]), canvas:to_py(p[2]) }
+      end
+      for y = 0, hpx - 1 do
+        for x = 0, wpx - 1 do
+          if M.inside(ppx, x + 0.5, y + 0.5) then
+            canvas:pixel(x, y, group)
+          end
+        end
+      end
+    end
+    for k = 1, n do
+      local a, b = pts[k], pts[k % n + 1]
+      canvas:line(a[1], a[2], b[1], b[2], group)
+    end
+    local shown, pg = C.item_part(ctx, "series", i, "point", group)
+    if shown then -- its vertices (ECharts symbol)
+      local marker = C.item_style(ctx, "series", i, "point", "point").content
+      marker = type(marker) == "string" and marker ~= "" and marker or "●"
+      for _, p in ipairs(pts) do
+        local row, col = canvas:cell_of(p[1], p[2])
+        canvas:text(row, col, marker, pg)
+      end
+    end
+  end
+  return legend
+end
+
 function M.render(rs, show, ctx)
   local measures, series = M.data(rs, show)
   if #measures < 3 then
@@ -202,35 +299,7 @@ function M.render(rs, show, ctx)
     return r * math.sin(a), r * math.cos(a)
   end
   draw_grid(ctx, canvas, n, at)
-  local legend = {}
-  for i, s in ipairs(series) do
-    local group = C.color(ctx, show, i, nil, s.label)
-    legend[i] = { label = s.label, group = group }
-    local pts = {}
-    for k = 1, n do
-      local lo, hi = ranges[k][1], ranges[k][2]
-      local x, y = at(k, math.max(0, math.min(1, ((s.values[k] or lo) - lo) / (hi - lo))))
-      pts[k] = { x, y }
-    end
-    if C.item_style(ctx, "series", i, "series")["--fill"] then
-      local wpx, hpx = canvas:width_px(), canvas:height_px()
-      local ppx = {}
-      for k, p in ipairs(pts) do
-        ppx[k] = { canvas:to_px(p[1]), canvas:to_py(p[2]) }
-      end
-      for y = 0, hpx - 1 do
-        for x = 0, wpx - 1 do
-          if inside(ppx, x + 0.5, y + 0.5) then
-            canvas:pixel(x, y, group)
-          end
-        end
-      end
-    end
-    for k = 1, n do
-      local a, b = pts[k], pts[k % n + 1]
-      canvas:line(a[1], a[2], b[1], b[2], group)
-    end
-  end
+  local legend = draw_series(ctx, show, canvas, series, ranges, at)
   -- the canvas between margins for the labels, a line over and under it
   local g = require("dbdash.render.charts.lib.grid").new(rows + 2, cols + 2 * (lw + 1))
   local ox = lw + 1
@@ -238,6 +307,9 @@ function M.render(rs, show, ctx)
     if mask ~= 0 then
       g:put(1 + math.floor(idx / cols), ox + idx % cols, canvas.glyph(mask), canvas.colors[idx])
     end
+  end
+  for idx, ch in pairs(canvas.texts) do -- the markers over the dots
+    g:put(1 + math.floor(idx / cols), ox + idx % cols, ch, canvas.colors[idx])
   end
   write_labels(ctx, g, canvas, measures, at, lw, ox, rows)
   local out = g:output()

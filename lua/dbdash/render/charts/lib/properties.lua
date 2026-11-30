@@ -85,6 +85,18 @@ M["link-color"] = {
 ---(Plotly mode: lines+markers).
 M.lines = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
 
+---chart { --grid-shape: polygon | circle }: a radar's rings through the spokes or round
+---(ECharts radar shape, Plotly polar.gridshape).
+M["grid-shape"] = {
+  inherited = false,
+  initial = "polygon",
+  parse = syntax.enum("polygon", "circle"),
+  damage = "repaint",
+}
+
+---chart { --rings: N }: how many rings a radar's scale has (ECharts splitNumber).
+M.rings = { inherited = false, initial = 2, parse = syntax.int(1), damage = "repaint" }
+
 ---chart { --notched: true }: a box narrows at its median's confidence interval (boxplot;
 ---Plotly notched).
 M.notched = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }

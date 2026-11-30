@@ -2715,6 +2715,20 @@ T["radar: polygons on spokes, fill, rings off"] = function()
   })
 end
 
+T["radar: --grid-shape, --rings, point, ring { --fill }"] = function()
+  golden(RADAR, cars(), "circle_rings", {
+    chart = { ["--grid-shape"] = "circle", ["--rings"] = 4 },
+    point = { display = "block" },
+  })
+  golden(RADAR, cars(), "bands", { ring = { ["--fill"] = true }, chart = { ["--rings"] = 3 } })
+  local o = render.render(
+    cars(),
+    RADAR,
+    { width = 60, height = 14, style = { point = { display = "block", content = "◆" } } }
+  )
+  eq(text_of(o):find("◆", 1, true) ~= nil, true)
+end
+
 T["radar: axes_range and max_column, a range per measure"] = function()
   local Rd = require("dbdash.render.charts.radar.canvas")
   local measures = Rd.data(cars(), RADAR)

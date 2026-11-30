@@ -131,3 +131,22 @@ panels:
       label_column: m
       y_columns: [used]
       max_column: capacity
+  - query:
+      sql: |
+        SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b
+        UNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75
+        UNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85
+    show:
+      type: radar
+      title: "--grid-shape: circle, --rings, point, ring { --fill }"
+      description: |
+        `--grid-shape: circle` draws round rings (ECharts shape) and `--rings: 4` four of
+        them (splitNumber); `ring { --fill: true }` fills every other band (splitArea);
+        `point { display: block }` marks each polygon's vertices.
+      label_column: measure
+      y_columns: [model_a, model_b]
+      max: 100
+    style:
+      chart: { --grid-shape: circle, --rings: 4 }
+      ring: { --fill: true }
+      point: { display: block, content: "◆" }
