@@ -669,6 +669,10 @@ definitions:
             description: >-
               area, line (stacked): the stack it is in, stacked on the
               others of it only (ECharts stack, Grafana stacking group).
+          scale:
+            enum: [linear, log]
+            default: linear
+            description: "splom: the dimension's axis (Plotly axis.type)."
           transform:
             enum: [negative]
             description: >-
@@ -751,6 +755,7 @@ definitions:
           - tree
           - traces
           - contour
+          - splom
           - parallel
           - sankey
           - graph
@@ -1352,13 +1357,13 @@ definitions:
       size_column:
         type: string
         description: >-
-          bubble: each point's size; graph: a node's size (of the first row
-          it is the source of; ECharts symbolSize).
+          bubble, splom: each point's size; graph: a node's size (of the
+          first row it is the source of; ECharts symbolSize).
       color_column:
         type: string
         description: >-
-          scatter, bubble, parallel: a series per value of this column (its
-          color, the legend).
+          scatter, bubble, parallel, splom: a series per value of this
+          column (its color, the legend).
       bins:
         description: >-
           histogram: how many bins (default Sturges' rule); heatmap: a 2D
@@ -1453,8 +1458,8 @@ definitions:
       color_by_column:
         type: string
         description: >-
-          parallel: each line, scatter, bubble: each point colored by its
-          number along a color scale (Plotly line.color, marker.color).
+          parallel: each line, scatter, bubble, splom: each point colored by
+          its number along a color scale (Plotly line.color, marker.color).
       max_column:
         type: string
         description: >-
@@ -1671,7 +1676,9 @@ definitions:
           properties: { type: { enum: [sankey, graph] } }
           required: [type]
         then: { required: [source_column, target_column] }
-      - if: { properties: { type: { const: parallel } }, required: [type] }
+      - if:
+          properties: { type: { enum: [parallel, splom] } }
+          required: [type]
         then: { required: [y_columns] }
       - if: { properties: { type: { const: radar } }, required: [type] }
         then:
@@ -2279,6 +2286,14 @@ definitions:
           description: >-
             line, area: series: a dashed line, a dot every N; contour:
             line: the contour lines.
+        "--diagonal":
+          enum: [histogram, label, none]
+          default: histogram
+          description: "chart (splom): what the diagonal's panels show."
+        "--half":
+          enum: [both, lower, upper]
+          default: both
+          description: "chart (splom): the panels shown off the diagonal."
         "--coloring":
           enum: [fill, heatmap, lines, none]
           default: fill

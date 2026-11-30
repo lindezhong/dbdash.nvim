@@ -49,6 +49,7 @@ dbdash-chart-radar	dbdash.txt	/*dbdash-chart-radar*
 dbdash-chart-sankey	dbdash.txt	/*dbdash-chart-sankey*
 dbdash-chart-scatter	dbdash.txt	/*dbdash-chart-scatter*
 dbdash-chart-series	dbdash.txt	/*dbdash-chart-series*
+dbdash-chart-splom	dbdash.txt	/*dbdash-chart-splom*
 dbdash-chart-stat	dbdash.txt	/*dbdash-chart-stat*
 dbdash-chart-status	dbdash.txt	/*dbdash-chart-status*
 dbdash-chart-sunburst	dbdash.txt	/*dbdash-chart-sunburst*
@@ -196,6 +197,7 @@ dbdash-schema-series.error_high_column	dbdash-schema.txt	/*dbdash-schema-series.
 dbdash-schema-series.error_low_column	dbdash-schema.txt	/*dbdash-schema-series.error_low_column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
 dbdash-schema-series.mark	dbdash-schema.txt	/*dbdash-schema-series.mark*
+dbdash-schema-series.scale	dbdash-schema.txt	/*dbdash-schema-series.scale*
 dbdash-schema-series.stack_group	dbdash-schema.txt	/*dbdash-schema-series.stack_group*
 dbdash-schema-series.transform	dbdash-schema.txt	/*dbdash-schema-series.transform*
 dbdash-schema-show	dbdash-schema.txt	/*dbdash-schema-show*

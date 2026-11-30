@@ -1,0 +1,101 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Splom: every option, one panel each (press K on a panel). After Plotly's splom: every pair
+# of dimensions as a scatter plot, in a matrix.
+
+title: "Scatter plot matrix"
+description: |
+  A scatter plot matrix draws every pair of dimensions: the panel in row i and column j has
+  dimension j across and dimension i up, the diagonal each one's histogram. See
+  `:help dbdash-chart-splom`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT (i * 7) % 23 + 5 AS cpu, ((i * 7) % 23) * 2 + i % 5 + 10 AS memory,
+               (i * 13) % 17 * 40 + 20 AS rps,
+               CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
+        FROM n
+    show:
+      type: splom
+      title: "canvas (default): color_column, a dimension's label and scale"
+      description: |
+        Every pair of cpu, memory and rps (on a log axis, `scale: log`), a series per host.
+        The diagonal shows each dimension's histogram.
+      y_columns: [cpu, memory, { column: rps, label: req/s, scale: log }]
+      color_column: host
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT (i * 7) % 23 + 5 AS cpu, ((i * 7) % 23) * 2 + i % 5 + 10 AS memory,
+               (i * 13) % 17 * 40 + 20 AS rps,
+               CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
+        FROM n
+    show:
+      type: splom
+      title: "--diagonal: label, --half: lower, canvas: quadrant"
+      description: |
+        Each name on the diagonal (`--diagonal: label`) and only the panels under it
+        (`--half: lower`); a category axis for host.
+      y_columns: [cpu, memory, host]
+    style:
+      chart: { --diagonal: label, --half: lower, canvas: quadrant }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT (i * 7) % 23 + 5 AS cpu, ((i * 7) % 23) * 2 + i % 5 + 10 AS memory,
+               (i * 13) % 17 * 40 + 20 AS rps,
+               CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
+        FROM n
+    show:
+      type: splom
+      title: "color_by_column, canvas: block"
+      description: |
+        Each point colored by its rps along a color scale (its scale under the plot).
+      y_columns: [cpu, memory]
+      color_by_column: rps
+    style:
+      chart: { canvas: block, --color-scheme: plasma }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT (i * 7) % 23 + 5 AS cpu, ((i * 7) % 23) * 2 + i % 5 + 10 AS memory,
+               (i * 13) % 17 * 40 + 20 AS rps,
+               CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
+        FROM n
+    show:
+      type: splom
+      title: "size_column, point { content }, canvas: halfblock"
+      description: |
+        Each point a circle by its rps (`size_column`); `point { content: \"•\" }` marks the
+        points with a character.
+      y_columns: [cpu, memory]
+      size_column: rps
+    style:
+      chart: { canvas: halfblock }
+      point: { content: "•" }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT (i * 7) % 23 + 5 AS cpu, ((i * 7) % 23) * 2 + i % 5 + 10 AS memory,
+               (i * 13) % 17 * 40 + 20 AS rps,
+               CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
+        FROM n
+    show:
+      type: splom
+      title: "--half: upper, --diagonal: none, canvas: ascii"
+      description: |
+        Only the panels over the diagonal, an empty diagonal; on the ascii canvas.
+      y_columns: [cpu, memory, rps]
+    style:
+      chart: { --half: upper, --diagonal: none, canvas: ascii }

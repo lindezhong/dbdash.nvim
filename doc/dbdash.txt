@@ -817,6 +817,7 @@ Elements                                                 *dbdash-css-elements*
                      bar (indent)
         line, level-label, region   a contour's lines, their values, a
                      constraint's area
+        diagonal     a splom's histograms (label: its dimensions' names)
         span         traces: one per span shown (.error, .critical,
                      .match); trace (a header), critical (▌), event (◆),
                      duration
@@ -942,6 +943,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --dash                        line, area: series: a dashed line, a dot
                                 every N (2 or more); contour: line
   --coloring                    contour: fill, heatmap, lines, none
+  --diagonal                    splom: histogram, label, none
+  --half                        splom: both, lower, upper
   --sort                        legend: name, or one of legend_calcs
   --sort-desc                   legend: --sort from the largest
   --color-scale                 heatmap, calendar, bar: "#rrggbb" stops,
@@ -1039,6 +1042,7 @@ left out.
   tree       a tree's nodes and their edges      path_column or id, parent
   traces     a trace's spans along its time      span_id, start, duration
   contour    a grid's contour lines and bands    x_column, y_column, value
+  splom      every pair of measures as a scatter y_columns
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -2554,6 +2558,46 @@ their scale under the plot (`legend { display: none }` hides it); `line`
 (`display: block`: each level's value on its line), `region` (`color`: a
 constraint's area). Renderer: `canvas` (braille by default; quadrant,
 block, halfblock, ascii). Example: `example/charts/contour.yaml`.
+
+------------------------------------------------------------------------------
+Scatter plot matrix                                      *dbdash-chart-splom*
+
+Every pair of dimensions as a scatter plot, in a matrix (Plotly splom): the
+panel in row i and column j has dimension j across and dimension i up, the
+diagonal each one's histogram: >
+         ⡀ ⡀  ⡀⡀  ⡀⡀           ⢀⣠⠠   ⢀⢀  ⠠   ⢀⢀⠄
+       ⡄⡄⡇ ⡇⡄ ⡇⡇ ⡄⡇⡇      ⢀⣀⡤⠔⠒⠉⠁  ⡀⠬   ⣐⠨⠈ ⠠⢐⠐
+    x  ⡇⡇⡇⡇⡇⡇⡀⡇⡇⡀⡇⡇⡇   ⡀⣔⠖⠉⠁      ⠂⡂⠁ ⢀⠄⠂  ⡀⡩
+       ⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠰⠊⠉           ⠁  ⠐⠐⠁  ⠨⠂
+                 ⢀⡀⡤ ⡀   ⡀ ⡀     ⡀  ⢀⢀⠠  ⠠   ⢀⢀⠄
+             ⣀⣤⠠⠚⠉   ⡇⡄ ⡄⡇ ⡇⡄⡄ ⡄⡄⡇ ⠄⡠   ⣐⠨⠈ ⢠⠐⠈
+    y    ⣠⠴⠆⠚⠈       ⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡂⠆⠁ ⠠⠂⠄  ⡀⠦⠈
+      ⠐⠖⠈⠁           ⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇   ⠐⠐⠁  ⠘⠄
+<Data: a row per point, a column per dimension: >yaml
+  show: { type: splom, y_columns: [cpu, memory, { column: rps, scale: log }],
+          color_column: host }
+<Fields:
+
+  y_columns       the dimensions (two or more): a column, or `{ column,
+                  label, scale: linear | log }` (Plotly dimensions); a
+                  column that is not numbers is a category axis (its values
+                  in order of appearance)
+  color_column    a series per value of it: the points' colors, a legend
+  color_by_column each point colored by its number along a color scale, the
+                  scale under the plot (Plotly marker.color)
+  size_column     each point a circle by its value's square root (Plotly
+                  marker.size)
+
+Style: `chart { --diagonal: histogram | label | none }` what the diagonal
+shows (its histograms in `diagonal`'s color; `label`: each dimension's name
+there instead of left of the rows and under the columns; Plotly
+diagonal.visible), `--half: both | lower | upper` the panels off the
+diagonal shown (Plotly showlowerhalf, showupperhalf), the colors of
+color_by_column as a heat map's (`--color-scale`, `--color-scheme`, ...);
+`series:nth-child(N)` / `series.<name>` (color_column's), `point {
+content }` (a marker character, else a dot; `color`), `label` (the names),
+`legend`. Renderer: `canvas` (braille by default; quadrant, block,
+halfblock, ascii). Example: `example/charts/splom.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*

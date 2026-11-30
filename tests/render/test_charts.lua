@@ -3780,4 +3780,39 @@ T["contour: marching squares, levels, coloring, constraint, connect_gaps"] = fun
   )
 end
 
+local function machines()
+  local rows = {}
+  for i = 1, 40 do
+    rows[#rows + 1] =
+      { (i * 7) % 23, (i * 7) % 23 * 2 + (i % 5), (i * 13) % 17 + 1, i % 3 == 0 and "a" or "b" }
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "x", type = "number" },
+    { name = "y", type = "number" },
+    { name = "z", type = "number" },
+    { name = "g", type = "string" },
+  }, rows)
+end
+
+T["splom: dimensions (category, log), diagonal, half, colors"] = function()
+  local S = require("dbdash.render.charts.splom.canvas")
+  local dims = S.dimensions(
+    machines(),
+    { y_columns = { "x", { column = "z", label = "zed", scale = "log" }, "g" } }
+  )
+  eq({ dims[2].label, dims[3].categories }, { "zed", { "b", "a" } })
+  eq({ dims[3].values[1], dims[3].values[3] }, { 0.25, 0.75 })
+  eq(dims[2].values[1] >= 0 and dims[2].values[1] <= 1, true)
+  local show = { type = "splom", y_columns = { "x", "y", "z" }, color_column = "g" }
+  golden(show, machines(), "xyz")
+  golden(
+    show,
+    machines(),
+    "lower_label",
+    { chart = { ["--half"] = "lower", ["--diagonal"] = "label" } }
+  )
+  local o = render.render(machines(), { type = "splom", y_columns = { "x" } }, SIZE)
+  eq(o.lines[1], "(a scatter plot matrix needs two y_columns or more)")
+end
+
 return T
