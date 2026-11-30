@@ -37,17 +37,30 @@ function M.render(rs, show, ctx)
   local dens, top = V.densities(values, stats, show, lo, hi, wpx - 1)
   local slot = rows / #order
   spec.yticks = {}
+  local _, pg = C.item_part(ctx, "series", 1, "point", ctx.css:hl("point"))
+  local show_points = C.item_style(ctx, "series", 1, "point", "point").display ~= "none"
   for i, name in ipairs(order) do
     local body, median, box = V.groups(ctx, show, i, name)
     local yc = rows - (i - 0.5) * slot -- the middle line, from the bottom
     local center, half = yc * canvas.px_y, slot * canvas.px_y * 0.45
-    for px = 0, wpx - 1 do
-      local x = lo + (hi - lo) * px / (wpx - 1)
-      local h = top > 0 and dens[i][px] / top * half or 0
-      if h >= 0.5 and x >= stats[i].min and x <= stats[i].max then
-        for py = math.floor(center - h + 0.5), math.floor(center + h + 0.5) - 1 do
-          canvas:pixel(px, py, body)
+    for _, hv in ipairs(V.halves(show, i, dens, nil, body)) do
+      for px = 0, wpx - 1 do
+        local x = lo + (hi - lo) * px / (wpx - 1)
+        local h = top > 0 and (hv.dens[px] or 0) / top * half or 0
+        if h >= 0.5 and x >= stats[i].min and x <= stats[i].max then
+          local a, b = center, center + h -- positive: the upper half
+          if hv.dir < 0 then
+            a, b = center - h, center
+          end
+          for py = math.floor(a + 0.5), math.floor(b + 0.5) - 1 do
+            canvas:pixel(px, py, hv.group)
+          end
         end
+      end
+    end
+    if show_points then
+      for k, v in ipairs(values[i]) do
+        canvas:pixel(canvas:to_px(v), center + V.jitter(k, half), pg)
       end
     end
     local mh = slot * 0.3

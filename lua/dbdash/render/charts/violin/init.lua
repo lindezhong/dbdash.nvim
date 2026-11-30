@@ -5,14 +5,16 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "vertical", "horizontal", "ridgeline" },
-  -- series[name] (a violin) > median, box
+  -- series[name] (a violin; split: each half's) > median, box, point; legend (split)
   parts = content.parts(function(rs, show)
     local order = require("dbdash.render.charts.boxplot.boxdraw").groups(rs, show)
-    return { series = order or {} }
-  end, { G.series({ "median", "box" }) }),
+    local names = order and require("dbdash.render.charts.violin.common").split(rs, show, order)
+    return { series = names or order or {}, legend = names or {} }
+  end, { G.series({ "median", "box", "point" }), G.legend() }),
   style = {
     ["chart.violin median"] = { color = "DbDashText" },
     ["chart.violin box"] = { display = "none", color = "DbDashText" }, -- the quartiles' line
+    ["chart.violin point"] = { display = "none", color = "DbDashText" }, -- the values
   },
 }
 

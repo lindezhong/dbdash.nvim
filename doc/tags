@@ -298,6 +298,7 @@ dbdash-schema-show.scale_max	dbdash-schema.txt	/*dbdash-schema-show.scale_max*
 dbdash-schema-show.scale_min	dbdash-schema.txt	/*dbdash-schema-show.scale_min*
 dbdash-schema-show.separator	dbdash-schema.txt	/*dbdash-schema-show.separator*
 dbdash-schema-show.series_column	dbdash-schema.txt	/*dbdash-schema-show.series_column*
+dbdash-schema-show.side	dbdash-schema.txt	/*dbdash-schema-show.side*
 dbdash-schema-show.size_column	dbdash-schema.txt	/*dbdash-schema-show.size_column*
 dbdash-schema-show.size_range	dbdash-schema.txt	/*dbdash-schema-show.size_range*
 dbdash-schema-show.sort	dbdash-schema.txt	/*dbdash-schema-show.sort*
@@ -305,6 +306,7 @@ dbdash-schema-show.sort.column	dbdash-schema.txt	/*dbdash-schema-show.sort.colum
 dbdash-schema-show.sort.order	dbdash-schema.txt	/*dbdash-schema-show.sort.order*
 dbdash-schema-show.source_column	dbdash-schema.txt	/*dbdash-schema-show.source_column*
 dbdash-schema-show.sparkline_length	dbdash-schema.txt	/*dbdash-schema-show.sparkline_length*
+dbdash-schema-show.split_column	dbdash-schema.txt	/*dbdash-schema-show.split_column*
 dbdash-schema-show.stacked	dbdash-schema.txt	/*dbdash-schema-show.stacked*
 dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_column*
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*

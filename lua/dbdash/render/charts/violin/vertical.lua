@@ -40,19 +40,56 @@ function M.render(rs, show, ctx)
   local canvas = ctx.canvas(cols, rows, { 0, cols }, { lo, hi })
   local hpx = canvas:height_px()
   local dens, top = V.densities(values, stats, show, lo, hi, hpx - 1)
+  local names, split = V.split(rs, show, order)
+  local sdens, sgroups
+  if split and names then -- a density for each half; the scale the largest of them all
+    sdens, top, sgroups = {}, 0, {}
+    for k = 1, 2 do
+      local list = vim.tbl_map(function(p)
+        return p[k]
+      end, split)
+      local stat = vim.tbl_map(function(vs)
+        return #vs > 0 and require("dbdash.render.charts.boxplot.boxdraw").stats(vs) or stats[1]
+      end, list)
+      local d, t = V.densities(list, stat, show, lo, hi, hpx - 1)
+      for i = 1, #order do
+        sdens[i] = sdens[i] or {}
+        sdens[i][k] = #list[i] > 0 and d[i] or {}
+      end
+      top = math.max(top, t)
+      sgroups[k] = C.color(ctx, show, k, nil, names[k] or "")
+    end
+    spec.legend, spec.legend_position = {}, C.legend_position(ctx, 2)
+    for k, nm in ipairs(names) do
+      spec.legend[k] = { label = nm, group = sgroups[k] }
+    end
+  end
   local slot = cols / #order -- columns per violin
   spec.xticks = {}
+  local _, pg = C.item_part(ctx, "series", 1, "point", ctx.css:hl("point"))
+  local show_points = C.item_style(ctx, "series", 1, "point", "point").display ~= "none"
   for i, name in ipairs(order) do
     local body, median, box = V.groups(ctx, show, i, name)
     local center = (i - 0.5) * slot * canvas.px_x
     local half = slot * canvas.px_x * 0.45
-    for py = 0, hpx - 1 do
-      local y = lo + (hi - lo) * py / (hpx - 1)
-      local w = top > 0 and dens[i][py] / top * half or 0
-      if w >= 0.5 and y >= stats[i].min and y <= stats[i].max then
-        for px = math.floor(center - w + 0.5), math.floor(center + w + 0.5) - 1 do
-          canvas:pixel(px, py, body)
+    for _, h in ipairs(V.halves(show, i, dens, sdens, body, sgroups)) do
+      for py = 0, hpx - 1 do
+        local y = lo + (hi - lo) * py / (hpx - 1)
+        local w = top > 0 and (h.dens[py] or 0) / top * half or 0
+        if w >= 0.5 and y >= stats[i].min and y <= stats[i].max then
+          local a, b = center, center + w
+          if h.dir < 0 then
+            a, b = center - w, center
+          end
+          for px = math.floor(a + 0.5), math.floor(b + 0.5) - 1 do
+            canvas:pixel(px, py, h.group)
+          end
         end
+      end
+    end
+    if show_points then -- the values themselves (Plotly points: all), jittered across
+      for k, v in ipairs(values[i]) do
+        canvas:pixel(center + V.jitter(k, half), canvas:to_py(v), pg)
       end
     end
     local xc = (i - 0.5) * slot

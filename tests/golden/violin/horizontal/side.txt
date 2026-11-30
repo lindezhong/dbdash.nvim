@@ -1,0 +1,40 @@
+│    ┌──────────────────────────────────────────────────────────────────┐
+  ^ 4-208 DbDashBorder
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 58-61 DbDashText
+  ^ 205-208 DbDashBorder
+│api │⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣼⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⡤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 7-58 DbDashSeries1
+  ^ 58-61 DbDashText
+  ^ 61-172 DbDashSeries1
+  ^ 205-208 DbDashBorder
+│    │⠀⠀⠈⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠙⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 13-58 DbDashSeries1
+  ^ 58-61 DbDashText
+  ^ 61-97 DbDashSeries1
+  ^ 205-208 DbDashBorder
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 100-103 DbDashText
+  ^ 205-208 DbDashBorder
+│web │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣧⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⣤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 0-3 DbDashAxis
+  ^ 4-7 DbDashBorder
+  ^ 67-100 DbDashSeries2
+  ^ 100-103 DbDashText
+  ^ 103-175 DbDashSeries2
+  ^ 205-208 DbDashBorder
+│    │⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠛⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠛⠛⠉⠉⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀│
+  ^ 4-7 DbDashBorder
+  ^ 67-100 DbDashSeries2
+  ^ 100-103 DbDashText
+  ^ 103-130 DbDashSeries2
+  ^ 205-208 DbDashBorder
+│    └──────────────────────────────────────────────────────────────────┘
+  ^ 4-208 DbDashBorder
+│     60          80           100          120          140          160
+  ^ 0-72 DbDashAxis

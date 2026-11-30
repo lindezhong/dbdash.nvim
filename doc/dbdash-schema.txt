@@ -1204,6 +1204,21 @@ configs (|dbdash-examples|). Every field has a tag:
             funnel: each stage's percentage of the first stage, of the one
             before it, or of all of them (Plotly's textinfo percent).
 <
+                                               *dbdash-schema-show.side* >yaml
+        side:
+          enum: [both, positive, negative]
+          default: both
+          description: >-
+            violin: both halves, or only the right / upper (positive) or the
+            left / lower one (Plotly side).
+<
+                                       *dbdash-schema-show.split_column* >yaml
+        split_column:
+          type: string
+          description: >-
+            violin (vertical): its first two values each get a half of every
+            violin (Plotly split violins).
+<
                                           *dbdash-schema-show.bandwidth* >yaml
         bandwidth:
           type: number

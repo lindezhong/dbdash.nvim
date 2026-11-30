@@ -2518,6 +2518,29 @@ end
 local VIOLIN =
   { type = "violin", title = "Latency", category_column = "service", value_column = "ms" }
 
+T["violin: side, split_column, points"] = function()
+  golden(vim.tbl_extend("force", VIOLIN, { side = "positive" }), latencies(), "side")
+  golden(
+    vim.tbl_extend("force", VIOLIN, { side = "negative" }),
+    latencies(),
+    "side",
+    chart("horizontal")
+  )
+  golden(VIOLIN, latencies(), "points", { point = { display = "block" } })
+  local rs = latencies()
+  table.insert(rs.columns, { name = "region", type = "string" })
+  for k, row in ipairs(rs.rows) do
+    row[3] = math.floor((k - 1) / 2) % 2 == 0 and "us" or "eu" -- each service's in turn
+  end
+  golden(vim.tbl_extend("force", VIOLIN, { split_column = "region" }), rs, "split")
+  local V = require("dbdash.render.charts.violin.common")
+  local names, split =
+    V.split(rs, vim.tbl_extend("force", VIOLIN, { split_column = "region" }), { "api", "web" })
+  eq(names, { "us", "eu" })
+  local pairs_ = assert(split)
+  eq(#pairs_[1][1] + #pairs_[1][2] + #pairs_[2][1] + #pairs_[2][2], #rs.rows)
+end
+
 T["violin: vertical and horizontal, the box"] = function()
   golden(VIOLIN, latencies(), "services")
   golden(

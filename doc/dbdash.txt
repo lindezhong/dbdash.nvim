@@ -777,7 +777,8 @@ Elements                                                 *dbdash-css-elements*
                      (a funnel's series > label, value, percent)
         series[name] one per series, slice or box, in order:
                      series:nth-child(N), series.<name>, series.other;
-                     > point (lines, scatter: the markers), errorbar
+                     > point (lines, scatter: the markers; violins: the
+                     values), errorbar
                      (lines, bars: y_columns' error_column), > value
                      (lines, areas: each point's), end-label (lines,
                      areas: the name at the end), outlier, mean (box
@@ -2209,11 +2210,17 @@ value, and optionally a category column: >sql
   category_column  one violin per value of it
   bandwidth        the kernel's width in the values' units (default
                    Silverman's rule of thumb: 0.9 min(sd, IQR / 1.34) n^-1/5)
+  side             both (default), positive (the right or upper half only)
+                   or negative (the left or lower; Plotly side)
+  split_column     vertical: its first two values each get a half of every
+                   violin, their own density (Plotly split violins), a
+                   series each in the legend
   axes             |dbdash-chart-axes|
 
 Style: a violin is a series (`series:nth-child(N) { color }`) > `median`
 (the median's line), `box` (the first to the third quartile, hidden by
-default: `box { display: block }`). Renderers: `vertical` (default),
+default: `box { display: block }`), `point` (`display: block`: every value,
+jittered across, Plotly points: all). Renderers: `vertical` (default),
 `horizontal` and `ridgeline` (a joy plot: each category's density as a hill
 along a shared x axis, a band each from the top down, a lower hill over the
 one above it), on a canvas (braille). Example: `example/charts/violin.yaml`.

@@ -79,3 +79,40 @@ panels:
       value_column: ms
     style:
       chart: { renderer: ridgeline }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+        SELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,
+               CASE WHEN i % 4 < 2 THEN 'cache hit' ELSE 'cache miss' END AS cache,
+               20 + abs(random() % 40) + (CASE WHEN i % 4 < 2 THEN 0 ELSE 60 END) AS ms
+        FROM n
+    show:
+      type: violin
+      title: "split_column, point { display }"
+      description: |
+        `split_column` gives each of its first two values a half of every violin, its own
+        density (Plotly split violins): cache hits on the left, misses on the right.
+        `point { display: block }` draws every value, jittered across; `side: positive`
+        would draw one half only.
+      category_column: service
+      value_column: ms
+      split_column: cache
+    style:
+      point: { display: block }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+        SELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,
+               20 + abs(random() % 80) AS ms
+        FROM n
+    show:
+      type: violin
+      title: "side: positive"
+      description: |
+        `side: positive` draws the upper half of each violin only (Plotly `side`), a
+        density plot per category.
+      category_column: service
+      value_column: ms
+      side: positive
+    style:
+      chart: { renderer: horizontal }

@@ -961,6 +961,17 @@ definitions:
         description: >-
           funnel: each stage's percentage of the first stage, of the one
           before it, or of all of them (Plotly's textinfo percent).
+      side:
+        enum: [both, positive, negative]
+        default: both
+        description: >-
+          violin: both halves, or only the right / upper (positive) or the
+          left / lower one (Plotly side).
+      split_column:
+        type: string
+        description: >-
+          violin (vertical): its first two values each get a half of every
+          violin (Plotly split violins).
       bandwidth:
         type: number
         exclusiveMinimum: 0
