@@ -271,6 +271,33 @@ T["mappings: a cell's text and class, a column's else the show's"] = function()
   eq({ o.lines[4]:sub(1, 6), o.lines[6] }, { "│ A ", "│ c │    - │" })
 end
 
+T["row-number, footer, frozen_columns"] = function()
+  local rs = resultset.new({
+    { name = "name", type = "string" },
+    { name = "a", type = "integer" },
+    { name = "b", type = "number" },
+  }, { { "x", 10, 1.5 }, { "y", 30, 2.5 }, { "z", 20, vim.NIL } })
+  local o = out(rs, { footer = { "sum", "mean" } }, nil, { ["row-number"] = { display = "block" } })
+  eq(
+    { o.lines[2], o.lines[4] },
+    { "┃ # ┃ name ┃  a ┃    b ┃", "│ 1 │ x    │ 10 │  1.5 │" }
+  )
+  eq({ o.lines[7], o.lines[8], o.lines[9] }, {
+    "├───┼──────┼────┼──────┤",
+    "│   │ sum  │ 60 │    4 │",
+    "│   │ mean │ 20 │    2 │",
+  })
+  eq(out(rs, { footer = { "avg" } }).lines[1], "show.footer: unknown reduce 'avg'")
+  local wide = resultset.new({
+    { name = "id", type = "integer" },
+    { name = "description", type = "string" },
+    { name = "owner", type = "string" },
+  }, { { 1, ("long text "):rep(4), "someone@example.org" } })
+  local narrow = render.render(wide, { type = "table", frozen_columns = 1 }, { width = 30 })
+  eq(narrow.lines[#narrow.lines]:find("more columns", 1, true) ~= nil, true)
+  eq(narrow.lines[2]:find("id", 1, true) ~= nil, true)
+end
+
 T["numbers: a column's unit, decimals and no_value, else the show's"] = function()
   local rs = resultset.new({
     { name = "k", type = "string" },

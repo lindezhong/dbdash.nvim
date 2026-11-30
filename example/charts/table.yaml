@@ -223,3 +223,21 @@ panels:
       description: "No border: plain columns under a rule (Bootstrap `.table-borderless`)."
     style:
       table: { border: none }
+
+  - query:
+      sql: |
+        SELECT 'orders' AS "table", 120000 AS rows, 73.4 AS size_mb, 'sales' AS schema,
+               'the orders of the shop, one per checkout' AS comment
+        UNION ALL SELECT 'users', 4800, 2.1, 'core', 'the accounts, one per sign-up'
+        UNION ALL SELECT 'events', 2400000, 1290.5, 'logs', 'every click, kept for 90 days'
+    show:
+      type: table
+      title: "footer, frozen_columns, row-number"
+      description: |
+        `footer: [sum, max]` adds a line per reducer under the rows (Grafana's table footer).
+        `frozen_columns: 2` keeps the first two columns when a narrow window drops columns
+        from the right; `row-number { display: block }` numbers the rows.
+      footer: [sum, max]
+      frozen_columns: 2
+    style:
+      row-number: { display: block }

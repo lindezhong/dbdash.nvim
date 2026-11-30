@@ -239,8 +239,10 @@ dbdash-schema-show.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.delta_
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
 dbdash-schema-show.end_column	dbdash-schema.txt	/*dbdash-schema-show.end_column*
 dbdash-schema-show.fill_between	dbdash-schema.txt	/*dbdash-schema-show.fill_between*
+dbdash-schema-show.footer	dbdash-schema.txt	/*dbdash-schema-show.footer*
 dbdash-schema-show.format	dbdash-schema.txt	/*dbdash-schema-show.format*
 dbdash-schema-show.from_column	dbdash-schema.txt	/*dbdash-schema-show.from_column*
+dbdash-schema-show.frozen_columns	dbdash-schema.txt	/*dbdash-schema-show.frozen_columns*
 dbdash-schema-show.group_column	dbdash-schema.txt	/*dbdash-schema-show.group_column*
 dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*

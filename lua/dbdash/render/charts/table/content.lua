@@ -68,6 +68,40 @@ function M.columns(rs, show)
   return cols
 end
 
+---show.footer: a line per reducer (lib/reduce; Grafana's table footer) of each column's
+---values, written in its number spec; the first column's is the reducer's name when it
+---is not a number. nil without one.
+---@return { label: string, texts: string[] }[]?
+function M.footer(rs, show, cols)
+  local ids = nn(show.footer)
+  if not ids or #ids == 0 then
+    return nil
+  end
+  local R = require("dbdash.render.charts.lib.reduce")
+  local N = require("dbdash.render.charts.lib.numbers")
+  local out = {}
+  for _, id in ipairs(ids) do
+    if not R.known(id) then
+      fail("show.footer: unknown reduce '%s'", tostring(id))
+    end
+    local texts = {}
+    for c, col in ipairs(cols) do
+      local text = ""
+      if col.index and NUMERIC[col.ltype] then
+        local values, n = R.values(rs, col.index)
+        local v = R.reduce(values, n, id)
+        text = v ~= nil and N.text(v, col.number) or ""
+      end
+      texts[c] = text
+    end
+    if texts[1] == "" then
+      texts[1] = id
+    end
+    out[#out + 1] = { label = id, texts = texts }
+  end
+  return out
+end
+
 ---The result rows in show.sort order (DataTables order; NULLs last).
 local function sorted(rs, show)
   local rows = rs.rows
@@ -125,7 +159,12 @@ function M.build(chart, rs, show)
   local N = require("dbdash.render.charts.lib.numbers")
   local Mp = require("dbdash.render.charts.lib.mappings")
   content.set(tbl, {
-    data = { columns = cols, total = #rs.rows, truncated = rs.truncated or false },
+    data = {
+      columns = cols,
+      total = #rs.rows,
+      truncated = rs.truncated or false,
+      footer = M.footer(rs, show, cols),
+    },
   })
   content.children(tbl, "header", cols, function(col)
     return { text = col.label, attrs = { column = col.label } }

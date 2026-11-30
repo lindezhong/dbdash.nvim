@@ -31,6 +31,8 @@ local M = {
     ["table"] = { ["border-color"] = "DbDashBorder", border = "rich" },
     ["header"] = { color = "DbDashHeader" },
     ["rule"] = { display = "none" }, -- lines between table rows
+    ["row-number"] = { display = "none", color = "DbDashMuted" }, -- a column of numbers
+    ["footer"] = { color = "DbDashHeader" }, -- show.footer's lines
   },
 }
 

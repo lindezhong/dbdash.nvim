@@ -276,7 +276,67 @@ local function draw_row(t, r, row, vbar)
   return first_line, #t.lines - 1
 end
 
----The rows (rules between them with rule { display: block }) and the bottom rule.
+---A row number column first (row-number { display: block }): "#", each row's number.
+local function number_rows(t, css)
+  if css:get("row-number").display == "none" then
+    return
+  end
+  local g = css:hl("row-number")
+  local w = math.max(1, #tostring(#t.cells))
+  table.insert(t.cols, 1, { label = "#", align = "right", header_group = g })
+  table.insert(t.widths, 1, w)
+  table.insert(t.data_w, 1, w)
+  for r, row in ipairs(t.cells) do
+    table.insert(row, 1, { text = tostring(r), group = g })
+  end
+  for _, f in ipairs(t.footer or {}) do
+    table.insert(f, 1, { text = "", group = g })
+  end
+end
+
+---The footer's lines (show.footer, charts/table/content.lua): a cell per column, as the
+---rows' widths grow to fit them.
+local function footer_cells(t, tnode, css)
+  local g = css:hl("footer")
+  t.footer = {}
+  for k, f in ipairs(tnode.data.footer or {}) do
+    t.footer[k] = {}
+    for c, text in ipairs(f.texts) do
+      t.footer[k][c] = { text = text, group = g }
+      t.widths[c] = math.max(t.widths[c], W.width(text))
+    end
+  end
+end
+
+---Columns past `frozen` dropped from the right while the table is wider than `budget`
+---(frozen_columns: a narrow window keeps the frozen ones); how many were.
+local function drop_columns(t, frozen, budget, overhead_of)
+  local dropped = 0
+  local function total()
+    local sum = 0
+    for _, w in ipairs(t.widths) do
+      sum = sum + w
+    end
+    return sum + overhead_of(#t.cols)
+  end
+  while #t.cols > math.max(frozen, 1) and total() > budget do
+    local c = #t.cols
+    table.remove(t.cols, c)
+    table.remove(t.widths, c)
+    table.remove(t.data_w, c)
+    for _, row in ipairs(t.cells) do
+      table.remove(row, c)
+    end
+    for _, f in ipairs(t.footer) do
+      table.remove(f, c)
+    end
+    dropped = dropped + 1
+  end
+  return dropped
+end
+
+---The rows (rules between them with rule { display: block }), the footer under its rule
+---and the bottom rule.
 local function draw_body(t, row_nodes, show_lines)
   local chars = t.chars
   local v = t.rich and "│" or (chars and chars.v or "")
@@ -291,6 +351,14 @@ local function draw_body(t, row_nodes, show_lines)
     end
     local row_s, row_e = draw_row(t, r, row, v)
     hits[#hits + 1] = { row_s = row_s, row_e = row_e, node = row_nodes[r] }
+  end
+  if #t.footer > 0 then -- the footer under a rule (Grafana's table footer)
+    if t.border then
+      add(t, rule(t, chars.lt, chars.h, chars.x, chars.rt))
+    end
+    for _, f in ipairs(t.footer) do
+      draw_row(t, #t.cells + 1, f, v)
+    end
   end
   if t.border then
     if t.rich then
@@ -317,10 +385,10 @@ local function columns(tnode, row_nodes, header_nodes)
 end
 
 ---@param rs dbdash.db.ResultSet
----@param _show table
+---@param show table
 ---@param ctx dbdash.render.Ctx
 ---@return dbdash.render.Output
-function M.render(rs, _show, ctx)
+function M.render(rs, show, ctx)
   local css = ctx.css
   local style = require("dbdash.css.style")
   local content = require("dbdash.render.content")
@@ -362,10 +430,21 @@ function M.render(rs, _show, ctx)
     row_nodes = { unpack(row_nodes, 1, limit) }
   end
   measure(t, row_nodes)
+  footer_cells(t, tnode, css)
+  number_rows(t, css)
   -- Overhead: the bars around and between the columns and the padding of every cell.
-  local n, pad = #t.cols, t.pad
-  local overhead = t.border and (n + 1 + 2 * pad * n) or (math.max(2 * pad, 1) * (n - 1))
-  fit(t.widths, math.max(ctx.width - overhead, MIN_COL * n), t.cols, t.data_w)
+  local pad = t.pad
+  local function overhead_of(n)
+    return t.border and (n + 1 + 2 * pad * n) or (math.max(2 * pad, 1) * (n - 1))
+  end
+  local frozen = tonumber(show.frozen_columns ~= vim.NIL and show.frozen_columns or nil)
+  local dropped = 0
+  if frozen then -- the row number column (when it shows) is frozen too
+    local keep = frozen + (#t.cols - #tnode.data.columns)
+    dropped = drop_columns(t, keep, ctx.width, overhead_of)
+  end
+  local n = #t.cols
+  fit(t.widths, math.max(ctx.width - overhead_of(n), MIN_COL * n), t.cols, t.data_w)
   draw_header(t, cell)
   local hits = draw_body(t, row_nodes, css:get("rule").display ~= "none")
   local note
@@ -378,6 +457,10 @@ function M.render(rs, _show, ctx)
   end
   if note then
     add(t, note, { { 0, #note, ctx.css:hl("note") } })
+  end
+  if dropped > 0 then
+    local more = ("… %d more columns (frozen_columns: %d)"):format(dropped, frozen)
+    add(t, more, { { 0, #more, ctx.css:hl("note") } })
   end
   return { lines = t.lines, hl = t.hl, hits = hits }
 end

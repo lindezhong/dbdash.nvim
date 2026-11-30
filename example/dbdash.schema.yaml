@@ -1384,6 +1384,18 @@ definitions:
           (Grafana's thresholds style): a line at each step, its band
           behind the data, or each value in its class color (series);
           threshold.<class> { color, background-color }.
+      footer:
+        type: array
+        items: { $ref: "#/definitions/reducer" }
+        description: >-
+          table: a line per reducer under the rows, each numeric column's
+          (Grafana's table footer).
+      frozen_columns:
+        type: integer
+        minimum: 1
+        description: >-
+          table: a narrow window drops columns from the right, the first N
+          kept.
       column_list:
         type: array
         description: >-
