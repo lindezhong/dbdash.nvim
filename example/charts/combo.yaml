@@ -82,3 +82,19 @@ panels:
       axes:
         y2_axis: { title: refunds, format: "{:.0%}" }
         y3_axis: { title: p99, unit: ms }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 120 AS orders, 300 AS visits, 90 AS target
+        UNION ALL SELECT 'Feb', 150, 340, 110 UNION ALL SELECT 'Mar', 90, 280, 130
+        UNION ALL SELECT 'Apr', 170, 390, 150
+    show:
+      type: combo
+      title: "mark: area, point"
+      description: |
+        A series' `mark` may be `area` (a line filled down to zero, behind the bars) or
+        `point` (its values without a line) besides `bar` and `line`.
+      x_column: month
+      y_columns:
+        - orders
+        - { column: visits, mark: area }
+        - { column: target, mark: point }

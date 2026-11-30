@@ -2049,9 +2049,10 @@ cumulative share as a line): >
 
   x_column       the x values (required)
   y_columns      the series: names (bars on the left axis) or `{ column,
-                 label, mark: bar | line, axis: y | y2 | y3 ... }` (y2, y3
-                 and further: right axes, outwards in their order; Chart.js
-                 yAxisID)
+                 label, mark: bar | line | area | point, axis: y | y2 | y3
+                 ... }` (area: a line filled down to zero, behind the
+                 bars; point: no line; y2, y3 and further: right axes,
+                 outwards in their order; Chart.js yAxisID)
   stacked        true: the bars of an x value on top of each other
   axes.y_axis, axes.y2_axis, axes.y3_axis ...   the left and right axes:
                  title, min_value, max_value, format, unit, decimals

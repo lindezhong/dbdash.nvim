@@ -785,9 +785,11 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                              *dbdash-schema-series.mark* >yaml
             mark:
-              enum: [bar, line]
+              enum: [bar, line, area, point]
               default: bar
-              description: "combo: drawn as bars or as a line."
+              description: >-
+                combo: drawn as bars, a line, an area (a line filled down to
+                zero, behind the bars) or points.
 <
                                       *dbdash-schema-series.stack_group* >yaml
             stack_group:

@@ -88,6 +88,23 @@ T["series { display: none }: not drawn, not in the legend (line, bar, combo)"] =
   eq(text(o):find("headcount", 1, true), nil)
 end
 
+T["combo: mark area and point"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "m", type = "string" },
+    { name = "a", type = "integer" },
+    { name = "b", type = "integer" },
+    { name = "c", type = "integer" },
+  }, { { "Jan", 10, 30, 5 }, { "Feb", 20, 25, 9 }, { "Mar", 15, 40, 7 }, { "Apr", 25, 35, 12 } })
+  local show = {
+    type = "combo",
+    x_column = "m",
+    y_columns = { "a", { column = "b", mark = "area" }, { column = "c", mark = "point" } },
+  }
+  golden(show, rs, "area_point")
+  local text = table.concat(render.render(rs, show, SIZE).lines, "\n")
+  eq({ text:find("● c", 1, true) ~= nil, text:find("■ b", 1, true) ~= nil }, { true, true })
+end
+
 T["combo: right axes y2, y3, outwards"] = function()
   local rs = require("dbdash.db.resultset").new({
     { name = "m", type = "string" },

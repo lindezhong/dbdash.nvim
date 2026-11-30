@@ -655,9 +655,11 @@ definitions:
             description: >-
               The legend label; series.<label> in style sheets.
           mark:
-            enum: [bar, line]
+            enum: [bar, line, area, point]
             default: bar
-            description: "combo: drawn as bars or as a line."
+            description: >-
+              combo: drawn as bars, a line, an area (a line filled down to
+              zero, behind the bars) or points.
           stack_group:
             type: string
             description: >-

@@ -35,7 +35,7 @@ function M.series(rs, show)
     out[i] = {
       label = s.label,
       index = s.index,
-      mark = nn(spec.mark) == "line" and "line" or "bar",
+      mark = ({ line = "line", area = "area", point = "point" })[nn(spec.mark)] or "bar",
       axis = tostring(nn(spec.axis) or "y"):match("^y%d*$") and nn(spec.axis) or "y",
     }
   end
@@ -69,7 +69,7 @@ local function ranges(rs, series, stacked)
           pos[s.axis] = (pos[s.axis] or 0) + v
           v = pos[s.axis]
         end
-        if not a[3] and s.mark == "line" then
+        if not a[3] and (s.mark == "line" or s.mark == "point") then
           a[1], a[2] = v, v -- lines alone need not reach zero
         end
         a[1], a[2], a[3] = math.min(a[1], v), math.max(a[2], v), true
@@ -159,6 +159,38 @@ local function right_axes_of(ctx, show, r)
   return lims, rights, right_axes
 end
 
+---A line, area or point series' value at (x, y) after the one before it (`prev`): a line to
+---it (area: filled down to `base` on `under`, behind the bars), or a point.
+local function draw_point(canvas, under, mark, prev, x, y, base, group)
+  if mark == "area" and prev then
+    local steps = math.max(1, math.floor((x - prev[1]) * canvas.px_x))
+    for k = 0, steps do
+      local t = k / steps
+      under:fill_below(prev[1] + (x - prev[1]) * t, prev[2] + (y - prev[2]) * t, group, base)
+    end
+  end
+  if prev and mark ~= "point" then
+    canvas:line(prev[1], prev[2], x, y, group)
+  else
+    canvas:point(x, y, group)
+  end
+end
+
+---A canvas' cells with dots onto the grid g (only its blank cells when `blank`).
+local function onto(g, canvas, blank)
+  for idx, mask in pairs(canvas.masks) do
+    if mask ~= 0 then
+      g:put(
+        math.floor(idx / canvas.cols),
+        idx % canvas.cols,
+        canvas.glyph(mask),
+        canvas.colors[idx],
+        blank
+      )
+    end
+  end
+end
+
 ---The legend of the series, and its calcs (C.legend_calcs) of their values.
 local function legend_of(ctx, show, rs, series, axes)
   local legend, values = {}, {}
@@ -167,7 +199,7 @@ local function legend_of(ctx, show, rs, series, axes)
       label = s.label,
       group = C.color(ctx, show, s.n, nil, s.label),
       label_group = C.item_hl(ctx, "legend", s.n, "legend"),
-      symbol = s.mark == "line" and "─" or "■",
+      symbol = ({ line = "─", point = "●" })[s.mark] or "■",
     }
     values[i] = {}
     for _, row in ipairs(rs.rows) do
@@ -218,6 +250,7 @@ function M.render(rs, show, ctx)
   end
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
   local canvas = ctx.canvas(cols, rows, { 0, cols }, { 0, rows })
+  local under = ctx.canvas(cols, rows, { 0, cols }, { 0, rows }) -- areas, behind the bars
   local prev = {}
   spec.xticks = {}
   local every = slot >= 4 and 1 or math.ceil(4 / slot)
@@ -243,13 +276,10 @@ function M.render(rs, show, ctx)
         end
         top[s.axis] = top[s.axis] + v
         b = b + 1
-      elseif v and s.mark == "line" then
+      elseif v then -- line, area (filled down to zero), point (no line)
         local y = height_of(v, s.axis)
-        if prev[i] then
-          canvas:line(prev[i][1], prev[i][2], center, y, legend[i].group)
-        else
-          canvas:point(center, y, legend[i].group)
-        end
+        local base = height_of(math.max(0, lims[s.axis][1]), s.axis)
+        draw_point(canvas, under, s.mark, prev[i], center, y, base, legend[i].group)
         prev[i] = { center, y }
       end
     end
@@ -259,12 +289,10 @@ function M.render(rs, show, ctx)
         { col = math.floor(center), label = slot >= 4 and W.truncate(label, slot - 1) or label }
     end
   end
-  -- the lines over the bars: each canvas cell with dots replaces the bar's
-  for idx, mask in pairs(canvas.masks) do
-    if mask ~= 0 then
-      g:put(math.floor(idx / cols), idx % cols, canvas.glyph(mask), canvas.colors[idx])
-    end
-  end
+  -- the areas in the cells the bars leave blank, the lines over them all: each canvas cell
+  -- with dots replaces the bar's
+  onto(g, under, true)
+  onto(g, canvas, false)
   draw_marks(ctx, show, rs, series, g, function(v)
     return rows - 1 - math.floor(height_of(v, "y"))
   end)
