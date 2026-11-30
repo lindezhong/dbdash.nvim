@@ -1,0 +1,40 @@
+│⠀⠀⠀⠀⠀⠀⣠⣄⢲⣾⣿⣿⣿⣿⣷⣶⣤⣄⠀⠀⠀⠀⠀⠀
+  ^ 18-24 DbDashSeries2
+  ^ 24-54 DbDashSeries1
+│⠀⠀⠀⢀⣴⣿⣿⣿⡎⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 9-24 DbDashSeries2
+  ^ 24-63 DbDashSeries1
+│⠀⠀⣴⣿⣿⣿⣿⣿⣿⡘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⠀⠀
+  ^ 6-27 DbDashSeries2
+  ^ 27-66 DbDashSeries1
+│⠀⣾⣿⣿⣿⣿⣿⣿⣿⣧⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⠀
+  ^ 3-30 DbDashSeries2
+  ^ 30-69 DbDashSeries1
+│⣸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇   ■ Europe
+  ^ 0-33 DbDashSeries2
+  ^ 33-72 DbDashSeries1
+  ^ 75-78 DbDashSeries1
+  ^ 79-85 DbDashLegend
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡌⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿   ■ Americas
+  ^ 0-33 DbDashSeries2
+  ^ 33-72 DbDashSeries1
+  ^ 75-78 DbDashSeries2
+  ^ 79-87 DbDashLegend
+│⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⢟⣵⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶   ■ Asia
+  ^ 0-36 DbDashSeries2
+  ^ 36-72 DbDashSeries3
+  ^ 75-78 DbDashSeries3
+  ^ 79-83 DbDashLegend
+│⢹⣿⣿⣿⣿⣿⣿⣿⢟⣵⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏
+  ^ 0-30 DbDashSeries2
+  ^ 30-72 DbDashSeries3
+│⠀⢿⣿⣿⣿⣿⢟⣵⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠀
+  ^ 3-24 DbDashSeries2
+  ^ 24-69 DbDashSeries3
+│⠀⠀⠻⣿⢟⣵⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠀⠀
+  ^ 6-18 DbDashSeries2
+  ^ 18-66 DbDashSeries3
+│⠀⠀⠀⠀⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠟⠁⠀⠀⠀
+  ^ 12-63 DbDashSeries3
+│⠀⠀⠀⠀⠀⠀⠙⠛⠿⢿⣿⣿⣿⣿⡿⠿⠛⠋⠀⠀⠀⠀⠀⠀
+  ^ 18-54 DbDashSeries3

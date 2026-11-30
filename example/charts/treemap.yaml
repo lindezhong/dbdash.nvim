@@ -98,3 +98,16 @@ panels:
       max_depth: 2
     style:
       chart: { --color-scheme: viridis }
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380
+        UNION ALL SELECT 'users', 120 UNION ALL SELECT 'tags', 25
+    show:
+      type: treemap
+      title: "sort: asc"
+      description: |
+        `sort: asc` lays the smallest out first (ECharts treemap sort; `none` keeps the rows'
+        order).
+      label_column: tbl
+      value_column: mb
+      sort: asc

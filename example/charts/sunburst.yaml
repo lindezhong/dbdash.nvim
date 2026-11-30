@@ -120,3 +120,22 @@ panels:
       separator: /
     style:
       chart: { canvas: ascii }
+  - query:
+      sql: |
+        SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8
+        UNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30
+        UNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40
+    show:
+      type: sunburst
+      title: "max_depth, sort: asc, --start-angle, --direction"
+      description: |
+        `max_depth: 2` draws two rings (Plotly maxdepth); `sort: asc` puts the smallest
+        first (ECharts sort); `--start-angle: 90` starts at 3 o'clock and `--direction:
+        counterclockwise` turns the arcs the other way.
+      path_column: path
+      value_column: users
+      separator: /
+      max_depth: 2
+      sort: asc
+    style:
+      chart: { --start-angle: 90, --direction: counterclockwise }

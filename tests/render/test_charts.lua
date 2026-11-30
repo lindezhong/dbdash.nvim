@@ -2947,6 +2947,31 @@ end
 local SUNBURST =
   { type = "sunburst", title = "Users", path_column = "path", value_column = "n", separator = "/" }
 
+T["sunburst, treemap, flame: sort, max_depth, --start-angle"] = function()
+  local Tree = require("dbdash.render.charts.lib.tree")
+  local root = Tree.build(places(), SUNBURST)
+  Tree.order(root, { sort = "asc" })
+  eq(root.children[1].value <= root.children[#root.children].value, true)
+  local kept = Tree.build(places(), SUNBURST)
+  Tree.order(kept, { sort = "none" }) -- the rows' order
+  eq(kept.children[1].name, Tree.build(places(), SUNBURST).children[1].name)
+  golden(
+    vim.tbl_extend("force", SUNBURST, { max_depth = 1, sort = "asc" }),
+    places(),
+    "depth1_asc",
+    {
+      chart = { ["--start-angle"] = 90, ["--direction"] = "counterclockwise" },
+    }
+  )
+  golden(vim.tbl_extend("force", TREEMAP, { sort = "asc" }), tables(), "asc")
+  local deep = render.render(
+    stacks(),
+    vim.tbl_extend("force", FLAME, { max_depth = 1 }),
+    { width = 60, height = 10 }
+  )
+  eq(#deep.lines, 2) -- all, and the first level
+end
+
 T["sunburst: rings by depth, branches' colors, a hole"] = function()
   golden(SUNBURST, places(), "places")
   golden(

@@ -914,9 +914,10 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 slice-dice
   --orientation                 stat: several values side by side
                                 (horizontal) or one under the other
-  --start-angle                 pie (circle): where the slices start,
-                                degrees clockwise from 12 o'clock
-  --direction                   pie (circle): clockwise, counterclockwise
+  --start-angle                 pie (circle), sunburst: where the slices
+                                start, degrees clockwise from 12 o'clock
+  --direction                   pie (circle), sunburst: clockwise,
+                                counterclockwise
   --position                    legend: right, bottom, top, left; bar
                                 value: end, inside
   --display-mode                legend: list, table (of legend_calcs)
@@ -2199,6 +2200,8 @@ column and line from the next. Fields:
   branch_values  remainder (default: a branch's row is its own value, its
                  children's added) or total (its whole; Plotly)
   max_depth      the deepest level laid out (a deeper node: whole)
+  sort           desc (default: the largest first), asc, or none (the rows'
+                 order; ECharts sort)
   min_visible    a node of a smaller value is left blank (ECharts
                  visibleMin)
   format, unit, decimals, prefix
@@ -2323,6 +2326,7 @@ node that is its own ancestor, is an error naming the row. Fields:
   id_column, parent_column   instead of path_column: an adjacency list
   label_column    a node's name (default its id)
   value_column    a node's own value (default 1 per row)
+  max_depth       the levels drawn under the root (default all)
   format, unit, decimals, prefix
                   the values' text (|dbdash-chart-numbers|)
 
@@ -2358,13 +2362,16 @@ here): >
   show: { type: sunburst, path_column: path, value_column: users,
           separator: / }
 <Fields: those of a flame graph (path_column, separator, id_column,
-parent_column, label_column, value_column).
+parent_column, label_column, value_column, max_depth: the rings drawn,
+Plotly maxdepth), and `sort` as a treemap's (desc, asc, none).
 
 A ring per depth, the arcs clockwise from 12 o'clock, the largest first, a
 pixel's gap between rings and arcs. Style: a branch (a child of the root) is
 a series: `series:nth-child(N) { color }` colors it and its descendants
 (else the palette's); `chart { --hole }` leaves the middle empty, a share of
-the radius; `legend { --position }` (the branches, beside or under it).
+the radius; `chart { --start-angle, --direction }` where the arcs start and
+which way they go, as a pie's; `legend { --position }` (the branches,
+beside or under it).
 Renderer: `canvas` (braille by default; quadrant, block, halfblock, ascii).
 Example: `example/charts/sunburst.yaml`.
 

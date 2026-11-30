@@ -23,7 +23,7 @@ local nn = require("dbdash.util.null").nn
 
 local M = { name = "squarified" }
 
----The tree of the rows (lib/tree), its children the largest first.
+---The tree of the rows (lib/tree), its children in show.sort's order (the largest first).
 ---@return dbdash.render.charts.tree.Node
 function M.tree(rs, show)
   local paths
@@ -41,7 +41,7 @@ function M.tree(rs, show)
     end
   end
   local root = T.build(rs, show, "all", paths)
-  T.sort(root)
+  T.order(root, show)
   return root
 end
 

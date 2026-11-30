@@ -998,8 +998,8 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             table: order the rows (DataTables order): a column name, or {
             column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc
-            or desc by value; funnel: desc (default), asc or none (the rows'
-            order).
+            or desc by value; funnel, treemap, sunburst: desc (default), asc
+            or none (the rows' order).
           oneOf:
             - type: string
             - type: object
@@ -1331,7 +1331,9 @@ configs (|dbdash-examples|). Every field has a tag:
         max_depth:
           type: integer
           minimum: 1
-          description: "treemap: the deepest level laid out (deeper: whole)."
+          description: >-
+            treemap: the deepest level laid out (deeper: whole); sunburst:
+            the rings drawn; flame: the levels drawn under the root.
 <
                                         *dbdash-schema-show.min_visible* >yaml
         min_visible:
@@ -2704,12 +2706,12 @@ configs (|dbdash-examples|). Every field has a tag:
           "--start-angle":
             type: number
             description: >-
-              chart (pie circle): where the slices start, degrees clockwise
-              from 12 o'clock (ECharts startAngle, Plotly rotation).
+              chart (pie circle, sunburst): where the slices start, degrees
+              clockwise from 12 o'clock (ECharts startAngle, Plotly rotation).
           "--direction":
             enum: [clockwise, counterclockwise]
             default: clockwise
-            description: "chart (pie circle): which way the slices go."
+            description: "chart (pie circle, sunburst): which way they go."
           "--dash":
             type: integer
             minimum: 2

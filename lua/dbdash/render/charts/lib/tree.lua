@@ -152,6 +152,19 @@ function M.sort(n, cmp)
   end
 end
 
+---Children in show.sort's order (ECharts treemap and sunburst sort): desc (the default,
+---the largest first), asc, or none (as the rows have them).
+function M.order(root, show)
+  local sort = nn(show.sort) or "desc"
+  if sort == "asc" then
+    M.sort(root, function(a, b)
+      return a.value < b.value
+    end)
+  elseif sort ~= "none" then
+    M.sort(root)
+  end
+end
+
 ---Each node's span: the root's 0 to 1, a child's its share of its parent's, in order.
 function M.layout(n, from, to)
   n.from, n.to = from or 0, to or 1

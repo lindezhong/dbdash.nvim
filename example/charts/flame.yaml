@@ -103,3 +103,16 @@ panels:
       unit: ms
     style:
       chart: { renderer: table }
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;gc', 10
+    show:
+      type: flame
+      title: "max_depth"
+      description: |
+        `max_depth: 2` draws two levels under the root; deeper frames are left out.
+      path_column: stack
+      value_column: ms
+      max_depth: 2

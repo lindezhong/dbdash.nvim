@@ -17,7 +17,8 @@ local M = {
   end, { G.series({}), G.legend() }),
   style = {},
   -- chart { --hole }: the middle left empty, a share of the radius (as a pie's doughnut)
-  properties = P.pick({ "hole", "position" }),
+  -- chart { --hole, --start-angle, --direction }
+  properties = P.pick({ "hole", "position", "start-angle", "direction" }),
 }
 
 return M

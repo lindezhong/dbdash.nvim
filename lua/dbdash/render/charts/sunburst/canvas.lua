@@ -1,7 +1,8 @@
 -- A sunburst on a pixel canvas (braille by default): a ring per depth around the middle,
--- each node an arc of its share of its parent's, clockwise from 12 o'clock, the largest
--- first; a branch (a child of the root) and its descendants in its series' color, a pixel's
--- gap between rings and arcs; the branches in the legend.
+-- each node an arc of its share of its parent's, clockwise from 12 o'clock (chart {
+-- --start-angle, --direction }), the largest first (show.sort: asc, none); a branch (a
+-- child of the root) and its descendants in its series' color, a pixel's gap between rings
+-- and arcs; the branches in the legend. show.max_depth: the rings drawn (Plotly maxdepth).
 local T = require("dbdash.render.charts.lib.tree")
 local C = require("dbdash.render.charts.lib.common")
 local arc = require("dbdash.render.charts.lib.arc")
@@ -11,8 +12,9 @@ local M = { name = "canvas" }
 
 ---The nodes of each depth (the root's children 1), the branch (a child of the root) each
 ---is in, and the deepest depth.
-local function rings(root)
+local function rings(root, max_depth)
   local nodes, deepest = T.nodes(root)
+  deepest = math.min(deepest, max_depth or deepest)
   local by_depth, branch = {}, {}
   local function branch_of(n)
     local b = n
@@ -22,7 +24,7 @@ local function rings(root)
     return b
   end
   for _, n in ipairs(nodes) do
-    if n.depth > 0 then
+    if n.depth > 0 and n.depth <= deepest then
       by_depth[n.depth] = by_depth[n.depth] or {}
       table.insert(by_depth[n.depth], n)
       branch[n] = branch_of(n)
@@ -65,9 +67,11 @@ function M.render(rs, show, ctx)
       hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },
     }
   end
-  T.sort(root)
+  T.order(root, show)
   T.layout(root)
-  local by_depth, branch, deepest = rings(root)
+  local max_depth = tonumber(require("dbdash.util.null").nn(show.max_depth))
+  local by_depth, branch, deepest = rings(root, max_depth)
+  local start, ccw = arc.placement(ctx.css:get())
   local index, legend = {}, {}
   for i, b in ipairs(root.children) do
     index[b] = i
@@ -102,7 +106,7 @@ function M.render(rs, show, ctx)
       local depth = math.floor((d - hole * r) / band) + 1
       local within = (d - hole * r) - (depth - 1) * band -- from the ring's inner edge
       if d >= hole * r and depth >= 1 and depth <= deepest and within >= 0.6 then
-        local f = arc.fraction(dx, dy, 360)
+        local f = arc.fraction(dx, dy, 360, start, ccw)
         for _, n in ipairs(by_depth[depth] or {}) do
           if f >= n.from and f < n.to then
             -- a pixel's gap where two arcs meet
