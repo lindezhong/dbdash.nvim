@@ -1304,6 +1304,25 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             candlestick: the volume of each period, under the prices.
 <
+                                    *dbdash-schema-show.overlay_columns* >yaml
+        overlay_columns:
+          type: array
+          description: >-
+            candlestick: lines over the candles (moving averages; names or
+            { column, label }), in the legend.
+          items:
+            oneOf:
+              - type: string
+              - type: object
+                required: [column]
+                properties:
+<
+                             *dbdash-schema-show.overlay_columns.column* >yaml
+                  column: { type: string }
+<
+                              *dbdash-schema-show.overlay_columns.label* >yaml
+                  label: { type: string }
+<
                                            *dbdash-schema-show.color_by* >yaml
         color_by:
           enum: [open, previous_close]

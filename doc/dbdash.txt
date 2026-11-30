@@ -1864,6 +1864,9 @@ Fields:
   mark_lines     price levels: numbers, or mean / min / max of the closes
   volume_column  the volume of each period, bars under the prices (a
                  quarter of the rows; Grafana's mode both)
+  overlay_columns  lines over the candles through their middles, e.g.
+                 moving averages (names or `{ column, label }`; a series
+                 each: `series.<label> { color }`, in the legend)
   color_by       open (default): up when it closes at or above its open;
                  previous_close: at or above the period before's close
                  (Grafana's color strategy)

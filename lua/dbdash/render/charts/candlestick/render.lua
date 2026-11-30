@@ -44,6 +44,34 @@ local function marks(ctx, show, candles)
   return out
 end
 
+---The overlay lines (show.overlay_columns): each through the candles' centers, dots over
+---the blank cells (a candle stays whole), in its legend entry's color.
+local function draw_overlays(g, candles, first, slot, w, row_of, legend)
+  for k, e in ipairs(legend) do
+    local prev
+    for i = first, #candles do
+      local v = candles[i].overlay[k]
+      local c = (i - first) * slot + math.floor((slot - w) / 2) + math.floor(w / 2)
+      if v then
+        local r = row_of(v)
+        if prev then
+          local n = math.max(1, c - prev[1])
+          for s = 0, n do
+            local x = prev[1] + s
+            local y = math.floor(prev[2] + (r - prev[2]) * s / n + 0.5)
+            g:put(y, x, "·", e.group, true)
+          end
+        else
+          g:put(r, c, "·", e.group, true)
+        end
+        prev = { c, r }
+      else
+        prev = nil
+      end
+    end
+  end
+end
+
 ---The classes of a candle: up or down, and doji.
 local function classes(cd)
   local out = { cd.rising and "up" or "down" }
@@ -77,12 +105,26 @@ function M.render(rs, show, ctx, o)
   for _, m in ipairs(ms) do
     lo, hi = math.min(lo, m.value), math.max(hi, m.value)
   end
+  for _, cd in ipairs(candles) do
+    for _, v in ipairs(cd.overlay) do
+      if v then
+        lo, hi = math.min(lo, v), math.max(hi, v)
+      end
+    end
+  end
+  local overlays = K.overlays(rs, show)
+  local legend = {}
+  for i, s in ipairs(overlays) do
+    legend[i] = { label = s.label, group = C.color(ctx, show, i, nil, s.label), symbol = "─" }
+  end
   lo, hi = C.limits(ctx, lo, hi, axes.ymin, axes.ymax, axes.ysoft)
   local spec = {
     xlabel = axes.xlabel,
     ylabel = axes.ylabel,
     placement = axes.placement,
     height = ctx.plot_height,
+    legend = legend,
+    legend_position = #legend > 0 and C.legend_position(ctx, 2) or "none",
   }
   local _, labels = C.y_ticks(ctx, lo, hi, 15, axes.ynumber)
   spec.ylabels = labels
@@ -132,6 +174,7 @@ function M.render(rs, show, ctx, o)
         { col = c + math.floor(w / 2), label = W.truncate(cd.label, slot * every - 1) }
     end
   end
+  draw_overlays(g, candles, first, slot, w, row_of, legend)
   for _, m in ipairs(ms) do
     local r = row_of(m.value)
     for c = 0, cols - 1 do

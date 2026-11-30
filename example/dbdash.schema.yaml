@@ -1031,6 +1031,19 @@ definitions:
         type: string
         description: >-
           candlestick: the volume of each period, under the prices.
+      overlay_columns:
+        type: array
+        description: >-
+          candlestick: lines over the candles (moving averages; names or
+          { column, label }), in the legend.
+        items:
+          oneOf:
+            - type: string
+            - type: object
+              required: [column]
+              properties:
+                column: { type: string }
+                label: { type: string }
       color_by:
         enum: [open, previous_close]
         default: open

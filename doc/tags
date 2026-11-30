@@ -267,6 +267,9 @@ dbdash-schema-show.normalize	dbdash-schema.txt	/*dbdash-schema-show.normalize*
 dbdash-schema-show.nulls	dbdash-schema.txt	/*dbdash-schema-show.nulls*
 dbdash-schema-show.open_column	dbdash-schema.txt	/*dbdash-schema-show.open_column*
 dbdash-schema-show.other_label	dbdash-schema.txt	/*dbdash-schema-show.other_label*
+dbdash-schema-show.overlay_columns	dbdash-schema.txt	/*dbdash-schema-show.overlay_columns*
+dbdash-schema-show.overlay_columns.column	dbdash-schema.txt	/*dbdash-schema-show.overlay_columns.column*
+dbdash-schema-show.overlay_columns.label	dbdash-schema.txt	/*dbdash-schema-show.overlay_columns.label*
 dbdash-schema-show.parent_column	dbdash-schema.txt	/*dbdash-schema-show.parent_column*
 dbdash-schema-show.path_column	dbdash-schema.txt	/*dbdash-schema-show.path_column*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*

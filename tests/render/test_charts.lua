@@ -1824,6 +1824,30 @@ T["candlestick: candles, hollow bodies, marks"] = function()
   end)
 end
 
+T["candlestick: overlay_columns, lines over the candles"] = function()
+  in_zone(0, function()
+    -- a 3-day moving average of the closes as an overlay
+    local rs = prices()
+    table.insert(rs.columns, { name = "ma", type = "number" })
+    for i, row in ipairs(rs.rows) do
+      local s, n = 0, 0
+      for k = math.max(1, i - 2), i do
+        s, n = s + rs.rows[k][5], n + 1
+      end
+      row[7] = s / n
+    end
+    golden(
+      vim.tbl_extend("force", CANDLES, { overlay_columns = { { column = "ma", label = "MA3" } } }),
+      rs,
+      "overlay"
+    )
+    local o =
+      render.render(rs, vim.tbl_extend("force", CANDLES, { overlay_columns = { "ma" } }), SIZE)
+    local text = table.concat(o.lines, "\n")
+    eq({ text:find("·", 1, true) ~= nil, text:find("ma", 1, true) ~= nil }, { true, true })
+  end)
+end
+
 T["candlestick: ohlc bars, volume, width"] = function()
   in_zone(0, function()
     golden(CANDLES, prices(), "days", chart("ohlc"))

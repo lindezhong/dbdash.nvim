@@ -116,3 +116,30 @@ panels:
     style:
       candle: { width: 3 }
       volume: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL
+          SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19),
+        p AS (
+          SELECT n, date('2026-11-01', '+' || n || ' days') AS day, o AS open,
+                 max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,
+                 min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,
+                 o + ((n * 7) % 11) - 5 AS close
+          FROM d)
+        SELECT day, open, high, low, close,
+               (SELECT avg(q.close) FROM p q WHERE q.n BETWEEN p.n - 4 AND p.n) AS ma5
+        FROM p
+    show:
+      type: candlestick
+      title: "overlay_columns: a moving average"
+      description: |
+        `overlay_columns` draws more columns as lines over the candles, through their
+        middles (here the 5-day moving average of the closes, computed in SQL); each is a
+        series in the legend (`series.<label> { color }`).
+      x_column: day
+      open_column: open
+      high_column: high
+      low_column: low
+      close_column: close
+      overlay_columns:
+        - { column: ma5, label: MA5 }
