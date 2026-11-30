@@ -279,3 +279,16 @@ panels:
         - { value: 200, class: warning }
         - { value: 400, class: danger }
       thresholds_style: series
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS web, 80 AS app, 40 AS store
+        UNION ALL SELECT 'South', 60, 90, 70 UNION ALL SELECT 'East', 30, 20, 110
+    show:
+      type: bar
+      title: "stacked: percent"
+      description: |
+        `stacked: percent` stacks each bar's segments as their shares of it, every bar to
+        100% (ECharts and Grafana percent stacking): the channels' mix per region.
+      x_column: region
+      y_columns: [web, app, store]
+      stacked: percent

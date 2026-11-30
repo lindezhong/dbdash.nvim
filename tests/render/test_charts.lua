@@ -716,6 +716,19 @@ T["error bars: lines and bars, symmetric and low / high"] = function()
   eq(hidden:find("├", 1, true), nil)
 end
 
+T["bar: stacked: percent, each bar to 100%"] = function()
+  local show = {
+    type = "bar",
+    x_column = "department",
+    y_columns = { "headcount", "id" },
+    stacked = "percent",
+  }
+  golden(show, fx.departments(), "stacked_percent")
+  golden(show, fx.departments(), "stacked_percent", chart("vertical"))
+  local text = table.concat(render.render(fx.departments(), show, SIZE).lines, "\n")
+  eq(text:find("100%", 1, true) ~= nil, true)
+end
+
 T["bar: the legend's calcs as a table"] = function()
   golden(
     {

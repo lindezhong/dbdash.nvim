@@ -777,6 +777,20 @@ local function series_color(ctx, show, v, label)
   return g or C.color(ctx, show, 1, nil, label)
 end
 
+---Each bar's segments as their shares of it, in percent (stacked: percent; ECharts and
+---Grafana percent stacking).
+local function to_percent(bars)
+  for _, b in ipairs(bars) do
+    local total = 0
+    for _, sg in ipairs(b.segments or {}) do
+      total = total + math.abs(sg.value)
+    end
+    for _, sg in ipairs(b.segments or {}) do
+      sg.value = total > 0 and sg.value / total * 100 or 0
+    end
+  end
+end
+
 ---The legend and the bars' segments without the hidden series (C.shown).
 local function without_hidden(ctx, bars, legend)
   local hidden, kept = {}, {}
@@ -907,6 +921,9 @@ function M.from_show(rs, show, ctx)
     legend = without_hidden(ctx, bars, legend)
     legend.calcs = legend_calcs(show, bars, legend)
   end
+  if nn(show.stacked) == "percent" then
+    to_percent(bars)
+  end
   return ordered(bars, show), legend
 end
 
@@ -919,8 +936,11 @@ function M.options(show, ctx, legend)
     ylabel = axes.ylabel,
     show = show,
     show_values = value.display ~= "none",
-    value_number = axes.ynumber,
-    stacked = nn(show.stacked) == true,
+    -- stacked: percent, each bar's segments their shares of it, in percent
+    value_number = nn(show.stacked) == "percent"
+        and { unit = "percent", decimals = axes.ynumber.decimals }
+      or axes.ynumber,
+    stacked = nn(show.stacked) == true or nn(show.stacked) == "percent",
     bar_width = bar.width,
     bar_gap = bar["--gap"],
     inside = value["--position"] == "inside",

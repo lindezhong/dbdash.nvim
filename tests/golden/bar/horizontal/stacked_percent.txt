@@ -1,0 +1,36 @@
+│                       ┌───────────────────────────────────┐
+  ^ 23-134 DbDashBorder
+│                    IT │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100%│ ■ headcount
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-113 DbDashSeries1
+  ^ 113-116 DbDashSeries2
+  ^ 117-121 DbDashNumber
+  ^ 121-124 DbDashBorder
+  ^ 125-128 DbDashSeries1
+  ^ 128-138 DbDashLegend
+│                    HR │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100%│ ■ id
+  ^ 20-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-95 DbDashSeries1
+  ^ 95-116 DbDashSeries2
+  ^ 117-121 DbDashNumber
+  ^ 121-124 DbDashBorder
+  ^ 125-128 DbDashSeries2
+  ^ 128-131 DbDashLegend
+│               Finance │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100%│
+  ^ 15-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-101 DbDashSeries1
+  ^ 101-116 DbDashSeries2
+  ^ 117-121 DbDashNumber
+  ^ 121-124 DbDashBorder
+│Research & Development │■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 100%│
+  ^ 0-22 DbDashAxis
+  ^ 23-26 DbDashBorder
+  ^ 26-113 DbDashSeries1
+  ^ 113-116 DbDashSeries2
+  ^ 117-121 DbDashNumber
+  ^ 121-124 DbDashBorder
+│                       └───────────────────────────────────┘
+  ^ 23-134 DbDashBorder

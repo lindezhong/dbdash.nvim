@@ -811,7 +811,8 @@ definitions:
       stacked:
         description: >-
           area: stack the series (true), or stack them to 100% (percent);
-          bar, combo: segments (a combo's bars) on top of each other (true).
+          bar: segments on top of each other (true), each bar to 100%
+          (percent); combo: its bars on top of each other (true).
         oneOf:
           - type: boolean
           - const: percent
