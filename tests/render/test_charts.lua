@@ -3542,4 +3542,81 @@ T["stat: values for the history"] = function()
   eq(C.sparkline({ 1, 2, 3, 4, 5, 6, 7, 8 }, 20), "▁▂▃▄▅▆▇█")
 end
 
+local function plan()
+  return require("dbdash.db.resultset").new({
+    { name = "id", type = "integer" },
+    { name = "parent", type = "integer" },
+    { name = "op", type = "string" },
+    { name = "cost", type = "number" },
+  }, {
+    { 1, vim.NIL, "Hash Join", 10 },
+    { 2, 1, "Seq Scan on orders", 120 },
+    { 3, 1, "Hash", 5 },
+    { 4, 3, "Seq Scan on users", 60 },
+    { 5, 3, "Index Scan on items", 15 },
+  })
+end
+
+local TREE = {
+  type = "tree",
+  id_column = "id",
+  parent_column = "parent",
+  label_column = "op",
+  value_column = "cost",
+}
+
+T["tree: indent (default), value, bar, max_depth, leaf"] = function()
+  golden(TREE, plan(), "plan", { value = { display = "block" }, bar = { display = "block" } })
+  local o = render.render(plan(), vim.tbl_extend("force", TREE, { max_depth = 1 }), SIZE)
+  eq(o.lines, { "● Hash Join", "├─ ● Seq Scan on orders", "└─ ● Hash ▸ 2" })
+  local leaf = render.render(
+    plan(),
+    TREE,
+    vim.tbl_extend("force", SIZE, { style = { leaf = { content = "○" } } })
+  )
+  eq({ leaf.lines[1], leaf.lines[2] }, { "● Hash Join", "├─ ○ Seq Scan on orders" })
+  -- several roots: under "all"
+  local two = require("dbdash.db.resultset").new(
+    { { name = "p", type = "string" } },
+    { { "a;b" }, { "c" } }
+  )
+  eq(
+    render.render(two, { type = "tree", path_column = "p" }, SIZE).lines,
+    { "● all", "├─ ● a", "│  └─ ● b", "└─ ● c" }
+  )
+end
+
+T["tree: horizontal, vertical, radial; --orient, --edge, label { --position }, size_by_value, mark_lines"] = function()
+  golden(TREE, plan(), "lr", { chart = { renderer = "horizontal" } })
+  golden(
+    TREE,
+    plan(),
+    "rl_polyline",
+    { chart = { renderer = "horizontal", ["--orient"] = "rl", ["--edge"] = "polyline" } }
+  )
+  golden(
+    vim.tbl_extend("force", TREE, { mark_lines = { { value = 1, label = "1" } } }),
+    plan(),
+    "tb",
+    { chart = { renderer = "vertical" } }
+  )
+  golden(
+    vim.tbl_extend("force", TREE, { size_by_value = true }),
+    plan(),
+    "radial",
+    { chart = { renderer = "radial" } }
+  )
+  local o = render.render(plan(), TREE, {
+    width = 60,
+    height = 10,
+    style = { chart = { renderer = "horizontal" }, label = { ["--position"] = "right" } },
+  })
+  local right = false -- the root's label right of its marker
+  for _, l in ipairs(o.lines) do
+    local m, name = l:find("●", 1, true), l:find("Hash Join", 1, true)
+    right = right or (m ~= nil and name ~= nil and name > m)
+  end
+  eq(right, true)
+end
+
 return T

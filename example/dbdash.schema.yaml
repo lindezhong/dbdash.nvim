@@ -744,6 +744,7 @@ definitions:
           - violin
           - flame
           - sunburst
+          - tree
           - parallel
           - sankey
           - graph
@@ -1079,7 +1080,14 @@ definitions:
         minimum: 1
         description: >-
           treemap: the deepest level laid out (deeper: whole); sunburst:
-          the rings drawn; flame: the levels drawn under the root.
+          the rings drawn; flame: the levels drawn under the root; tree:
+          the levels shown, deeper ones collapsed.
+      size_by_value:
+        type: boolean
+        default: false
+        description: >-
+          tree (canvas renderers): each node a circle by its value's share
+          of the root's (ECharts symbolSize).
       min_visible:
         type: number
         description: >-
@@ -1208,7 +1216,7 @@ definitions:
         type: array
         description: >-
           Reference lines (ECharts markLine): a value, or mean / min / max
-          of the data.
+          of the data; tree (horizontal, vertical): a level, the root's 0.
         items:
           type: object
           properties:
@@ -1539,7 +1547,7 @@ definitions:
       - if: { properties: { type: { const: gantt } }, required: [type] }
         then: { required: [label_column, start_column, end_column] }
       - if:
-          properties: { type: { enum: [flame, sunburst] } }
+          properties: { type: { enum: [flame, sunburst, tree] } }
           required: [type]
         then:
           anyOf:
@@ -2070,7 +2078,23 @@ definitions:
           enum: [right, bottom, top, left, end, inside]
           description: >-
             Charts with a legend: legend: right, bottom, top or left; bar,
-            histogram: value: end or inside the bar.
+            histogram: value: end or inside the bar; tree: label: right,
+            left, top or bottom of its node.
+        "--orient":
+          enum: [lr, rl, tb, bt]
+          description: >-
+            chart (tree): where the root is: left or right (horizontal), top
+            or bottom (vertical; ECharts orient).
+        "--edge":
+          enum: [orthogonal, polyline]
+          default: orthogonal
+          description: "chart (tree): edges with elbows, or straight."
+        "--fork":
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.5
+          description: "chart (tree): where an elbow turns, of the way."
         "--background":
           type: string
           description: "bar: bar: its track, the rest of its lane, in ░."

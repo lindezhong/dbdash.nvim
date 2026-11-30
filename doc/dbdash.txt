@@ -812,7 +812,9 @@ Elements                                                 *dbdash-css-elements*
         ring, spoke  a radar's grid
         frame        a flame graph's frames (frame.<name>, frame[name=...])
         label        the names of a sankey's nodes, a radar's measures
-        edge         a graph's links; edge-label: their values
+        edge         a graph's links; edge-label: their values; a tree's edges
+        node, leaf   a tree's nodes (leaf: without children), label, value,
+                     bar (indent)
                      (a violin's series > median, mean, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
@@ -923,7 +925,12 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --direction                   pie (circle), sunburst: clockwise,
                                 counterclockwise
   --position                    legend: right, bottom, top, left; bar
-                                value: end, inside
+                                value: end, inside; tree label: right,
+                                left, top, bottom
+  --orient                      tree: lr, rl (horizontal), tb, bt
+                                (vertical)
+  --edge                        tree: orthogonal (default), polyline
+  --fork                        tree: where an elbow turns (0.5)
   --display-mode                legend: list, table (of legend_calcs)
   --background                  bar: bar: its track's color (░)
   --min-length                  bar: bar: at least N cells (but for 0)
@@ -1023,6 +1030,7 @@ left out.
   violin     the spread per category, a density  value_column, category
   flame      a tree of values as stacked frames  path_column or id, parent
   sunburst   a tree of values as rings           path_column or id, parent
+  tree       a tree's nodes and their edges      path_column or id, parent
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -2393,6 +2401,48 @@ which way they go, as a pie's; `legend { --position }` (the branches,
 beside or under it).
 Renderer: `canvas` (braille by default; quadrant, block, halfblock, ascii).
 Example: `example/charts/sunburst.yaml`.
+
+------------------------------------------------------------------------------
+Tree                                                      *dbdash-chart-tree*
+
+A tree's nodes and the edges between them (ECharts tree), as indented lines
+by default (a query plan's shape): >
+    ● Hash Join 210                 ████████████
+    ├─ ● Seq Scan on orders 120     ██████▉
+    └─ ● Hash 80                    ████▋
+       ├─ ● Seq Scan on users 60    ███▍
+       └─ ● Index Scan on items 15  ▉
+<Data: as a flame graph's, a path per row (`path_column`, `separator`) or an
+adjacency list (`id_column`, `parent_column`, `label_column`), a value per
+row: >yaml
+  show: { type: tree, id_column: node_id, parent_column: parent_id,
+          label_column: operation, value_column: cost }
+<The tree is drawn from its root (the rows' one root, else "all" over
+several), its children in the rows' order. Fields: those of a flame graph,
+and
+
+  max_depth      the levels shown under the root; a deeper node is
+                 collapsed: "▸ N", how many are under it (ECharts
+                 initialTreeDepth)
+  size_by_value  canvas renderers: each node a circle by its value's share
+                 of the root's (ECharts symbolSize)
+  mark_lines     horizontal, vertical: `[{ value, label, class }]`, a
+                 dashed line across the tree at a level (the root's 0)
+
+Style: `node` (`content` the marker, ●; `color`), `leaf` (a node without
+children: its own `content`, `color`; ECharts leaves), `label` (`--position:
+right | left | top | bottom`; else a branch's left of it and a leaf's right,
+from the left, over and under from the top, outward round the root),
+`value` (`display: block`: its value after its name), `bar` (indent:
+`display: block` a bar of its share of the root's, aligned), `edge` (its
+color; `display: none` hides them), `mark.<class>`; `chart { --orient: lr |
+rl | tb | bt }` where the root is (ECharts orient), `--edge: orthogonal |
+polyline` elbows (default) or straight (ECharts edgeShape), `--fork: 0.5`
+where an elbow turns, a share of the way (edgeForkPosition). Renderers:
+`indent` (default, as above), `horizontal` (from the left; `--orient: rl`
+from the right), `vertical` (from the top; `bt` from the bottom) and
+`radial` (round the root, straight edges, the labels outward), the last
+three on a canvas (braille by default). Example: `example/charts/tree.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*

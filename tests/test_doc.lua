@@ -325,7 +325,7 @@ T["each chart type draws with just the columns its schema requires"] = function(
         for k = 1, #cols do
           row[k] = (i * 7 + k * 3) % 11 + 1
         end
-        if ty == "flame" or ty == "sunburst" then
+        if ty == "flame" or ty == "sunburst" or ty == "tree" then
           row[1] = "a;b" .. i
         end
         rows[i] = row

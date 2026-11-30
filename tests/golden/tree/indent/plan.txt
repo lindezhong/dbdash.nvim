@@ -1,0 +1,29 @@
+│● Hash Join 210                 ████████████
+  ^ 0-3 DbDashSeries1
+  ^ 4-13 DbDashText
+  ^ 14-17 DbDashMuted
+  ^ 34-70 DbDashSeries1
+│├─ ● Seq Scan on orders 120     ██████▉
+  ^ 0-7 DbDashGrid
+  ^ 7-10 DbDashSeries1
+  ^ 11-29 DbDashText
+  ^ 30-33 DbDashMuted
+  ^ 38-59 DbDashSeries1
+│└─ ● Hash 80                    ████▋
+  ^ 0-7 DbDashGrid
+  ^ 7-10 DbDashSeries1
+  ^ 11-15 DbDashText
+  ^ 16-18 DbDashMuted
+  ^ 38-53 DbDashSeries1
+│   ├─ ● Seq Scan on users 60    ███▍
+  ^ 0-10 DbDashGrid
+  ^ 10-13 DbDashSeries1
+  ^ 14-31 DbDashText
+  ^ 32-34 DbDashMuted
+  ^ 38-50 DbDashSeries1
+│   └─ ● Index Scan on items 15  ▉
+  ^ 0-10 DbDashGrid
+  ^ 10-13 DbDashSeries1
+  ^ 14-33 DbDashText
+  ^ 34-36 DbDashMuted
+  ^ 38-41 DbDashSeries1
