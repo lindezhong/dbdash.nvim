@@ -1282,7 +1282,8 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: >-
             treemap: the group of each row: the groups' rectangles first,
-            their rows inside (one level).
+            their rows inside (one level); graph: a node's group (of the
+            first row it is the source of), a series each.
 <
                                         *dbdash-schema-show.from_column* >yaml
         from_column:
@@ -2523,6 +2524,10 @@ configs (|dbdash-examples|). Every field has a tag:
             default: source
             description: >-
               chart (sankey): a band in its source's or its target's color.
+          "--arrow":
+            type: boolean
+            default: false
+            description: "graph: edge: an arrow before each target."
           "--tiling":
             enum: [squarify, binary, slice, dice, slice-dice]
             default: squarify

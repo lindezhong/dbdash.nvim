@@ -2863,6 +2863,35 @@ T["graph: force and circle layouts"] = function()
   )
 end
 
+T["graph: group_column, edge { --arrow }"] = function()
+  local rs = services_graph()
+  table.insert(rs.columns, { name = "tier", type = "string" })
+  local tier =
+    { web = "front", api = "back", orders = "back", auth = "back", queue = "data", worker = "back" }
+  for _, row in ipairs(rs.rows) do
+    row[3] = tier[row[1]]
+  end
+  local show = vim.tbl_extend("force", GRAPH, { group_column = "tier" })
+  golden(show, rs, "groups_arrows", { edge = { ["--arrow"] = true } })
+  local Gr = require("dbdash.render.charts.graph.common")
+  local nodes = require("dbdash.render.charts.lib.links").build(rs, show)
+  local group_of, groups = Gr.groups(rs, show, nodes)
+  eq(groups, { "front", "back", "other", "data" })
+  eq({ assert(group_of).postgres, assert(group_of).queue }, { "other", "data" })
+  eq(
+    { Gr.arrow(1, 0), Gr.arrow(0, 1), Gr.arrow(-1, -1), Gr.arrow(1, -1) },
+    { "→", "↑", "↙", "↘" }
+  )
+  local text = text_of(
+    render.render(
+      rs,
+      show,
+      vim.tbl_extend("force", SIZE, { style = { edge = { ["--arrow"] = true } } })
+    )
+  )
+  eq(text:find("■ front", 1, true) ~= nil, true)
+end
+
 T["graph: the force layout is the same each time, in 0..1, linked nodes nearer"] = function()
   local Fo = require("dbdash.render.charts.graph.force")
   local L = require("dbdash.render.charts.lib.links")

@@ -69,7 +69,7 @@ function M.render(rs, show, ctx)
   end
   local cols, rows, lw = Gr.size(ctx, nodes)
   M.layout(nodes, links, (cols - lw) / (rows * 2)) -- a cell one wide and two tall
-  return Gr.draw(ctx, show, nodes, links, cols, rows, lw)
+  return Gr.draw(ctx, show, nodes, links, cols, rows, lw, rs)
 end
 
 return M

@@ -14,7 +14,7 @@ function M.render(rs, show, ctx)
     n.x, n.y = 0.5 + 0.5 * math.sin(a), 0.5 + 0.5 * math.cos(a)
   end
   local cols, rows, lw = Gr.size(ctx, nodes)
-  return Gr.draw(ctx, show, nodes, links, cols, rows, lw)
+  return Gr.draw(ctx, show, nodes, links, cols, rows, lw, rs)
 end
 
 return M

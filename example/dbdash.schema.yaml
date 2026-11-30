@@ -1018,7 +1018,8 @@ definitions:
         type: string
         description: >-
           treemap: the group of each row: the groups' rectangles first,
-          their rows inside (one level).
+          their rows inside (one level); graph: a node's group (of the
+          first row it is the source of), a series each.
       from_column:
         type: string
         description: >-
@@ -1939,6 +1940,10 @@ definitions:
           default: source
           description: >-
             chart (sankey): a band in its source's or its target's color.
+        "--arrow":
+          type: boolean
+          default: false
+          description: "graph: edge: an arrow before each target."
         "--tiling":
           enum: [squarify, binary, slice, dice, slice-dice]
           default: squarify

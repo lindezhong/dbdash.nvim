@@ -5,11 +5,13 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "force", "circle" },
-  -- series[name] (one per node: its dot's and name's color), edge (a part of the chart)
+  -- series[name] (one per node: its dot's and name's color; group_column: one per group),
+  -- edge (a part of the chart)
   parts = content.parts(function(rs, show)
     local nodes = require("dbdash.render.charts.lib.links").build(rs, show)
+    local _, groups = require("dbdash.render.charts.graph.common").groups(rs, show, nodes)
     return {
-      series = vim.tbl_map(function(n)
+      series = groups or vim.tbl_map(function(n)
         return n.name
       end, nodes),
     }
@@ -17,6 +19,8 @@ local M = {
   style = {
     ["chart.graph edge"] = { color = "DbDashGrid" },
   },
+  -- edge { --arrow: true } (ECharts edgeSymbol)
+  properties = require("dbdash.render.charts.lib.properties").pick({ "arrow" }),
 }
 
 return M

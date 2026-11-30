@@ -55,3 +55,21 @@ panels:
     style:
       chart: { renderer: circle }
       edge: { color: DbDashMuted }
+  - query:
+      sql: |
+        SELECT 'web' AS a, 'api' AS b, 'edge' AS tier UNION ALL SELECT 'api', 'auth', 'service'
+        UNION ALL SELECT 'api', 'orders', 'service' UNION ALL SELECT 'orders', 'postgres', 'service'
+        UNION ALL SELECT 'auth', 'postgres', 'service' UNION ALL SELECT 'orders', 'queue', 'service'
+        UNION ALL SELECT 'queue', 'worker', 'data' UNION ALL SELECT 'worker', 'postgres', 'service'
+    show:
+      type: graph
+      title: "group_column, edge { --arrow }"
+      description: |
+        `group_column` gives a node the group of the first row it is the source of (else
+        "other"); the groups are the series, colored and in a legend (ECharts
+        `categories`). `edge { --arrow: true }` draws an arrow before each target.
+      source_column: a
+      target_column: b
+      group_column: tier
+    style:
+      edge: { --arrow: true }

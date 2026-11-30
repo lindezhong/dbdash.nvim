@@ -893,6 +893,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 spanning the bars
   --color-by                    flame: name, self or value
   --link-color                  sankey: source (default) or target
+  --arrow                       graph: edge: an arrow at each target
   --tiling                      treemap: squarify, binary, slice, dice,
                                 slice-dice
   --orientation                 stat: several values side by side
@@ -2403,12 +2404,17 @@ column, one row per link, optionally weighed by value_column: >sql
 
   source_column, target_column   a link's ends (both required)
   value_column   its weight (rows without a positive one are left out)
+  group_column   a node's group (of the first row it is the source of; else
+                 "other"): the groups are the series, in a legend under it
+                 (ECharts categories)
 
 The force layout (Fruchterman and Reingold) pulls linked nodes together and
 pushes all of them apart for a fixed number of steps from the nodes on a
 circle: the same rows give the same picture. A node is a dot and its name.
-Style: a node is a series (`series.<name> { color }`, else the palette's),
-`edge` (the links' lines; `display: none` hides them). Renderers: `force`
+Style: a node is a series (`series.<name> { color }`, else the palette's;
+with group_column a group is), `edge` (the links' lines; `display: none`
+hides them; `--arrow: true` an arrow before each target, ECharts
+edgeSymbol). Renderers: `force`
 (default) and `circle` (the nodes on a circle in order of appearance), on a
 canvas. Example: `example/charts/graph.yaml`.
 

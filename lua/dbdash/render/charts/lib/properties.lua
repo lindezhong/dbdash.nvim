@@ -81,6 +81,9 @@ M["link-color"] = {
   damage = "repaint",
 }
 
+---edge { --arrow: true }: an arrow at each edge's target (graph; ECharts edgeSymbol).
+M.arrow = { inherited = false, initial = false, parse = syntax.boolean, damage = "repaint" }
+
 ---chart { --tiling }: how a treemap lays its children out (d3's tilings): squarify, binary,
 ---slice, dice, slice-dice.
 M.tiling = {
