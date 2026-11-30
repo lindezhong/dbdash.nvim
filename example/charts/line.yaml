@@ -454,3 +454,22 @@ panels:
       value: { display: block }
       end-label: { display: block }
       legend: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
+        SELECT printf('%02d:00', n) AS hour, 40 + abs(random() % 20) AS p50,
+               90 + abs(random() % 60) AS p99, 20 + abs(random() % 10) AS p1
+        FROM h
+    show:
+      type: line
+      title: "fill_between: a band between two series"
+      description: |
+        `fill_between: [p99, p1]` fills the space between two series in the first one's
+        color (Grafana `fillBelowTo`): the band of latencies around the median.
+      x_column: hour
+      y_columns: [p99, p50, p1]
+      unit: ms
+      fill_between: [p99, p1]
+    style:
+      series.p99: { color: "#3b4252" }
+      series.p1: { color: "#3b4252" }

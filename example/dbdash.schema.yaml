@@ -864,6 +864,19 @@ definitions:
         items: { type: number, minimum: 0 }
         description: >-
           bubble: smallest and largest radius, in canvas pixels.
+      fill_between:
+        type: array
+        description: >-
+          line, area: fill between two series (Grafana fillBelowTo), in
+          the first one's color: [a, b], or several pairs [[a, b], ...];
+          series labels or columns.
+        items:
+          oneOf:
+            - type: string
+            - type: array
+              minItems: 2
+              maxItems: 2
+              items: { type: string }
       nulls:
         enum: [connect, gap, zero]
         default: connect

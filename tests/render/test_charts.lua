@@ -133,6 +133,26 @@ T["line, area: value labels and end labels"] = function()
   })
 end
 
+T["line: fill_between two series"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "h", type = "integer" },
+    { name = "lo", type = "integer" },
+    { name = "hi", type = "integer" },
+  }, { { 1, 10, 30 }, { 2, 15, 25 }, { 3, 5, 40 }, { 4, 20, 22 } })
+  local show =
+    { type = "line", x_column = "h", y_columns = { "hi", { column = "lo", label = "low" } } }
+  golden(vim.tbl_extend("force", show, { fill_between = { "hi", "low" } }), rs, "fill_between")
+  local one =
+    render.render(rs, vim.tbl_extend("force", show, { fill_between = { { "hi", "lo" } } }), SIZE)
+  eq(
+    one.lines,
+    render.render(rs, vim.tbl_extend("force", show, { fill_between = { "hi", "low" } }), SIZE).lines
+  )
+  local bad =
+    render.render(rs, vim.tbl_extend("force", show, { fill_between = { "hi", "x" } }), SIZE)
+  eq(bad.lines[1]:find("fill_between: no series 'x'", 1, true) ~= nil, true)
+end
+
 T["line asciichart"] = function()
   golden(LINE, fx.hourly_visits(), "visits", chart("asciichart"))
 end

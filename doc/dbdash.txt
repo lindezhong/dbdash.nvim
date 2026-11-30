@@ -1219,6 +1219,9 @@ series columns (long, |dbdash-chart-series|): >sql
   y_column       one series' values; or
   y_columns      several: names or `{ column, label }`
   series_column  long data: the series of each row
+  fill_between   `[a, b]` (or pairs `[[a, b], ...]`): the space between two
+                 series filled in a's color (Grafana fillBelowTo; series
+                 labels or columns), e.g. a min-max band
   nulls          what a NULL value is: connect (default: left out, the
                  line goes on), gap (it breaks the line; Chart.js
                  spanGaps: false) or zero (0; a bar of 0)

@@ -57,6 +57,7 @@ M.numeric_ticks = numeric_ticks
 ---@field label string
 ---@field group string
 ---@field points dbdash.render.PlotPoint[]
+---@field column string? its column (y_columns)
 ---@field hidden boolean? series { display: none }: no points, not in the legend
 
 ---Collect the series to plot.
@@ -135,7 +136,12 @@ local function collect(rs, show, ctx, kind)
         return a.x < b.x
       end)
     end
-    series[i] = { label = s.label, group = C.color(ctx, show, i, nil, s.label), points = pts }
+    series[i] = {
+      label = s.label,
+      column = s.column,
+      group = C.color(ctx, show, i, nil, s.label),
+      points = pts,
+    }
   end
   return series, xaxis
 end
@@ -419,16 +425,30 @@ end
 
 ---The area under series `si` down to the one below it (stacked) or zero, pixel column by
 ---pixel column.
+---The x of pixel column `px` (a reversed axis from its end).
+local function x_at_px(plot, px)
+  local f = px / math.max(1, plot.canvas:width_px() - 1)
+  if plot.xs.reverse then
+    f = 1 - f
+  end
+  return plot.xlo + (plot.xhi - plot.xlo) * f
+end
+
+---The pixel columns from x a to x b, in order.
+local function px_range(canvas, a, b)
+  local p1, p2 = math.floor(canvas:to_px(a) + 0.5), math.floor(canvas:to_px(b) + 0.5)
+  return math.min(p1, p2), math.max(p1, p2)
+end
+
 local function fill_area(plot, si)
   local canvas, pts = plot.canvas, plot.series[si].points
   if #pts == 0 then
     return
   end
   local group = plot.series[si].group
-  local px_lo = math.floor(canvas:to_px(pts[1].x) + 0.5)
-  local px_hi = math.floor(canvas:to_px(pts[#pts].x) + 0.5)
+  local px_lo, px_hi = px_range(canvas, pts[1].x, pts[#pts].x)
   for px = px_lo, px_hi do
-    local x = plot.xlo + (plot.xhi - plot.xlo) * px / math.max(1, canvas:width_px() - 1)
+    local x = x_at_px(plot, px)
     local y = interp(pts, x)
     if y then
       local base = 0
@@ -439,6 +459,45 @@ local function fill_area(plot, si)
       local bottom = math.floor(canvas:to_py(math.max(base, plot.ylo)) + 0.5)
       for py = bottom, top do
         canvas:pixel(px, py, group)
+      end
+    end
+  end
+end
+
+---show.fill_between (Grafana fillBelowTo): [a, b] or [[a, b], ...], series labels or
+---columns: each pair's space filled in a's color, where both have values (under the lines).
+local function draw_fill_between(plot)
+  local pairs_ = nn(plot.show.fill_between) or {}
+  if #pairs_ > 0 and type(pairs_[1]) ~= "table" then
+    pairs_ = { pairs_ }
+  end
+  local function find(name)
+    for _, s in ipairs(plot.series) do
+      if s.label == tostring(name) or s.column == tostring(name) then
+        return s
+      end
+    end
+    require("dbdash.util.error").raise(
+      "render",
+      ("fill_between: no series '%s'"):format(tostring(name))
+    )
+  end
+  local canvas = plot.canvas
+  for _, pr in ipairs(pairs_) do
+    local a, b = find(pr[1]), find(pr[2])
+    if #a.points > 0 and #b.points > 0 and not a.hidden and not b.hidden then
+      local lo = math.max(a.points[1].x, b.points[1].x)
+      local hi = math.min(a.points[#a.points].x, b.points[#b.points].x)
+      local px_lo, px_hi = px_range(canvas, lo, hi)
+      for px = px_lo, px_hi do
+        local x = x_at_px(plot, px)
+        local ya, yb = interp(a.points, x), interp(b.points, x)
+        if ya and yb then
+          local p1, p2 = canvas:to_py(math.min(ya, yb)), canvas:to_py(math.max(ya, yb))
+          for py = math.floor(math.min(p1, p2) + 0.5), math.floor(math.max(p1, p2) + 0.5) do
+            canvas:pixel(px, py, a.group)
+          end
+        end
       end
     end
   end
@@ -775,6 +834,7 @@ function M.render(rs, show, ctx, kind)
   plot.canvas = ctx.canvas(cols, rows, xr, yr)
   draw_grid(plot, spec)
   draw_threshold_lines(plot)
+  draw_fill_between(plot)
   for si = #series, 1, -1 do
     draw_series(plot, si)
   end
