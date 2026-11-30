@@ -21,7 +21,8 @@ function M.render(rs, show, ctx, o)
     add(msg, { { 0, #msg, ctx.css:hl("note") } })
     return out
   end
-  local scale = H.colors(show, { lo = days.lo, hi = days.hi }, ctx)
+  local scale =
+    require("dbdash.render.charts.lib.colorscale").colors(show, { lo = days.lo, hi = days.hi }, ctx)
   local function color_of(d)
     local v = days.values[d]
     return v and scale.color(v) or nil

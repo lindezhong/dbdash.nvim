@@ -15,7 +15,7 @@ end
 
 function M.render(rs, show, ctx)
   local g = H.grid(rs, show)
-  local scale = H.colors(show, g, ctx)
+  local scale = require("dbdash.render.charts.lib.colorscale").colors(show, g, ctx)
   local axes = C.axes(show)
   local spec = {
     xlabel = axes.xlabel,
