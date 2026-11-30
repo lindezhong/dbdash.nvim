@@ -1247,7 +1247,9 @@ value and series columns (long, |dbdash-chart-series|): >sql
   x_column       the categories (required)
   y_column, y_columns, series_column   the values (|dbdash-chart-series|)
   stacked        true: a category's segments on top of each other (the
-                 value shown is the total)
+                 value shown is the total); negative values grow from zero
+                 the other way (left, or down), stacked ones apart from
+                 the positive ones
   sort           asc or desc: by value
   top            keep the first N bars (after sort; ECharts dataZoom
                  without the zoom)

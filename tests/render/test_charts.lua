@@ -1154,6 +1154,28 @@ T["axes.*.placement: y right, x top, hidden"] = function()
   eq(left.lines[2]:find("┌", 1, true) > right.lines[2]:find("┌", 1, true), true)
 end
 
+T["bar: vertical bars below zero: grouped, stacked, centered zero"] = function()
+  local rs = require("dbdash.db.resultset").new({
+    { name = "q", type = "string" },
+    { name = "a", type = "integer" },
+    { name = "b", type = "integer" },
+  }, { { "Q1", -40, 10 }, { "Q2", 25, -15 }, { "Q3", 60, 20 }, { "Q4", -10, -30 } })
+  local show = { type = "bar", x_column = "q", y_columns = { "a", "b" } }
+  local style = { chart = { renderer = "vertical" }, value = { display = "block" } }
+  golden(show, rs, "negative", style)
+  golden(vim.tbl_extend("force", show, { stacked = true }), rs, "negative_stacked", style)
+  golden(
+    vim.tbl_extend(
+      "force",
+      show,
+      { y_columns = { "a" }, axes = { y_axis = { centered_zero = true } } }
+    ),
+    rs,
+    "centered_zero",
+    style
+  )
+end
+
 T["bar: times as labels, by their step or axes.x_axis.format"] = function()
   in_zone(0, function()
     local days = require("dbdash.db.resultset").new(

@@ -442,10 +442,15 @@ local function put_text(g, r, start, text, group)
 end
 
 ---A value over (or, inside, at the top of) a bar `width` cells wide at column `at`, the
----bar's top at height `to`: only when that cell is free (inside: over the bar).
-local function put_value(g, o, text, at, to, room, group)
-  local r = o.inside and (g.rows - math.floor(to))
-    or (g.rows - 1 - math.min(math.ceil(to), g.rows - 1))
+---bar's top at height `to`: only when that cell is free (inside: over the bar). A negative
+---bar's (`down`, its bottom at height `to`) goes under it (inside: at its bottom).
+local function put_value(g, o, text, at, to, room, group, down)
+  local r
+  if down then
+    r = o.inside and (g.rows - 1 - math.floor(to + 0.5)) or (g.rows - math.floor(to + 0.5))
+  else
+    r = o.inside and (g.rows - math.floor(to)) or (g.rows - 1 - math.min(math.ceil(to), g.rows - 1))
+  end
   if W.width(text) <= room and r >= 0 and r < g.rows and (o.inside or not g.cells[r][at]) then
     put_text(g, r, at, text, group)
   end
@@ -459,21 +464,26 @@ local function vertical_bar(ctx, g, v, i, b, o)
   local segs = segments(b)
   local width_all = v.stacked and bw or bw * #segs
   local c0 = (i - 1) * v.slot + math.floor((v.slot - width_all) / 2)
-  local top_h, total = v.height_of(math.max(lo, 0)), 0
+  local pos, neg, total = 0, 0, 0 -- stacked: rises up from zero, falls down from it
   local from = b.from or 0
   for si, s in ipairs(segs) do
     local start_c = v.stacked and c0 or (c0 + (si - 1) * bw)
     -- side by side: from `from` to from + value, whichever way it goes
-    local base = v.stacked and top_h or v.height_of(math.max(lo, math.min(from, from + s.value)))
-    local to = v.stacked and v.height_of(total + s.value)
-      or v.height_of(math.max(from, from + s.value))
+    local a, z = math.min(from, from + s.value), math.max(from, from + s.value)
+    if v.stacked then
+      if s.value >= 0 then
+        a, z, pos = pos, pos + s.value, pos + s.value
+      else
+        a, z, neg = neg + s.value, neg, neg + s.value
+      end
+    end
+    local base, to = v.height_of(math.max(lo, a)), v.height_of(z)
     for c = start_c, start_c + bw - 1 do
       if c < g.cols then
         fill(g, c, base, to, s.group)
       end
     end
     total = total + s.value
-    top_h = to
     local e1, e2
     if not v.stacked then
       e1, e2 = error_ends(s, b.from)
@@ -490,13 +500,17 @@ local function vertical_bar(ctx, g, v, i, b, o)
     local vg = o.show_values and not v.stacked and value_group(ctx, s)
     if vg then
       local text = b.text or N.text(s.value, o.value_number)
-      put_value(g, o, text, start_c + math.floor((bw - W.width(text)) / 2), to, bw + 1, vg)
+      local down = s.value < 0 and not b.from
+      local at = start_c + math.floor((bw - W.width(text)) / 2)
+      put_value(g, o, text, at, down and base or to, bw + 1, vg, down)
     end
   end
   local svg = o.show_values and v.stacked and value_group(ctx, segs[1])
   if svg then
     local text = N.text(total, o.value_number)
-    put_value(g, o, text, c0 + math.floor((bw - W.width(text)) / 2), top_h, v.slot, svg)
+    local down = total < 0
+    local h = v.height_of(down and math.max(lo, neg) or pos)
+    put_value(g, o, text, c0 + math.floor((bw - W.width(text)) / 2), h, v.slot, svg, down)
   end
   return c0 + math.floor(width_all / 2)
 end
@@ -505,14 +519,9 @@ end
 function M.vertical(ctx, bars, o)
   local stacked = o.stacked
   local minv, maxv, all = value_range(bars, stacked, o.axes)
-  local lo, hi = C.limits(
-    ctx,
-    minv,
-    maxv,
-    o.axes and o.axes.ymin or 0,
-    o.axes and o.axes.ymax,
-    o.axes and o.axes.ysoft
-  )
+  -- from zero up, unless there are values below it
+  local ymin = o.axes and o.axes.ymin or (minv >= 0 and 0 or nil)
+  local lo, hi = C.limits(ctx, minv, maxv, ymin, o.axes and o.axes.ymax, o.axes and o.axes.ysoft)
   local spec = {
     xlabel = o.xlabel,
     ylabel = o.ylabel,

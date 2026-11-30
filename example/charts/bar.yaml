@@ -258,3 +258,6 @@ panels:
       y_columns: [profit]
       axes:
         y_axis: { centered_zero: true }
+    style:
+      chart: { renderer: vertical }
+      value: { display: block }
