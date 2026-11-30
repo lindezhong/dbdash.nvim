@@ -1,6 +1,6 @@
 -- XY plots on a pixel canvas: line, area, scatter and bubble (:help dbdash-charts).
 --
--- Options after Chart.js / ECharts: show.span_gaps (false: NULLs break the line),
+-- Options after Chart.js / ECharts: show.nulls (C.nulls: gap, zero, connect),
 -- axes.*.scale (log), axes.*.ticks (how many), mark_lines (reference lines: value, mean,
 -- min, max), mark_points (max, min), show.stacked (area: true or percent),
 -- show.trend_line: linear, show.size_range (bubble radii).
@@ -111,18 +111,21 @@ local function collect(rs, show, ctx, kind)
     end
     return series, xaxis
   end
-  local span_gaps = nn(show.span_gaps) ~= false
+  local nulls = C.nulls(show)
   local xaxis = C.x_axis(rs, show)
   for i, s in ipairs(C.series(rs, show)) do
     local pts, gap = {}, false
     for r, row in ipairs(rs.rows) do
       local x, y = xaxis.values[r], C.num(row[s.index])
+      if x and not y and nulls == "zero" then
+        y = 0
+      end
       if x and y then
         local below, above = C.error_of(s, row)
         pts[#pts + 1] =
           { x = x, y = y, brk = gap or nil, elo = below and y - below, ehi = above and y + above }
         gap = false
-      elseif x and not span_gaps and #pts > 0 then
+      elseif x and nulls == "gap" and #pts > 0 then
         gap = true -- Chart.js spanGaps: false: a NULL breaks the line
       end
     end

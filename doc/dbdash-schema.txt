@@ -1051,12 +1051,14 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             bubble: smallest and largest radius, in canvas pixels.
 <
-                                          *dbdash-schema-show.span_gaps* >yaml
-        span_gaps:
-          type: boolean
-          default: true
+                                              *dbdash-schema-show.nulls* >yaml
+        nulls:
+          enum: [connect, gap, zero]
+          default: connect
           description: >-
-            line, area: false: a NULL breaks the line (Chart.js spanGaps).
+            line, area, bar: what a NULL value is: left out, the line going
+            on (connect), a break in the line (gap; Chart.js spanGaps:
+            false), or 0 (zero; a bar of 0). Grafana's null values.
 <
                                           *dbdash-schema-show.separator* >yaml
         separator:

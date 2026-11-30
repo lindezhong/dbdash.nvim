@@ -184,14 +184,14 @@ panels:
         UNION ALL SELECT 5, 8 UNION ALL SELECT 6, 5 UNION ALL SELECT 7, 7
     show:
       type: line
-      title: "point { content }, span_gaps: false"
+      title: "point { content }, nulls: gap"
       description: |
         `point { display: block, content: "●" }` marks each point with a character (Chart.js
-        `pointStyle`); `span_gaps: false` leaves a gap where the value is NULL instead of
-        joining across it.
+        `pointStyle`); `nulls: gap` leaves a gap where the value is NULL instead of
+        joining across it (`connect`, the default; `zero` draws it at 0).
       x_column: t
       y_column: v
-      span_gaps: false
+      nulls: gap
     style:
       point: { display: block, content: "●" }
 

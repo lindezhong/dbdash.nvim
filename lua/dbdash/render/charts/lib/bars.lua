@@ -673,7 +673,7 @@ function M.from_show(rs, show, ctx)
         goto continue -- a time that does not read
       end
       if #series == 1 then
-        local v = C.num(row[series[1].index])
+        local v = C.num(row[series[1].index]) or (C.nulls(show) == "zero" and 0 or nil)
         local from = fi and C.num(row[fi])
         if v then
           local k = #bars + 1

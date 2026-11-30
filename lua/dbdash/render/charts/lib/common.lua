@@ -151,6 +151,7 @@ function M.long(rs, show)
   local si = M.col(rs, nn(show.series_column), "series_column")
   local is_time = M.is_time(rs, xi, show)
   local numeric = is_time or NUMERIC[rs.columns[xi].type] == true
+  local nulls = M.nulls(show)
   local xs, labels, index = {}, {}, {}
   local series, by_name = {}, {}
   for _, row in ipairs(rs.rows) do
@@ -169,14 +170,28 @@ function M.long(rs, show)
       series[#series + 1] = s
     end
     local x, y = index[label], M.num(row[yi])
+    if x and not y and nulls == "zero" then
+      y = 0
+    end
     if x and y then
-      s.points[#s.points + 1] = { x = x, y = y }
+      s.points[#s.points + 1] = { x = x, y = y, brk = s.gap or nil }
+      s.gap = nil
+    elseif x and nulls == "gap" and #s.points > 0 then
+      s.gap = true -- the next point starts a new line
     end
   end
   if is_time then
     labels = M.time_labels(xs, #xs, show)
   end
   return { numeric = numeric, time = is_time, values = xs, labels = labels }, series
+end
+
+---What a NULL value is (show.nulls, Grafana's null values, Chart.js spanGaps): connect
+---(default: left out, the line goes on), gap (it breaks the line) or zero (it is 0).
+---@return "connect"|"gap"|"zero"
+function M.nulls(show)
+  local v = nn(show.nulls)
+  return (v == "gap" or v == "zero") and v or "connect"
 end
 
 ---@class dbdash.render.Series

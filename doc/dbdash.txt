@@ -1189,8 +1189,9 @@ series columns (long, |dbdash-chart-series|): >sql
   y_column       one series' values; or
   y_columns      several: names or `{ column, label }`
   series_column  long data: the series of each row
-  span_gaps      false: a NULL breaks the line (default true, Chart.js
-                 spanGaps)
+  nulls          what a NULL value is: connect (default: left out, the
+                 line goes on), gap (it breaks the line; Chart.js
+                 spanGaps: false) or zero (0; a bar of 0)
   y_columns entries' `error_column` (±), or `error_low_column` and
   `error_high_column`: an error bar through each point (`errorbar`)
   axes, x_label, y_label, mark_lines, mark_points, trend_line

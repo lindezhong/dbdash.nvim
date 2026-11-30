@@ -465,9 +465,32 @@ T["xy: stepped lines, NULL gaps, percent stacking"] = function()
   )
   eq(table.concat(o1.lines) ~= table.concat(o2.lines), true)
   local cols = { { name = "x", type = "integer" }, { name = "y", type = "integer" } }
-  local gap = xy({ { 1, 1 }, { 2, vim.NIL }, { 3, 1 } }, { type = "line", span_gaps = false }, cols)
+  local gap = xy({ { 1, 1 }, { 2, vim.NIL }, { 3, 1 } }, { type = "line", nulls = "gap" }, cols)
   local joined = xy({ { 1, 1 }, { 2, vim.NIL }, { 3, 1 } }, { type = "line" }, cols)
   eq(table.concat(gap.lines) ~= table.concat(joined.lines), true)
+  local zero = xy({ { 1, 1 }, { 2, vim.NIL }, { 3, 1 } }, { type = "line", nulls = "zero" }, cols)
+  eq(table.concat(zero.lines) ~= table.concat(joined.lines), true)
+  eq(table.concat(zero.lines):find("0", 1, true) ~= nil, true) -- the axis reaches 0
+  -- long data too
+  local long = require("dbdash.db.resultset").new({
+    { name = "x", type = "integer" },
+    { name = "s", type = "string" },
+    { name = "y", type = "integer" },
+  }, { { 1, "a", 1 }, { 2, "a", vim.NIL }, { 3, "a", 1 } })
+  local lshow = { type = "line", x_column = "x", y_column = "y", series_column = "s" }
+  local lgap = render.render(long, vim.tbl_extend("force", lshow, { nulls = "gap" }), SIZE)
+  eq(table.concat(lgap.lines) ~= table.concat(render.render(long, lshow, SIZE).lines), true)
+  -- a bar of 0 for a NULL with zero; else none
+  local bars = require("dbdash.db.resultset").new(
+    { { name = "k", type = "string" }, { name = "v", type = "integer" } },
+    { { "a", 3 }, { "b", vim.NIL } }
+  )
+  local bshow = { type = "bar", x_column = "k", y_columns = { "v" } }
+  local function has_b(o)
+    return table.concat(o.lines, "\n"):find("b │", 1, true) ~= nil
+  end
+  eq(has_b(render.render(bars, vim.tbl_extend("force", bshow, { nulls = "zero" }), SIZE)), true)
+  eq(has_b(render.render(bars, bshow, SIZE)), false)
   local pcols = {
     { name = "x", type = "integer" },
     { name = "a", type = "integer" },
