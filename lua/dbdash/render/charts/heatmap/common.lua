@@ -33,20 +33,43 @@ end
 -- grids by result: the DOM build (render/content/chart.lua) and the renderer share one
 local grids = setmetatable({}, { __mode = "k" })
 
+---The grid of the rows: show.filter_min / filter_max leave the cells outside them blank
+---(Grafana filterValues), their range of the rest; axes' reverse turns x or y around.
 ---@return { xs: string[], ys: string[], values: table<string, number>, lo: number, hi: number }
 function M.grid(rs, show)
-  local key = tostring(show.x_column)
-    .. "\0"
-    .. tostring(show.y_column)
-    .. "\0"
-    .. tostring(show.value_column)
-    .. "\0"
-    .. vim.inspect(nn(show.bins))
+  local key = vim.inspect({
+    show.x_column,
+    show.y_column,
+    show.value_column,
+    nn(show.bins),
+    show.filter_min,
+    show.filter_max,
+    show.axes,
+  })
   local hit = grids[rs]
   if hit and hit.key == key then
     return hit.grid
   end
   local g = M.compute_grid(rs, show)
+  local fmin, fmax = tonumber(nn(show.filter_min)), tonumber(nn(show.filter_max))
+  if fmin or fmax then
+    local lo, hi
+    for k, v in pairs(g.values) do
+      if (fmin and v < fmin) or (fmax and v > fmax) then
+        g.values[k] = nil
+      else
+        lo, hi = math.min(lo or v, v), math.max(hi or v, v)
+      end
+    end
+    g.lo, g.hi = lo or 0, hi or 0
+  end
+  local axes = C.axes(show)
+  if axes.xscale.reverse then
+    g.xs = vim.fn.reverse(vim.deepcopy(g.xs))
+  end
+  if axes.yscale.reverse then
+    g.ys = vim.fn.reverse(vim.deepcopy(g.ys))
+  end
   grids[rs] = { key = key, grid = g }
   return g
 end

@@ -1,0 +1,30 @@
+│  ┌─────────────┐
+  ^ 2-47 DbDashBorder
+│r │██████ ██████│
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 5-23 DbDashC__440154
+  ^ 24-42 DbDashC__40ad77
+  ^ 42-45 DbDashBorder
+│s │██████ ██████│
+  ^ 0-1 DbDashAxis
+  ^ 2-5 DbDashBorder
+  ^ 5-23 DbDashC__fde725
+  ^ 24-42 DbDashC__3b528b
+  ^ 42-45 DbDashBorder
+│  └─────────────┘
+  ^ 2-47 DbDashBorder
+│      a      b
+  ^ 0-14 DbDashAxis
+│   -10 █████████ 90
+  ^ 3-7 DbDashAxis
+  ^ 7-10 DbDashC__440154
+  ^ 10-13 DbDashC__402a70
+  ^ 13-16 DbDashC__3b528b
+  ^ 16-19 DbDashC__2e728c
+  ^ 19-22 DbDashC__21918c
+  ^ 22-25 DbDashC__40ad77
+  ^ 25-28 DbDashC__5ec962
+  ^ 28-31 DbDashC__aed844
+  ^ 31-34 DbDashC__fde725
+  ^ 34-37 DbDashAxis

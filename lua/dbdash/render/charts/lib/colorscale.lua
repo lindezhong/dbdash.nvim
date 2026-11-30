@@ -252,12 +252,18 @@ end
 ---The colors of a heat map (ECharts visualMap): chart { color-scale } (a list of
 ---"#rrggbb" stops, continuous) or chart { color-steps } (piecewise: [{value, color}], a
 ---value takes the color of the highest step it reaches); show.scale_min / scale_max (the
----range of the data mapped onto them).
+---range of the data mapped onto them); show.scale_mid: the range made even around it, the
+---middle of the colors (Plotly zmid; without scale_min and scale_max).
 ---@return { color: fun(v: number): string?, lo: number, hi: number, stops: table?, steps: table? }
 function M.colors(show, g, ctx)
   local chart = ctx.css:get()
   local lo = tonumber(nn(show.scale_min)) or g.lo
   local hi = tonumber(nn(show.scale_max)) or g.hi
+  local mid = tonumber(nn(show.scale_mid))
+  if mid and not nn(show.scale_min) and not nn(show.scale_max) then
+    local d = math.max(math.abs(hi - mid), math.abs(mid - lo))
+    lo, hi = mid - d, mid + d
+  end
   local stops
   local scale = chart["--color-scale"]
   if not (type(scale) == "table" and #scale > 0) then -- else a named one (--color-scheme)

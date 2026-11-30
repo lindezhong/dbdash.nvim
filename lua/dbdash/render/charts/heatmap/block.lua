@@ -32,12 +32,18 @@ function M.render(rs, show, ctx)
       vw = math.max(vw, #N.text(v, N.spec(show)))
     end
   end
-  local cw = math.max(2, math.min(math.max(6, vw + 1), math.floor(cols / math.max(#g.xs, 1))))
+  local gap = ctx.css:get("cell")["--gap"] or 0 -- blank columns between cells
+  local slot = math.floor(cols / math.max(#g.xs, 1))
+  local cw = math.max(2, math.min(math.max(6, vw + 1), slot - gap))
+  local blank = (" "):rep(gap)
   local show_values = vw > 0 and vw <= cw
   local lines, hl = {}, {}
   for r, y in ipairs(g.ys) do
     local parts, pos = {}, 0
-    for _, x in ipairs(g.xs) do
+    for i, x in ipairs(g.xs) do
+      if i > 1 and gap > 0 then
+        parts[#parts + 1], pos = blank, pos + gap
+      end
       local v = H.get(g, x, y)
       local s, group
       if v then
@@ -67,7 +73,7 @@ function M.render(rs, show, ctx)
   end
   spec.xticks = {}
   for i, x in ipairs(g.xs) do
-    spec.xticks[i] = { col = (i - 1) * cw + math.floor(cw / 2), label = x }
+    spec.xticks[i] = { col = (i - 1) * (cw + gap) + math.floor(cw / 2), label = x }
   end
   local out = ctx.frame.render(ctx, spec, { lines = lines, hl = hl })
   local m = 0

@@ -887,7 +887,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --body                        candlestick: solid, hollow
   --gap                         bar, histogram, waterfall: bar: columns or
                                 lines between categories; funnel: chart:
-                                between stages
+                                between stages; heatmap: cell: columns
+                                between cells
   --segments                    gauge: in N segments, gaps between them
   --ticks                       gauge: about how many ticks
   --connect                     waterfall: connector: between (default) or
@@ -1459,6 +1460,11 @@ A value per x / y cell, as a color (colors do not show here): >
   scale_min      the value at the low end of the colors (default: the
                  smallest)
   scale_max      the value at the high end (default: the largest)
+  scale_mid      the middle of the colors: the range made even around it
+                 (without scale_min and scale_max; Plotly zmid)
+  filter_min, filter_max
+                 cells below or above them left blank, the colors the
+                 range of the rest (Grafana filterValues)
   bins           a 2D histogram (Plotly histogram2d): x_column and y_column
                  numbers binned N ways each (or `[nx, ny]`), each cell the
                  count of its rows, or the sum of value_column; the largest
@@ -1474,10 +1480,12 @@ matplotlib's viridis, magma, plasma, inferno, cividis, turbo or
 ColorBrewer's blues, greens, reds, oranges, purples, greys, ylorrd, rdylgn,
 rdbu, spectral; `--color-reverse: true` from high to low;
 `--color-steps: [{ value, color }]`: piecewise, a value takes the color of
-the highest step it reaches), `cell[x][y]`, `value` (numbers in cells,
-hidden by default), `legend` (the scale under the chart; `display: none`
-hides it). Renderers: `halfblock` (default: two rows per line, as above) and
-`block`. Example: `example/charts/heatmap.yaml`.
+the highest step it reaches), `cell[x][y]` (`--gap: N` blank columns
+between cells), `value` (numbers in cells, hidden by default), `legend`
+(the scale under the chart; `display: none` hides it). Renderers:
+`halfblock` (default: two rows per line, as above) and `block`.
+`axes.x_axis.reverse`, `axes.y_axis.reverse` turn the columns and rows
+around. Example: `example/charts/heatmap.yaml`.
 
 ------------------------------------------------------------------------------
 Scatter                                                *dbdash-chart-scatter*

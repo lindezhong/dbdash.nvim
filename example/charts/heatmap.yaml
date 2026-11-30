@@ -137,3 +137,29 @@ panels:
       bins: [10, 8]
     style:
       chart: { renderer: block, --color-scheme: ylorrd, --color-reverse: true }
+  - query:
+      sql: |
+        WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6),
+             h(j) AS (SELECT 0 UNION ALL SELECT j + 1 FROM h WHERE j < 7)
+        SELECT 'day ' || i AS day, 'h' || (j * 3) AS hour,
+               ((i * 7 + j * 13) % 40) - 15 AS change
+        FROM d, h
+    show:
+      type: heatmap
+      title: "scale_mid, filter_min, y reverse, cell { --gap }"
+      description: |
+        `scale_mid: 0` puts 0 in the middle of a diverging scale (Plotly zmid);
+        `filter_min: -10`, `filter_max: 20` leave the cells outside them blank (Grafana
+        filterValues).
+        `axes.y_axis.reverse` turns the rows around; `cell { --gap: 1 }` keeps a blank
+        column between cells.
+      x_column: hour
+      y_column: day
+      value_column: change
+      scale_mid: 0
+      filter_min: -10
+      filter_max: 20
+      axes: { y_axis: { reverse: true } }
+    style:
+      chart: { renderer: block, --color-scheme: rdbu }
+      cell: { --gap: 1 }

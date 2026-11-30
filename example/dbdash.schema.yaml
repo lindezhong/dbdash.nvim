@@ -892,6 +892,17 @@ definitions:
         description: >-
           heatmap, calendar: the value at the high end of the colors
           (default the largest value).
+      scale_mid:
+        type: number
+        description: >-
+          heatmap, calendar, bar: the middle of the colors, the range made
+          even around it (Plotly zmid).
+      filter_min:
+        type: number
+        description: "heatmap: cells below it left blank (Grafana)."
+      filter_max:
+        type: number
+        description: "heatmap: cells above it left blank (Grafana)."
       trend_line:
         const: linear
         description: >-
@@ -1962,7 +1973,8 @@ definitions:
           type: integer
           minimum: 0
           description: >-
-            bar, histogram: bar: columns or lines between categories.
+            bar, histogram: bar: columns or lines between categories;
+            heatmap: cell: columns between cells.
         "--position":
           enum: [right, bottom, top, left, end, inside]
           description: >-

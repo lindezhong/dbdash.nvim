@@ -1102,6 +1102,29 @@ T["heatmap: a 2D histogram (bins), counts and sums"] = function()
   eq({ #g.xs, #g.ys, total }, { 5, 5, 800 }) -- the sum of value_column
 end
 
+T["heatmap: scale_mid, filter_min / filter_max, y reverse, cell { --gap }"] = function()
+  local rs = resultset.new({
+    { name = "x", type = "string" },
+    { name = "y", type = "string" },
+    { name = "v", type = "integer" },
+  }, { { "a", "r", -10 }, { "b", "r", 50 }, { "a", "s", 90 }, { "b", "s", 10 } })
+  local show = { type = "heatmap", x_column = "x", y_column = "y", value_column = "v" }
+  local CS = require("dbdash.render.charts.lib.colorscale")
+  local ctx = { css = {
+    get = function()
+      return {}
+    end,
+  } }
+  local sc = CS.colors({ scale_mid = 0 }, { lo = -10, hi = 90 }, ctx) --[[@as table]]
+  eq({ sc.lo, sc.hi }, { -90, 90 }) -- even around 0 (Plotly zmid)
+  local H = require("dbdash.render.charts.heatmap.common")
+  local g = H.grid(rs, vim.tbl_extend("force", show, { filter_min = 0, filter_max = 60 }))
+  eq({ H.get(g, "a", "r"), H.get(g, "a", "s"), g.lo, g.hi }, { nil, nil, 10, 50 })
+  g = H.grid(rs, vim.tbl_extend("force", show, { axes = { y_axis = { reverse = true } } }))
+  eq(g.ys, { "s", "r" })
+  golden(show, rs, "gap", { cell = { ["--gap"] = 1 }, chart = { renderer = "block" } })
+end
+
 T["heatmap: color-steps, scale range, legend off"] = function()
   local rs = resultset.new({
     { name = "x", type = "string" },

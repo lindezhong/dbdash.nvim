@@ -1093,6 +1093,23 @@ configs (|dbdash-examples|). Every field has a tag:
             heatmap, calendar: the value at the high end of the colors
             (default the largest value).
 <
+                                          *dbdash-schema-show.scale_mid* >yaml
+        scale_mid:
+          type: number
+          description: >-
+            heatmap, calendar, bar: the middle of the colors, the range made
+            even around it (Plotly zmid).
+<
+                                         *dbdash-schema-show.filter_min* >yaml
+        filter_min:
+          type: number
+          description: "heatmap: cells below it left blank (Grafana)."
+<
+                                         *dbdash-schema-show.filter_max* >yaml
+        filter_max:
+          type: number
+          description: "heatmap: cells above it left blank (Grafana)."
+<
                                          *dbdash-schema-show.trend_line* >yaml
         trend_line:
           const: linear
@@ -2566,7 +2583,8 @@ configs (|dbdash-examples|). Every field has a tag:
             type: integer
             minimum: 0
             description: >-
-              bar, histogram: bar: columns or lines between categories.
+              bar, histogram: bar: columns or lines between categories;
+              heatmap: cell: columns between cells.
           "--position":
             enum: [right, bottom, top, left, end, inside]
             description: >-

@@ -242,6 +242,8 @@ dbdash-schema-show.delta_reference	dbdash-schema.txt	/*dbdash-schema-show.delta_
 dbdash-schema-show.description	dbdash-schema.txt	/*dbdash-schema-show.description*
 dbdash-schema-show.end_column	dbdash-schema.txt	/*dbdash-schema-show.end_column*
 dbdash-schema-show.fill_between	dbdash-schema.txt	/*dbdash-schema-show.fill_between*
+dbdash-schema-show.filter_max	dbdash-schema.txt	/*dbdash-schema-show.filter_max*
+dbdash-schema-show.filter_min	dbdash-schema.txt	/*dbdash-schema-show.filter_min*
 dbdash-schema-show.footer	dbdash-schema.txt	/*dbdash-schema-show.footer*
 dbdash-schema-show.format	dbdash-schema.txt	/*dbdash-schema-show.format*
 dbdash-schema-show.from_column	dbdash-schema.txt	/*dbdash-schema-show.from_column*
@@ -307,6 +309,7 @@ dbdash-schema-show.row_thresholds.column	dbdash-schema.txt	/*dbdash-schema-show.
 dbdash-schema-show.row_thresholds.steps	dbdash-schema.txt	/*dbdash-schema-show.row_thresholds.steps*
 dbdash-schema-show.sampling	dbdash-schema.txt	/*dbdash-schema-show.sampling*
 dbdash-schema-show.scale_max	dbdash-schema.txt	/*dbdash-schema-show.scale_max*
+dbdash-schema-show.scale_mid	dbdash-schema.txt	/*dbdash-schema-show.scale_mid*
 dbdash-schema-show.scale_min	dbdash-schema.txt	/*dbdash-schema-show.scale_min*
 dbdash-schema-show.separator	dbdash-schema.txt	/*dbdash-schema-show.separator*
 dbdash-schema-show.series_column	dbdash-schema.txt	/*dbdash-schema-show.series_column*

@@ -32,7 +32,15 @@ local M = {
   },
   -- chart { --color-scale, --color-steps }: the colors values go through (shared with
   -- calendar)
-  properties = P.pick({ "position", "color-scale", "color-steps", "color-scheme", "color-reverse" }),
+  -- cell { --gap: N }: blank columns between cells (ECharts itemStyle.borderWidth)
+  properties = P.pick({
+    "position",
+    "color-scale",
+    "color-steps",
+    "color-scheme",
+    "color-reverse",
+    "gap",
+  }),
 }
 
 return M
