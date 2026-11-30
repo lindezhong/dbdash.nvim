@@ -13,6 +13,7 @@ local C = require("dbdash.render.charts.lib.common")
 local L = require("dbdash.render.charts.lib.links")
 local W = require("dbdash.util.width")
 local N = require("dbdash.render.charts.lib.numbers")
+local F = require("dbdash.render.charts.lib.flows")
 
 local M = { name = "canvas" }
 
@@ -69,12 +70,6 @@ function M.columns(nodes, align)
   return col, last
 end
 
----Smoothstep from a to b at t (0..1): a band's curve.
-local function ease(a, b, t)
-  local s = t * t * (3 - 2 * t)
-  return a + (b - a) * s
-end
-
 ---The nodes' places, in pixels along the flow (n.a, from its start, on a cell's edge,
 ---`unit` pixels; `thick` its length) and across it (n.lo..n.hi, from the start edge), the
 ---fullest column filling 85% of `across` with `gap` pixels between a column's nodes; and
@@ -120,17 +115,9 @@ local function draw(ctx, show, nodes, links, scale, thick, put, cell, text)
     local x0, x1 = s.out_at, t.in_at
     s.out_at, t.in_at = x0 + h, x1 + h
     local a0, a1 = s.a + thick, t.a
-    local group = by_target and t.group or s.group
-    for a = a0, a1 - 1 do
-      local lo = ease(x0, x1, a1 > a0 and (a - a0) / (a1 - a0) or 0)
-      for x = math.floor(lo + 0.5), math.floor(lo + h - 0.5) do
-        if (a + x) % 2 == 0 then
-          put(a, x, group)
-        end
-      end
-    end
+    F.band(put, a0, a1, x0, x1, h, by_target and t.group or s.group, "curve")
     if vst.display ~= "none" then
-      local row, c = cell((a0 + a1) / 2, ease(x0, x1, 0.5) + h / 2)
+      local row, c = cell((a0 + a1) / 2, F.ease(x0, x1, 0.5) + h / 2)
       values[#values + 1] = { row = row, col = c, text = N.text(l.value, N.spec(show)) }
     end
   end
@@ -138,11 +125,7 @@ local function draw(ctx, show, nodes, links, scale, thick, put, cell, text)
     text(v.row, v.col - math.floor(W.width(v.text) / 2), v.text, vg)
   end
   for _, n in ipairs(nodes) do
-    for a = n.a, n.a + thick - 1 do
-      for x = math.floor(n.lo + 0.5), math.floor(n.hi - 0.5) do
-        put(a, x, n.group)
-      end
-    end
+    F.node(put, n.a, thick, n.lo, n.hi, n.group)
   end
 end
 
@@ -163,22 +146,11 @@ function M.draw(rs, show, ctx, vertical)
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local along, across = wpx, hpx
   local thick, gap = canvas.px_x * 2, canvas.px_y * 2 -- a node two columns; two lines apart
-  local put = function(a, x, g)
-    canvas:pixel(a, hpx - 1 - x, g)
-  end
-  local cell = function(a, x)
-    return math.floor(x / canvas.px_y), math.floor(a / canvas.px_x)
-  end
   if vertical then -- the flow down, across from the left
     along, across = hpx, wpx
     thick, gap = canvas.px_y, canvas.px_x * 4 -- a node a line; four columns apart
-    put = function(a, x, g)
-      canvas:pixel(x, hpx - 1 - a, g)
-    end
-    cell = function(a, x)
-      return math.floor(a / canvas.px_y), math.floor(x / canvas.px_x)
-    end
   end
+  local put, cell = F.orient(canvas, vertical)
   local unit = vertical and canvas.px_y or canvas.px_x
   local scale = place(ctx, show, nodes, col, last, along, across, thick, gap, unit)
   local function text(row, c, s, g)
