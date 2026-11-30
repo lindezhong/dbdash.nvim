@@ -890,6 +890,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --ticks                       gauge: about how many ticks
   --connect                     waterfall: connector: between (default) or
                                 spanning the bars
+  --color-by                    flame: name, self or value
   --tiling                      treemap: squarify, binary, slice, dice,
                                 slice-dice
   --orientation                 stat: several values side by side
@@ -2261,9 +2262,14 @@ The frames of a depth are in name order; a frame keeps a blank column from
 the next; its name and value are written in it when they fit (else its
 name). Style: `frame.<name>` / `frame[name=...] { color }` a name's frames
 (else a palette color picked by the name: the same name, the same color),
-`value` (`text-align`, `text-overflow: ellipsis`, `display: none`).
-Renderers: `flame` (default, the root at the bottom) and `icicle` (at the
-top). Example: `example/charts/flame.yaml`.
+`value` (`text-align`, `text-overflow: ellipsis`, `display: none`), `chart {
+--color-by }` (name, the default; self: each frame by its own value; value:
+by its whole; along `--color-scale` or `--color-scheme`, as a heat map's),
+`header` (the table's). Renderers: `flame` (default, the root at the
+bottom), `icicle` (at the top) and `table` (a line per function name: its
+frames' own values, self, and wholes, total, a frame inside one of its name
+counted once; the most self first, Grafana's flame graph table). Example:
+`example/charts/flame.yaml`.
 
 ------------------------------------------------------------------------------
 Sunburst                                              *dbdash-chart-sunburst*

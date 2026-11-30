@@ -1,6 +1,7 @@
 -- A flame graph's drawing, which flame (the root at the bottom) and icicle (at the top)
 -- share: a line per depth, each frame as wide as its value, a blank column after it, its
--- name written in it when it fits; a name's frames in one color.
+-- name written in it when it fits; a name's frames in one color, or each frame by its own
+-- value or its whole along a color scale (chart { --color-by: self | value }).
 local N = require("dbdash.render.charts.lib.numbers")
 local T = require("dbdash.render.charts.lib.tree")
 local C = require("dbdash.render.charts.lib.common")
@@ -23,6 +24,62 @@ local function color_of(ctx, show, name)
   return C.color(ctx, show, h % 8 + 1, nil, nil)
 end
 
+---Each frame's color: its name's (chart { --color-by: name }, the default), else its own
+---value's (self) or its whole's (value) along chart { --color-scale, --color-scheme }
+---(lib/colorscale; Grafana's flame graph colors by value).
+local function colors(ctx, show, nodes)
+  local by = ctx.css:get()["--color-by"] or "name"
+  if by == "name" then
+    return function(n)
+      return color_of(ctx, show, n.name)
+    end
+  end
+  local lo, hi
+  for _, n in ipairs(nodes) do
+    if n.depth > 0 then
+      lo, hi = math.min(lo or n[by], n[by]), math.max(hi or n[by], n[by])
+    end
+  end
+  local scale =
+    require("dbdash.render.charts.lib.colorscale").colors(show, { lo = lo or 0, hi = hi or 0 }, ctx)
+  return function(n)
+    return ctx.color(scale.color(n[by]))
+  end
+end
+
+---The functions of the tree (lib/tree): a row per name, its frames' own values added
+---(self) and their wholes (total; a frame inside one of its name counts once), the most
+---self first (Grafana's flame graph table).
+---@return { name: string, self: number, total: number }[]
+function M.functions(root)
+  local by, order = {}, {}
+  local function walk(n, open)
+    if n.depth > 0 then
+      local e = by[n.name]
+      if not e then
+        e = { name = n.name, self = 0, total = 0 }
+        by[n.name], order[#order + 1] = e, e
+      end
+      e.self = e.self + n.self
+      if not open[n.name] then
+        e.total = e.total + n.value
+      end
+    end
+    local inner = setmetatable({ [n.name] = n.depth > 0 or nil }, { __index = open })
+    for _, c in ipairs(n.children) do
+      walk(c, inner)
+    end
+  end
+  walk(root, {})
+  table.sort(order, function(a, b)
+    if a.self ~= b.self then
+      return a.self > b.self
+    end
+    return a.name < b.name
+  end)
+  return order
+end
+
 ---@param up boolean the root at the bottom (a flame graph), else at the top (an icicle)
 function M.render(rs, show, ctx, up)
   local root = T.build(rs, show, "all")
@@ -42,6 +99,7 @@ function M.render(rs, show, ctx, up)
   local rows = math.max(1, math.min(deepest + 1, ctx.height))
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
   local texts, f = {}, N.spec(show)
+  local color = colors(ctx, show, nodes)
   for _, n in ipairs(nodes) do
     if n.depth < rows then
       local c0 = math.floor(n.from * cols + 0.5)
@@ -51,7 +109,7 @@ function M.render(rs, show, ctx, up)
       end
       if c1 >= c0 then
         local row = up and rows - 1 - n.depth or n.depth
-        local group = color_of(ctx, show, n.name)
+        local group = color(n)
         for c = c0, c1 do
           g:put(row, c, "█", group)
         end

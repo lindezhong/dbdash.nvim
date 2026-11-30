@@ -63,6 +63,15 @@ M.connect = {
   damage = "repaint",
 }
 
+---chart { --color-by: name | self | value }: a flame graph's frames colored by their name,
+---or by their own value or their whole along a color scale.
+M["color-by"] = {
+  inherited = false,
+  initial = "name",
+  parse = syntax.enum("name", "self", "value"),
+  damage = "repaint",
+}
+
 ---chart { --tiling }: how a treemap lays its children out (d3's tilings): squarify, binary,
 ---slice, dice, slice-dice.
 M.tiling = {

@@ -1,0 +1,30 @@
+│function   self  total
+  ^ 0-8 DbDashAxis
+  ^ 8-22 DbDashAxis
+│scan         35     35
+  ^ 0-4 DbDashLabel
+  ^ 8-22 DbDashText
+│parse        30     30
+  ^ 0-5 DbDashLabel
+  ^ 8-22 DbDashText
+│fsync        25     25
+  ^ 0-5 DbDashLabel
+  ^ 8-22 DbDashText
+│plan         20     20
+  ^ 0-4 DbDashLabel
+  ^ 8-22 DbDashText
+│sort         15     15
+  ^ 0-4 DbDashLabel
+  ^ 8-22 DbDashText
+│main         10    140
+  ^ 0-4 DbDashLabel
+  ^ 8-22 DbDashText
+│write         5     30
+  ^ 0-5 DbDashLabel
+  ^ 8-22 DbDashText
+│exec          0     50
+  ^ 0-4 DbDashLabel
+  ^ 8-22 DbDashText
+│query         0    100
+  ^ 0-5 DbDashLabel
+  ^ 8-22 DbDashText

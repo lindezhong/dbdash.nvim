@@ -2501,6 +2501,12 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               waterfall: connector: between the bars or across them
               (Plotly connector.mode).
+          "--color-by":
+            enum: [name, self, value]
+            default: name
+            description: >-
+              chart (flame): frames by their name, or by their own value or
+              their whole along the color scale.
           "--tiling":
             enum: [squarify, binary, slice, dice, slice-dice]
             default: squarify

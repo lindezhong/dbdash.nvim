@@ -2600,6 +2600,29 @@ end
 
 local FLAME = { type = "flame", title = "CPU", path_column = "stack", value_column = "ms" }
 
+T["flame: --color-by self | value, the table renderer"] = function()
+  golden(
+    FLAME,
+    stacks(),
+    "color_by_self",
+    { chart = { ["--color-by"] = "self", ["--color-scheme"] = "reds" } }
+  )
+  golden(FLAME, stacks(), "functions", chart("table"))
+  local Fl = require("dbdash.render.charts.flame.common")
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "stack", type = "string" }, { name = "ms", type = "number" } },
+    { { "main;f;f;g", 10 }, { "main;f", 5 }, { "main;g", 3 } }
+  )
+  local rows = Fl.functions(require("dbdash.render.charts.lib.tree").build(rs, FLAME, "all"))
+  local by = {}
+  for _, r in ipairs(rows) do
+    by[r.name] = { r.self, r.total }
+  end
+  -- f inside f counts once in its total; g's frames add up
+  eq(by, { main = { 0, 18 }, f = { 5, 15 }, g = { 13, 13 } })
+  eq(rows[1].name, "g") -- the most self first
+end
+
 T["flame: folded stacks, flame and icicle, a name's color"] = function()
   golden(FLAME, stacks(), "stacks")
   golden(

@@ -70,3 +70,36 @@ panels:
       path_column: path
       value_column: mb
       separator: /
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10
+    show:
+      type: flame
+      title: "chart { --color-by: self }"
+      description: |
+        `chart { --color-by: self }` colors each frame by its own value along the color
+        scale (`--color-scheme: reds`): the hot frames stand out (`value`: by its whole;
+        `name`, the default, a color per name).
+      path_column: stack
+      value_column: ms
+      unit: ms
+    style:
+      chart: { --color-by: self, --color-scheme: reds }
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10
+    show:
+      type: flame
+      title: "renderer: table"
+      description: |
+        `chart { renderer: table }` lists the functions (Grafana's flame graph table): a line
+        per name, its frames' own values (self) and wholes (total), the most self first.
+      path_column: stack
+      value_column: ms
+      unit: ms
+    style:
+      chart: { renderer: table }
