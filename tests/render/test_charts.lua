@@ -2800,6 +2800,24 @@ T["sankey: nodes in columns, bands as wide as the flows"] = function()
   golden(SANKEY, funnel_links(), "funnel", { chart = { canvas = "block" } })
 end
 
+T["sankey: --link-color target, link-value"] = function()
+  local style = { chart = { ["--link-color"] = "target" }, ["link-value"] = { display = "block" } }
+  golden(SANKEY, funnel_links(), "link_color_values", style)
+  local by_source = render.render(funnel_links(), SANKEY, SIZE)
+  local by_target =
+    render.render(funnel_links(), SANKEY, vim.tbl_extend("force", SIZE, { style = style }))
+  local function groups(o)
+    return table.concat(
+      vim.tbl_map(function(h)
+        return h.group
+      end, o.hl),
+      ","
+    )
+  end
+  eq(groups(by_source) ~= groups(by_target), true)
+  eq(text_of(by_target):find("35", 1, true) ~= nil, true) -- signup → paid's value
+end
+
 T["links: nodes, pairs adding up; a sankey's cycle is an error"] = function()
   local L = require("dbdash.render.charts.lib.links")
   local nodes, links = L.build(funnel_links(), SANKEY)

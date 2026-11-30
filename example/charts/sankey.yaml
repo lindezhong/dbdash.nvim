@@ -97,3 +97,19 @@ panels:
       value_column: users
     style:
       chart: { canvas: ascii }
+  - query:
+      sql: |
+        SELECT 'visits' AS a, 'signup' AS b, 50 AS n UNION ALL SELECT 'visits', 'bounce', 20
+        UNION ALL SELECT 'signup', 'paid', 35 UNION ALL SELECT 'signup', 'churn', 15
+    show:
+      type: sankey
+      title: "--link-color: target, link-value"
+      description: |
+        `chart { --link-color: target }` draws each band in its target's color (where the
+        flow ends up); `link-value { display: block }` writes its value at its middle.
+      source_column: a
+      target_column: b
+      value_column: n
+    style:
+      chart: { --link-color: target }
+      link-value: { display: block }

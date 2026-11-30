@@ -788,6 +788,7 @@ Elements                                                 *dbdash-css-elements*
         threshold    thresholds_style's lines and bands (.<class>)
         bar[category][series]  one per bar (.<category>) > value
         connector    a waterfall's lines from total to total
+        link-value   a sankey band's value
         cell[x][y]   one per heat map cell
         stat         one per value (value_columns) > value (.<threshold
                      class>), unit, label, delta (.up, .down, .same),
@@ -891,6 +892,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --connect                     waterfall: connector: between (default) or
                                 spanning the bars
   --color-by                    flame: name, self or value
+  --link-color                  sankey: source (default) or target
   --tiling                      treemap: squarify, binary, slice, dice,
                                 slice-dice
   --orientation                 stat: several values side by side
@@ -2370,10 +2372,12 @@ an error naming them. Fields:
   value_column   its weight (default 1 per row; rows without a positive
                  one are left out)
 
-Style: a node is a series (`series.<name> { color }`, else the palette's),
-its bands out in its color; `label` (the names: right of a node, left of
-the last column's). Renderer: `canvas` (braille by default; quadrant,
-block, halfblock, ascii). Example: `example/charts/sankey.yaml`.
+Style: a node is a series (`series.<name> { color }`, else the palette's), its
+bands out in its color (`chart { --link-color: target }`: a band in its
+target's); `label` (the names: right of a node, left of the last column's),
+`link-value` (`display: block`: each band's value at its middle). Renderer:
+`canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
+`example/charts/sankey.yaml`.
 
 ------------------------------------------------------------------------------
 Graph                                                    *dbdash-chart-graph*

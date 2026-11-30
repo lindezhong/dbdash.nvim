@@ -2518,6 +2518,11 @@ configs (|dbdash-examples|). Every field has a tag:
             description: >-
               chart (flame): frames by their name, or by their own value or
               their whole along the color scale.
+          "--link-color":
+            enum: [source, target]
+            default: source
+            description: >-
+              chart (sankey): a band in its source's or its target's color.
           "--tiling":
             enum: [squarify, binary, slice, dice, slice-dice]
             default: squarify

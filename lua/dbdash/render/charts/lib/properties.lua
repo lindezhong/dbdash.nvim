@@ -72,6 +72,15 @@ M["color-by"] = {
   damage = "repaint",
 }
 
+---chart { --link-color: source | target }: a flow's band in its source's or its target's
+---color (sankey; ECharts lineStyle.color).
+M["link-color"] = {
+  inherited = false,
+  initial = "source",
+  parse = syntax.enum("source", "target"),
+  damage = "repaint",
+}
+
 ---chart { --tiling }: how a treemap lays its children out (d3's tilings): squarify, binary,
 ---slice, dice, slice-dice.
 M.tiling = {

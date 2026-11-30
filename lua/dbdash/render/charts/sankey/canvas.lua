@@ -9,6 +9,7 @@
 local C = require("dbdash.render.charts.lib.common")
 local L = require("dbdash.render.charts.lib.links")
 local W = require("dbdash.util.width")
+local N = require("dbdash.render.charts.lib.numbers")
 
 local M = { name = "canvas" }
 
@@ -47,6 +48,22 @@ end
 local function ease(a, b, t)
   local s = t * t * (3 - 2 * t)
   return a + (b - a) * s
+end
+
+---The names: right of a node (left of the last column's), on its middle line.
+local function write_names(ctx, canvas, nodes, col, last)
+  local lg = ctx.css:hl("label")
+  local hpx = canvas:height_px()
+  for _, n in ipairs(nodes) do
+    local row = math.max(
+      0,
+      math.min(canvas.rows - 1, math.floor((hpx - (n.top + n.bottom) / 2) / canvas.px_y))
+    )
+    local cell = math.floor(n.x / canvas.px_x)
+    local name = W.truncate(n.name, math.max(4, math.floor(canvas.cols / (last + 2))))
+    local at = col[n] == last and cell - W.width(name) - 1 or cell + 3
+    canvas:text(row, math.max(0, at), name, lg)
+  end
 end
 
 function M.render(rs, show, ctx)
@@ -92,23 +109,41 @@ function M.render(rs, show, ctx)
       y = n.bottom - gap
     end
   end
-  -- the bands, then the nodes over them
+  -- the bands, then the nodes over them; a band in its source's color (chart {
+  -- --link-color: target }: its target's), its value at its middle (link-value)
+  local by_target = ctx.css:get()["--link-color"] == "target"
+  local vst, vg = ctx.css:get("link-value"), ctx.css:hl("link-value")
+  local values = {}
   for _, l in ipairs(links) do
     local s, t = l.source, l.target
     local h = l.value * scale
     local y0, y1 = s.out_at, t.in_at
     s.out_at, t.in_at = y0 - h, y1 - h
     local x0, x1 = s.x + node_w, t.x
+    local group = by_target and t.group or s.group
     for x = x0, x1 - 1 do
       local tt = x1 > x0 and (x - x0) / (x1 - x0) or 0
       local top = ease(y0, y1, tt)
       -- a band's pixels every other one (a checker), lighter than its nodes
       for y = math.floor(top - h + 0.5), math.floor(top - 0.5) do
         if (x + y) % 2 == 0 then
-          canvas:pixel(x, y, s.group)
+          canvas:pixel(x, y, group)
         end
       end
     end
+    if vst.display ~= "none" then
+      local mx = (x0 + x1) / 2
+      local my = ease(y0, y1, 0.5) - h / 2
+      values[#values + 1] = {
+        row = math.max(0, math.min(rows - 1, math.floor((hpx - my) / canvas.px_y))),
+        col = math.floor(mx / canvas.px_x),
+        text = N.text(l.value, N.spec(show)),
+      }
+    end
+  end
+  for _, v in ipairs(values) do
+    local c = math.max(0, math.min(cols - W.width(v.text), v.col - math.floor(W.width(v.text) / 2)))
+    canvas:text(v.row, c, v.text, vg)
   end
   for _, n in ipairs(nodes) do
     for x = n.x, n.x + node_w - 1 do
@@ -117,16 +152,7 @@ function M.render(rs, show, ctx)
       end
     end
   end
-  -- the names: right of a node (left of the last column's), on its middle line
-  local lg = ctx.css:hl("label")
-  for _, n in ipairs(nodes) do
-    local row =
-      math.max(0, math.min(rows - 1, math.floor((hpx - (n.top + n.bottom) / 2) / canvas.px_y)))
-    local cell = math.floor(n.x / canvas.px_x)
-    local name = W.truncate(n.name, math.max(4, math.floor(cols / (last + 2))))
-    local at = col[n] == last and cell - W.width(name) - 1 or cell + 3
-    canvas:text(row, math.max(0, at), name, lg)
-  end
+  write_names(ctx, canvas, nodes, col, last)
   local body, body_hl = canvas:render()
   for i, l in ipairs(body) do
     body[i] = l:gsub("⠀+$", "")
