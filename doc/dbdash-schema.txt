@@ -810,6 +810,20 @@ configs (|dbdash-examples|). Every field has a tag:
               default: linear
               description: "splom: the dimension's axis (Plotly axis.type)."
 <
+                                            *dbdash-schema-series.order* >yaml
+            order:
+              enum: [data, asc, desc]
+              default: data
+              description: "parcats: its categories' order (categoryorder)."
+<
+                                       *dbdash-schema-series.categories* >yaml
+            categories:
+              type: array
+              items: { type: [string, number] }
+              description: >-
+                parcats: these categories first, in this order (Plotly
+                categoryarray).
+<
                                         *dbdash-schema-series.transform* >yaml
             transform:
               enum: [negative]
@@ -912,6 +926,7 @@ configs (|dbdash-examples|). Every field has a tag:
             - traces
             - contour
             - splom
+            - parcats
             - parallel
             - sankey
             - graph
@@ -1588,6 +1603,14 @@ configs (|dbdash-examples|). Every field has a tag:
                                   *dbdash-schema-show.filter.tags.value* >yaml
                   value: { type: string }
 <
+                                         *dbdash-schema-show.sort_paths* >yaml
+        sort_paths:
+          enum: [forward, backward]
+          default: forward
+          description: >-
+            parcats: the paths in a category by their categories from the
+            first dimension on, or from the last (Plotly sortpaths).
+<
                                        *dbdash-schema-show.matches_only* >yaml
         matches_only:
           type: boolean
@@ -1780,8 +1803,8 @@ configs (|dbdash-examples|). Every field has a tag:
         color_column:
           type: string
           description: >-
-            scatter, bubble, parallel, splom: a series per value of this
-            column (its color, the legend).
+            scatter, bubble, parallel, splom, parcats: a series per value of
+            this column (its color, the legend).
 <
                                                *dbdash-schema-show.bins* >yaml
         bins:
@@ -1916,8 +1939,9 @@ configs (|dbdash-examples|). Every field has a tag:
         color_by_column:
           type: string
           description: >-
-            parallel: each line, scatter, bubble, splom: each point colored by
-            its number along a color scale (Plotly line.color, marker.color).
+            parallel, parcats: each line or path, scatter, bubble, splom: each
+            point colored by its number along a color scale (Plotly
+            line.color, marker.color).
 <
                                          *dbdash-schema-show.max_column* >yaml
         max_column:
@@ -2227,7 +2251,7 @@ configs (|dbdash-examples|). Every field has a tag:
             required: [type]
           then: { required: [source_column, target_column] }
         - if:
-            properties: { type: { enum: [parallel, splom] } }
+            properties: { type: { enum: [parallel, splom, parcats] } }
             required: [type]
           then: { required: [y_columns] }
         - if: { properties: { type: { const: radar } }, required: [type] }
@@ -2976,6 +3000,14 @@ configs (|dbdash-examples|). Every field has a tag:
             enum: [both, lower, upper]
             default: both
             description: "chart (splom): the panels shown off the diagonal."
+          "--shape":
+            enum: [curve, linear]
+            default: curve
+            description: "chart (parcats): the bands curved or straight."
+          "--bundle-colors":
+            type: boolean
+            default: false
+            description: "chart (parcats): a color's paths together."
           "--coloring":
             enum: [fill, heatmap, lines, none]
             default: fill

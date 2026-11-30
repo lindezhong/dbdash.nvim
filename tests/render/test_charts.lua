@@ -3815,4 +3815,50 @@ T["splom: dimensions (category, log), diagonal, half, colors"] = function()
   eq(o.lines[1], "(a scatter plot matrix needs two y_columns or more)")
 end
 
+local function passengers()
+  local rows = {}
+  local classes, sexes = { "1st", "2nd", "3rd", "crew" }, { "male", "female" }
+  for i = 1, 40 do
+    rows[#rows + 1] = {
+      classes[i % 4 + 1],
+      sexes[(i * 7) % 2 + 1],
+      i % 5 == 0 and "child" or "adult",
+      (i * 3) % 5 > 1 and "yes" or "no",
+    }
+  end
+  return require("dbdash.db.resultset").new({
+    { name = "class", type = "string" },
+    { name = "sex", type = "string" },
+    { name = "age", type = "string" },
+    { name = "survived", type = "string" },
+  }, rows)
+end
+
+T["parcats: dimensions, paths, sort_paths, bundle, shapes"] = function()
+  local Pc = require("dbdash.render.charts.parcats.canvas")
+  local dims = Pc.dimensions(passengers(), {
+    y_columns = { { column = "class", categories = { "crew" }, order = "asc" }, "sex" },
+  })
+  eq(dims[1].categories, { "crew", "1st", "2nd", "3rd" })
+  eq(dims[2].categories, { "female", "male" })
+  local paths = Pc.paths(passengers(), { color_column = "survived" }, dims, false)
+  local total = 0
+  for _, p in ipairs(paths) do
+    total = total + p.count
+  end
+  eq(total, 40)
+  eq(paths[1].cats[1] <= paths[#paths].cats[1], true) -- forward: by the first dimension
+  local back = Pc.paths(passengers(), { sort_paths = "backward" }, dims, false)
+  eq(back[1].cats[2] <= back[#back].cats[2], true)
+  local show =
+    { type = "parcats", y_columns = { "class", "sex", "age" }, color_column = "survived" }
+  golden(show, passengers(), "titanic")
+  golden(
+    show,
+    passengers(),
+    "linear_bundled",
+    { chart = { ["--shape"] = "linear", ["--bundle-colors"] = true } }
+  )
+end
+
 return T

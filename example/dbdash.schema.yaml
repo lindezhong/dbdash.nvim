@@ -673,6 +673,16 @@ definitions:
             enum: [linear, log]
             default: linear
             description: "splom: the dimension's axis (Plotly axis.type)."
+          order:
+            enum: [data, asc, desc]
+            default: data
+            description: "parcats: its categories' order (categoryorder)."
+          categories:
+            type: array
+            items: { type: [string, number] }
+            description: >-
+              parcats: these categories first, in this order (Plotly
+              categoryarray).
           transform:
             enum: [negative]
             description: >-
@@ -756,6 +766,7 @@ definitions:
           - traces
           - contour
           - splom
+          - parcats
           - parallel
           - sankey
           - graph
@@ -1225,6 +1236,12 @@ definitions:
                 key: { type: string }
                 op: { $ref: "#/definitions/span_op" }
                 value: { type: string }
+      sort_paths:
+        enum: [forward, backward]
+        default: forward
+        description: >-
+          parcats: the paths in a category by their categories from the
+          first dimension on, or from the last (Plotly sortpaths).
       matches_only:
         type: boolean
         default: false
@@ -1362,8 +1379,8 @@ definitions:
       color_column:
         type: string
         description: >-
-          scatter, bubble, parallel, splom: a series per value of this
-          column (its color, the legend).
+          scatter, bubble, parallel, splom, parcats: a series per value of
+          this column (its color, the legend).
       bins:
         description: >-
           histogram: how many bins (default Sturges' rule); heatmap: a 2D
@@ -1458,8 +1475,9 @@ definitions:
       color_by_column:
         type: string
         description: >-
-          parallel: each line, scatter, bubble, splom: each point colored by
-          its number along a color scale (Plotly line.color, marker.color).
+          parallel, parcats: each line or path, scatter, bubble, splom: each
+          point colored by its number along a color scale (Plotly
+          line.color, marker.color).
       max_column:
         type: string
         description: >-
@@ -1677,7 +1695,7 @@ definitions:
           required: [type]
         then: { required: [source_column, target_column] }
       - if:
-          properties: { type: { enum: [parallel, splom] } }
+          properties: { type: { enum: [parallel, splom, parcats] } }
           required: [type]
         then: { required: [y_columns] }
       - if: { properties: { type: { const: radar } }, required: [type] }
@@ -2294,6 +2312,14 @@ definitions:
           enum: [both, lower, upper]
           default: both
           description: "chart (splom): the panels shown off the diagonal."
+        "--shape":
+          enum: [curve, linear]
+          default: curve
+          description: "chart (parcats): the bands curved or straight."
+        "--bundle-colors":
+          type: boolean
+          default: false
+          description: "chart (parcats): a color's paths together."
         "--coloring":
           enum: [fill, heatmap, lines, none]
           default: fill

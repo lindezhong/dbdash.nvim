@@ -1,0 +1,95 @@
+│class                              sex                               age
+  ^ 0-5 DbDashHeader
+  ^ 35-38 DbDashHeader
+  ^ 69-72 DbDashHeader
+│⣿⣿⢕2nd⢕⢕⢕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⢕⣿⣿⢕⢕⢕⢕⢕⢕⢕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠕⢕⣿⣿
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-12 DbDashText
+  ^ 12-21 DbDashSeries2
+  ^ 21-99 DbDashSeries1
+  ^ 99-105 DbDashMuted
+  ^ 105-204 DbDashSeries1
+  ^ 204-210 DbDashMuted
+│⠉⠉⠁⠁⠁⠁⠁⠁⠁⠁⠑⠑⠑⠑⠑⠑⠑⠑⠑⠑⠑⠐⠔⠔⠔⠔⠔⠔⢔⢔⢔⢔⠔⢕⢕⣿⣿⢕female⢑⢑⢕⠕⠕⠕⠕⠕⠕⠕⠕⠕⠔⢔⢔⢔⢔⢔⢔⢔adult⢕⣿⣿
+  ^ 0-6 DbDashMuted
+  ^ 6-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-114 DbDashSeries2
+  ^ 114-120 DbDashText
+  ^ 120-129 DbDashSeries2
+  ^ 129-180 DbDashSeries1
+  ^ 180-185 DbDashText
+  ^ 185-188 DbDashSeries1
+  ^ 188-194 DbDashMuted
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⠕⠕⢑⢁⢅⠔⠔⠑⠛⠛⠑⠑⠅⠅⢑⢐⠔⠔⢐⠐⠀⠅⠅⠅⢅⢅⢔⢔⢔⢔⢔⢕⠕⠕⠕⢅⢅⢄⢄⢄⢄⢔⢕⣿⣿
+  ^ 66-87 DbDashSeries1
+  ^ 87-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-141 DbDashSeries2
+  ^ 144-210 DbDashSeries2
+  ^ 210-216 DbDashMuted
+│⣶⣶⢔3rd⢔⢄⢄⢄⢄⢄⢄⢄⢀⢀⢀⢀⢀⢄⢔⠔⠕⢑⢁⢅⠔⠔⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢁⢅⢔⢔⢕⠕⢕⢕⢕⢕⢁⢅⢄⢔⢔⢔⠔⠕⢕⢑⢑⠅⠕⠕⢑⢐⢐⠿⠿
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries1
+  ^ 9-12 DbDashText
+  ^ 12-63 DbDashSeries1
+  ^ 63-87 DbDashSeries2
+  ^ 120-123 DbDashSeries1
+  ^ 123-156 DbDashSeries2
+  ^ 156-174 DbDashSeries1
+  ^ 174-204 DbDashSeries2
+  ^ 204-210 DbDashMuted
+│⠛⠛⠑⠑⠑⠑⠔⠔⠕⠕⢅⢅⢅⢅⢕⢕⢕⢑⢕⠕⠕⠑⠕⠕⠕⠕⠕⠕⢔⢔⢔⢔⢔⢔⢄⣤⣤⢔⢔⠔⢕⢕⢑⢕⢅⢕⢔⢔⠔⢕⢕⢑⠕⠕⠕⢕⢕⢐⢅⠅⢅⢐⠐⠐⠁⠁⠁⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-75 DbDashSeries2
+  ^ 75-105 DbDashSeries1
+  ^ 105-111 DbDashMuted
+  ^ 111-147 DbDashSeries1
+  ^ 147-201 DbDashSeries2
+│⠀⠀⠀⠀⠀⢀⢀⢄⢔⠔⢕⢑⢅⠕⠔⠑⠁⠁⠁⠑⠑⠑⠑⠐⠔⠔⠔⢄⢄⢄⢄⢄⢄⢔⢔⣿⣿⢕male⢅⢑⢑⠐⠅⠅⠕⠐⠐⠀⠁⠁⠁⠀⠀⠀⠀⠁⠁⠐⠐⠅⠕⢐⠀⠄⢄⢀⣀⣀
+  ^ 15-30 DbDashSeries1
+  ^ 30-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-114 DbDashSeries2
+  ^ 114-118 DbDashText
+  ^ 118-145 DbDashSeries2
+  ^ 148-157 DbDashSeries2
+  ^ 169-190 DbDashSeries2
+  ^ 193-202 DbDashSeries2
+  ^ 202-208 DbDashMuted
+│⣤⣤⢔⠔⢕⢑⢅⠕⠔⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢄⢔⠔⠕⠕⢑⢁⢁⢅⠅⠿⠿⠕⠕⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅⠅child⠕⠿⠿
+  ^ 0-6 DbDashMuted
+  ^ 6-12 DbDashSeries1
+  ^ 12-36 DbDashSeries2
+  ^ 66-90 DbDashSeries1
+  ^ 90-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-192 DbDashSeries2
+  ^ 192-197 DbDashText
+  ^ 197-200 DbDashSeries2
+  ^ 200-206 DbDashMuted
+│⠛⠛⠑crew⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⠔⠕⢑⢑⢁⢅⠔⠔⠔⠑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-13 DbDashText
+  ^ 37-58 DbDashSeries1
+  ^ 58-91 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⢀⢀⢀⢄⢔⢔⠕⢕⢑⢅⢅⠕⠔⠐⠑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 21-42 DbDashSeries1
+  ^ 42-75 DbDashSeries2
+│⣤⣤⢄⢄⢔⠔⢕⢕⢕⢅⠕⠔⠑⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-18 DbDashSeries1
+  ^ 18-48 DbDashSeries2
+│⠿⠿⠕1st⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-12 DbDashText
+  ^ 12-18 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│■ yes  ■ no
+  ^ 0-3 DbDashSeries1
+  ^ 4-7 DbDashLegend
+  ^ 9-12 DbDashSeries2
+  ^ 13-15 DbDashLegend

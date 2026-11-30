@@ -1,0 +1,120 @@
+│class                              sex                               age
+  ^ 0-5 DbDashHeader
+  ^ 35-38 DbDashHeader
+  ^ 69-72 DbDashHeader
+│⣿⣿⢕2nd⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-12 DbDashText
+  ^ 12-99 DbDashSeries2
+  ^ 99-105 DbDashMuted
+  ^ 105-204 DbDashSeries2
+  ^ 204-210 DbDashMuted
+│⠉⠉⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⢁⢁⢅⢕⢕⢕⢕⣿⣿⢕female⢔⢔⢔⢔⢄⢄⢄⢄⢄⢄⢄⢄⢀⢀⢀⢀⢀⢄⢄⢔adult⢕⣿⣿
+  ^ 0-6 DbDashMuted
+  ^ 6-87 DbDashSeries2
+  ^ 87-105 DbDashSeries1
+  ^ 105-111 DbDashMuted
+  ^ 111-114 DbDashSeries1
+  ^ 114-120 DbDashText
+  ^ 120-156 DbDashSeries1
+  ^ 156-180 DbDashSeries2
+  ^ 180-185 DbDashText
+  ^ 185-188 DbDashSeries2
+  ^ 188-194 DbDashMuted
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⢕⢕⠕⠕⠑⠑⠑⠑⠛⠛⠑⠑⠑⠑⠑⠅⠅⢁⢁⠁⠁⠑⠕⢑⠑⢑⢑⢕⢕⢕⢕⢕⠕⠕⠕⠕⠕⠕⠕⠕⠕⢕⢕⣿⣿
+  ^ 66-72 DbDashSeries2
+  ^ 72-81 DbDashSeries1
+  ^ 81-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-138 DbDashSeries2
+  ^ 138-210 DbDashSeries1
+  ^ 210-216 DbDashMuted
+│⣶⣶⢔3rd⢔⢔⢔⢔⢄⢄⢄⢄⢄⢄⢀⢀⢀⢀⢔⢔⢕⠕⠕⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢁⢑⢔⢔⢔⢕⠕⠕⠕⢁⢁⢀⢀⢄⢄⢔⢔⢔⢕⢕⢕⢕⠕⠕⠿⠿
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries1
+  ^ 9-12 DbDashText
+  ^ 12-48 DbDashSeries1
+  ^ 48-51 DbDashSeries2
+  ^ 51-60 DbDashSeries1
+  ^ 60-63 DbDashSeries2
+  ^ 63-66 DbDashSeries1
+  ^ 66-78 DbDashSeries2
+  ^ 129-132 DbDashSeries1
+  ^ 132-150 DbDashSeries2
+  ^ 150-153 DbDashSeries1
+  ^ 153-159 DbDashSeries2
+  ^ 159-186 DbDashSeries1
+  ^ 186-198 DbDashSeries2
+  ^ 198-201 DbDashSeries1
+  ^ 201-204 DbDashSeries2
+  ^ 204-210 DbDashMuted
+│⠛⠛⠑⠑⠑⠑⠑⠑⠑⠑⠑⠑⠕⠕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢔⢔⢔⢔⢔⢔⢔⢄⢄⢄⣤⣤⢄⢄⢔⢔⢔⢔⢕⢕⠕⠕⠑⢑⢁⢁⢄⢕⢔⢔⢕⢕⠕⠕⢕⢑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-45 DbDashSeries2
+  ^ 45-54 DbDashSeries1
+  ^ 54-57 DbDashSeries2
+  ^ 57-60 DbDashSeries1
+  ^ 60-63 DbDashSeries2
+  ^ 63-66 DbDashSeries1
+  ^ 66-75 DbDashSeries2
+  ^ 75-105 DbDashSeries1
+  ^ 105-111 DbDashMuted
+  ^ 111-126 DbDashSeries1
+  ^ 126-144 DbDashSeries2
+  ^ 144-162 DbDashSeries1
+  ^ 162-168 DbDashSeries2
+  ^ 168-171 DbDashSeries1
+  ^ 171-192 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢀⢔⢔⢕⢕⠕⠑⠁⠀⠀⠀⠁⠁⠁⠁⠁⠑⠑⠑⠑⢑⢑⢑⢑⢕⣿⣿⢕male⢅⢔⢔⢔⢕⢕⠕⠕⠕⢑⢁⢁⢁⢀⢀⢁⠑⠐⠄⠅⢑⠐⠄⠄⢀⢀⢀⢀⣀⣀
+  ^ 24-30 DbDashSeries2
+  ^ 30-42 DbDashSeries1
+  ^ 42-54 DbDashSeries2
+  ^ 63-90 DbDashSeries2
+  ^ 90-105 DbDashSeries1
+  ^ 105-111 DbDashMuted
+  ^ 111-114 DbDashSeries1
+  ^ 114-118 DbDashText
+  ^ 118-127 DbDashSeries1
+  ^ 127-148 DbDashSeries2
+  ^ 148-151 DbDashSeries1
+  ^ 151-202 DbDashSeries2
+  ^ 202-208 DbDashMuted
+│⣤⣤⢄⢔⢔⢔⢔⢕⢕⢕⠕⠕⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⢕⢕⢕⢕⠕⠕⠕⠿⠿⠕⠕⠕⠕⠕⠅⠅⠅⠅⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠄⠅⠅⠅⠅⠅child⠕⠿⠿
+  ^ 0-6 DbDashMuted
+  ^ 6-24 DbDashSeries1
+  ^ 24-36 DbDashSeries2
+  ^ 36-39 DbDashSeries1
+  ^ 39-42 DbDashSeries2
+  ^ 69-81 DbDashSeries1
+  ^ 81-105 DbDashSeries2
+  ^ 105-111 DbDashMuted
+  ^ 111-192 DbDashSeries2
+  ^ 192-197 DbDashText
+  ^ 197-200 DbDashSeries2
+  ^ 200-206 DbDashMuted
+│⠛⠛⠑crew⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⢕⢕⠕⠕⠑⠁⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-13 DbDashText
+  ^ 13-19 DbDashSeries2
+  ^ 43-55 DbDashSeries1
+  ^ 55-82 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⢀⢄⢔⢔⢕⢕⠕⠕⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 33-45 DbDashSeries1
+  ^ 45-69 DbDashSeries2
+│⣤⣤⢄⢄⢄⢄⢄⢔⢔⢔⢕⢕⠕⠕⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-27 DbDashSeries1
+  ^ 27-51 DbDashSeries2
+│⠿⠿⠕1st⠕⠑⠑⠁⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 0-6 DbDashMuted
+  ^ 6-9 DbDashSeries2
+  ^ 9-12 DbDashText
+  ^ 12-27 DbDashSeries2
+│⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
+│■ yes  ■ no
+  ^ 0-3 DbDashSeries1
+  ^ 4-7 DbDashLegend
+  ^ 9-12 DbDashSeries2
+  ^ 13-15 DbDashLegend

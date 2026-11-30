@@ -44,6 +44,7 @@ dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
 dbdash-chart-line	dbdash.txt	/*dbdash-chart-line*
 dbdash-chart-numbers	dbdash.txt	/*dbdash-chart-numbers*
 dbdash-chart-parallel	dbdash.txt	/*dbdash-chart-parallel*
+dbdash-chart-parcats	dbdash.txt	/*dbdash-chart-parcats*
 dbdash-chart-pie	dbdash.txt	/*dbdash-chart-pie*
 dbdash-chart-radar	dbdash.txt	/*dbdash-chart-radar*
 dbdash-chart-sankey	dbdash.txt	/*dbdash-chart-sankey*
@@ -191,12 +192,14 @@ dbdash-schema-query.timeout	dbdash-schema.txt	/*dbdash-schema-query.timeout*
 dbdash-schema-query.transform	dbdash-schema.txt	/*dbdash-schema-query.transform*
 dbdash-schema-runtimepath	dbdash-schema.txt	/*dbdash-schema-runtimepath*
 dbdash-schema-series.axis	dbdash-schema.txt	/*dbdash-schema-series.axis*
+dbdash-schema-series.categories	dbdash-schema.txt	/*dbdash-schema-series.categories*
 dbdash-schema-series.column	dbdash-schema.txt	/*dbdash-schema-series.column*
 dbdash-schema-series.error_column	dbdash-schema.txt	/*dbdash-schema-series.error_column*
 dbdash-schema-series.error_high_column	dbdash-schema.txt	/*dbdash-schema-series.error_high_column*
 dbdash-schema-series.error_low_column	dbdash-schema.txt	/*dbdash-schema-series.error_low_column*
 dbdash-schema-series.label	dbdash-schema.txt	/*dbdash-schema-series.label*
 dbdash-schema-series.mark	dbdash-schema.txt	/*dbdash-schema-series.mark*
+dbdash-schema-series.order	dbdash-schema.txt	/*dbdash-schema-series.order*
 dbdash-schema-series.scale	dbdash-schema.txt	/*dbdash-schema-series.scale*
 dbdash-schema-series.stack_group	dbdash-schema.txt	/*dbdash-schema-series.stack_group*
 dbdash-schema-series.transform	dbdash-schema.txt	/*dbdash-schema-series.transform*
@@ -355,6 +358,7 @@ dbdash-schema-show.size_range	dbdash-schema.txt	/*dbdash-schema-show.size_range*
 dbdash-schema-show.sort	dbdash-schema.txt	/*dbdash-schema-show.sort*
 dbdash-schema-show.sort.column	dbdash-schema.txt	/*dbdash-schema-show.sort.column*
 dbdash-schema-show.sort.order	dbdash-schema.txt	/*dbdash-schema-show.sort.order*
+dbdash-schema-show.sort_paths	dbdash-schema.txt	/*dbdash-schema-show.sort_paths*
 dbdash-schema-show.source_column	dbdash-schema.txt	/*dbdash-schema-show.source_column*
 dbdash-schema-show.span_id_column	dbdash-schema.txt	/*dbdash-schema-show.span_id_column*
 dbdash-schema-show.span_mode	dbdash-schema.txt	/*dbdash-schema-show.span_mode*

@@ -818,6 +818,8 @@ Elements                                                 *dbdash-css-elements*
         line, level-label, region   a contour's lines, their values, a
                      constraint's area
         diagonal     a splom's histograms (label: its dimensions' names)
+        category     a parcats' categories' blocks; dimension: their
+                     dimensions' names
         span         traces: one per span shown (.error, .critical,
                      .match); trace (a header), critical (▌), event (◆),
                      duration
@@ -945,6 +947,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --coloring                    contour: fill, heatmap, lines, none
   --diagonal                    splom: histogram, label, none
   --half                        splom: both, lower, upper
+  --shape                       parcats: curve, linear
+  --bundle-colors               parcats: a color's paths together
   --sort                        legend: name, or one of legend_calcs
   --sort-desc                   legend: --sort from the largest
   --color-scale                 heatmap, calendar, bar: "#rrggbb" stops,
@@ -1043,6 +1047,7 @@ left out.
   traces     a trace's spans along its time      span_id, start, duration
   contour    a grid's contour lines and bands    x_column, y_column, value
   splom      every pair of measures as a scatter y_columns
+  parcats    rows' paths through categories      y_columns
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
@@ -2598,6 +2603,44 @@ color_by_column as a heat map's (`--color-scale`, `--color-scheme`, ...);
 content }` (a marker character, else a dot; `color`), `label` (the names),
 `legend`. Renderer: `canvas` (braille by default; quadrant, block,
 halfblock, ascii). Example: `example/charts/splom.yaml`.
+
+------------------------------------------------------------------------------
+Parallel categories                                    *dbdash-chart-parcats*
+
+The rows' paths through each dimension's categories (Plotly parcats): a
+column per dimension, its categories stacked as tall as their rows, a band
+per path from one dimension's category to the next's: >
+    class                          sex                           age
+    ⣿⣿⢕2nd⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⢕⣿⣿
+    ⠉⠉⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⠁⢁⢁⢅⢅⢕⢕⢕⣿⣿⢕female⢔⢔⢄⢄⢄⢄⢄⢄⢄⢄⢀⢀⢀⢀⢄⢄adult⢕⣿⣿
+    ⣶⣶⢔3rd⢔⢔⢔⢄⢄⢄⢄⢄⢀⢀⢀⢀⢔⢔⢕⠕⠑⠁⠁               ⢀⢁⢕⢔⢔⢕⠕⠕⢕⠁⢁⢀⢀⢄⢔⢔⢔⢕⢕⢕⠕⠕⠿⠿
+            ⢀⢀⢔⢔⢕⠕⠕⠁⠁  ⠁⠁⠁⠁⠑⠑⠑⢑⢑⢑⢑⢕⣿⣿⢕male⢔⢔⢔⢕⢕⠕⠕⢑⢁⢁⢁⢀⢀⢁⠐ ⠅⢑ ⠄⢄⢀⢀⢀⣀⣀
+    ⠛⠛⠑crew⠁       ⢀⢀⢄⢔⢕⢕⠕⠕⠑⠁⠁⠁                      ⠄⠅⠅⠅child⠕⠿⠿
+<Data: a row per thing (or a count per combination, value_column): >yaml
+  show: { type: parcats, y_columns: [class, sex, age],
+          color_column: survived }
+<Fields:
+
+  y_columns       the dimensions (two or more): a column, or `{ column,
+                  label, order: data | asc | desc, categories: [...] }`
+                  (the categories in order of appearance, sorted, or
+                  these first; Plotly categoryorder, categoryarray)
+  value_column    how many each row counts (default 1)
+  color_column    a series per value: a path in its color, a legend
+  color_by_column a path's color along a color scale, the scale under it
+                  (Plotly line.color)
+  sort_paths      forward (default: the paths in a category by their
+                  categories from the first dimension on) or backward (from
+                  the last; Plotly sortpaths)
+
+Style: `chart { --shape: curve | linear }` the bands' shape (Plotly
+line.shape), `--bundle-colors: true` a color's paths together in each
+category (bundlecolors), the colors of color_by_column as a heat map's;
+`series:nth-child(N)` / `series.<name>` (color_column's), `category` (the
+blocks), `label` (the categories' names, right of the blocks, left of the
+last's), `dimension` (the names over the columns), `legend`. Renderer:
+`canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
+`example/charts/parcats.yaml`.
 
 ------------------------------------------------------------------------------
 Parallel                                              *dbdash-chart-parallel*
