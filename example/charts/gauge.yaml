@@ -73,3 +73,23 @@ panels:
       chart: { renderer: bar }
       track: { content: "·" }
       threshold: { display: block }
+  - query:
+      sql: |
+        SELECT -30 + abs(random() % 60) AS drift, 40 + abs(random() % 50) AS cpu,
+               20 + abs(random() % 60) AS mem
+    show:
+      type: gauge
+      title: "neutral, value_columns, pointer, --segments"
+      description: |
+        `value_columns` draws a gauge per value side by side (as a stat's). `neutral: 0`
+        fills `drift`'s bar from zero to the value, either way (Grafana `neutral`);
+        `pointer { display: block }` adds a needle, `chart { --segments: 5 }` splits the
+        arc in five.
+      value_columns:
+        - { column: drift, min: -50, max: 50, neutral: 0 }
+        - cpu
+        - { column: mem, label: memory }
+      unit: "%"
+    style:
+      pointer: { display: block }
+      chart: { --segments: 5 }

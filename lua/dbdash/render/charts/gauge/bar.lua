@@ -23,7 +23,7 @@ local function bar_text(len, width, track_char)
   return filled, string.rep(track_char, math.max(0, width - used))
 end
 
-function M.render(rs, show, ctx)
+local function one(rs, show, ctx)
   local out = G.out()
   local v, err = G.value(rs, show)
   if err or type(v) ~= "number" then
@@ -48,10 +48,41 @@ function M.render(rs, show, ctx)
       and track_style.content
     or "░"
   local _, bar = G.part(ctx, "bar")
-  local filled, rest = bar_text(G.fraction(v, lo, hi) * width, width, track_char)
-  out:add(filled .. rest, { { 0, #filled, bar }, { #filled, #filled + #rest, track } })
+  local pst, pg = G.part(ctx, "pointer")
+  if pst.display ~= "none" then -- ▼ over the value (ECharts pointer)
+    local c = math.min(width - 1, math.floor(G.fraction(v, lo, hi) * width))
+    local line = string.rep(" ", c) .. "▼"
+    out:add(line, { { c, #line, pg } })
+  end
+  local a, b = G.filled(show, v, lo, hi)
+  local segments = ctx.css:get()["--segments"]
+  if a == 0 and not segments then
+    local filled, rest = bar_text(b * width, width, track_char)
+    out:add(filled .. rest, { { 0, #filled, bar }, { #filled, #filled + #rest, track } })
+  else -- a cell at a time: the bar between a and b (neutral), the segments' gaps blank
+    local line, spans = "", {}
+    for c = 0, width - 1 do
+      local f = (c + 0.5) / width
+      local ch, g = track_char, track
+      if G.in_gap(f, segments, 0.5 / width * (segments or 1)) then
+        ch, g = " ", nil
+      elseif f >= a and f <= b then
+        ch, g = "█", bar
+      end
+      if g then
+        spans[#spans + 1] = { #line, #line + #ch, g }
+      end
+      line = line .. ch
+    end
+    out:add(line, spans)
+  end
   G.value_line(ctx, out, show, v, width)
+  G.sparkline(ctx, out, show, width)
   return out
+end
+
+function M.render(rs, show, ctx)
+  return G.each(rs, show, ctx, one)
 end
 
 return M

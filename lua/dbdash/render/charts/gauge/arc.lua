@@ -31,9 +31,10 @@ local function size(ctx, angle, under)
   return cols_for(rows), rows
 end
 
----Draw the ring: the track, the bar up to `frac` over it, and the thresholds' bands on the
----outer edge when they show.
-local function fill(ctx, canvas, frac, angle, bands)
+---Draw the ring: the track, the bar from fraction `a` to `b` over it (G.filled), and the
+---thresholds' bands on the outer edge when they show; chart { --segments } gaps blank.
+local function fill(ctx, canvas, a, b, angle, bands)
+  local segments = ctx.css:get()["--segments"]
   local wpx, hpx = canvas:width_px(), canvas:height_px()
   local cx, cy = wpx / 2, hpx / 2
   local r = math.min(cx, cy)
@@ -46,8 +47,8 @@ local function fill(ctx, canvas, frac, angle, bands)
   local _, track = G.part(ctx, "track")
   local _, bar = G.part(ctx, "bar")
   local band_groups = {}
-  for i, b in ipairs(bands or {}) do
-    band_groups[i] = G.band_group(ctx, b.class)
+  for i, band in ipairs(bands or {}) do
+    band_groups[i] = G.band_group(ctx, band.class)
   end
   -- two passes: a cell shows its last color, so the bar wins over the track at its end
   for pass = 1, 2 do
@@ -56,17 +57,20 @@ local function fill(ctx, canvas, frac, angle, bands)
         local dx, dy = x + 0.5 - cx, y + 0.5 - cy
         local d = math.sqrt(dx * dx + dy * dy)
         local f = arc.fraction(dx, dy, angle)
+        if f and G.in_gap(f, segments, 0.06) then
+          f = nil
+        end
         if f then
           if d >= inner and d <= outer then
-            local on = f <= frac
+            local on = f >= a and f <= b
             if pass == 1 and not on then
               canvas:pixel(x, y, track)
             elseif pass == 2 and on then
               canvas:pixel(x, y, bar)
             end
           elseif pass == 1 and band_from and d >= band_from and d <= r then
-            for i, b in ipairs(bands) do
-              if f >= b.from and f <= b.to then
+            for i, band in ipairs(bands) do
+              if f >= band.from and f <= band.to then
                 canvas:pixel(x, y, band_groups[i])
                 break
               end
@@ -78,7 +82,24 @@ local function fill(ctx, canvas, frac, angle, bands)
   end
 end
 
-function M.render(rs, show, ctx)
+---The pointer (pointer { display: block }; ECharts pointer): a line from the center to
+---the ring at fraction f.
+local function pointer(ctx, canvas, f, angle)
+  local st, g = G.part(ctx, "pointer")
+  if st.display == "none" then
+    return
+  end
+  local wpx, hpx = canvas:width_px(), canvas:height_px()
+  local cx, cy = wpx / 2, hpx / 2
+  local r = math.min(cx, cy)
+  local start = angle >= 360 and 0 or -angle / 2
+  local a = math.rad(start + f * angle)
+  for t = 0, math.floor(0.85 * r) do
+    canvas:pixel(math.floor(cx + t * math.sin(a)), math.floor(cy + t * math.cos(a)), g)
+  end
+end
+
+local function one(rs, show, ctx)
   local out = G.out()
   local v, err = G.value(rs, show)
   if err or type(v) ~= "number" then
@@ -91,7 +112,9 @@ function M.render(rs, show, ctx)
   local under = require("dbdash.util.null").nn(show.label) and 2 or 1
   local cols, rows = size(ctx, angle, under)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
-  fill(ctx, canvas, G.fraction(v, lo, hi), angle, bands)
+  local a, b = G.filled(show, v, lo, hi)
+  fill(ctx, canvas, a, b, angle, bands)
+  pointer(ctx, canvas, G.fraction(v, lo, hi), angle)
   local body, body_hl = canvas:render()
   local keep = arc.rows(rows, angle)
   for i = 1, keep do
@@ -104,7 +127,12 @@ function M.render(rs, show, ctx)
     out:add(body[i], spans)
   end
   G.value_line(ctx, out, show, v, W.width(body[1] or ""))
+  G.sparkline(ctx, out, show, W.width(body[1] or ""))
   return G.center(out, ctx.width)
+end
+
+function M.render(rs, show, ctx)
+  return G.each(rs, show, ctx, one)
 end
 
 return M

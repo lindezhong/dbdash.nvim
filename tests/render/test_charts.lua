@@ -2759,6 +2759,41 @@ T["stat: delta_reference, delta_colors, text_mode, --orientation"] = function()
   stat("vertical", two, rs, nil, { chart = { ["--orientation"] = "vertical" } })
 end
 
+T["gauge: neutral, --segments, pointer, value_columns, sparkline"] = function()
+  local one = { type = "gauge", min = -100, max = 100, neutral = 0 }
+  golden(one, stat_rs(-40), "neutral")
+  golden(one, stat_rs(-40), "neutral", chart("bar"))
+  local seg = { chart = { ["--segments"] = 5 }, pointer = { display = "block" } }
+  golden({ type = "gauge" }, stat_rs(62), "segments_pointer", seg)
+  golden({ type = "gauge" }, stat_rs(62), "segments_pointer", {
+    chart = { renderer = "bar", ["--segments"] = 5 },
+    pointer = { display = "block" },
+  })
+  local rs = require("dbdash.db.resultset").new(
+    { { name = "cpu", type = "integer" }, { name = "mem", type = "integer" } },
+    { { 72, 35 } }
+  )
+  golden(
+    { type = "gauge", value_columns = { "cpu", { column = "mem", label = "memory" } }, unit = "%" },
+    rs,
+    "value_columns"
+  )
+  local o = render.render(stat_rs(5), { type = "gauge" }, {
+    width = 40,
+    height = 12,
+    history = { 1, 3, 2, 5 },
+    style = { sparkline = { display = "block" } },
+  })
+  eq(table.concat(o.lines, "\n"):find("▁", 1, true) ~= nil, true)
+  local G = require("dbdash.render.charts.gauge.common")
+  eq({ G.filled({ neutral = 0 }, -40, -100, 100) }, { 0.3, 0.5 })
+  eq({ G.filled({}, 50, 0, 100) }, { 0, 0.5 })
+  eq(
+    { G.in_gap(0.4, 5, 0.06), G.in_gap(0.5, 5, 0.06), G.in_gap(0, 5, 0.06) },
+    { true, false, false }
+  )
+end
+
 T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = function()
   local N = require("dbdash.render.charts.lib.numbers")
   eq(N.text(1536, N.spec({ unit = "bytes" })), "1.50 KiB")

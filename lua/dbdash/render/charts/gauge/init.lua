@@ -10,15 +10,20 @@ local M = {
     local v = require("dbdash.render.charts.gauge.common").value(rs, show)
     return require("dbdash.render.thresholds").value_levels(v, show)
   end,
-  -- gauge > track, bar (.<threshold class>), value (.<threshold class>), unit, label,
-  -- scale (min and max), threshold (the steps' band, hidden by default)
+  -- gauge (one per value: value_columns) > track, bar (.<threshold class>), value
+  -- (.<threshold class>), unit, label, scale (min and max), threshold (the steps' band,
+  -- hidden by default), pointer, sparkline (hidden by default)
   parts = content.parts(function(rs, show)
     local common = require("dbdash.render.charts.gauge.common")
-    local v = common.value(rs, show)
-    local classes = type(v) == "number"
-        and require("dbdash.render.charts.lib.common").value_classes(v, show)
-      or {}
-    return { gauges = { { classes = classes } } }
+    local gauges = {}
+    for i, sub in ipairs(require("dbdash.render.charts.stat.big").values(show)) do
+      local v = common.value(rs, sub)
+      local classes = type(v) == "number"
+          and require("dbdash.render.charts.lib.common").value_classes(v, sub)
+        or {}
+      gauges[i] = { classes = classes }
+    end
+    return { gauges = gauges }
   end, {
     {
       kind = "gauges",
@@ -27,7 +32,9 @@ local M = {
         return {}
       end,
       parts = function(node, g)
-        for _, tag in ipairs({ "track", "bar", "value", "unit", "label", "scale", "threshold" }) do
+        local tags =
+          { "track", "bar", "value", "unit", "label", "scale", "threshold", "pointer", "sparkline" }
+        for _, tag in ipairs(tags) do
           require("dbdash.render.content").children(node, tag, { 1 }, function()
             return (tag == "bar" or tag == "value") and { classes = g.classes } or {}
           end)
@@ -47,6 +54,8 @@ local M = {
     ["chart.gauge label"] = { color = "DbDashMuted" },
     ["chart.gauge scale"] = { color = "DbDashAxis" },
     ["chart.gauge threshold"] = { display = "none", color = "DiagnosticOk" },
+    ["chart.gauge pointer"] = { display = "none", color = "DbDashText" },
+    ["chart.gauge sparkline"] = { display = "none", color = "DbDashSeries1" },
     ["chart.gauge bar.success, chart.gauge value.success, chart.gauge threshold.success"] = {
       color = "DiagnosticOk",
     },
@@ -61,7 +70,7 @@ local M = {
     },
   },
   -- chart { --angle: 180 (default) | 240 | 360 }: how far the arc sweeps
-  properties = P.pick({ "angle" }),
+  properties = P.pick({ "angle", "segments" }),
 }
 
 return M

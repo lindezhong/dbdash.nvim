@@ -27,6 +27,59 @@ function M.fraction(v, lo, hi)
   return math.max(0, math.min(1, (v - lo) / (hi - lo)))
 end
 
+---What the bar fills, fractions from a to b: from min to the value, or between
+---show.neutral and the value (Grafana's neutral: a bar either way of it).
+---@return number a, number b
+function M.filled(show, v, lo, hi)
+  local f, n = M.fraction(v, lo, hi), tonumber(nn(show.neutral))
+  if not n then
+    return 0, f
+  end
+  n = M.fraction(n, lo, hi)
+  return math.min(n, f), math.max(n, f)
+end
+
+---Whether fraction f falls in a gap between chart { --segments: N } segments (a gap of
+---`gap` of a segment either side of each boundary).
+function M.in_gap(f, segments, gap)
+  if not segments or segments < 2 then
+    return false
+  end
+  local s = f * segments
+  local k = math.floor(s + 0.5) -- the nearest boundary
+  return k > 0 and k < segments and math.abs(s - k) < gap
+end
+
+---Each value (show.value_columns, as a stat's; else the show) drawn by `one(rs, sub, ctx)`
+---side by side, its gauge's parts its own (ctx.gauge).
+function M.each(rs, show, ctx, one)
+  local subs = require("dbdash.render.charts.stat.big").values(show)
+  if #subs == 1 and subs[1] == show then
+    return one(rs, show, ctx)
+  end
+  local outs, gap = {}, 3
+  local w = math.max(10, math.floor((ctx.width - gap * (#subs - 1)) / #subs))
+  for i, sub in ipairs(subs) do
+    outs[i] = one(rs, sub, setmetatable({ width = w, gauge = i }, { __index = ctx }))
+  end
+  return require("dbdash.render.output").beside(outs, w, gap)
+end
+
+---The sparkline of the panel's history under the gauge (sparkline { display: block }),
+---`width` cells at most.
+function M.sparkline(ctx, out, show, width)
+  local st, g = M.part(ctx, "sparkline")
+  if st.display == "none" then
+    return
+  end
+  local S = require("dbdash.render.charts.stat.common")
+  local len = tonumber(nn(show.sparkline_length)) or S.HISTORY
+  local spark = S.sparkline(ctx.history or {}, math.min(len, width))
+  if spark then
+    out:add(spark, { { 0, #spark, g } })
+  end
+end
+
 ---The output without a gauge: a missing value's no_value (lib/numbers) in the value's
 ---color, else the warning `err` or that `v` is not a number.
 function M.no_number(ctx, out, show, v, err)
@@ -83,7 +136,7 @@ end
 ---@return table style, string? group
 function M.part(ctx, tag, i)
   local find = require("dbdash.render.content.find")
-  local node = find.child(find.item(ctx.css.node, "gauges", i or 1), tag)
+  local node = find.child(find.item(ctx.css.node, "gauges", i or ctx.gauge or 1), tag)
   if node then
     return require("dbdash.css.style").get(node), require("dbdash.css").hl_of(node)
   end

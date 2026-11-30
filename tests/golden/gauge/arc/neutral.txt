@@ -1,0 +1,31 @@
+│                    ⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⣿⣿⣿⣿⣿⣶⣶⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 44-68 DbDashSeries1
+  ^ 68-92 DbDashMuted
+│                    ⠀⠀⠀⠀⠀⢀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀
+  ^ 35-38 DbDashMuted
+  ^ 38-68 DbDashSeries1
+  ^ 68-101 DbDashMuted
+│                    ⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 29-41 DbDashMuted
+  ^ 41-68 DbDashSeries1
+  ^ 68-107 DbDashMuted
+│                    ⠀⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⠿⠛⠋⠉⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀
+  ^ 26-47 DbDashMuted
+  ^ 47-68 DbDashSeries1
+  ^ 68-110 DbDashMuted
+│                    ⠀⢰⣿⣿⣿⣿⣿⣿⡿⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⢿⣿⣿⣿⣿⣿⣿⡆⠀
+  ^ 23-53 DbDashMuted
+  ^ 83-113 DbDashMuted
+│                    ⢠⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢻⣿⣿⣿⣿⣿⣿⡄
+  ^ 20-47 DbDashMuted
+  ^ 89-116 DbDashMuted
+│                    ⣼⣿⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⣿⣿⣧
+  ^ 20-41 DbDashMuted
+  ^ 95-116 DbDashMuted
+│                    ⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿
+  ^ 20-41 DbDashMuted
+  ^ 95-116 DbDashMuted
+│                    -100          -40            100
+  ^ 20-24 DbDashAxis
+  ^ 34-37 DbDashStatValue
+  ^ 49-52 DbDashAxis

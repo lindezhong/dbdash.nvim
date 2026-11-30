@@ -1199,6 +1199,11 @@ definitions:
         enum: [percent, absolute]
         default: percent
         description: "stat: the change as a percentage or an amount."
+      neutral:
+        type: number
+        description: >-
+          gauge: the bar fills from it to the value, either way (Grafana
+          neutral; default: from min).
       delta_reference:
         type: [number, string]
         description: >-
@@ -1227,10 +1232,9 @@ definitions:
         type: array
         description: >-
           pie: wide data, a slice per column of the first row (names or
-          { column, label }); stat: several values side by side, each a
-          column name or { column, label, format, unit, decimals, prefix,
-          no_value } (the
-          show's where not set).
+          { column, label }); stat, gauge: several values side by side,
+          each a column name or { column, label, format, unit, decimals,
+          prefix, no_value, ... } (the show's where not set).
         items:
           oneOf:
             - type: string
@@ -1827,6 +1831,10 @@ definitions:
           type: integer
           minimum: 1
           description: "bar: bar: a value's bar at least N cells (but 0)."
+        "--segments":
+          type: integer
+          minimum: 2
+          description: "chart (gauge): N segments, a gap between them."
         "--orientation":
           enum: [horizontal, vertical]
           default: horizontal

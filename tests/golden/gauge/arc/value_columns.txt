@@ -1,0 +1,51 @@
+│ ⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⣿⣿⣿⣿⣿⣶⣶⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀     ⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⣤⣶⣶⣿⣿⣿⣿⣿⣿⣶⣶⣤⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀
+  ^ 25-73 DbDashSeries1
+  ^ 126-174 DbDashMuted
+│ ⠀⠀⠀⠀⠀⢀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀     ⠀⠀⠀⠀⠀⢀⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣄⡀⠀⠀⠀⠀⠀
+  ^ 16-79 DbDashSeries1
+  ^ 79-82 DbDashMuted
+  ^ 117-132 DbDashSeries1
+  ^ 132-183 DbDashMuted
+│ ⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀     ⠀⠀⠀⢀⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⡀⠀⠀⠀
+  ^ 10-79 DbDashSeries1
+  ^ 79-88 DbDashMuted
+  ^ 111-135 DbDashSeries1
+  ^ 135-189 DbDashMuted
+│ ⠀⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⠿⠛⠋⠉⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀     ⠀⠀⢠⣾⣿⣿⣿⣿⣿⣿⣿⠿⠛⠋⠉⠉⠉⠉⠙⠛⠿⣿⣿⣿⣿⣿⣿⣿⣷⡄⠀⠀
+  ^ 7-73 DbDashSeries1
+  ^ 73-91 DbDashMuted
+  ^ 108-138 DbDashSeries1
+  ^ 138-192 DbDashMuted
+│ ⠀⢰⣿⣿⣿⣿⣿⣿⡿⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⢿⣿⣿⣿⣿⣿⣿⡆⠀     ⠀⢰⣿⣿⣿⣿⣿⣿⡿⠋⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠙⢿⣿⣿⣿⣿⣿⣿⡆⠀
+  ^ 4-34 DbDashSeries1
+  ^ 64-70 DbDashSeries1
+  ^ 70-94 DbDashMuted
+  ^ 105-135 DbDashSeries1
+  ^ 165-195 DbDashMuted
+│ ⢠⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢻⣿⣿⣿⣿⣿⣿⡄     ⢠⣿⣿⣿⣿⣿⣿⡟⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⢻⣿⣿⣿⣿⣿⣿⡄
+  ^ 1-28 DbDashSeries1
+  ^ 70-97 DbDashMuted
+  ^ 102-129 DbDashSeries1
+  ^ 171-198 DbDashMuted
+│ ⣼⣿⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⣿⣿⣧     ⣼⣿⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢿⣿⣿⣿⣿⣿⣧
+  ^ 1-22 DbDashSeries1
+  ^ 76-97 DbDashMuted
+  ^ 102-123 DbDashSeries1
+  ^ 177-198 DbDashMuted
+│ ⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿     ⣿⣿⣿⣿⣿⣿⡇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣿⣿⣿⣿⣿
+  ^ 1-22 DbDashSeries1
+  ^ 76-97 DbDashMuted
+  ^ 102-123 DbDashSeries1
+  ^ 177-198 DbDashMuted
+│ 0 %           72 %         100 %     0 %           35 %         100 %
+  ^ 1-4 DbDashAxis
+  ^ 15-17 DbDashStatValue
+  ^ 18-19 DbDashMuted
+  ^ 28-33 DbDashAxis
+  ^ 38-41 DbDashAxis
+  ^ 52-54 DbDashStatValue
+  ^ 55-56 DbDashMuted
+  ^ 65-70 DbDashAxis
+│               cpu                                 memory
+  ^ 15-18 DbDashMuted
+  ^ 51-57 DbDashMuted

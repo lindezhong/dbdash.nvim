@@ -54,6 +54,10 @@ M.orientation = {
   damage = "relayout",
 }
 
+---chart { --segments: N }: a gauge in N segments, a gap between them (Grafana's
+---segments, ECharts splitNumber).
+M.segments = { inherited = false, initial = nil, parse = syntax.int(2), damage = "repaint" }
+
 ---series { --dash: N }: a dashed line, a pixel every N (Grafana lineStyle: dash).
 M.dash = { inherited = false, initial = nil, parse = syntax.int(2), damage = "repaint" }
 
