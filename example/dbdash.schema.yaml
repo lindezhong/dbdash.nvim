@@ -734,6 +734,7 @@ definitions:
     type: object
     properties:
       type:
+        description: "The chart type (:help dbdash-charts)."
         enum:
           - table
           - line
@@ -821,6 +822,7 @@ definitions:
         default: false
       axes:
         type: object
+        description: "The axes' titles, ranges, scales, ticks and numbers."
         properties:
           x_axis: { $ref: "#/definitions/axis" }
           y_axis: { $ref: "#/definitions/axis" }
@@ -1059,10 +1061,18 @@ definitions:
           below:
             type: boolean
             description: "Steps apply at or below their value."
-      x_label: { type: string }
-      y_label: { type: string }
-      x_column: { type: string }
-      y_column: { type: string }
+      x_label:
+        type: string
+        description: "The x axis' title (axes.x_axis.title)."
+      y_label:
+        type: string
+        description: "The y axis' title (axes.y_axis.title)."
+      x_column:
+        type: string
+        description: "The x values or categories (line, bar, scatter, ...)."
+      y_column:
+        type: string
+        description: "The y values: one series (line, bar, scatter, ...)."
       open_column:
         type: string
         description: "candlestick: the price at the start of each period."
@@ -1335,6 +1345,9 @@ definitions:
           local (the machine's). Times are shown in the machine's zone.
       y_columns:
         type: array
+        description: >-
+          Several series (line, area, bar, combo, radar), the dimensions
+          (parallel, splom, parcats).
         items: { $ref: "#/definitions/series" }
       mark_lines:
         type: array
@@ -1369,7 +1382,9 @@ definitions:
         description: >-
           histogram, boxplot, heatmap, pie; stat and gauge: the value
           (default the first numeric column).
-      category_column: { type: string }
+      category_column:
+        type: string
+        description: "boxplot, violin: a box or violin per value of it."
       label_column:
         type: string
         description: >-

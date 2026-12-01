@@ -894,6 +894,7 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                                *dbdash-schema-show.type* >yaml
         type:
+          description: "The chart type (:help dbdash-charts)."
           enum:
             - table
             - line
@@ -995,6 +996,7 @@ configs (|dbdash-examples|). Every field has a tag:
                                                *dbdash-schema-show.axes* >yaml
         axes:
           type: object
+          description: "The axes' titles, ranges, scales, ticks and numbers."
           properties:
 <
                                         *dbdash-schema-show.axes.x_axis* >yaml
@@ -1329,16 +1331,24 @@ configs (|dbdash-examples|). Every field has a tag:
               description: "Steps apply at or below their value."
 <
                                             *dbdash-schema-show.x_label* >yaml
-        x_label: { type: string }
+        x_label:
+          type: string
+          description: "The x axis' title (axes.x_axis.title)."
 <
                                             *dbdash-schema-show.y_label* >yaml
-        y_label: { type: string }
+        y_label:
+          type: string
+          description: "The y axis' title (axes.y_axis.title)."
 <
                                            *dbdash-schema-show.x_column* >yaml
-        x_column: { type: string }
+        x_column:
+          type: string
+          description: "The x values or categories (line, bar, scatter, ...)."
 <
                                            *dbdash-schema-show.y_column* >yaml
-        y_column: { type: string }
+        y_column:
+          type: string
+          description: "The y values: one series (line, bar, scatter, ...)."
 <
                                         *dbdash-schema-show.open_column* >yaml
         open_column:
@@ -1737,6 +1747,9 @@ configs (|dbdash-examples|). Every field has a tag:
                                           *dbdash-schema-show.y_columns* >yaml
         y_columns:
           type: array
+          description: >-
+            Several series (line, area, bar, combo, radar), the dimensions
+            (parallel, splom, parcats).
           items: { $ref: "#/definitions/series" }
 <
                                          *dbdash-schema-show.mark_lines* >yaml
@@ -1787,7 +1800,9 @@ configs (|dbdash-examples|). Every field has a tag:
             (default the first numeric column).
 <
                                     *dbdash-schema-show.category_column* >yaml
-        category_column: { type: string }
+        category_column:
+          type: string
+          description: "boxplot, violin: a box or violin per value of it."
 <
                                        *dbdash-schema-show.label_column* >yaml
         label_column:
