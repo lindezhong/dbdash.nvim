@@ -55,9 +55,17 @@ function M.fragment(frag)
       hits[#hits + 1] =
         { row_s = top, row_e = top + #part.lines - 1, x = left, width = inner_w, node = node }
     end
-    for _, h in ipairs(part.hits or {}) do -- elements inside the part, by rows
-      hits[#hits + 1] =
-        { row_s = top + h.row_s, row_e = top + h.row_e, x = left, width = inner_w, node = h.node }
+    -- elements inside the part: their rows, and their columns when the part gives them
+    -- (a cell, a bar, a legend item), else its width
+    for _, h in ipairs(part.hits or {}) do
+      local x = h.x or 0
+      hits[#hits + 1] = {
+        row_s = top + h.row_s,
+        row_e = top + h.row_e,
+        x = left + x,
+        width = math.max(0, math.min(h.width or inner_w, inner_w - x)),
+        node = h.node,
+      }
     end
     top = top + #part.lines
     parts[#parts + 1] = part

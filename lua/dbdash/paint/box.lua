@@ -77,7 +77,13 @@ local function shift(out, cols, rows)
   local hits
   for _, h in ipairs(out.hits or {}) do
     hits = hits or {}
-    hits[#hits + 1] = { row_s = h.row_s + rows, row_e = h.row_e + rows, node = h.node }
+    hits[#hits + 1] = {
+      row_s = h.row_s + rows,
+      row_e = h.row_e + rows,
+      x = h.x and h.x + cols,
+      width = h.width,
+      node = h.node,
+    }
   end
   return { lines = lines, hl = hl, hits = hits }
 end

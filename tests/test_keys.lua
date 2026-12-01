@@ -99,7 +99,18 @@ local function start(extra)
       [[
 return {
   renderers = { "plain" },
-  parts = { key = function() return {} end, build = function(chart) return chart end },
+  parts = {
+    key = function() return {} end,
+    build = function(chart)
+      local dom = require("dbdash.dom.node")
+      local root = dom.child(chart, "buttons")
+      root:set_children({
+        dom.new("button", { attrs = { name = "A" } }),
+        dom.new("button", { attrs = { name = "B" } }),
+      })
+      return root
+    end,
+  },
   keys = { ["chart.clicker"] = { x = "poke" } },
   actions = {
     poke = function(ev)
@@ -108,6 +119,7 @@ return {
         count = ev.detail.count,
         lhs = ev.detail.lhs,
         tag = ev.target.tag,
+        name = ev.target.attrs.name,
         api = type(ev.dashboard.restart),
       }
     end,
@@ -117,10 +129,17 @@ return {
     ),
     ext .. "/init.lua"
   )
-  vim.fn.writefile(
-    { "return { render = function() return { lines = { 'CLICK' }, hl = {} } end }" },
-    ext .. "/plain.lua"
-  )
+  -- two buttons on its line, each a region of its own: "CLICK [A] [B]"
+  vim.fn.writefile({
+    "return { render = function(_, _, ctx)",
+    "  local root = require('dbdash.render.content').root(ctx.css.node)",
+    "  local b = root.children",
+    "  return { lines = { 'CLICK [A] [B]' }, hl = {}, hits = {",
+    "    { row_s = 0, row_e = 0, x = 6, width = 3, node = b[1] },",
+    "    { row_s = 0, row_e = 0, x = 10, width = 3, node = b[2] },",
+    "  } }",
+    "end }",
+  }, ext .. "/plain.lua")
   local path = dir .. "/board.yaml"
   local lines = {
     "runtimepath: [ext]",
@@ -174,6 +193,20 @@ T["a chart type's key runs its action on its chart: the panel, the count, the AP
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   vim.api.nvim_feedkeys("x", "xt", false)
   eq(_G.poked, nil)
+end
+
+T["an element's region in a chart: its columns, the key's target"] = function()
+  local d = start()
+  cursor_on(d, "[B]", 1)
+  vim.api.nvim_feedkeys("x", "xt", false)
+  eq({ _G.poked.tag, _G.poked.name, _G.poked.panel }, { "button", "B", "one" })
+  cursor_on(d, "[A]", 2)
+  vim.api.nvim_feedkeys("x", "xt", false)
+  eq({ _G.poked.tag, _G.poked.name, _G.poked.panel }, { "button", "A", "two" })
+  -- between them: the chart
+  cursor_on(d, "] [", 2)
+  vim.api.nvim_feedkeys("lx", "xt", false)
+  eq(_G.poked.tag, "chart")
 end
 
 T["a panel's keys apply in it only; an inert panel takes no keys"] = function()

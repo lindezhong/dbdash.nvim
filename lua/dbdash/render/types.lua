@@ -62,7 +62,8 @@
 ---@field lines string[]
 ---@field hl dbdash.render.Highlight[] 0-based rows, byte columns
 ---@field hits { row_s: integer, row_e: integer, x: integer?, width: integer?, node: table }[]?
----  where elements inside are (hit testing)
+---  where elements inside are (hit testing): 0-based rows; x and width in display cells
+---  of the output (default: from its start, its whole width)
 ---@field full boolean? keeps its full width (a background or border)
 ---@field title_end integer? a box's border: the display column after its title (paint/box)
 ---@field status_slot dbdash.paint.StatusSlot? a painted panel: where its status goes

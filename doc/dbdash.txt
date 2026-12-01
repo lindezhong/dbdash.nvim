@@ -4468,6 +4468,15 @@ render = fn }` (|dbdash-styles|); it reads its parts' computed styles, custom
 properties too (`ctx.css:get("chart")["--name"]`). The types are in
 lua/dbdash/render/registry.lua.
 
+`keys` (optional) is the type's key sheet (|dbdash-keys|), below setup's:
+`{ ["chart.mytype"] = { x = "poke" } }`; `actions` its actions by name, each
+`fn(ev)`: `ev.target` the element the key was on, `ev.detail` its `name`,
+`action`, `lhs`, `count`, `register`, `panel`; `ev.dashboard` what an action
+may do (the functions of the commands). A renderer tells where its elements
+are with `hits` in its output: `{ row_s, row_e, x, width, node }`, 0-based
+rows, `x` and `width` in display cells of its lines (default: the whole
+width); a key on them has that element as its target.
+
 `levels(rs, show)` (optional) says what its thresholds reach in a result:
 `{ [source] = { level, step, value, below, column } }`, from
 `require("dbdash.render.thresholds")`: `steps(list, below)`, `level(v, steps,

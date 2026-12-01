@@ -32,7 +32,8 @@ function M.stack(parts)
     -- the rows of elements inside a part (a table's rows, a text's lines) move with it
     for _, h in ipairs(part.hits or {}) do
       out.hits = out.hits or {}
-      out.hits[#out.hits + 1] = { row_s = h.row_s + off, row_e = h.row_e + off, node = h.node }
+      out.hits[#out.hits + 1] =
+        { row_s = h.row_s + off, row_e = h.row_e + off, x = h.x, width = h.width, node = h.node }
     end
   end
   return out
@@ -45,8 +46,23 @@ end
 function M.beside(parts, width, gap)
   local out = { lines = {}, hl = {} }
   local rows = 0
-  for _, part in ipairs(parts) do
+  for i, part in ipairs(parts) do
     rows = math.max(rows, #part.lines)
+    -- the elements of a part keep their place in it: its columns, cut to its width
+    local at = (i - 1) * (width + gap)
+    for _, h in ipairs(part.hits or {}) do
+      local x = h.x or 0
+      if x < width then
+        out.hits = out.hits or {}
+        out.hits[#out.hits + 1] = {
+          row_s = h.row_s,
+          row_e = h.row_e,
+          x = at + x,
+          width = math.min(h.width or width, width - x),
+          node = h.node,
+        }
+      end
+    end
   end
   for row = 0, rows - 1 do
     local texts, pos = {}, 0
