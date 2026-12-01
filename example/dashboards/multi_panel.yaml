@@ -47,6 +47,9 @@ style:                              # the style sheet of every panel (:help dbda
   "header countdown": { display: block, content: "all in {clock}" }
   countdown: { display: block, content: "{time}s" }
 
+keys:                               # the key sheet (:help dbdash-keys): selector -> keys
+  dashboard: { gs: show_sql }       # gs too shows the query under the cursor
+
 panels:
   - query:
       sql: |
@@ -79,6 +82,8 @@ panels:
       value_column: people
     style:
       chart: { renderer: circle }
+    keys:                           # this panel's own keys: K is Vim's own here
+      panel: { K: false }
 
   - query:
       sql: |

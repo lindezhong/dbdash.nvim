@@ -45,13 +45,14 @@ local nn = require("dbdash.util.null").nn
 ---@field shared_args dbdash.ArgSpec[] top-level args
 ---@field args dbdash.ArgSpec[] shared and local arguments, each with its `key`
 ---@field style_rules dbdash.css.Rule[]? the dashboard's style sheet
+---@field key_rules dbdash.css.KeyRule[]? the dashboard's key sheet
 
 ---@class dbdash.PanelConfig
 ---@field index integer
 ---@field id string `id:` or the index; local arguments are given as <id>.<name>
 ---@field prefix string where its fields are written: "" or "panels[i]."
----@field raw { database: table?, query: table?, show: table?, style: table? } as written,
----  the top-level defaults merged in (query, show; the database only when it has none)
+---@field raw { database: table?, query: table?, show: table?, style: table?, keys: table? }
+---  as written, the top-level defaults merged in (query, show; the database only when it has none)
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase
 ---@field query dbdash.ConfigQuery
@@ -63,6 +64,7 @@ local nn = require("dbdash.util.null").nn
 ---@field follows_global boolean no timer of its own: the global refresh (cfg.refresh_all)
 ---  comes as often or more often than show.interval
 ---@field style_rules dbdash.css.Rule[]? the panel's style sheet (inline, scoped)
+---@field key_rules dbdash.css.KeyRule[]? the panel's key sheet (inline, scoped)
 
 ---Parse a duration such as 30, "30s", "5m", "1h", "500ms" into milliseconds.
 M.parse_duration = require("dbdash.util.duration").parse
@@ -222,6 +224,7 @@ local function panels(ctx, cfg, data)
         query = M.merge(top_query, nn(raw.query)),
         show = M.merge(top_show, nn(raw.show)),
         style = listed and nn(raw.style) or nil,
+        keys = listed and nn(raw.keys) or nil,
       },
     }
   end

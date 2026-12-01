@@ -17,6 +17,12 @@ end
 require("dbdash.dashboard.events"):on("action", function(...)
   require("dbdash.commands").action(...)
 end)
+-- What a chart type's actions may do (their event's `dashboard`).
+require("dbdash.events").api = setmetatable({}, {
+  __index = function(_, k)
+    return require("dbdash.commands")[k]
+  end,
+})
 
 -- Global mappings ---------------------------------------------------------------------------
 

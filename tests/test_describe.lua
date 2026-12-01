@@ -128,7 +128,10 @@ T["K on the header shows the dashboard's, on a panel the panel's, rendered as Ma
 end
 
 T["one chart: the header shows the board's description, the panel its own; keys from setup()"] = function()
-  require("dbdash").setup({ lua = { confirm = false }, dashboard = { keys = { describe = "gK" } } })
+  require("dbdash").setup({
+    lua = { confirm = false },
+    keys = { dashboard = { gK = "describe", K = false } },
+  })
   local d = run(
     "one",
     [[

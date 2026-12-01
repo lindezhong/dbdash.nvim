@@ -5,15 +5,6 @@ local db_defaults = require("dbdash.db.defaults") -- the built-in values
 
 ---@alias dbdash.Size integer|string columns/rows, or "N%" of the editor width/height
 
----@alias dbdash.Key
----| "modify"
----| "show_args"
----| "refresh"
----| "reset"
----| "show_sql"
----| "export"
----| "describe"
-
 ---@class dbdash.SidebarOptions
 ---@field width dbdash.Size (default 30)
 ---@field position "left"|"right" (default "left")
@@ -29,7 +20,6 @@ local db_defaults = require("dbdash.db.defaults") -- the built-in values
 ---@field open "current"|"vsplit"|"split"|"tab" where :DbDashStart shows a dashboard
 ---@field pause_hidden boolean while no window of the current tab shows it: no queries, no
 ---  drawing (sources that send data keep receiving; :help dbdash-pause)
----@field keys table<dbdash.Key, string|false>
 
 ---@class dbdash.PopupOptions
 ---@field border string|string[] floating window border (default "rounded")
@@ -62,6 +52,8 @@ local db_defaults = require("dbdash.db.defaults") -- the built-in values
 ---@field countdown_position "right_align"|"eol"|"overlay"
 ---@field style table<string, table> the user style sheet: selector -> properties
 ---  (:help dbdash-css); between the default sheet and dashboards' own sheets
+---@field keys table<string, table> the user key sheet: selector -> { key = action }
+---  (:help dbdash-keys); between the chart types' and dashboards' own sheets
 ---@field ticks string tick algorithm ("nice" | "linear")
 ---@field register table<string, any> custom render implementations ("chart/bar/mine", ...)
 ---@field sidebar dbdash.SidebarOptions
@@ -77,6 +69,7 @@ local defaults = {
   countdown_interval = 10000,
   countdown_position = "right_align",
   style = {},
+  keys = {},
   ticks = "nice",
   register = {},
   sidebar = {
@@ -91,15 +84,6 @@ local defaults = {
   dashboard = {
     open = "current",
     pause_hidden = true,
-    keys = {
-      modify = "a",
-      show_args = "A",
-      refresh = "r",
-      reset = "R",
-      show_sql = "s",
-      export = "e",
-      describe = "K",
-    },
   },
   popup = { border = "rounded", max_width = 120, max_height = "100%" },
   defaults = {
@@ -244,6 +228,18 @@ local SPEC = {
       return err.property and ("%s: %s"):format(err.key, err.message) or err.message
     end
   end,
+  keys = function(v)
+    local ck = require("dbdash.css.keys")
+    local rules, err = ck.parse(v)
+    if not err then
+      -- the actions of a realm of no directories (a config's own are checked by [chart])
+      local realm = require("dbdash.util.realm").new({})
+      err = ck.check_names(rules, require("dbdash.render.registry").keys(realm).actions)
+    end
+    if err then
+      return err.lhs and ("%s.%s: %s"):format(err.key, err.lhs, err.message) or err.message
+    end
+  end,
   ticks = enum("nice", "linear"),
   register = of_type("table"),
   sidebar = {
@@ -262,7 +258,6 @@ local SPEC = {
   dashboard = {
     open = enum("current", "vsplit", "split", "tab"),
     pause_hidden = of_type("boolean"),
-    keys = keys({ "modify", "show_args", "refresh", "reset", "show_sql", "export", "describe" }),
   },
   popup = {
     border = of_type("string", "table"),
@@ -360,6 +355,7 @@ function M.set(opts)
     max_record = M.current.push.max_record,
   })
   require("dbdash.css").user_style = M.current.style
+  require("dbdash.css").user_keys = M.current.keys
   local registry = require("dbdash.render.registry")
   registry.ticks = M.current.ticks
   for name, impl in pairs(M.current.register or {}) do

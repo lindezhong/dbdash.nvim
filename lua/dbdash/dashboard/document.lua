@@ -22,12 +22,36 @@ function M.dashboard(d)
   if d.cfg.style_rules then
     doc:set_sheet("author", d.cfg.style_rules)
   end
+  local registry = require("dbdash.render.registry")
+  -- key sheets alike: the chart types' (UA), setup's, the dashboard's, each panel's
+  doc:set_keys("ua", registry.keys(d.realm).rules)
+  local user = css.user_key_rules()
+  if user then
+    doc:set_keys("user", user)
+  end
+  if d.cfg.key_rules then
+    doc:set_keys("author", d.cfg.key_rules)
+  end
   for _, p in ipairs(d.panels) do
     local t = p.cfg.show.type
     p.node = doc.root:append(dom.new("panel", { id = p.cfg.id, classes = { t } }))
     p.chart_node = p.node:append(dom.new("chart", { classes = { t }, attrs = { type = t } }))
     if p.cfg.style_rules then
       doc:set_sheet("inline", p.cfg.style_rules, p.node)
+    end
+    if p.cfg.key_rules then
+      doc:set_keys("inline", p.cfg.key_rules, p.node)
+    end
+    -- the chart type's actions listen on its chart's node (ARCHITECTURE.md#events)
+    local actions = (registry.type(t, d.realm) or {}).actions
+    if actions then
+      p.chart_node:on("action", function(ev)
+        local fn = actions[ev.detail.name]
+        if fn then
+          ev:stop_propagation()
+          fn(ev)
+        end
+      end)
     end
   end
   return doc

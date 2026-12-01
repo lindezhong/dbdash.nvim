@@ -71,6 +71,26 @@ function M.user_rules()
   return user_rules
 end
 
+---The user key sheet: setup({ keys = ... }), set by dbdash.options.
+---@type table?
+M.user_keys = nil
+
+local user_key_rules, user_keys_src
+
+---The user key sheet, parsed when it changes.
+---@return dbdash.css.KeyRule[]?
+function M.user_key_rules()
+  local src = M.user_keys
+  if src == nil or src == vim.NIL or next(src) == nil then
+    return nil
+  end
+  if src ~= user_keys_src then
+    user_keys_src = src
+    user_key_rules = require("dbdash.css.keys").parse(src)
+  end
+  return user_key_rules
+end
+
 ---Highlight group of a node's own computed style (nil when it sets none).
 ---@param n dbdash.dom.Node
 ---@return string?

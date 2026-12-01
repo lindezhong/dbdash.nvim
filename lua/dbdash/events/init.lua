@@ -3,14 +3,25 @@
 -- the rows of its title, argument line and chart) to find the target node; the event then
 -- runs the listeners along the path from the document root to the target (capture) and
 -- back (bubble). Listeners are added with node:on(type, fn, { capture = true }).
+-- A key is an event too (ARCHITECTURE.md#events): its rule in the document's key sheets,
+-- found from the target up (css/keys.lua), is dispatched as an `action` event at the
+-- target.
 local M = {}
+
+---What an action may do (the functions of commands.lua; dbdash/init.lua sets it): a chart
+---type's actions get it as `ev.dashboard`.
+---@type table?
+M.api = nil
 
 ---@class dbdash.events.Event
 ---@field type string
 ---@field target dbdash.dom.Node
 ---@field current dbdash.dom.Node? the node whose listener runs
 ---@field phase "capture"|"target"|"bubble"
----@field detail table?
+---@field detail table? an `action` event's: name, action (the rule's value), lhs, count,
+---  register, panel (the dashboard's Panel of the target, if any), dashboard (the running
+---  dashboard)
+---@field dashboard table? what an action may do (M.api)
 ---@field stopped boolean
 local Event = {}
 Event.__index = Event
@@ -43,6 +54,14 @@ end
 ---@return dbdash.events.Event
 function M.dispatch(type, target, detail)
   local ev = setmetatable({ type = type, target = target, detail = detail, stopped = false }, Event)
+  return M.dispatch_event(ev)
+end
+
+---Dispatch an event made by the caller (its type, target and detail set).
+---@param ev dbdash.events.Event
+---@return dbdash.events.Event
+function M.dispatch_event(ev)
+  local type, target = ev.type, ev.target
   local path = target:ancestors() -- target first
   for k = #path, 2, -1 do -- capture: root .. parent
     local n = path[k]
@@ -68,15 +87,65 @@ function M.dispatch(type, target, detail)
   return ev
 end
 
----An input at the cursor of the current window: hit test, then dispatch.
----@return dbdash.events.Event?
-function M.at_cursor(d, type, detail)
+---The node at the cursor of the current window (a dashboard's buffer).
+---@return dbdash.dom.Node?
+function M.at_cursor(d)
   local cursor = vim.api.nvim_win_get_cursor(0)
   local line = vim.api.nvim_get_current_line()
-  local dcol = vim.fn.strdisplaywidth(line:sub(1, cursor[2]))
-  local target = M.hit_test(d, cursor[1], dcol)
-  if target then
-    return M.dispatch(type, target, detail)
+  return M.hit_test(d, cursor[1], vim.fn.strdisplaywidth(line:sub(1, cursor[2])))
+end
+
+---A key pressed in a dashboard's buffer: the node at the cursor, its rule for the key, then
+---the `action` event of the rule's action at that node. Nil when the sheets give the key no
+---action there (turned off: false), false in an inert element (a panel writing,
+---submitting: the key does nothing).
+---@param d table the dashboard
+---@param lhs string
+---@param o { count: integer?, register: string? }?
+---@return dbdash.events.Event|false|nil
+function M.key(d, lhs, o)
+  o = o or {}
+  local target = M.at_cursor(d)
+  if not target then
+    return nil
+  end
+  for n in M.path_up(target) do
+    if n.attrs.inert ~= nil then
+      return false
+    end
+  end
+  local keys = require("dbdash.css.keys")
+  local action = keys.lookup(d.doc.key_sheets, target, lhs)
+  if not action then
+    return nil
+  end
+  local panel = M.panel_of(d, target)
+  local ev = setmetatable({
+    type = "action",
+    target = target,
+    dashboard = M.api,
+    stopped = false,
+  }, Event)
+  ev.detail = {
+    name = keys.name(action),
+    action = action,
+    lhs = lhs,
+    count = o.count or 0,
+    register = o.register,
+    panel = panel,
+    dashboard = d,
+  }
+  return M.dispatch_event(ev)
+end
+
+---The node and its ancestors, nearest first.
+function M.path_up(n)
+  return function()
+    local cur = n
+    if cur then
+      n = cur.parent
+    end
+    return cur
   end
 end
 

@@ -90,6 +90,7 @@ dbdash-highlights	dbdash.txt	/*dbdash-highlights*
 dbdash-http	dbdash.txt	/*dbdash-http*
 dbdash-interval	dbdash.txt	/*dbdash-interval*
 dbdash-intro	dbdash.txt	/*dbdash-intro*
+dbdash-keys	dbdash.txt	/*dbdash-keys*
 dbdash-layout	dbdash.txt	/*dbdash-layout*
 dbdash-lua	dbdash.txt	/*dbdash-lua*
 dbdash-luastream	dbdash.txt	/*dbdash-luastream*
@@ -159,6 +160,7 @@ dbdash-schema-def-class	dbdash-schema.txt	/*dbdash-schema-def-class*
 dbdash-schema-def-color	dbdash-schema.txt	/*dbdash-schema-def-color*
 dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
+dbdash-schema-def-keys	dbdash-schema.txt	/*dbdash-schema-def-keys*
 dbdash-schema-def-mappings	dbdash-schema.txt	/*dbdash-schema-def-mappings*
 dbdash-schema-def-panel	dbdash-schema.txt	/*dbdash-schema-def-panel*
 dbdash-schema-def-query	dbdash-schema.txt	/*dbdash-schema-def-query*
@@ -172,6 +174,7 @@ dbdash-schema-def-track	dbdash-schema.txt	/*dbdash-schema-def-track*
 dbdash-schema-def-unit	dbdash-schema.txt	/*dbdash-schema-def-unit*
 dbdash-schema-description	dbdash-schema.txt	/*dbdash-schema-description*
 dbdash-schema-interval	dbdash-schema.txt	/*dbdash-schema-interval*
+dbdash-schema-keys	dbdash-schema.txt	/*dbdash-schema-keys*
 dbdash-schema-mappings.class	dbdash-schema.txt	/*dbdash-schema-mappings.class*
 dbdash-schema-mappings.pattern	dbdash-schema.txt	/*dbdash-schema-mappings.pattern*
 dbdash-schema-mappings.range	dbdash-schema.txt	/*dbdash-schema-mappings.range*
@@ -180,6 +183,7 @@ dbdash-schema-mappings.text	dbdash-schema.txt	/*dbdash-schema-mappings.text*
 dbdash-schema-mappings.value	dbdash-schema.txt	/*dbdash-schema-mappings.value*
 dbdash-schema-panel.database	dbdash-schema.txt	/*dbdash-schema-panel.database*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
+dbdash-schema-panel.keys	dbdash-schema.txt	/*dbdash-schema-panel.keys*
 dbdash-schema-panel.query	dbdash-schema.txt	/*dbdash-schema-panel.query*
 dbdash-schema-panel.show	dbdash-schema.txt	/*dbdash-schema-panel.show*
 dbdash-schema-panel.style	dbdash-schema.txt	/*dbdash-schema-panel.style*

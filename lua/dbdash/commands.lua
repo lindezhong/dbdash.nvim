@@ -823,12 +823,22 @@ function M.complete_update(arglead, cmdline)
   return out
 end
 
----A dashboard key's action (an event that reached the document's root): its command.
+-- The global actions (css/keys.lua GLOBAL) and their commands.
+local GLOBAL = {
+  modify = "modify_variable",
+  show_args = "show_variables",
+  refresh = "restart",
+  reset = "reset_variables",
+  show_sql = "show_sql",
+  describe = "describe",
+}
+
+---A global action (an `action` event that reached the document's root): its command.
 function M.action(_, action, ev)
   if action == "export" then
     M.export({}, false, ev.detail and ev.detail.register) -- "xe: register x
   else
-    M[require("dbdash.view.buffer").ACTIONS[action][1]]()
+    M[GLOBAL[action]]()
   end
 end
 

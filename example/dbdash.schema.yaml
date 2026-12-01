@@ -136,6 +136,11 @@ properties:
       The dashboard's style sheet (author origin): above setup({ style }),
       below a panel's own style. The grid is dashboard {
       grid-template-columns, ... }; see :help dbdash-css.
+  keys:
+    $ref: "#/definitions/keys"
+    description: >-
+      The dashboard's key sheet: above setup({ keys }), below a panel's
+      own keys; see :help dbdash-keys.
   panels:
     type: array
     minItems: 1
@@ -646,6 +651,11 @@ definitions:
           This panel's style sheet (inline origin): its rules match only in
           this panel and win over the dashboard's (e.g. panel {
           grid-column: "span 2" }, chart { renderer: vertical }).
+      keys:
+        $ref: "#/definitions/keys"
+        description: >-
+          This panel's key sheet: its rules match only in this panel and
+          win over the dashboard's.
 
   series:
     oneOf:
@@ -1906,6 +1916,22 @@ definitions:
         type: string
         description: "Text before the ticks (a y axis: else the show's)."
 
+  keys:
+    type: object
+    description: >-
+      A key sheet (:help dbdash-keys): selector -> { key: action }. A key
+      works on the element under the cursor: from it up, the first element
+      a rule of the key matches gives the action (the most specific rule
+      there, then the later sheet). An action is a name (modify, show_args,
+      refresh, reset, show_sql, export, describe, or a chart type's) or
+      false (Vim's own key there).
+    additionalProperties:
+      type: object
+      additionalProperties:
+        oneOf:
+          - { type: string, minLength: 1 }
+          - { const: false }
+          - { type: object, minProperties: 1, maxProperties: 1 }
   style:
     type: object
     description: |-

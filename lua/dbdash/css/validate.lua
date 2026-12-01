@@ -1,5 +1,6 @@
--- [css] (config/types.lua): the style sheets of a config parse: the dashboard's (style) and
--- each panel's (panels[].style); their rules go into cfg.style_rules and each panel's.
+-- [css] (config/types.lua): the style and key sheets of a config parse: the dashboard's
+-- (style, keys) and each panel's (panels[].style, panels[].keys); their rules go into
+-- cfg.style_rules, cfg.key_rules and each panel's.
 local map = require("dbdash.util.map")
 
 ---The rules of the sheet at `path` (selector -> properties), in the order written.
@@ -21,13 +22,34 @@ local function sheet(ctx, raw, path)
   return rules
 end
 
+---The rules of the key sheet at `path` (selector -> { key -> action }), in the order written.
+---@return dbdash.css.KeyRule[]?
+local function key_sheet(ctx, raw, path)
+  local m = ctx:expect(path, raw, "map", true)
+  if not m then
+    return nil
+  end
+  local rules, err = require("dbdash.css.keys").parse(m, map.keys(m))
+  if not rules then
+    ---@cast err -nil
+    local where = path .. "." .. err.key
+    if err.lhs then
+      where = where .. "." .. err.lhs
+    end
+    ctx:fail(where, "%s", err.message)
+  end
+  return rules
+end
+
 local M = {
   name = "css",
-  checks = "style sheets parse: the dashboard's (style) and each panel's (panels[].style)",
+  checks = "style and key sheets parse: the dashboard's (style, keys) and each panel's (panels[].style, panels[].keys)",
   validate = function(cfg, ctx)
     cfg.style_rules = sheet(ctx, cfg.raw.style, "style")
+    cfg.key_rules = key_sheet(ctx, cfg.raw.keys, "keys")
     for _, p in ipairs(cfg.panels) do
       p.style_rules = sheet(ctx, p.raw.style, p.prefix .. "style")
+      p.key_rules = key_sheet(ctx, p.raw.keys, p.prefix .. "keys")
     end
   end,
 }

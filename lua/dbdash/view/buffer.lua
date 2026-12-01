@@ -29,41 +29,53 @@ local function find(name)
   end
 end
 
--- dashboard.keys action -> command function and description.
-M.ACTIONS = {
-  modify = { "modify_variable", "Modify an argument" },
-  show_args = { "show_variables", "Show arguments" },
-  refresh = { "restart", "Refresh now" },
-  reset = { "reset_variables", "Reset arguments to defaults" },
-  show_sql = { "show_sql", "Show the rendered query" },
-  export = { "export", "Export the result" },
-  describe = { "describe", "Show the description" },
-}
+---What a key's mapping says it does: the global actions' descriptions, else the names of
+---the actions the sheets give it.
+local function desc(sheets, lhs)
+  local ck = require("dbdash.css.keys")
+  local names, seen = {}, {}
+  for _, s in ipairs(sheets) do
+    for _, rule in ipairs(s.rules) do
+      local name = ck.name(rule.keys[lhs])
+      if name and not seen[name] then
+        seen[name] = true
+        names[#names + 1] = ck.GLOBAL[name] and ck.GLOBAL[name][2] or name
+      end
+    end
+  end
+  table.sort(names)
+  return "dbdash: " .. table.concat(names, ", ")
+end
 
----(Re)define the buffer keys from setup({ dashboard = { keys = ... } }).
-function M.apply_keys(buf)
+---(Re)map the keys of a dashboard's key sheets in its buffer (ARCHITECTURE.md#events): every
+---key the sheets have, once; a key is an event at the cursor (events.key). Where the sheets
+---give it no action, it is Vim's own key.
+---@param buf integer
+---@param d table the dashboard (its document's key sheets)
+function M.apply_keys(buf, d)
   for _, lhs in ipairs(vim.b[buf].dbdash_keys or {}) do
     -- (pcall: a mapping the user already removed)
     pcall(vim.keymap.del, "n", lhs, { buffer = buf })
   end
-  local keys = require("dbdash.options").current.dashboard.keys
+  local sheets = d.doc and d.doc.key_sheets or {}
   local mapped = {}
-  for action, def in pairs(M.ACTIONS) do
-    local lhs = keys[action]
-    if lhs then
-      vim.keymap.set("n", lhs, function()
-        -- an event at the cursor: hit test, then capture and bubble (events/); the
-        -- default action listens on the document root
-        local register = vim.v.register
-        for _, d in ipairs(require("dbdash.dashboard").list()) do
-          if d.buf == buf and d.doc then
-            require("dbdash.events").at_cursor(d, action, { register = register })
+  for _, lhs in ipairs(require("dbdash.css.keys").lhs_list(sheets)) do
+    vim.keymap.set("n", lhs, function()
+      local count, register = vim.v.count, vim.v.register
+      for _, x in ipairs(require("dbdash.dashboard").list()) do
+        if x.buf == buf and x.doc then
+          if
+            require("dbdash.events").key(x, lhs, { count = count, register = register }) ~= nil
+          then
             return
           end
+          break
         end
-      end, { buffer = buf, nowait = true, silent = true, desc = "dbdash: " .. def[2] })
-      mapped[#mapped + 1] = lhs
-    end
+      end
+      local keys = (count > 0 and tostring(count) or "") .. vim.keycode(lhs)
+      vim.api.nvim_feedkeys(keys, "n", false)
+    end, { buffer = buf, nowait = true, silent = true, desc = desc(sheets, lhs) })
+    mapped[#mapped + 1] = lhs
   end
   vim.b[buf].dbdash_keys = mapped
 end
@@ -91,7 +103,6 @@ function M.create(path, buf)
   bo.modified = false
   bo.filetype = "dbdash"
   vim.b[buf].dbdash_path = path
-  M.apply_keys(buf)
   return buf
 end
 

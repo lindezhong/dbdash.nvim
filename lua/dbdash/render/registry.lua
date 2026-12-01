@@ -28,6 +28,8 @@ local TYPE_DIR = "lua/dbdash/render/charts/%s/init.lua"
 ---@field added table<string, dbdash.render.ChartType> stand-ins of tests (M.add)
 ---@field renderers table<string, table> chart/<type>/<renderer> loaded in the realm
 ---@field css dbdash.css.Extra? what its documents have of its types
+---@field keys { rules: dbdash.css.KeyRule[], actions: table<string, true> }? its types'
+---  keys and the names of the actions of its documents
 
 local found = setmetatable({}, { __mode = "k" }) ---@type table<dbdash.Realm, dbdash.render.Found>
 
@@ -56,6 +58,9 @@ end
 ---  thresholds reach in a result, by source (render/thresholds.lua)
 ---@field track (fun(rs: dbdash.db.ResultSet, show: table): any, integer?)? a value of each
 ---  result its panel keeps, and how many (ctx.history of its renderers)
+---@field keys table<string, table>? its default key sheet (the UA origin's; css/keys.lua)
+---@field actions table<string, fun(ev: dbdash.events.Event)>? its actions by name: listeners
+---  of the `action` event on its charts' nodes (ARCHITECTURE.md#events)
 
 ---@class dbdash.render.ChartParts
 ---@field key fun(show: table): table the show fields the content depends on
@@ -72,7 +77,7 @@ local function check_type(name, t)
   then
     error(("chart type %s: needs parts { key, build }"):format(name), 0)
   end
-  for _, field in ipairs({ "style", "properties", "highlights" }) do
+  for _, field in ipairs({ "style", "properties", "highlights", "keys", "actions" }) do
     if t[field] ~= nil and type(t[field]) ~= "table" then
       error(("chart type %s: %s must be a table"):format(name, field), 0)
     end
@@ -131,7 +136,7 @@ function M.add(name, t, realm)
   check_type(name, t)
   local f = of(realm)
   f.added[name] = t
-  f.types, f.css = nil, nil
+  f.types, f.css, f.keys = nil, nil, nil
 end
 
 ---A chart type of `realm` by name; nil when there is none.
@@ -184,6 +189,51 @@ function M.css(realm)
     }
   end
   return f.css
+end
+
+---The key sheet of the documents of `realm` (the UA origin: the dashboard's defaults, then
+---each type's keys) and every action name they know (the global ones and the types').
+---@param realm dbdash.Realm
+---@return { rules: dbdash.css.KeyRule[], actions: table<string, true> }
+function M.keys(realm)
+  local f = of(realm)
+  if not f.keys then
+    local ck = require("dbdash.css.keys")
+    local sheet, order, actions = {}, {}, {}
+    local function add(keys)
+      local sels = vim.tbl_keys(keys)
+      table.sort(sels)
+      for _, sel in ipairs(sels) do
+        if sheet[sel] == nil then
+          order[#order + 1] = sel
+          sheet[sel] = {}
+        end
+        for lhs, action in pairs(keys[sel]) do
+          sheet[sel][lhs] = action
+        end
+      end
+    end
+    add(ck.defaults())
+    for name in pairs(ck.GLOBAL) do
+      actions[name] = true
+    end
+    local types = M.types(realm)
+    local names = vim.tbl_keys(types)
+    table.sort(names)
+    for _, name in ipairs(names) do
+      add(types[name].keys or {})
+      for a in pairs(types[name].actions or {}) do
+        actions[a] = true
+      end
+    end
+    local rules, err = ck.parse(sheet, order)
+    if not rules then
+      ---@cast err -nil
+      error(("chart types' keys: %s: %s"):format(err.key, err.message), 0)
+    end
+    f.keys = { rules = rules, actions = actions }
+  end
+  return f.keys
 end
 
 -- Built-in names of the other categories, for completion and documentation.

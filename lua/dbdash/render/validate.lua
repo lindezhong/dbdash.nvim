@@ -1,6 +1,7 @@
 -- [chart] (config/types.lua): what every chart has: show.type is a chart type (table when
 -- unset; render/charts/<type>/), the renderer, canvas and palette names in style sheets
--- exist and the values of the chart types' custom properties parse, thresholds are valid
+-- exist and the values of the chart types' custom properties parse, the actions key
+-- sheets name exist, thresholds are valid
 -- (show.thresholds and those of show.column_list entries). What only one chart type knows
 -- is its own validator's ([chart <type>], render/charts/<type>/validate.lua).
 local nn = require("dbdash.util.null").nn
@@ -36,6 +37,16 @@ local function registered(ctx, rules, path)
   end
 end
 
+---The actions a key sheet names exist in the config's realm (the global ones, its chart
+---types').
+local function actions(ctx, rules, path)
+  local known = require("dbdash.render.registry").keys(ctx.realm).actions
+  local err = require("dbdash.css.keys").check_names(rules, known)
+  if err then
+    ctx:fail(("%s.%s.%s"):format(path, err.key, err.lhs), "%s", err.message)
+  end
+end
+
 ---show.thresholds and those of show.column_list entries.
 local function thresholds(ctx, show, path)
   local check = require("dbdash.render.thresholds").check
@@ -57,11 +68,12 @@ end
 
 local M = {
   name = "chart",
-  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, thresholds",
+  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, action names in key sheets, thresholds",
   after = { "css", "dashboard" },
   validate = function(cfg, ctx)
     names(ctx, cfg.style_rules, "style")
     registered(ctx, cfg.style_rules, "style")
+    actions(ctx, cfg.key_rules, "keys")
     -- setup's sheet applies to this dashboard too: its values in this realm
     local user = require("dbdash.css").user_rules()
     local err = user
@@ -81,6 +93,7 @@ local M = {
       thresholds(ctx, p.show, path)
       names(ctx, p.style_rules, p.prefix .. "style")
       registered(ctx, p.style_rules, p.prefix .. "style")
+      actions(ctx, p.key_rules, p.prefix .. "keys")
     end
   end,
 }

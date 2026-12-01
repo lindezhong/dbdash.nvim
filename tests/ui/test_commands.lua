@@ -381,7 +381,7 @@ end
 
 T["dashboard keys come from setup()"] = function()
   child.lua(
-    [[require("dbdash").setup({ dashboard = { keys = { show_sql = "S", reset = false } } })]]
+    [[require("dbdash").setup({ keys = { dashboard = { S = "show_sql", s = false, R = false } } })]]
   )
   child.cmd("DbDashStart board.yaml")
   wait_loaded()

@@ -65,10 +65,8 @@ defaults: >lua
                            -- "current" | "vsplit" | "split" | "tab"
       pause_hidden = true, -- nothing for the screen while not on it:
                            -- no queries, no drawing (|dbdash-pause|)
-      keys = { modify = "a", show_args = "A", refresh = "r",
-               reset = "R", show_sql = "s", export = "e",
-               describe = "K" },
     },
+    keys = {},             -- your key sheet (|dbdash-keys|)
     popup = {              -- :DbDashShowSQL and the other floats
       border = "rounded",  -- any 'winborder' value or a list of chars
       max_width = 120,     -- columns or "N%"
@@ -336,8 +334,8 @@ Example: `example/dashboards/hidden.yaml`.
 ==============================================================================
 4. MAPPINGS                                                  *dbdash-mappings*
 
-Defaults; all keys can be changed or removed with `mappings`,
-`dashboard.keys` and `sidebar.keys` (|dbdash-setup|).
+Defaults; all keys can be changed or removed with `mappings`, `keys`
+(|dbdash-keys|) and `sidebar.keys` (|dbdash-setup|).
 
 Global:
 
@@ -347,18 +345,30 @@ Global:
   <leader>dl   :DbDashList
   <leader>dd   :DbDash
 
-Dashboard buffer (`dashboard.keys`: modify, show_args, refresh, reset,
-show_sql, export, describe):
+Dashboard buffer (the global actions, on the `dashboard` element):
 
   a   modify an argument          A   show arguments
   r   refresh now                 R   reset arguments
   s   show the rendered query     e   export the result
   K   show the description (|:DbDashDescribe|)
 
-Set a key to false to leave it unmapped, and map the command yourself: >lua
-  require("dbdash").setup({ dashboard = { keys = { describe = false } } })
-  vim.keymap.set("n", "<leader>dk", "<Cmd>DbDashDescribe<CR>")
+                                                                 *dbdash-keys*
+Keys are key sheets: selector -> { key = action }, as style sheets are
+(|dbdash-css|). A key works on the element under the cursor: from it up to
+the dashboard, the first element a rule of the key matches gives the
+action; among the rules there, the most specific wins, then the later
+sheet. The sheets, lowest first: the chart types' (and the defaults above),
+setup's `keys`, a dashboard's `keys`, a panel's `panels[].keys` (in that
+panel only). >lua
+  require("dbdash").setup({ keys = {
+    dashboard = { gK = "describe", K = false },
+  } })
 <
+An action is a name (the global ones above: modify, show_args, refresh,
+reset, show_sql, export, describe; or one of a chart type's) or `false`:
+there the key is Vim's own again, and a key that every sheet turns off is
+not mapped. A count and a register go to the action ("xe exports to
+register x). A panel that is writing takes no keys.
 
 Sidebar (`sidebar.keys`: select, stop, refresh, close):
 
@@ -1002,8 +1012,10 @@ A dashboard is drawn the way a browser draws a page (after Servo):
                are written
   events       a key is an event at the cursor: hit testing finds the
                element under it, the event goes from the root down to it
-               and back up (capture and bubble), and the dashboard's keys
-               are listeners on the root
+               and back up (capture and bubble): a key's rule in the key
+               sheets (|dbdash-keys|) is an `action` event at the element,
+               run by its listeners (a chart type's on its chart, the
+               global actions on the root)
 
 Results, errors and push items only ask for a rendering update; all of them
 until it runs become one update, at most one every 20 ms, and a hidden

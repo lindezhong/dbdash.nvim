@@ -307,13 +307,16 @@ local function attach(d, o)
   d.doc.on_update = function()
     M.request_render(d)
   end
-  -- the dashboard keys are events at the cursor; reaching the root, they are actions of the
-  -- dashboard (handled by commands.lua, see dbdash/init.lua)
-  for action in pairs(buffer.ACTIONS) do
-    d.doc.root:on(action, function(ev)
-      events:emit("action", d, action, ev)
-    end)
-  end
+  -- the document's own actions listen on its root: the global ones are commands
+  -- (commands.lua, see dbdash/init.lua)
+  local global = require("dbdash.css.keys").GLOBAL
+  d.doc.root:on("action", function(ev)
+    if global[ev.detail.name] then
+      ev:stop_propagation()
+      events:emit("action", d, ev.detail.name, ev)
+    end
+  end)
+  buffer.apply_keys(d.buf, d)
   if not o.no_show then
     show_in(d.buf, o.win, o.open)
   end
@@ -339,7 +342,9 @@ function M.start(path, o)
       end
       existing:set_cli(cli)
     end
-    buffer.apply_keys(existing.buf)
+    -- setup() may have changed its key sheet since
+    existing.doc:set_keys("user", require("dbdash.css").user_key_rules() or {})
+    buffer.apply_keys(existing.buf, existing)
     if not o.no_show then
       show_in(existing.buf, o.win, o.open)
     end

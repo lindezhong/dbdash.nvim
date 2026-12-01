@@ -11,6 +11,7 @@ local M = {}
 ---@class dbdash.dom.Document
 ---@field root dbdash.dom.Node
 ---@field sheets table[] style sheets, each { origin, rules, scope? } (css/cascade.lua)
+---@field key_sheets table[] key sheets, each { origin, rules, scope? } (css/keys.lua)
 ---@field pending table<dbdash.dom.Node, string>
 ---@field dirty_root dbdash.dom.Node?
 ---@field reasons table<string, boolean>
@@ -29,7 +30,10 @@ Document.__index = Document
 ---@param root_tag string? the root element (default "dashboard")
 ---@return dbdash.dom.Document
 function M.new(root_tag)
-  local doc = setmetatable({ sheets = {}, pending = {}, reasons = {}, version = 0 }, Document)
+  local doc = setmetatable(
+    { sheets = {}, key_sheets = {}, pending = {}, reasons = {}, version = 0 },
+    Document
+  )
   doc.root = node.new(root_tag or "dashboard")
   doc.root:adopt(doc)
   doc:note_dirty(doc.root, node.OTHER)
@@ -158,6 +162,20 @@ function Document:set_sheet(origin, rules, scope)
   end
   self.sheets[#self.sheets + 1] = { origin = origin, rules = rules, scope = scope }
   self:note_reason("sheets")
+end
+
+---Replace the key sheets of one origin (and scope); the view maps their keys again.
+---@param origin string
+---@param rules table[] parsed rules (css/keys.lua)
+---@param scope dbdash.dom.Node? an inline sheet applies to this subtree only
+function Document:set_keys(origin, rules, scope)
+  for i = #self.key_sheets, 1, -1 do
+    local s = self.key_sheets[i]
+    if s.origin == origin and s.scope == scope then
+      table.remove(self.key_sheets, i)
+    end
+  end
+  self.key_sheets[#self.key_sheets + 1] = { origin = origin, rules = rules, scope = scope }
 end
 
 ---Node by id (the first one).
