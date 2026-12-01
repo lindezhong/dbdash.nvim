@@ -133,3 +133,28 @@ panels:
       series.OK: { color: DiagnosticOk }
       series.server_error: { color: DiagnosticError }
       series.throttled: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state
+        UNION ALL SELECT '2026-11-29 12:10', 'api', 'down'
+        UNION ALL SELECT '2026-11-29 12:50', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 09:00', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
+        UNION ALL SELECT '2026-11-29 16:30', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    show:
+      type: timeline
+      title: "value { display: none }: colors only, the legend says which"
+      description: |
+        `value { display: none }` writes no state on the bars: what a color means is only in
+        the legend (here under the chart).
+      x_column: ts
+      series_column: svc
+      value_column: state
+    style:
+      series.up: { color: DiagnosticOk }
+      series.down: { color: DiagnosticError }
+      series.degraded: { color: DiagnosticWarn }
+      value: { display: none }
+      legend: { --position: bottom }

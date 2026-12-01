@@ -74,3 +74,26 @@ panels:
       series.danger: { color: DiagnosticError }
       value: { text-overflow: ellipsis }
       chart: { --cell-width: 1 }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM h WHERE n < 16)
+        SELECT printf('2026-11-29 %02d:00', n) AS ts, 'api' AS svc,
+               CASE WHEN n = 12 THEN 'down' ELSE 'up' END AS state FROM h
+        UNION ALL
+        SELECT printf('2026-11-29 %02d:00', n), 'db',
+               CASE WHEN n IN (11, 12) THEN 'slow' WHEN n = 16 THEN 'down' ELSE 'up' END FROM h
+    show:
+      type: status
+      title: "value { display: none }: colors only, the legend says which"
+      description: |
+        `value { display: none }` writes no state in the cells: what a color means is only in
+        the legend (here under the chart).
+      x_column: ts
+      series_column: svc
+      value_column: state
+    style:
+      series.up: { color: DiagnosticOk }
+      series.slow: { color: DiagnosticWarn }
+      series.down: { color: DiagnosticError }
+      value: { display: none }
+      legend: { --position: bottom }
