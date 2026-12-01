@@ -98,21 +98,33 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
     return 0.02 + n.x * (right - 0.04), 0.06 + n.y * 0.88
   end
   local eg, est = ctx.css:hl("edge"), ctx.css:get("edge")
+  -- the cells the nodes' dots and names take: no arrow goes there
+  local taken = {}
+  for _, n in ipairs(nodes) do
+    local row, col = canvas:cell_of(at(n))
+    for c = col, col + W.width(W.truncate(n.name, lw)) do
+      taken[row * cols + c] = true
+    end
+  end
   local arrows = {}
   if est.display ~= "none" then
     for _, l in ipairs(links) do
       local x1, y1 = at(l.source)
       local x2, y2 = at(l.target)
       canvas:line(x1, y1, x2, y2, eg)
-      if est["--arrow"] == true then -- the target's end (ECharts edgeSymbol arrow)
+      if est["--arrow"] == true then -- by the target (ECharts edgeSymbol arrow)
         local r1, c1 = canvas:cell_of(x1, y1)
         local r2, c2 = canvas:cell_of(x2, y2)
         local dx, dy = c2 - c1, r1 - r2 -- cells, y up
-        local len = math.max(1e-9, math.sqrt(dx * dx + dy * dy))
-        local ar = r2 + math.floor(dy / len + 0.5)
-        local ac = c2 - math.floor(dx / len + 0.5)
-        if (ar ~= r2 or ac ~= c2) and len >= 2 then
-          arrows[#arrows + 1] = { ar, ac, M.arrow(dx, dy) }
+        local len = math.sqrt(dx * dx + dy * dy)
+        -- back along the line from the target, the first cell no dot or name takes
+        for k = 1, math.floor(len) - 1 do
+          local f = k / len
+          local ar, ac = math.floor(r2 + (r1 - r2) * f + 0.5), math.floor(c2 + (c1 - c2) * f + 0.5)
+          if not taken[ar * cols + ac] then
+            arrows[#arrows + 1] = { ar, ac, M.arrow(dx, dy) }
+            break
+          end
         end
       end
     end
