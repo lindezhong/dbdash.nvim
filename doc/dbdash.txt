@@ -2425,6 +2425,8 @@ node that is its own ancestor, is an error naming the row. Fields:
   id_column, parent_column   instead of path_column: an adjacency list
   label_column    a node's name (default its id)
   value_column    a node's own value (default 1 per row)
+  branch_values   remainder (default: a branch's row is its own value, its
+                  children's added) or total (its whole; Plotly)
   max_depth       the levels drawn under the root (default all)
   format, unit, decimals, prefix
                   the values' text (|dbdash-chart-numbers|)

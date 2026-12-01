@@ -13,17 +13,22 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   thresholds), timeline (the state of each thing over time), status (each thing's state at
   each time), calendar (a value per day, a GitHub contribution graph), candlestick (open,
   high, low and close per period), waterfall (how a total is reached), funnel (stages that
-  narrow), gantt (tasks on a time axis), combo (bars and lines, a left and a right axis),
+  narrow), gantt (tasks on a time axis), combo (bars and lines, a left axis and right ones),
   bullet (a value against its target), treemap (shares as nested rectangles), radar
   (measures on spokes), violin (the spread per category as a density), flame (a tree of
   values as stacked frames), sunburst (a tree of values as rings), tree (a tree's nodes and
   edges, e.g. a query plan), traces (a trace's spans on a timeline, its critical path),
   contour (a grid's contour lines and bands), splom (every pair of measures as a scatter),
   parcats (rows' paths through categories), chord (flows between nodes round a ring),
-  parallel (each row as a
-  line across measures), sankey (flows between nodes), graph (nodes and their links), text
-  (the result as plain text, e.g. log lines or a command's output), each with alternative
-  renderers (braille / block canvases, vertical bars, round pie, ...).
+  parallel (each row as a line across measures), sankey (flows between nodes), graph
+  (nodes and their links), text (the result as plain text, e.g. log lines or a command's
+  output; or Markdown or code, highlighted by treesitter), each with alternative renderers
+  (braille / block canvases, vertical bars, round pie, ...).
+- **Numbers, legends and axes**, the same in every chart: units (bytes, bits, durations,
+  rates, percent, currency, ...) with decimals and a text for no value, value mappings
+  (values, ranges, patterns, NULL), Grafana's reducers, legends as a list or a table of
+  each series' calcs on any side, axes on either side with log, symlog, reversed and soft
+  ranges, time axes in the machine's zone, mark lines and areas.
 - **Style sheets**: all appearance is CSS: selectors (elements, `#id`, `.class`,
   attributes, `:nth-child`, descendants), a cascade from the defaults through `setup()`,
   the dashboard and each panel to run-time changes, and properties after CSS (colors,
@@ -56,8 +61,9 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   described by an OpenAPI 3.1 document, validated with JSON Schema, secured after MCP's
   rules). Items are processed one at a time; the panel shows new data at most once per
   interval.
-- **Thresholds**: classes on values (stat cards, gauges, bar gauges, table cells and rows), colored by style
-  sheets, and notify when a value crosses a level.
+- **Thresholds**: classes on values (stat cards, gauges, bar gauges, table cells and
+  rows), colored by style sheets, drawn on charts as lines or bands, and notify when a
+  value crosses a level.
 - **Arguments**: typed variables set from the command line, prompts or in the dashboard;
   shared by all panels or a panel's own.
 - **Sidebar**: browse config files and subdirectories as a tree, start and stop dashboards.
