@@ -929,7 +929,7 @@ its line, and a var() that gives one is as if unset. The built-in types':
   --color-by                    flame: name, self or value
   --link-color                  sankey, chord: source (default) or target
   --node-align                  sankey: justify (default), left, right
-  --arrow                       graph: edge: an arrow at each target
+  --arrow                       graph, tree: edge: an arrow at each target
   --lines                       scatter, bubble: series: the points joined
   --notched                     boxplot: chart: notches at the median
   --sd                          boxplot: mean: its standard deviation
@@ -2504,10 +2504,13 @@ and
 Style: `node` (`content` the marker, ●; `color`), `leaf` (a node without
 children: its own `content`, `color`; ECharts leaves), `label` (`--position:
 right | left | top | bottom`; else a branch's left of it and a leaf's right,
-from the left, over and under from the top, outward round the root),
+from the left; a branch's right of it and a leaf's under it, from the top;
+outward round the root),
 `value` (`display: block`: its value after its name), `bar` (indent:
 `display: block` a bar of its share of the root's, aligned), `edge` (its
-color; `display: none` hides them), `mark.<class>`; `chart { --orient: lr |
+color; `display: none` hides them; `--arrow: true` an arrow into each child:
+indent ├→, else on the edge's last stretch clear of the markers and the
+labels), `mark.<class>`; `chart { --orient: lr |
 rl | tb | bt }` where the root is (ECharts orient), `--edge: orthogonal |
 polyline` elbows (default) or straight (ECharts edgeShape), `--fork: 0.5`
 where an elbow turns, a share of the way (edgeForkPosition). Renderers:

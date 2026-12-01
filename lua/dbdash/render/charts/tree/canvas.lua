@@ -14,8 +14,9 @@ local nn = require("dbdash.util.null").nn
 local M = {}
 
 ---Where a node's label goes: label { --position }, else as ECharts' (a branch's left of it
----and a leaf's right, from the left; over and under, from the top; turned round from the
----right or the bottom).
+---and a leaf's right, from the left; from the top a branch's right of it, clear of the
+---edge coming down to it, and a leaf's under it; turned round from the right or the
+---bottom).
 local function side_of(ctx, n, orient)
   local at = ctx.css:get("label")["--position"]
   if at and orient ~= "radial" then
@@ -25,8 +26,8 @@ local function side_of(ctx, n, orient)
   return ({
     lr = leaf and "right" or "left",
     rl = leaf and "left" or "right",
-    tb = leaf and "bottom" or "top",
-    bt = leaf and "top" or "bottom",
+    tb = leaf and "bottom" or "right",
+    bt = leaf and "top" or "right",
   })[orient] or "outward"
 end
 
@@ -89,7 +90,7 @@ local function edge(canvas, p, c, orient, chart, group)
   local straight = orient == "radial" or chart["--edge"] == "polyline"
   if straight then
     canvas:line(p[1], p[2], c[1], c[2], group)
-    return
+    return p
   end
   local f = chart["--fork"] or 0.5
   if orient == "lr" or orient == "rl" then
@@ -97,11 +98,30 @@ local function edge(canvas, p, c, orient, chart, group)
     canvas:line(p[1], p[2], fx, p[2], group)
     canvas:line(fx, p[2], fx, c[2], group)
     canvas:line(fx, c[2], c[1], c[2], group)
+    return { fx, c[2] }
   else
     local fy = p[2] + (c[2] - p[2]) * f
     canvas:line(p[1], p[2], p[1], fy, group)
     canvas:line(p[1], fy, c[1], fy, group)
     canvas:line(c[1], fy, c[1], c[2], group)
+    return { c[1], fy }
+  end
+end
+
+---edge { --arrow: true }: an arrow on the edge's last stretch into the child, on the first
+---cell back from it that no marker or label takes.
+local function arrow(canvas, from, to, taken, group)
+  local r1, c1 = canvas:cell_of(from[1], from[2])
+  local r2, c2 = canvas:cell_of(to[1], to[2])
+  local len = math.max(math.abs(r1 - r2), math.abs(c1 - c2))
+  for k = 1, len do
+    local f = k / len
+    local r, c = math.floor(r2 + (r1 - r2) * f + 0.5), math.floor(c2 + (c1 - c2) * f + 0.5)
+    if not taken[r * canvas.cols + c] then
+      local dx, dy = to[1] - from[1], to[2] - from[2] -- y up
+      canvas:text(r, c, require("dbdash.render.charts.lib.common").arrow(dx, dy), group)
+      return
+    end
   end
 end
 
@@ -110,7 +130,6 @@ local function write(canvas, row, col, text, spans)
   if row < 0 or row >= canvas.rows then
     return
   end
-  col = math.max(0, math.min(canvas.cols - W.width(text), col))
   canvas:text(row, col, text, spans[1] and spans[1][3]) -- the spaces between the spans too
   for _, sp in ipairs(spans) do
     local piece = text:sub(sp[1] + 1, sp[2])
@@ -162,10 +181,37 @@ function M.draw(rs, show, ctx, orient)
   local cols, rows, pos, at = positions(ctx, nodes, leaves, deepest, orient, width)
   local canvas = ctx.canvas(cols, rows, { 0, cols }, { 0, rows })
   local chart, eg = ctx.css:get(), ctx.css:hl("edge")
+  -- each node's marker and label cells first: the arrows keep off them
+  local places, taken = {}, {}
+  for _, n in ipairs(nodes) do
+    local p = pos[n]
+    local row, col = canvas:cell_of(p[1], p[2])
+    local w = width[n]
+    local side = side_of(ctx, n, orient)
+    if side == "outward" then -- radial: away from the middle
+      side = p[1] < cols / 2 - 0.5 and "left" or "right"
+    end
+    local lr, lc = row, col + 2
+    if side == "left" then
+      lc = col - w - 1
+    elseif side == "top" or side == "bottom" then
+      lr, lc = side == "top" and row - 1 or row + 1, col - math.floor(w / 2)
+    end
+    lc = math.max(0, math.min(cols - w, lc))
+    places[n] = { row = row, col = col, lrow = lr, lcol = lc }
+    taken[row * cols + col] = true
+    for c = lc, lc + w - 1 do
+      taken[lr * cols + c] = true
+    end
+  end
+  local arrows = ctx.css:get("edge")["--arrow"] == true
   if ctx.css:get("edge").display ~= "none" then
     for _, n in ipairs(nodes) do
       for _, k in ipairs(kids(n)) do
-        edge(canvas, pos[n], pos[k], orient, chart, eg)
+        local from = edge(canvas, pos[n], pos[k], orient, chart, eg)
+        if arrows then
+          arrow(canvas, from, pos[k], taken, eg)
+        end
       end
     end
   end
@@ -173,29 +219,16 @@ function M.draw(rs, show, ctx, orient)
   local sized = nn(show.size_by_value) == true and top.value > 0
   local rmax = math.max(2, canvas.px_y * 1.5)
   for _, n in ipairs(nodes) do
-    local p = pos[n]
+    local p, pl = pos[n], places[n]
     local marker, mg = T.marker(ctx, n)
     if sized then -- a circle by its value's share of the root's (its square root)
       local r = math.max(1, math.sqrt(n.value / top.value) * rmax)
       canvas:circle(p[1], p[2], r, mg)
     end
-    local row, col = canvas:cell_of(p[1], p[2])
     if marker ~= "" then
-      canvas:text(row, col, marker, mg)
+      canvas:text(pl.row, pl.col, marker, mg)
     end
-    local l = labels[n]
-    local w = W.width(l.text)
-    local side = side_of(ctx, n, orient)
-    if side == "outward" then -- radial: away from the middle
-      side = p[1] < cols / 2 - 0.5 and "left" or "right"
-    end
-    if side == "left" then
-      write(canvas, row, col - w - 1, l.text, l.spans)
-    elseif side == "top" or side == "bottom" then
-      write(canvas, side == "top" and row - 1 or row + 1, col - math.floor(w / 2), l.text, l.spans)
-    else
-      write(canvas, row, col + 2, l.text, l.spans)
-    end
+    write(canvas, pl.lrow, pl.lcol, labels[n].text, labels[n].spans)
   end
   local body, body_hl = canvas:render()
   for i, line in ipairs(body) do

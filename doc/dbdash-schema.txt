@@ -3018,7 +3018,7 @@ configs (|dbdash-examples|). Every field has a tag:
           "--arrow":
             type: boolean
             default: false
-            description: "graph: edge: an arrow before each target."
+            description: "graph, tree: edge: an arrow before each target."
           "--tiling":
             enum: [squarify, binary, slice, dice, slice-dice]
             default: squarify

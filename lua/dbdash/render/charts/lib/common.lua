@@ -493,4 +493,13 @@ function M.limits(ctx, lo, hi, override_lo, override_hi, soft)
   return override_lo or nlo, override_hi or nhi
 end
 
+local ARROWS = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" }
+
+---The arrow pointing from (x1, y1) to (x2, y2) (y up), by the nearest of eight directions.
+function M.arrow(dx, dy)
+  local a = math.atan2(dy, dx) -- 0: right, counterclockwise
+  local k = math.floor(a / (math.pi / 4) + 0.5) % 8
+  return ARROWS[k + 1]
+end
+
 return M

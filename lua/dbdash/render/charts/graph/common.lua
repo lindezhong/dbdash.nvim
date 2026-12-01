@@ -55,15 +55,6 @@ function M.sizes(rs, show)
   return out
 end
 
-local ARROWS = { "→", "↗", "↑", "↖", "←", "↙", "↓", "↘" }
-
----The arrow pointing from (x1, y1) to (x2, y2) (y up), by the nearest of eight directions.
-function M.arrow(dx, dy)
-  local a = math.atan2(dy, dx) -- 0: right, counterclockwise
-  local k = math.floor(a / (math.pi / 4) + 0.5) % 8
-  return ARROWS[k + 1]
-end
-
 ---The nodes and links of the rows; nil and a note when there are none.
 function M.data(rs, show, ctx)
   local nodes, links = L.build(rs, show)
@@ -122,7 +113,7 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
           local f = k / len
           local ar, ac = math.floor(r2 + (r1 - r2) * f + 0.5), math.floor(c2 + (c1 - c2) * f + 0.5)
           if not taken[ar * cols + ac] then
-            arrows[#arrows + 1] = { ar, ac, M.arrow(dx, dy) }
+            arrows[#arrows + 1] = { ar, ac, C.arrow(dx, dy) }
             break
           end
         end

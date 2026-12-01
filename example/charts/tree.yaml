@@ -33,7 +33,8 @@ panels:
       description: |
         An EXPLAIN plan as an adjacency list: each operation under its parent.
         `value { display: block }` writes its cost with its children's;
-        `bar { display: block }` a bar of its share of the root's.
+        `bar { display: block }` a bar of its share of the root's; `edge { --arrow: true }`
+        draws ├→ into each child.
       id_column: id
       parent_column: parent
       label_column: op
@@ -41,6 +42,7 @@ panels:
     style:
       value: { display: block }
       bar: { display: block }
+      edge: { --arrow: true }
   - query:
       sql: |
         SELECT 'src/app/main.lua' AS path, 120 AS lines
@@ -51,7 +53,8 @@ panels:
       title: "horizontal: paths, max_depth, leaf"
       description: |
         Paths split by `/`; several roots go under "all". `max_depth: 3` collapses deeper
-        nodes ("▸ N": how many are under it). `leaf { content: ○ }` marks the leaves.
+        nodes ("▸ N": how many are under it). `leaf { content: ○ }` marks the leaves;
+        `edge { --arrow: true }` an arrow into each child.
       path_column: path
       separator: /
       value_column: lines
@@ -59,6 +62,7 @@ panels:
     style:
       chart: { renderer: horizontal }
       leaf: { content: "○", color: DbDashSeries2 }
+      edge: { --arrow: true }
   - query:
       sql: |
         SELECT 'ceo' AS id, NULL AS parent UNION ALL SELECT 'cto', 'ceo'

@@ -3269,12 +3269,13 @@ T["graph: group_column, edge { --arrow }"] = function()
   local show = vim.tbl_extend("force", GRAPH, { group_column = "tier" })
   golden(show, rs, "groups_arrows", { edge = { ["--arrow"] = true } })
   local Gr = require("dbdash.render.charts.graph.common")
+  local C = require("dbdash.render.charts.lib.common")
   local nodes = require("dbdash.render.charts.lib.links").build(rs, show)
   local group_of, groups = Gr.groups(rs, show, nodes)
   eq(groups, { "front", "back", "other", "data" })
   eq({ assert(group_of).postgres, assert(group_of).queue }, { "other", "data" })
   eq(
-    { Gr.arrow(1, 0), Gr.arrow(0, 1), Gr.arrow(-1, -1), Gr.arrow(1, -1) },
+    { C.arrow(1, 0), C.arrow(0, 1), C.arrow(-1, -1), C.arrow(1, -1) },
     { "→", "↑", "↙", "↘" }
   )
   local text = text_of(
@@ -3980,6 +3981,37 @@ T["funnel: triangle (areas by share, --base-ratio, --aspect, --text-position)"] 
     style = { chart = { renderer = "triangle", ["--text-position"] = "none" } },
   })
   eq(text_of(o):find("Visits", 1, true), nil)
+end
+
+T["tree: edge { --arrow }, clear of markers and labels"] = function()
+  local style = { edge = { ["--arrow"] = true } }
+  local o = render.render(plan(), TREE, vim.tbl_extend("force", SIZE, { style = style }))
+  eq(
+    { o.lines[2], o.lines[4] },
+    { "├→ ● Seq Scan on orders", "   ├→ ● Seq Scan on users" }
+  )
+  for _, r in ipairs({ "horizontal", "vertical", "radial" }) do
+    local c = render.render(plan(), TREE, {
+      width = 60,
+      height = 12,
+      style = { chart = { renderer = r }, edge = { ["--arrow"] = true } },
+    })
+    local n = 0
+    for _, l in ipairs(c.lines) do
+      for _, a in ipairs({ "→", "←", "↑", "↓", "↗", "↖", "↙", "↘" }) do
+        for _ in l:gmatch(a) do
+          n = n + 1
+        end
+      end
+    end
+    eq({ r, n }, { r, 4 }) -- an arrow into each of the four children
+  end
+  golden(
+    TREE,
+    plan(),
+    "tb_arrows",
+    { chart = { renderer = "vertical" }, edge = { ["--arrow"] = true } }
+  )
 end
 
 return T

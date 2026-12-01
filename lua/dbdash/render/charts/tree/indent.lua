@@ -19,6 +19,7 @@ function M.render(rs, show, ctx)
     return T.empty(ctx)
   end
   local eg = ctx.css:hl("edge")
+  local tip = ctx.css:get("edge")["--arrow"] == true and "→ " or "─ " -- edge { --arrow }
   local rows = {} -- { text, spans }
   local function walk(n, prefix, connector)
     local marker, mg = T.marker(ctx, n)
@@ -38,8 +39,9 @@ function M.render(rs, show, ctx)
     local ks = kids(n)
     for i, k in ipairs(ks) do
       local last = i == #ks
-      local below = connector == "" and "" or (connector == "└─ " and "   " or "│  ")
-      walk(k, prefix .. below, last and "└─ " or "├─ ")
+      local below = connector == "" and ""
+        or (connector:sub(1, #"└") == "└" and "   " or "│  ")
+      walk(k, prefix .. below, (last and "└" or "├") .. tip)
     end
   end
   walk(top, "", "")
