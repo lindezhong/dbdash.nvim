@@ -757,6 +757,22 @@ configs (|dbdash-examples|). Every field has a tag:
             Name of the panel for its local arguments on the command line
             (<id>.name=value); default its number (1, 2, ...).
 <
+                                          *dbdash-schema-panel.tabindex* >yaml
+        tabindex:
+          type: integer
+          default: 0
+          description: >-
+            The panel's place in the <Tab> order: above 0 first, by the
+            value; 0 as the dashboard has them; negative: left out.
+<
+                                         *dbdash-schema-panel.accesskey* >yaml
+        accesskey:
+          type: string
+          minLength: 1
+          description: >-
+            A key that puts the cursor on this panel (one panel's only); it
+            is mapped before the key sheets.
+<
                                           *dbdash-schema-panel.database* >yaml
         database:
           $ref: "#/definitions/database"
@@ -2542,9 +2558,9 @@ configs (|dbdash-examples|). Every field has a tag:
         A key sheet (:help dbdash-keys): selector -> { key: action }. A key
         works on the element under the cursor: from it up, the first element
         a rule of the key matches gives the action (the most specific rule
-        there, then the later sheet). An action is a name (modify, show_args,
-        refresh, reset, show_sql, export, describe, or a chart type's) or
-        false (Vim's own key there).
+        there, then the later sheet). An action is a name (modify,
+        show_args, refresh, reset, show_sql, export, describe, focus_next,
+        focus_prev, or a chart type's) or false (Vim's own key there).
       additionalProperties:
         type: object
         additionalProperties:
@@ -2576,7 +2592,9 @@ configs (|dbdash-examples|). Every field has a tag:
           item, ...),
             #id,
         .class, [attr] / [attr=value],
-        :nth-child(odd | even | N), :first-child, :last-child, descendants
+        :nth-child(odd | even | N), :first-child, :last-child, :focus (the
+        element under the cursor), :focus-within (it and its ancestors),
+        descendants
           ("panel
             title"),
         ::part(name) and comma lists. Later and more specific rules win;

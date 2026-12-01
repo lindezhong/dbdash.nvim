@@ -222,4 +222,75 @@ T["setup({ keys }): checked; a dashboard's keys follow a later setup()"] = funct
   eq(vim.fn.maparg("r", "n"), "")
 end
 
+---The panel the dashboard's focus is in (its id), and the cursor's line.
+local function focused(d)
+  local p = require("dbdash.events").panel_of(d, d.doc.focus)
+  return p and p.cfg.id
+end
+
+T["the element at the cursor is focused: :focus-within restyles the panels it leaves and enters"] = function()
+  local d = start({ "style:", "  'panel:focus-within': { color: Error }" })
+  local style = require("dbdash.css.style")
+  cursor_on(d, "CLICK", 2)
+  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = d.buf })
+  eq(focused(d), "two")
+  eq(d.doc.focus.tag, "chart")
+  require("dbdash.view.dashboard").redraw(d)
+  eq(style.get(d.panels[2].node).color, "Error")
+  eq(style.get(d.panels[1].node).color ~= "Error", true)
+  cursor_on(d, "CLICK", 1)
+  vim.api.nvim_exec_autocmds("CursorMoved", { buffer = d.buf })
+  require("dbdash.view.dashboard").redraw(d)
+  eq(focused(d), "one")
+  eq(style.get(d.panels[1].node).color, "Error")
+  eq(style.get(d.panels[2].node).color ~= "Error", true)
+end
+
+T["<Tab> and <S-Tab> move between panels by tabindex; an accesskey focuses its panel"] = function()
+  local path_lines = {
+    "    tabindex: 0",
+    "    accesskey: g2",
+  }
+  local d = start(path_lines)
+  -- panel two is first by tabindex 0? both are 0: the document's order
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "xt", false)
+  eq(focused(d), "one")
+  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "xt", false)
+  eq(focused(d), "two")
+  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "xt", false)
+  eq(focused(d), "one") -- round at the end
+  vim.api.nvim_feedkeys(vim.keycode("<S-Tab>"), "xt", false)
+  eq(focused(d), "two")
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  vim.api.nvim_feedkeys("g2", "xt", false)
+  eq(focused(d), "two")
+  eq(vim.fn.maparg("g2", "n", false, true).desc, "dbdash: focus panel#two.clicker")
+end
+
+T["tabindex: positive ones first by their value; a negative one is not in the order"] = function()
+  local d = start({ "    tabindex: 1" })
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "xt", false)
+  eq(focused(d), "two")
+  vim.api.nvim_feedkeys(vim.keycode("<Tab>"), "xt", false)
+  eq(focused(d), "one")
+  sched.stop(d.path)
+  d = start({ "    tabindex: -1" })
+  vim.api.nvim_feedkeys(vim.keycode("2<Tab>"), "xt", false)
+  eq(focused(d), "one")
+end
+
+T["accesskey: a key of one panel only"] = function()
+  local path = dir .. "/dup.yaml"
+  vim.fn.writefile({
+    "database: { url: 'sqlite:///:memory:' }",
+    "panels:",
+    "  - { query: { sql: SELECT 1 }, accesskey: x }",
+    "  - { query: { sql: SELECT 1 }, accesskey: x }",
+  }, path)
+  local _, err = require("dbdash.config").load(path)
+  eq(tostring(err):find("accesskey 'x' is panels%[1%]'s already") ~= nil, true)
+end
+
 return T

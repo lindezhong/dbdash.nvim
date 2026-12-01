@@ -36,6 +36,8 @@ M.GLOBAL = {
   show_sql = { "s", "Show the rendered query" },
   export = { "e", "Export the result" },
   describe = { "K", "Show the description" },
+  focus_next = { "<Tab>", "Focus the next element" },
+  focus_prev = { "<S-Tab>", "Focus the previous element" },
 }
 
 ---The dashboard's own keys (the lowest of the UA origin): the global actions on its root.

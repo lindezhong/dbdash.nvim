@@ -487,6 +487,17 @@ function M.on_win_closed(win)
 end
 
 ---Redraw dashboards whose window size changed (uses cached data).
+---The cursor moved in a buffer of a dashboard: focus the element there.
+---@param buf integer
+function M.on_cursor(buf)
+  for _, d in ipairs(require("dbdash.dashboard").list()) do
+    if d.buf == buf then
+      require("dbdash.events").focus_cursor(d)
+      return
+    end
+  end
+end
+
 function M.on_resize()
   for _, d in ipairs(require("dbdash.dashboard").list()) do
     local w, h = buffer.size(d.buf)

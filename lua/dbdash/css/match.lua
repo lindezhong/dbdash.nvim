@@ -33,6 +33,18 @@ function M.compound(c, n)
       if index ~= count then
         return false
       end
+    elseif p.name == "focus" then
+      if not (n.document and n.document.focus == n) then
+        return false
+      end
+    elseif p.name == "focus-within" then
+      local f = n.document and n.document.focus
+      while f and f ~= n do
+        f = f.parent
+      end
+      if not f then
+        return false
+      end
     elseif p.name == "nth-child" then
       if p.arg == "odd" then
         if index % 2 ~= 1 then

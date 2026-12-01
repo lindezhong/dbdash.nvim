@@ -65,6 +65,9 @@ local nn = require("dbdash.util.null").nn
 ---  comes as often or more often than show.interval
 ---@field style_rules dbdash.css.Rule[]? the panel's style sheet (inline, scoped)
 ---@field key_rules dbdash.css.KeyRule[]? the panel's key sheet (inline, scoped)
+---@field tabindex integer? its place in the <Tab> order (default 0: the document's order;
+---  negative: not in it)
+---@field accesskey string? a key that focuses it
 
 ---Parse a duration such as 30, "30s", "5m", "1h", "500ms" into milliseconds.
 M.parse_duration = require("dbdash.util.duration").parse
@@ -186,6 +189,21 @@ local function panel_id(ctx, listed, raw, i, prefix, ids)
   return id
 end
 
+---A panel's accesskey: a key, of one panel only.
+local function accesskey(ctx, v, prefix, keys)
+  local k = ctx:expect(prefix .. "accesskey", v, "string", true)
+  if k == "" then
+    ctx:fail(prefix .. "accesskey", "an accesskey is a key, not empty")
+  end
+  if k and keys[k] then
+    ctx:fail(prefix .. "accesskey", "accesskey '%s' is panels[%d]'s already", k, keys[k])
+  end
+  if k then
+    keys[k] = prefix:match("%[(%d+)%]")
+  end
+  return k
+end
+
 ---The panels of `data`: `panels:` lists them, else the top level is the only one (the
 ---same dashboard, written shorter: only where things are written differs). Each gets the
 ---top-level query and show merged under its own; its database is its own (validators give
@@ -203,7 +221,7 @@ local function panels(ctx, cfg, data)
   end
   local top_query = listed and nn(data.query) or nil
   local top_show = listed and nn(data.show) or nil
-  local ids = {}
+  local ids, keys = {}, {}
   for i, raw in ipairs(list) do
     local prefix = listed and ("panels[%d]."):format(i) or ""
     if listed then
@@ -218,6 +236,8 @@ local function panels(ctx, cfg, data)
     cfg.panels[i] = {
       index = i,
       id = panel_id(ctx, listed, raw, i, prefix, ids),
+      tabindex = listed and ctx:expect(prefix .. "tabindex", raw.tabindex, "integer", true) or nil,
+      accesskey = listed and accesskey(ctx, raw.accesskey, prefix, keys) or nil,
       prefix = prefix,
       raw = {
         database = nn(raw.database),

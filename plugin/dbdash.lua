@@ -188,6 +188,16 @@ vim.api.nvim_create_autocmd({ "WinResized", "VimResized" }, {
     end
   end,
 })
+-- The element at the cursor is focused (:focus, :focus-within).
+vim.api.nvim_create_autocmd("CursorMoved", {
+  group = group,
+  pattern = "dbdash://*",
+  callback = function(ev)
+    if package.loaded["dbdash.dashboard"] then
+      require("dbdash.view.dashboard").on_cursor(ev.buf)
+    end
+  end,
+})
 vim.api.nvim_create_autocmd("ColorScheme", {
   group = group,
   callback = function()

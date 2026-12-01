@@ -34,7 +34,12 @@ function M.dashboard(d)
   end
   for _, p in ipairs(d.panels) do
     local t = p.cfg.show.type
-    p.node = doc.root:append(dom.new("panel", { id = p.cfg.id, classes = { t } }))
+    -- a panel is focusable: in the <Tab> order by default (ARCHITECTURE.md#events)
+    p.node = doc.root:append(dom.new("panel", {
+      id = p.cfg.id,
+      classes = { t },
+      attrs = { tabindex = tostring(p.cfg.tabindex or 0), accesskey = p.cfg.accesskey },
+    }))
     p.chart_node = p.node:append(dom.new("chart", { classes = { t }, attrs = { type = t } }))
     if p.cfg.style_rules then
       doc:set_sheet("inline", p.cfg.style_rules, p.node)

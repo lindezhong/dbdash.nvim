@@ -102,7 +102,12 @@ local function compound(s, i, text)
           return nil, ("selector %q: :nth-child takes odd, even or a number"):format(text)
         end
         arg = tonumber(arg) or arg
-      elseif name ~= "first-child" and name ~= "last-child" then
+      elseif
+        name ~= "first-child"
+        and name ~= "last-child"
+        and name ~= "focus"
+        and name ~= "focus-within"
+      then
         return nil, ("selector %q: unknown pseudo-class :%s"):format(text, name)
       end
       c.pseudos[#c.pseudos + 1] = { name = name, arg = arg }

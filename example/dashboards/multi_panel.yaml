@@ -46,6 +46,7 @@ style:                              # the style sheet of every panel (:help dbda
   # others to each panel's own refresh ({time} seconds, {clock} m:ss)
   "header countdown": { display: block, content: "all in {clock}" }
   countdown: { display: block, content: "{time}s" }
+  "panel:focus-within": { border-color: DiagnosticInfo } # the panel the cursor is in
 
 keys:                               # the key sheet (:help dbdash-keys): selector -> keys
   dashboard: { gs: show_sql }       # gs too shows the query under the cursor
@@ -84,6 +85,8 @@ panels:
       chart: { renderer: circle }
     keys:                           # this panel's own keys: K is Vim's own here
       panel: { K: false }
+    accesskey: gp                   # gp puts the cursor on this panel
+    tabindex: 1                     # <Tab> comes here first
 
   - query:
       sql: |

@@ -12,6 +12,7 @@ local M = {}
 ---@field root dbdash.dom.Node
 ---@field sheets table[] style sheets, each { origin, rules, scope? } (css/cascade.lua)
 ---@field key_sheets table[] key sheets, each { origin, rules, scope? } (css/keys.lua)
+---@field focus dbdash.dom.Node? the focused element (the one at the cursor: events/)
 ---@field pending table<dbdash.dom.Node, string>
 ---@field dirty_root dbdash.dom.Node?
 ---@field reasons table<string, boolean>
@@ -176,6 +177,36 @@ function Document:set_keys(origin, rules, scope)
     end
   end
   self.key_sheets[#self.key_sheets + 1] = { origin = origin, rules = rules, scope = scope }
+end
+
+---The node on `n`'s path up just below `top` (n itself when it is top).
+local function below(n, top)
+  while n.parent and n.parent ~= top and n ~= top do
+    n = n.parent
+  end
+  return n
+end
+
+---Focus an element (nil: none). With `restyle`, the elements whose :focus or :focus-within
+---changes are marked dirty: below the nearest ancestor the two have in common.
+---@param n dbdash.dom.Node?
+---@param restyle boolean?
+function Document:set_focus(n, restyle)
+  local old = self.focus
+  if old == n then
+    return
+  end
+  self.focus = n
+  if not restyle then
+    return
+  end
+  -- the first focus (or none left) changes :focus-within up to the root
+  local top = old and n and common_ancestor(old, n)
+  for _, x in pairs({ old = old, new = n }) do
+    if x.document == self then
+      self:note_dirty(top and below(x, top) or self.root, "style")
+    end
+  end
 end
 
 ---Node by id (the first one).

@@ -351,6 +351,13 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   r   refresh now                 R   reset arguments
   s   show the rendered query     e   export the result
   K   show the description (|:DbDashDescribe|)
+  <Tab>    the next panel         <S-Tab>  the previous one
+
+The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
+moves between the elements with a tabindex (panels have 0): first those
+above 0 by their value, then the others as the dashboard has them; a
+negative one is left out (`panels[].tabindex`). `panels[].accesskey` is a
+key that puts the cursor on that panel; it is mapped before the key sheets.
 
                                                                  *dbdash-keys*
 Keys are key sheets: selector -> { key = action }, as style sheets are
@@ -365,7 +372,8 @@ panel only). >lua
   } })
 <
 An action is a name (the global ones above: modify, show_args, refresh,
-reset, show_sql, export, describe; or one of a chart type's) or `false`:
+reset, show_sql, export, describe, focus_next, focus_prev; or one of a chart
+type's) or `false`:
 there the key is Vim's own again, and a key that every sheet turns off is
 not mapped. A count and a register go to the action ("xe exports to
 register x). A panel that is writing takes no keys.
@@ -762,6 +770,9 @@ Selectors                                               *dbdash-css-selectors*
                      any value
   :nth-child(even)   odd, even or N among elements of the same name;
                      :first-child, :last-child
+  :focus             the element under the cursor; :focus-within it and
+                     its ancestors (`"panel:focus-within": { border-color:
+                     "DiagnosticInfo" }` marks the panel you are in)
   panel title        a descendant (any depth)
   chart::part(axis)  a part of an element (the same as `chart axis`)
   a, b               either

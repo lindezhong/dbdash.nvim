@@ -59,7 +59,23 @@ function M.apply_keys(buf, d)
   end
   local sheets = d.doc and d.doc.key_sheets or {}
   local mapped = {}
-  for _, lhs in ipairs(require("dbdash.css.keys").lhs_list(sheets)) do
+  -- an element's accesskey focuses it (before the sheets' keys)
+  local access = require("dbdash.events").accesskeys(d)
+  for lhs, node in pairs(access) do
+    vim.keymap.set("n", lhs, function()
+      require("dbdash.events").move_to(d, node)
+    end, {
+      buffer = buf,
+      nowait = true,
+      silent = true,
+      desc = "dbdash: focus " .. node:describe(),
+    })
+    mapped[#mapped + 1] = lhs
+  end
+  local lhss = vim.tbl_filter(function(lhs)
+    return not access[lhs]
+  end, require("dbdash.css.keys").lhs_list(sheets))
+  for _, lhs in ipairs(lhss) do
     vim.keymap.set("n", lhs, function()
       local count, register = vim.v.count, vim.v.register
       for _, x in ipairs(require("dbdash.dashboard").list()) do

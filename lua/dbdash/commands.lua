@@ -834,8 +834,11 @@ local GLOBAL = {
 }
 
 ---A global action (an `action` event that reached the document's root): its command.
-function M.action(_, action, ev)
-  if action == "export" then
+function M.action(d, action, ev)
+  if action == "focus_next" or action == "focus_prev" then
+    local step = math.max(1, ev.detail.count or 0)
+    require("dbdash.events").focus_move(d, action == "focus_next" and step or -step)
+  elseif action == "export" then
     M.export({}, false, ev.detail and ev.detail.register) -- "xe: register x
   else
     M[GLOBAL[action]]()

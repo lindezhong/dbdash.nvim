@@ -181,12 +181,14 @@ dbdash-schema-mappings.range	dbdash-schema.txt	/*dbdash-schema-mappings.range*
 dbdash-schema-mappings.special	dbdash-schema.txt	/*dbdash-schema-mappings.special*
 dbdash-schema-mappings.text	dbdash-schema.txt	/*dbdash-schema-mappings.text*
 dbdash-schema-mappings.value	dbdash-schema.txt	/*dbdash-schema-mappings.value*
+dbdash-schema-panel.accesskey	dbdash-schema.txt	/*dbdash-schema-panel.accesskey*
 dbdash-schema-panel.database	dbdash-schema.txt	/*dbdash-schema-panel.database*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
 dbdash-schema-panel.keys	dbdash-schema.txt	/*dbdash-schema-panel.keys*
 dbdash-schema-panel.query	dbdash-schema.txt	/*dbdash-schema-panel.query*
 dbdash-schema-panel.show	dbdash-schema.txt	/*dbdash-schema-panel.show*
 dbdash-schema-panel.style	dbdash-schema.txt	/*dbdash-schema-panel.style*
+dbdash-schema-panel.tabindex	dbdash-schema.txt	/*dbdash-schema-panel.tabindex*
 dbdash-schema-panels	dbdash-schema.txt	/*dbdash-schema-panels*
 dbdash-schema-query	dbdash-schema.txt	/*dbdash-schema-query*
 dbdash-schema-query.args	dbdash-schema.txt	/*dbdash-schema-query.args*

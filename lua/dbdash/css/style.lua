@@ -262,6 +262,18 @@ local function used_pseudos(doc)
   return list, attrs, classes, ids
 end
 
+---Does some selector of the document's sheets use the pseudo-class `name`?
+---@param doc dbdash.dom.Document
+---@param name string
+function M.uses(doc, name)
+  for _, c in ipairs((used_pseudos(doc))) do
+    if c.pseudos[1].name == name then
+      return true
+    end
+  end
+  return false
+end
+
 local function sharing_key(n, parent_computed, pseudos, scoped, used_attrs, used_classes, used_ids)
   -- only ids, classes and attributes some selector tests can tell elements apart
   local key = tostring(parent_computed) .. "\0" .. n.tag

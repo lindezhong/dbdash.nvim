@@ -138,6 +138,115 @@ function M.key(d, lhs, o)
   return M.dispatch_event(ev)
 end
 
+---Focus the element at the cursor (CursorMoved; ARCHITECTURE.md#events): elements whose
+---:focus or :focus-within changes restyle when the sheets use them.
+---@param d table the dashboard
+function M.focus_cursor(d)
+  if not d.doc then
+    return
+  end
+  M.focus(d, M.at_cursor(d))
+end
+
+---Focus `n` in the dashboard's document.
+function M.focus(d, n)
+  local style = require("dbdash.css.style")
+  d.doc:set_focus(n, style.uses(d.doc, "focus") or style.uses(d.doc, "focus-within"))
+end
+
+---The first region painting recorded for `n` (rows of the buffer, 0-based).
+local function region(d, n)
+  for _, r in ipairs(d.hits or {}) do
+    if r.node == n then
+      return r
+    end
+  end
+end
+
+---The elements <Tab> moves between, in order (HTML's sequential focus navigation): those
+---with a positive tabindex by it, then those of tabindex 0 as the document has them; only
+---elements that are drawn. A negative tabindex is focusable, not in the order.
+---@return dbdash.dom.Node[]
+function M.tab_order(d)
+  local list = {}
+  d.doc.root:walk(function(n)
+    local t = tonumber(n.attrs.tabindex)
+    if t and t >= 0 and region(d, n) then
+      list[#list + 1] = { n = n, t = t, i = #list }
+    end
+  end)
+  table.sort(list, function(a, b)
+    if (a.t == 0) ~= (b.t == 0) then
+      return b.t == 0
+    end
+    if a.t ~= b.t then
+      return a.t < b.t
+    end
+    return a.i < b.i
+  end)
+  return vim.tbl_map(function(e)
+    return e.n
+  end, list)
+end
+
+---Put the cursor on an element (the start of its region) and focus it.
+---@return boolean moved
+function M.move_to(d, n)
+  local r = region(d, n)
+  local win = d.buf and vim.fn.bufwinid(d.buf) or -1
+  if not r or win == -1 then
+    return false
+  end
+  local lnum = r.row_s + 1
+  local line = vim.api.nvim_buf_get_lines(d.buf, r.row_s, lnum, false)[1] or ""
+  -- the byte at display column x
+  local col, w = 0, 0
+  while col < #line and w < r.x do
+    local ch = line:match("^[%z\1-\127\194-\244][\128-\191]*", col + 1)
+      or line:sub(col + 1, col + 1)
+    w, col = w + vim.fn.strdisplaywidth(ch), col + #ch
+  end
+  vim.api.nvim_win_set_cursor(win, { lnum, math.min(col, math.max(0, #line - 1)) })
+  M.focus(d, n)
+  return true
+end
+
+---Move the focus `step` elements on in the tab order (negative: back), from the focused
+---element or the nearest one of the order it is in; round at the ends.
+function M.focus_move(d, step)
+  local order = M.tab_order(d)
+  if #order == 0 then
+    return
+  end
+  local at
+  local n = d.doc.focus
+  while n and not at do
+    for i, x in ipairs(order) do
+      if x == n then
+        at = i
+      end
+    end
+    n = n.parent
+  end
+  local i = at and ((at - 1 + step) % #order) + 1 or (step > 0 and 1 or #order)
+  M.move_to(d, order[i])
+end
+
+---The elements with an accesskey: key -> element (the first in the document).
+---@return table<string, dbdash.dom.Node>
+function M.accesskeys(d)
+  local out = {}
+  if d.doc then
+    d.doc.root:walk(function(n)
+      local k = n.attrs.accesskey
+      if type(k) == "string" and k ~= "" and not out[k] then
+        out[k] = n
+      end
+    end)
+  end
+  return out
+end
+
 ---The node and its ancestors, nearest first.
 function M.path_up(n)
   return function()
