@@ -16,94 +16,112 @@ states. Commit writes what is shown into the dashboard's document (a DOM); a vie
 that document the way a browser renders a page: style, layout, paint, composite, into a
 Neovim buffer.
 
+Input goes back the way a browser's does. A key at the cursor goes to events: it hit-tests
+the element there against the regions painting recorded and finds the key sheets' first
+rule of that key that matches from it up; the rule's action is an `action` event,
+dispatched at the element (capture from the root down to it, then bubble back up) to the
+actions that listen on it and its ancestors, which call commands: setting arguments (a
+drilldown, a page, a filter: the panels query again), opening a dashboard, a dialog (an
+edit, a confirmation, a tooltip), a command, or writing (a table's edits, a form): the
+panel writes through db.write on its connection, then queries again. What a viewer changed
+in the view (sorting, folding, hidden series) is the document's view state, which sessions
+keep with the arguments.
+
 Each box is a module; what happens between them is an event, a call or a lookup in the
 dashboard's realm (one per dashboard). The sections below draw each part in detail.
 
 ```
 ══ name ══►  an event          ──►  a call          ┄┄►  a lookup in the dashboard's realm
 
-┌──────────────────┐              ┌──────────────────────────┐          ┌──────────────┐
-│ Neovim           │─── calls ───►│ view/dashboard           │═action══►│ commands     │
-│ plugin/dbdash.lua│ buffer read, │ start · attach · frames  │          │ :DbDash* keys│
-│                  │ visibility,  │ args_ui · trust's float  │          └──────────────┘
-└──────────────────┘ resize, exit │                          │◄─a frame───────┼──────┼─────────┐
- │                                └──────────────────────────┘                │      │         │
- │ ColorScheme                        │       ▲     ║   │                     │      │         │
- │                             start, │       ║     ║   │                     │      │         │
- │                              stop  │stopped║     ╚═══┼══════dashboard:error┼══════┼═════════┼═╣
- │                                    ▼       ║         │                     │      │         │ ║
- │  ┌──────────────────────────────────────────────┐    │                     │      │         │ ║
- │  │ dashboard (init): prepare ·                  │════┼═started / stopped═══┼══════┼═════════┼═╣
- │  │ create · stop · freeze_all                   │◄───┼─start, stop─────────┘      │         │ ║
- │  └──────────────────────────────────────────────┘    │                            │         │ ║
- │      │1 read,          │             │       │ 3 new │pause, resume               │         │ ║
- │      ▼4 validate       ▼2 check      │       └───────┼───────────────▼            │         │ ║
- │  ┌────────────┐  ┌────────────────┐  │               │         ┌────────────────┐ │         │ ║
- │  │ config     │  │ trust          │  │               │         │ realm: one per │ │         │ ║
- │  │ structure, │  │ asks once: the │  │5 create       │         │ dashboard: its │ │         │ ║
- │  │ validators │  │ config's Lua,  │  │               │         │ dirs, then     │ │         │ ║
- │  │            │  │ its dirs       │  │               │         │ Neovim's rtp   │ │         │ ║
- │  └────────────┘  └────────────────┘  │               │         └────────────────┘ │         │ ║
- │        ┆                             │               │                    ▲       │         │ ║
- │        └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤       │         │ ║
- │                                      │         ┌─────┼─────args, restart──┼───────┘         │ ║
- │                                      ▼         ▼     ▼                    ┆                 │ ║
- │  ┌──────────────────────────────────────────────────────┐                 ┆                 │ ║
- │  │ Dashboard: Dashboard.state (the sum of its panels'), │                 ┆                 │ ║
- │  │ its arguments, pause / resume                        │                 ┆ ┌─────────────┐ │ ║
- │  │ ══ dashboard:args ══► the clock, Panel, commit       │ dashboard:state ┆ │ view/sidebar│ │ ║
- │╔═│ ══ dashboard:hidden / shown ══► Panel                │═════════════════╪►│ the marks   │ │ ║
- │║ └──────────────────────────────────────────────────────┘                 ┆ └─────────────┘ │ ║
- │║      ║                          ║             ▲                          ┆                 │ ║
- │║      ║args                      ║args, hidden,║panel:state               ┆                 │ ║
- │║      ║                          ║shown        ║                          ┆                 │ ║
- │║      ▼                          ▼             ║                          ┆                 │ ║
- │║ ┌──────────┐              ┌────────────────────┐        ┌─────────────┐  ┆                 │ ║
- │║ │ the clock│═panel:tick══►│ Panel (+ Run):     │db.run─►│ db: db.run  │  ┆                 │ ║
- │║ │ timer.lua│              │ the consumer       │        │ the producer│  ┆                 │ ║
- │║ │ uv timer,│◄═panel:state═│ queue → consume:   │◄─emit──│ pull: loop, │  ┆                 │ ║
- │║ │ deadlines│              │ query.transform,   │        │ wait_tick,  │  ┆                 │ ║
- │║ └──────────┘              │ rows → result set  │report─►│ query, emit │  ┆                 │ ║
- │║      ║                    │ → settle → state   │        │ push:       │  ┆                 │ ║
- │║      ║                    └────────────────────┘        │ produce     │  ┆                 │ ║
- │║      ║                        ▼renders    ║             │ driver      │┄┄┤                 │ ║
- │║      ║        ┌──────────────────┐        ║             └─────────────┘  ┆                 │ ║
- │║      ║        │ template, Lua    │┄┄┄┄┄┄┄┄╫┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┤                 │ ║
- │║      ║        │ Run:render, its  │        ║                   ▼calls     ┆                 │ ║
- │║      ║        │ require          │        ║             ┌──────────────┐ ┆                 │ ║
- │║      ║        └──────────────────┘        ║             │ drivers      │ ┆                 │ ║
- │║      ║panel:tick                          ║panel:state, │ net/, crypto/│ ┆                 │ ║
- │║      ║                                    ║skipped,     │              │ ┆                 │ ║
- │║      ║                                    ║cancelled    └──────────────┘ ┆                 │ ║
- │║      ║                                    ║                              ┆      errors     │ ║
- │║      ║    ╔══════════════════╦════════════╩╦═══════════════╦═════════════╪═════════════════┼═╣
- │║      ▼    ▼                  ▼             ▼               ▼             ┆                 │ ║
- │║ ┌────────────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐     ┆                 │ ║
- │║ │ commit: the one    │  │ history  │  │ track    │  │ thresholds   │═════╪panel:threshold══┼═╣
- │╚►│ writer of what is  │  │          │  │          │  │              │     ┆                 │ ║
- │  │ shown              │  └──────────┘  └──────────┘  └──────────────┘     ┆                 │ ║
- │  │                    │                                                   ┆                 │ ║
- │  └────────────────────┘                                                   ┆                 │ ║
- │            │writes                                                        ┆                 │ ║
- │            ▼                                                              ┆                 │ ║
- │  ┌────────────────────────────────────────────────────────────────────┐   ┆                 │ ║
- │  │ document (dom): nodes, dirty marks, version; on_update ─► a frame  │───┼─────────────────┘ ║
- │  │ sheets: UA (css/ua.lua + the types' style) < user < dashboard      │┄┄┄┤                   ║
- │  │ < panel < :DbDashStyle; the types' registered properties           │┄┄┄┤                   ║
- │  └────────────────────────────────────────────────────────────────────┘   ┆                   ║
- │      │the frame (view/dashboard): restyle                                 ┆                   ║
- │      │                                                                    ┆                   ║
- ▼      ▼                                                                    ┆                   ║
-┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆                   ║
-│ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆                   ║
-│ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘                   ║
-│            │      │              │      │ read show.*_column     │                             ║
-└────────────┘      └──────────────┘      │ of the result set      │                             ║
-                            │             └────────────────────────┘                             ║
-                            ▼                                                                    ▼
-                    ┌──────────────┐    ┌────────────┐    ┌──────────────────┐    ┌────────────────┐
+┌──────────────────┐              ┌──────────────────────────┐
+│ Neovim           │─── calls ───►│ view/dashboard           │
+│ plugin/dbdash.lua│ buffer read, │ start · attach · frames  │
+│                  │ visibility,  │ args_ui · dialogs · trust│
+│                  │ resize,      │ session: args, view state│
+│                  │ cursor moved,│                          │
+└──────────────────┘ exit         │                          │◄─a frame, a dialog──────────────┐
+ │                                └──────────────────────────┘                                 │
+ │ ColorScheme                        │       ▲     ║   │                                      │
+ │                             start, │       ║     ║   │                                      │
+ │                              stop  │stopped║     ╚═══┼══════dashboard:error═════════════════┼═╣
+ │                                    ▼       ║         │                                      │ ║
+ │  ┌──────────────────────────────────────────────┐    │                                      │ ║
+ │  │ dashboard (init): prepare ·                  │════┼═started / stopped════════════════════┼═╣
+ │  │ create · stop · freeze_all                   │◄───┼─open: start, stop────────────────────┼┐║
+ │  └──────────────────────────────────────────────┘    │                                      ││║
+ │      │1 read,          │             │       │ 3 new │pause, resume                         ││║
+ │      ▼4 validate       ▼2 check      │       └───────┼───────────────▼                      ││║
+ │  ┌────────────┐  ┌────────────────┐  │               │         ┌────────────────┐           ││║
+ │  │ config     │  │ trust          │  │               │         │ realm: one per │           ││║
+ │  │ structure, │  │ asks once: the │  │5 create       │         │ dashboard: its │           ││║
+ │  │ validators │  │ config's Lua,  │  │               │         │ dirs, then     │           ││║
+ │  │ imports    │  │ its dirs       │  │               │         │ Neovim's rtp   │           ││║
+ │  └────────────┘  └────────────────┘  │               │         └────────────────┘           ││║
+ │        ┆                             │               │                    ▲                 ││║
+ │        └┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┤                 ││║
+ │                                      │         ┌─────┼─args/restart/write─┼────────────────┐││║
+ │                                      ▼         ▼     ▼                    ┆                │││║
+ │  ┌──────────────────────────────────────────────────────┐                 ┆                │││║
+ │  │ Dashboard: Dashboard.state (the sum of its panels'), │                 ┆                │││║
+ │  │ its arguments, pause, resume; groups, repeat, hidden │                 ┆ ┌─────────────┐│││║
+ │  │ ══ dashboard:args ══► the clock, Panel, commit       │ dashboard:state ┆ │ view/sidebar││││║
+ │╔═│ ══ dashboard:hidden / shown ══► Panel                │═════════════════╪►│ the marks   ││││║
+ │║ └──────────────────────────────────────────────────────┘                 ┆ └─────────────┘│││║
+ │║      ║                          ║             ▲                          ┆                │││║
+ │║      ║args                      ║args, hidden,║panel:state               ┆                │││║
+ │║      ║                          ║shown        ║                          ┆                │││║
+ │║      ║                          ║       ┌─────╫───────write──────────────┼────────┐       │││║
+ │║      ▼                          ▼       ▼     ║                          ┆        │       │││║
+ │║ ┌──────────┐              ┌────────────────────┐        ┌─────────────┐  ┆        │       │││║
+ │║ │ the clock│═panel:tick══►│ Panel (+ Run):     │db.run─►│ db: db.run, │  ┆  ┌─────┴──────┐│││║
+ │║ │ timer.lua│              │ the consumer;      │write──►│ db.write;   │  ┆  │ commands   ││││║
+ │║ │ uv timer,│◄═panel:state═│ its writes, count  │◄─emit──│ the producer│  ┆  │ :DbDash*,  ├┘││║
+ │║ │ deadlines│              │ queue → consume:   │        │ pull: loop, │  ┆  │ what the   ├─┼┘║
+ │║ └──────────┘              │ query.transform,   │report─►│ wait_tick,  │  ┆  │ actions    │ │ ║
+ │║      ║                    │ rows → result set  │        │ query, emit │  ┆┌►│ call       │ │ ║
+ │║      ║                    │ → settle → state   │        │ push:       │  ┆│ └────────────┘ │ ║
+ │║      ║                    └────────────────────┘        │ produce     │  ┆│                │ ║
+ │║      ║                        ▼renders    ║             │ driver      │┄┄┤│                │ ║
+ │║      ║        ┌──────────────────┐        ║             └─────────────┘  ┆│                │ ║
+ │║      ║        │ template, Lua    │┄┄┄┄┄┄┄┄╫┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┼┄┄┄┄┄┄┄┄┄┄┤│                │ ║
+ │║      ║        │ Run:render, its  │        ║                   ▼calls     ┆│                │ ║
+ │║      ║        │ require          │        ║             ┌──────────────┐ ┆│                │ ║
+ │║      ║        └──────────────────┘        ║             │ drivers      │ ┆│                │ ║
+ │║      ║panel:tick                          ║panel:state, │ net/, crypto/│ ┆│                │ ║
+ │║      ║                                    ║skipped,     │              │ ┆│                │ ║
+ │║      ║                                    ║cancelled    └──────────────┘ ┆│                │ ║
+ │║      ║                                    ║                              ┆│     errors     │ ║
+ │║      ║    ╔══════════════════╦════════════╩╦═══════════════╦═════════════╪╪════════════════┼═╣
+ │║      ▼    ▼                  ▼             ▼               ▼             ┆│                │ ║
+ │║ ┌────────────────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐     ┆│                │ ║
+ │║ │ commit: the one    │  │ history  │  │ track    │  │ thresholds   │═════╪╪panel:threshold═┼═╣
+ │╚►│ writer of what is  │  │          │  │          │  │              │     ┆│                │ ║
+ │  │ shown              │  └──────────┘  └──────────┘  └──────────────┘     ┆│                │ ║
+ │  │                    │                                                   ┆│                │ ║
+ │  └────────────────────┘                                                   ┆│                │ ║
+ │            │writes                                                        ┆│                │ ║
+ │            ▼                                                              ┆│                │ ║
+ │  ┌────────────────────────────────────────────────────────────────────┐   ┆│                │ ║
+ │  │ document (dom): nodes, dirty marks, version, view state; a frame   │───┼┼────────────────┘ ║
+ │  │ sheets: UA (css/ua.lua + the types' style) < user < dashboard      │┄┄┄┤│                  ║
+ │  │ < panel < :DbDashStyle; the types' properties; key sheets alike    │┄┄┄┤│                  ║
+ │  │ listeners on its nodes run the actions (a type's, the root's):     │◄══╪╪═action═╗         ║
+ │  │ they call commands: arguments, open, a dialog, a write             │───┼┘        ║         ║
+ │  └────────────────────────────────────────────────────────────────────┘   ┆         ║         ║
+ │      │the frame (view/dashboard): restyle                                 ┆  ┌──────╨───────┐ ║
+ │      │                                                                    ┆  │ events: hit  │ ║
+ ▼      ▼                                                                    ┆  │ test against │ ║
+┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆  │ paint's      │ ║
+│ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆  │ regions; the │ ║
+│ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘  │ key sheets'  │ ║
+│            │      │              │      │ read show.*_column     │        ┌──►│ rule; focus  │ ║
+└────────────┘      └──────────────┘      │ of the result set      │        │   └──────────────┘ ║
+                            │             └────────────────────────┘        │key,                ║
+                            ▼                                               │cursor              ▼
+                    ┌──────────────┐    ┌────────────┐    ┌─────────────────┴┐    ┌────────────────┐
                     │ paint: the   │───►│ compositor │───►│ view/buffer      │    │ view/notifier  │
-                    │ layers, boxes│    │ into lines │    │ lines, extmarks  │    │ "dbdash: " ... │
+                    │ layers, boxes│    │ into lines │    │ lines, extmarks; │    │ "dbdash: " ... │
+                    │ hit regions  │    │            │    │ the sheets' keys │    │                │
                     └──────────────┘    └────────────┘    └──────────────────┘    └────────────────┘
 ```
 
@@ -118,7 +136,40 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
 | `dashboard:state` | Dashboard | view/sidebar |
 | `dashboard:started` / `stopped` | dashboard (init) | notifier; `stopped`: view/dashboard too |
 | `dashboard:error` | view/dashboard | view/notifier |
-| `action` | view/dashboard (a key's event reached the root) | commands |
+| `action` | events (a key of the key sheets at the cursor: the first rule that matches from the target up) | the rule's action: a chart type's, a command, setting arguments, opening a dashboard, a write, a dialog |
+
+Input, from a key to what it does (the main diagram's events and dom boxes):
+
+```
+┌──────────────┐  key   ┌─────────────────────┐ action ┌─────────────────────────────────────┐
+│ view/buffer  │───────►│ events              │═══════►│ document (dom), at the target: the  │
+│ the sheets'  │        │ hit test: the       │        │ capture listeners from the root     │
+│ keys, mapped │        │ regions painting    │        │ down, its own, then the bubble ones │
+│ once         │        │ recorded; the key   │        │ back up; the action's listeners run │
+└──────────────┘        │ sheets' first rule  │        │ it, and one may stop it             │
+                        │ that matches up;    │        └─────────────────────────────────────┘
+                        │ the focus (:focus)  │                │ listeners, added when the
+                        └─────────────────────┘                │ document is built
+                                                               ▼
+                        ┌───────────────────────────────────────────────────────────────────┐
+                        │ actions                                                           │
+                        │ a chart type's, on its chart's node (init.lua `actions`): edit,   │
+                        │ delete_row, next_page, filter, submit, toggle, zoom, ...          │
+                        │ the document's, on its root: refresh, describe, export, tooltip,  │
+                        │ the focus moves, set (arguments), open (a dashboard), url         │
+                        └───────────────────────────────────────────────────────────────────┘
+                                                               │ calls
+                                                               ▼
+                        ┌───────────────────────────────────────────────────────────────────┐
+                        │ commands: the :DbDash* commands, and what the actions call        │
+                        └───────────────────────────────────────────────────────────────────┘
+                          │set args       │write             │dialog          │open
+                          ▼               ▼                  ▼                ▼
+                        Dashboard:      Panel: db.write    view/dialog:     dashboard (init):
+                        arguments, the  on its             a document of    start
+                        panels query    connection, then   its own, its
+                        again           it queries again   sheet and keys
+```
 
 ## Layers
 
@@ -140,20 +191,21 @@ Rules that keep it so:
 
 - Lower layers do not read setup's options. `options.set()` hands them what they use:
   `db/defaults` (timeouts, max rows, the longest push item), the user style sheet
-  (`css.user_style`), the tick algorithm and user implementations (`render.registry`).
-- The model never requires a view. It tells the rest through events (each dashboard's
+  (`css.user_style`), the tick algorithm and user implementations (`render.registry`). -
+  The model never requires a view. It tells the rest through events (each dashboard's
   `d.events`, and `dashboard/events.lua` for all of them) and through its document (a
-  change asks its view for a frame).
-- Hooks the entry module wires for lower layers: the trust prompt's View float
-  (`trust.viewer`), the report of a failing event listener (`util/emitter.on_error` →
-  `view/notifier`) and the dashboard keys' actions (the `action` event → `commands`).
-  Another a higher layer sets itself: `template/filters` gives the dialects its JSON of
-  template values (`db/dialect.json`).
-- `plugin/dbdash.lua` forwards Neovim's events to the view: reading a dbdash:// buffer
-  (`on_read`), visibility (`update_visibility`), closed windows, resizes and exiting
-  (`on_exit`); a new colorscheme only makes the highlight groups again (`css/hl.lua`).
-  The view calls the model when it is concerned (`d:pause()`, `d:resume()`,
-  `dashboard.stop`).
+  change asks its view for a frame). - Hooks the entry module wires for lower layers: the
+  trust prompt's View float (`trust.viewer`), the report of a failing event listener
+  (`util/emitter.on_error` → `view/notifier`) and the key sheets' global actions (events/
+  → `commands`). - A chart type's actions get what they may do from their event
+  (`ev.dashboard`: the functions of `commands.lua`: set arguments, write through the
+  panel, open a dialog): render requires nothing above it. Another a higher layer sets
+  itself: `template/filters` gives the dialects its JSON of template values
+  (`db/dialect.json`). - `plugin/dbdash.lua` forwards Neovim's events to the view: reading
+  a dbdash:// buffer (`on_read`), visibility (`update_visibility`), closed windows,
+  resizes, cursor moves (the focus) and exiting (`on_exit`); a new colorscheme only makes
+  the highlight groups again (`css/hl.lua`). The view calls the model when it is concerned
+  (`d:pause()`, `d:resume()`, `dashboard.stop`).
 
 ## Startup and configuration
 
@@ -227,6 +279,12 @@ complete, its own part. Fields no validator reads are left alone.
 
 Only what depends on templates is checked when it runs: the rendered curl command,
 OpenAPI document or SQL.
+
+A config may take parts from files: `style` and `keys` name sheets several dashboards
+share (as HTML's `<link rel=stylesheet>`), and a panel may be `use: file#name, with:
+{...}`, a panel template of that file with its slots filled (as HTML's `<template>` and
+`<slot>`). config.lua reads them in at loading, before the validators: after loading a
+config holds its sheets and its panels whole.
 
 ## Realms
 
@@ -315,6 +373,27 @@ no directories.
 `net/openapi` (`Api:handle`: the operation, its security and parameters, the body's
 items by media type, validation, the response).
 
+### Writing
+
+```
+dbdash.insert(table, rows)   dbdash.update(table, key, values, original)
+dbdash.delete(table, key)    dbdash.exec(stmt, params)          on the panel's connection
+  db/write.lua: an operation → the driver's statement → Connection:execute(stmt,
+                { params })
+    SQL drivers: the dialect's quote_ident for names, every value a bound parameter
+                 (sqlite bind, postgres Parse/Bind/Execute, mysql COM_STMT_*, mssql
+                 sp_executesql, cassandra prepared statements)
+    mongodb insertOne / updateOne / deleteOne, redis SET / HSET / DEL
+  update, delete: WHERE the unique key (any columns that are one); update also the
+                  original values: no row changed is a conflict, nothing is overwritten
+  a commit's operations in one transaction (capabilities.transactions)
+```
+
+A driver says what it can: `capabilities.write`, `transactions`, `returning`. One that
+cannot write (http, lua) errors, and its panel gives `edit.handler`: Lua that takes the
+changes and may call the same functions, in a trusted config as other Lua. Tables and
+forms write through these functions only.
+
 ## State
 
 A panel's state (`Panel.state`) is all there is to know about the panel at this moment,
@@ -375,6 +454,12 @@ the dashboard: the sum
                                                         ├─ :DbDashStatus  d.state, each panel's
                                                         └─ :DbDashList    d.state
 ```
+
+What a viewer changed without changing the data is the dashboard's view state, kept in its
+document (`d.view_state`): the tables' sorting, collapsed groups and tree nodes, the
+series switched off, a tree's zoom, the forms' past values. Sessions save it with the
+arguments (`session.state` / `restore`, `:DbDashMksession`); filters and pages are
+arguments already.
 
 ## Scheduling
 
@@ -521,6 +606,14 @@ view/dashboard.request_render  one frame for every request within 20 ms; none wh
                                     overlay at the line's start
 ```
 
+A dashboard's panels may be grouped: a `section` (a title over its panels, as HTML's
+`<details>`: collapsed, its panels neither query nor draw), repeated (`repeat: args.x`: a
+copy of the panel for each of the argument's values, each with its value), hidden
+(`hidden`: a template; a hidden panel neither queries nor draws) or another dashboard's
+(`embed`: its panels as a group). document.lua builds them as elements, the grid lays
+them out like the others. A table's header that scrolled off the window's top is shown in
+its winbar (the table the cursor is in).
+
 ## Styles
 
 css and dom are a browser's style engine and document, and like a browser's they come
@@ -589,11 +682,59 @@ For whoever follows every dashboard, `dashboard/events.lua`:
 | `dashboard:started` / `stopped` | created / stopped | notifier (it listens to its `d.events`); the view closes its buffer |
 | `dashboard:state` | what a dashboard sums changed (`Dashboard.state`: running, visible, fetching) | sidebar |
 | `dashboard:error` | a config could not start | view/notifier |
-| `action` | a dashboard key's event reached the document's root | commands (wired in init.lua) |
 
 The view listens to no data event: what it shows comes from the document. Events that
 carry state send it whole (`panel:state`, `dashboard:state`); `panel:tick`,
 `panel:skipped`, `panel:cancelled` and `panel:threshold` tell that something happened.
+
+### Input
+
+Keys are events. A key sheet maps selectors to keys and actions, cascaded as style sheets
+are: a chart type's (`keys` in its init.lua), then setup's, the dashboard's, a panel's:
+
+```
+keys:
+  "table cell":   { e: edit, dd: delete_row, f: filter_by_value }
+  "chart.bar bar": { "<CR>": { set: { region: "{{ node.category }}" } } }
+  "*":            { r: refresh, K: describe, gh: tooltip }
+```
+
+`view/buffer.lua` maps every key the sheets have once in the dashboard's buffer. A key
+hit-tests the node at the cursor (`events.hit_test`: the innermost element region painting
+recorded: a cell, a bar, a legend item, a form field) and finds the rule: from the target
+up, the first node a rule of that key matches (`css/match.lua`; the most specific, then
+the latest origin). Its action is dispatched as an `action` event at the target
+(`events.dispatch`: capture listeners from the root down to it, its own, then bubble
+listeners back up to the root): the listeners of the action run it, and may stop it. An
+action is a name: a chart type's (`actions` in its init.lua: table edit, delete_row,
+next_page; form submit; ...) or a global one (refresh, describe, export, tooltip, focus
+moves); or a table: `{ set = {...} }` sets arguments (a drilldown), `{ open = file, args =
+{...} }` opens a dashboard, `{ url = ... }` opens a URL; their values are templates over
+the node (`node.value`, `node.attrs`, `row`). The event carries the target, the action,
+the count, the register and the panel. The document's own actions are listeners on its
+root. Actions do what they do through `commands.lua`, which the `:DbDash*` commands call
+too: setting arguments, opening a dashboard or a dialog, a panel's write (`Panel:write`,
+then the panel queries again). An `inert` panel (writing, submitting) takes no keys.
+
+The node at the cursor is focused: `:focus` matches it, `:focus-within` its ancestors
+(`CursorMoved` marks them dirty: a repaint). `tabindex` orders the elements `<Tab>` moves
+between; `accesskey` binds a key that focuses an element (a panel, a field, a button).
+
+A dialog (`view/dialog.lua`, as HTML's `<dialog>`) is a small document of its own, its
+sheet and keys, drawn in a float: editing a cell, a form in a float, confirming, the SQL a
+commit runs, an element's `title` (its tooltip: chart types fill it for their parts: a
+point, a bar, a slice, a node). The query, argument and description floats are dialogs.
+
+Elements that write: a table with `edit` (cells changed, rows added and deleted are kept
+as `cell.dirty`, `row.new`, `row.deleted` until a commit, which a dialog shows as SQL
+first), the `form` chart type (fields, `output`s, buttons; `insert`, `update`, `delete`,
+`exec`, or setting arguments) and the buttons of a panel's title line (`show.buttons`).
+They write through [Writing](#writing).
+
+A table's pages and filters are arguments: `paging` and `filters` name them (`args.page`,
+`args.status`), its keys set them and the panel queries again, its query's template reads
+them; `paging.count`, a query of the same arguments, runs when the others change (not on
+a page turn).
 
 ## How it compares to a browser
 
@@ -722,15 +863,17 @@ by that path).
 ```
 lua/dbdash/
   init.lua, commands.lua   setup, mappings, the Lua API; commands and key actions
-  view/                    dashboard (frames, starting), buffer, sidebar, popups, notifier,
-                           trust's View float, argument prompts
+  view/                    dashboard (frames, starting), buffer (its keys), sidebar,
+                           dialogs, notifier, trust's View float, argument prompts
   dashboard/               the model: the running dashboards (init), Dashboard, Panel, Run,
                            clock (timer), document, commit, history, track, thresholds,
                            events
   config.lua, config/      reading configs (the structure, runtimepath); finding and running
                            the validators, their interface
-  options.lua, session.lua setup's options; argument values in sessions
+  options.lua, session.lua setup's options; argument values and view state in sessions
   trust.lua, metadata.lua  trust records (configs, directories); meta for templates and Lua
+  events/                  input: hit tests, dispatch (capture, bubble), key sheets and
+                           actions, focus
   layout/, paint/          grid and panels; display lists and boxes (borders, padding)
   render/, compositor/     chart types (charts/<type>/: the type, its checks, its
                            renderers), their content, the registry, the interfaces; layers
@@ -739,7 +882,8 @@ lua/dbdash/
                            sheet, base highlight groups, custom and registered
                            properties, as a document has them); documents and nodes
   db/                      db.run, the drivers' interface and base (types, driver, how
-                           dialects are made, the checks they share), drivers
+                           dialects are made, the checks they share), writing (write),
+                           drivers
                            (drivers/<name>/: the driver, its checks, its files), results,
                            the Lua of queries (lua_env)
   template/                the Jinja2 engine and its SQL filters
