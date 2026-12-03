@@ -39,11 +39,31 @@ end
 
 ---The actions a key sheet names exist in the config's realm (the global ones, its chart
 ---types').
-local function actions(ctx, rules, path)
+local function actions(ctx, cfg, rules, path)
   local known = require("dbdash.render.registry").keys(ctx.realm).actions
   local err = require("dbdash.css.keys").check_names(rules, known)
   if err then
     ctx:fail(("%s.%s.%s"):format(path, err.key, err.lhs), "%s", err.message)
+  end
+  -- a link that sets arguments names the config's
+  local args = require("dbdash.args")
+  for _, rule in ipairs(rules or {}) do
+    for lhs, action in pairs(rule.keys) do
+      if type(action) == "table" and type(action.set) == "table" then
+        for key in pairs(action.set) do
+          if #args.match(cfg.args, key) == 0 then
+            local keys = args.keys(cfg.args)
+            ctx:fail(
+              ("%s.%s.%s.set.%s"):format(path, rule.key, lhs, key),
+              "unknown argument '%s'%s",
+              key,
+              #keys > 0 and (" (known: " .. table.concat(keys, ", ") .. ")")
+                or " (this config has no args)"
+            )
+          end
+        end
+      end
+    end
   end
 end
 
@@ -73,7 +93,7 @@ local M = {
   validate = function(cfg, ctx)
     names(ctx, cfg.style_rules, "style")
     registered(ctx, cfg.style_rules, "style")
-    actions(ctx, cfg.key_rules, "keys")
+    actions(ctx, cfg, cfg.key_rules, "keys")
     -- setup's sheet applies to this dashboard too: its values in this realm
     local user = require("dbdash.css").user_rules()
     local err = user
@@ -93,7 +113,7 @@ local M = {
       thresholds(ctx, p.show, path)
       names(ctx, p.style_rules, p.prefix .. "style")
       registered(ctx, p.style_rules, p.prefix .. "style")
-      actions(ctx, p.key_rules, p.prefix .. "keys")
+      actions(ctx, cfg, p.key_rules, p.prefix .. "keys")
     end
   end,
 }

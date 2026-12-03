@@ -835,9 +835,129 @@ local GLOBAL = {
   describe = "describe",
 }
 
+---The template variables of a link at an element (ARCHITECTURE.md#events): `node` (its
+---attributes, value, text, tag), `row` (the cells of the row it is in: column -> text) and
+---`args` (the values of its panel's arguments, else the dashboard's).
+function M.link_vars(d, ev)
+  local map = require("dbdash.util.map")
+  local n = ev.target
+  local node, attrs = map.new(), map.new()
+  local names = vim.tbl_keys(n.attrs)
+  table.sort(names)
+  for _, k in ipairs(names) do
+    map.set(attrs, k, n.attrs[k])
+    map.set(node, k, n.attrs[k])
+  end
+  map.set(node, "tag", n.tag)
+  map.set(node, "text", n.text)
+  map.set(node, "value", n.attrs.value or n.text)
+  map.set(node, "classes", vim.deepcopy(n.classes))
+  map.set(node, "attrs", attrs)
+  local row = map.new()
+  local r = n
+  while r and r.tag ~= "row" do
+    r = r.parent
+  end
+  for _, c in ipairs(r and r.children or {}) do
+    if c.attrs.column then
+      map.set(row, c.attrs.column, c.text)
+    end
+  end
+  -- the arguments as a query's template has them (dashboard/run.lua)
+  local p = ev.detail.panel
+  local specs = p and p.cfg.visible_args or d.cfg.shared_args
+  local values = p and args.resolve_panel(p.cfg, d.arg_state)
+    or args.resolve(d.cfg.shared_args, d.arg_state)
+  local R = require("dbdash.template.runtime")
+  local amap = map.new()
+  for _, spec in ipairs(specs) do
+    local v = values[spec.name]
+    map.set(amap, spec.name, type(v) == "table" and R.from_lua(v) or v)
+  end
+  local vars = map.new()
+  map.set(vars, "node", node)
+  map.set(vars, "row", row)
+  map.set(vars, "args", R.freeze(amap, "args"))
+  return vars
+end
+
+---Render a link's template with the element's variables; nil (and the error told) when it
+---fails.
+local function link_text(src, vars)
+  if type(src) ~= "string" then
+    return tostring(src)
+  end
+  local out, e = require("dbdash.template").render(src, vars)
+  if not out then
+    ---@cast e -nil
+    err("link: " .. (e.message or tostring(e)))
+  end
+  return out
+end
+
+---The `name=value` tokens of a link's arguments, rendered.
+local function link_tokens(map, vars)
+  local tokens = {}
+  local names = vim.tbl_keys(map or {})
+  table.sort(names)
+  for _, name in ipairs(names) do
+    local v = link_text(map[name], vars)
+    if not v then
+      return nil
+    end
+    tokens[#tokens + 1] = name .. "=" .. v
+  end
+  return tokens
+end
+
+---A link (a key's action table): set arguments of this dashboard (the panels query again),
+---open a dashboard (with arguments; a path relative to this config's directory), or open
+---a URL (vim.ui.open).
+function M.link(d, ev)
+  local action = ev.detail.action
+  local name = require("dbdash.css.keys").name(action)
+  local vars = M.link_vars(d, ev)
+  if name == "set" then
+    local tokens = link_tokens(action.set, vars)
+    if not tokens then
+      return
+    end
+    local ok, values = pcall(args.parse_cli, d.cfg.args, tokens)
+    if not ok then
+      return err(values.message or tostring(values))
+    end
+    d:set_args(values)
+  elseif name == "open" then
+    local file = link_text(action.open, vars)
+    local tokens = file and link_tokens(action.args, vars)
+    if not tokens then
+      return
+    end
+    -- (no expand(): a rendered value may have % or # in it)
+    local path = vim.fs.normalize(file)
+    if vim.fn.isabsolutepath(path) == 0 then
+      path = vim.fs.normalize(d.cfg.dir .. "/" .. path)
+    end
+    require("dbdash.view.dashboard").start(
+      path,
+      { tokens = tokens, open = require("dbdash.options").current.dashboard.open }
+    )
+  elseif name == "url" then
+    local url = link_text(action.url, vars)
+    if url then
+      local _, e = vim.ui.open(url)
+      if e then
+        err("url: " .. e)
+      end
+    end
+  end
+end
+
 ---A global action (an `action` event that reached the document's root): its command.
 function M.action(d, action, ev)
-  if action == "tooltip" then
+  if action == "set" or action == "open" or action == "url" then
+    M.link(d, ev)
+  elseif action == "tooltip" then
     if not require("dbdash.view.dialog").tooltip(ev.target) then
       notifier.warn("no tooltip here")
     end

@@ -375,10 +375,27 @@ panel only). >lua
 <
 An action is a name (the global ones above: modify, show_args, refresh,
 reset, show_sql, export, describe, tooltip, focus_next, focus_prev; a
-dialog's: close, yank, press; or one of a chart type's) or `false`: there
+dialog's: close, yank, press; or one of a chart type's), a link (below) or
+`false`: there
 the key is Vim's own again, and a key that every sheet turns off is not
 mapped. A count and a register go to the action ("xe exports to register
 x). A panel that is writing takes no keys.
+
+                                                               *dbdash-links*
+A link is an action table; its values are templates (|dbdash-templates|) over
+the element under the cursor: `node` (its attributes, `value`, `text`, `tag`),
+`row` (the cells of the row it is in, by column) and `args`:
+  { set = { region = "{{ row.region }}" } }   set arguments of this
+                       dashboard (they must be its own); the panels query
+                       again: a drilldown
+  { open = "other.yaml", args = { id = "{{ row.id }}" } }   start (or go
+                       to) a dashboard, relative to this config's directory
+  { url = "https://x/{{ row.id | urlencode }}" }   open a URL (vim.ui.open)
+A template that fails is told and changes nothing. >yaml
+  keys:
+    row: { "<CR>": { set: { region: "{{ row.region }}" } } }
+<
+See example/dashboards/links.yaml.
 
                                                               *dbdash-dialog*
 The query, argument, status and description floats, the trust prompt and

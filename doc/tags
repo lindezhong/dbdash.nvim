@@ -93,6 +93,7 @@ dbdash-interval	dbdash.txt	/*dbdash-interval*
 dbdash-intro	dbdash.txt	/*dbdash-intro*
 dbdash-keys	dbdash.txt	/*dbdash-keys*
 dbdash-layout	dbdash.txt	/*dbdash-layout*
+dbdash-links	dbdash.txt	/*dbdash-links*
 dbdash-lua	dbdash.txt	/*dbdash-lua*
 dbdash-luastream	dbdash.txt	/*dbdash-luastream*
 dbdash-mappings	dbdash.txt	/*dbdash-mappings*
@@ -110,6 +111,10 @@ dbdash-rendering	dbdash.txt	/*dbdash-rendering*
 dbdash-result	dbdash.txt	/*dbdash-result*
 dbdash-runs	dbdash.txt	/*dbdash-runs*
 dbdash-schema	dbdash-schema.txt	/*dbdash-schema*
+dbdash-schema-action.args	dbdash-schema.txt	/*dbdash-schema-action.args*
+dbdash-schema-action.open	dbdash-schema.txt	/*dbdash-schema-action.open*
+dbdash-schema-action.set	dbdash-schema.txt	/*dbdash-schema-action.set*
+dbdash-schema-action.url	dbdash-schema.txt	/*dbdash-schema-action.url*
 dbdash-schema-arg.choices	dbdash-schema.txt	/*dbdash-schema-arg.choices*
 dbdash-schema-arg.default	dbdash-schema.txt	/*dbdash-schema-arg.default*
 dbdash-schema-arg.description	dbdash-schema.txt	/*dbdash-schema-arg.description*
@@ -155,6 +160,7 @@ dbdash-schema-database.options.tokens	dbdash-schema.txt	/*dbdash-schema-database
 dbdash-schema-database.password_cmd	dbdash-schema.txt	/*dbdash-schema-database.password_cmd*
 dbdash-schema-database.type	dbdash-schema.txt	/*dbdash-schema-database.type*
 dbdash-schema-database.url	dbdash-schema.txt	/*dbdash-schema-database.url*
+dbdash-schema-def-action	dbdash-schema.txt	/*dbdash-schema-def-action*
 dbdash-schema-def-arg	dbdash-schema.txt	/*dbdash-schema-def-arg*
 dbdash-schema-def-axis	dbdash-schema.txt	/*dbdash-schema-def-axis*
 dbdash-schema-def-class	dbdash-schema.txt	/*dbdash-schema-def-class*

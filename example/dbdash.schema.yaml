@@ -1940,11 +1940,53 @@ definitions:
       type's) or false (Vim's own key there).
     additionalProperties:
       type: object
-      additionalProperties:
-        oneOf:
-          - { type: string, minLength: 1 }
-          - { const: false }
-          - { type: object, minProperties: 1, maxProperties: 1 }
+      additionalProperties: { $ref: "#/definitions/action" }
+  action:
+    description: >-
+      What a key does (:help dbdash-keys): an action's name, false
+      (Vim's own key there), or a link (:help dbdash-links), whose values
+      are templates over the element under the cursor (node, row, args).
+    oneOf:
+      - { type: string, minLength: 1 }
+      - { const: false }
+      - type: object
+        required: [set]
+        additionalProperties: false
+        properties:
+          set:
+            type: object
+            minProperties: 1
+            description: "Arguments of this dashboard to set."
+            additionalProperties: { type: [string, number, boolean] }
+      - type: object
+        required: [open]
+        additionalProperties: false
+        properties:
+          open:
+            type: string
+            minLength: 1
+            description: "A dashboard to open (relative to this config)."
+          args:
+            type: object
+            description: "Its arguments."
+            additionalProperties: { type: [string, number, boolean] }
+      - type: object
+        required: [url]
+        additionalProperties: false
+        properties:
+          url:
+            type: string
+            minLength: 1
+            description: "A URL to open (vim.ui.open)."
+      - type: object
+        minProperties: 1
+        maxProperties: 1
+        not:
+          anyOf:
+            - { required: [set] }
+            - { required: [open] }
+            - { required: [url] }
+        description: "A chart type's action with its value."
   style:
     type: object
     description: |-

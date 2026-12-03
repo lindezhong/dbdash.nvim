@@ -2564,11 +2564,63 @@ configs (|dbdash-examples|). Every field has a tag:
         type's) or false (Vim's own key there).
       additionalProperties:
         type: object
-        additionalProperties:
-          oneOf:
-            - { type: string, minLength: 1 }
-            - { const: false }
-            - { type: object, minProperties: 1, maxProperties: 1 }
+        additionalProperties: { $ref: "#/definitions/action" }
+<
+                                              *dbdash-schema-def-action* >yaml
+    action:
+      description: >-
+        What a key does (:help dbdash-keys): an action's name, false
+        (Vim's own key there), or a link (:help dbdash-links), whose values
+        are templates over the element under the cursor (node, row, args).
+      oneOf:
+        - { type: string, minLength: 1 }
+        - { const: false }
+        - type: object
+          required: [set]
+          additionalProperties: false
+          properties:
+<
+                                              *dbdash-schema-action.set* >yaml
+            set:
+              type: object
+              minProperties: 1
+              description: "Arguments of this dashboard to set."
+              additionalProperties: { type: [string, number, boolean] }
+        - type: object
+          required: [open]
+          additionalProperties: false
+          properties:
+<
+                                             *dbdash-schema-action.open* >yaml
+            open:
+              type: string
+              minLength: 1
+              description: "A dashboard to open (relative to this config)."
+<
+                                             *dbdash-schema-action.args* >yaml
+            args:
+              type: object
+              description: "Its arguments."
+              additionalProperties: { type: [string, number, boolean] }
+        - type: object
+          required: [url]
+          additionalProperties: false
+          properties:
+<
+                                              *dbdash-schema-action.url* >yaml
+            url:
+              type: string
+              minLength: 1
+              description: "A URL to open (vim.ui.open)."
+        - type: object
+          minProperties: 1
+          maxProperties: 1
+          not:
+            anyOf:
+              - { required: [set] }
+              - { required: [open] }
+              - { required: [url] }
+          description: "A chart type's action with its value."
 <
                                                *dbdash-schema-def-style* >yaml
     style:

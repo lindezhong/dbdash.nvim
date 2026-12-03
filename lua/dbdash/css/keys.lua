@@ -39,7 +39,14 @@ M.GLOBAL = {
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },
   tooltip = { "gh", "Show the tooltip (the title) of the element" },
+  -- links (no default key): their values are templates over the element (ARCHITECTURE.md#events)
+  set = { nil, "Set arguments, then refresh" },
+  open = { nil, "Open a dashboard" },
+  url = { nil, "Open a URL" },
 }
+
+-- What an action table may have beside its name: { open = file, args = {...} }.
+M.OPTIONS = { open = { args = true } }
 
 -- The actions of every dialog (view/dialog.lua; listeners on its root), each with its
 -- default keys there (a button's <CR> presses it).
@@ -54,21 +61,66 @@ M.DIALOG = {
 function M.defaults()
   local keys = {}
   for name, def in pairs(M.GLOBAL) do
-    keys[def[1]] = name
+    if def[1] then
+      keys[def[1]] = name
+    end
   end
   return { dashboard = keys }
 end
 
 local RANK = { ua = 1, user = 2, author = 3, inline = 4 }
 
----The name of an action (nil for false).
+---The name of an action (nil for false); a table's is its key that is no option.
 ---@param action string|table|false
 ---@return string?
 function M.name(action)
   if type(action) == "table" then
-    return (next(action))
+    for k in pairs(action) do
+      if not M.is_option(action, k) then
+        return k
+      end
+    end
+    return nil
   end
   return action or nil
+end
+
+---Is `k` an option of the action table (args of an open) rather than its name?
+function M.is_option(action, k)
+  for name, opts in pairs(M.OPTIONS) do
+    if action[name] ~= nil and opts[k] then
+      return true
+    end
+  end
+  return false
+end
+
+---A link's values (ARCHITECTURE.md#events): set a map of argument names to templates, open
+---a file (a template) and args, url a template.
+---@return string? err
+local function check_link(name, action)
+  local v = action[name]
+  if name == "set" then
+    if type(v) ~= "table" or vim.islist(v) or next(v) == nil then
+      return 'set is a mapping of arguments to values: { set = { region = "{{ node.value }}" } }'
+    end
+    for k, x in pairs(v) do
+      if
+        type(k) ~= "string"
+        or not (type(x) == "string" or type(x) == "number" or type(x) == "boolean")
+      then
+        return "set: each argument's value is a string, a number or a boolean"
+      end
+    end
+  elseif name == "open" or name == "url" then
+    if type(v) ~= "string" or v == "" then
+      return name .. " is a string (a template)"
+    end
+    local a = action.args
+    if a ~= nil and (type(a) ~= "table" or vim.islist(a) and next(a) ~= nil) then
+      return "open's args is a mapping of arguments to values"
+    end
+  end
 end
 
 ---Check one action's shape: a name, false, or a table of one name.
@@ -78,11 +130,16 @@ local function check_action(action)
     return nil
   end
   if type(action) == "table" then
-    local name = next(action)
-    if type(name) == "string" and next(action, name) == nil then
-      return nil
+    local names = {}
+    for k in pairs(action) do
+      if not M.is_option(action, k) then
+        names[#names + 1] = k
+      end
     end
-    return "an action table has one name: { set = {...} }"
+    if #names ~= 1 or type(names[1]) ~= "string" then
+      return "an action table has one name: { set = {...} }"
+    end
+    return check_link(names[1], action)
   end
   return "an action is a name, a table { name = value } or false"
 end

@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Links and drilldowns (:help dbdash-links): actions of a key sheet that set arguments,
+# open a dashboard or a URL; their values are templates over the element under the cursor
+# (node: its attributes, value, text, tag; row: the cells of its row, by column; args).
+# Try: <CR> on a region (the orders below show that region), gO on one (multi_panel.yaml
+# with 48 hours of history), gx (a search for the region), gh (the row whole).
+title: "Regions"
+description: |
+  Regions and the orders of the one picked: `<CR>` on a region picks it, `gO` opens
+  the overview, `gx` searches for it.
+database:
+  url: "sqlite:///:memory:"
+
+args:
+  - name: region
+    type: string
+    default: North
+    description: "The region the orders are of"
+
+panels:
+  - id: regions
+    query:
+      sql: |
+        SELECT 'North' AS region, 120 AS customers
+        UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 45
+    show:
+      title: "Regions"
+      description: "The regions and their customers; `<CR>` picks one."
+    keys:
+      row:
+        "<CR>": { set: { region: "{{ row.region }}" } }   # a drilldown: the panels query again
+        gO: { open: multi_panel.yaml, args: { hours: 48 } }
+        gx: { url: "https://duckduckgo.com/?q={{ row.region | urlencode }}+region" }
+
+  - id: orders
+    query:
+      sql: |
+        SELECT '{{ args.region }}' AS region, abs(random() % 500) AS orders
+    show:
+      type: stat
+      title: "Orders of {{ args.region }}"
+      description: "Today's orders of **{{ args.region }}** (random numbers)."
+      value_columns: [orders]
