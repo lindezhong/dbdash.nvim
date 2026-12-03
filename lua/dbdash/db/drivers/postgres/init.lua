@@ -1,5 +1,6 @@
--- PostgreSQL driver (:help dbdash-databases): frontend/backend protocol 3.0, Simple Query, text
--- format results mapped by type OID. Authentication: cleartext, md5, SCRAM-SHA-256.
+-- PostgreSQL driver (:help dbdash-databases): frontend/backend protocol 3.0, Simple Query
+-- (the extended protocol when there are parameters: Parse, Bind, Execute), text format
+-- results mapped by type OID. Authentication: cleartext, md5, SCRAM-SHA-256.
 local bit = require("bit")
 local dberr = require("dbdash.util.error")
 local resultset = require("dbdash.db.resultset")
@@ -9,7 +10,19 @@ local M = {
   name = "postgres",
   schemes = { "postgres", "postgresql" },
   dialect = require("dbdash.db.dialect").make("postgres", {}),
-  capabilities = { tls = true, sql = true, query_language = "sql" },
+  capabilities = {
+    tls = true,
+    sql = true,
+    query_language = "sql",
+    write = true,
+    transactions = true,
+    returning = true,
+  },
+  write = {
+    placeholder = function(i)
+      return "$" .. i
+    end,
+  },
 }
 
 local NULL = vim.NIL
@@ -313,6 +326,7 @@ end
 
 local Conn = {}
 Conn.__index = Conn
+M.Conn = Conn -- (protocol tests)
 
 function M.parse_url(info)
   info.host = info.host or "localhost"
@@ -424,10 +438,53 @@ function Conn:startup(info)
   end
 end
 
+local function i16(n)
+  return string.char(bit.band(bit.rshift(n, 8), 255), bit.band(n, 255))
+end
+
+---A parameter in text format (its type left to the server): its bytes, nil for NULL.
+local function param_text(v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "null" then
+    return nil
+  elseif kind == "boolean" then
+    return x and "true" or "false"
+  elseif kind == "number" then
+    if x ~= x then
+      return "NaN"
+    elseif x == math.huge or x == -math.huge then
+      return x > 0 and "Infinity" or "-Infinity"
+    end
+    return ("%.17g"):format(x)
+  end
+  return x
+end
+
+---The extended protocol's messages for a statement with parameters: Parse (an unnamed
+---statement, types inferred), Bind (text values, text results), Describe the portal,
+---Execute (all rows), Sync.
+function M.extended(query, params)
+  local n = require("dbdash.db.params").count(params)
+  local values = {}
+  for i = 1, n do
+    local t = param_text(params[i])
+    values[i] = t and (i32(#t) .. t) or i32(-1)
+  end
+  return message("P", "\0" .. query .. "\0" .. i16(0))
+    .. message("B", "\0\0" .. i16(0) .. i16(n) .. table.concat(values) .. i16(0))
+    .. message("D", "P\0")
+    .. message("E", "\0" .. i32(0))
+    .. message("S", "")
+end
+
 function Conn:execute(query, opts)
   local sock = self.sock
   local max = opts.max_rows or 10000
-  sock:write(message("Q", query .. "\0"))
+  if require("dbdash.db.params").count(opts.params) > 0 then
+    sock:write(M.extended(query, opts.params))
+  else
+    sock:write(message("Q", query .. "\0"))
+  end
   local result, current, err, warnings = nil, nil, nil, {}
   while true do
     local t, b = read_message(sock)
@@ -480,8 +537,8 @@ function Conn:execute(query, opts)
       elseif not result then
         result = { columns = {}, rows = {}, affected = tonumber(tag:match("(%d+)$")) }
       end
-    elseif t == "I" then
-      -- empty query
+    elseif t == "I" or t == "1" or t == "2" or t == "n" then
+      -- empty query; ParseComplete, BindComplete, NoData (the extended protocol)
     elseif t == "E" then
       err = err or b
     elseif t == "N" then

@@ -1,6 +1,7 @@
 -- MySQL / MariaDB driver (:help dbdash-databases): handshake v10, mysql_native_password and
 -- caching_sha2_password (fast path, and full authentication with the server's RSA key on
--- plain-text connections), COM_QUERY text protocol with multiple result sets.
+-- plain-text connections), COM_QUERY text protocol with multiple result sets; with
+-- parameters prepared statements (COM_STMT_PREPARE / EXECUTE, binary rows).
 local bit = require("bit")
 local dberr = require("dbdash.util.error")
 local resultset = require("dbdash.db.resultset")
@@ -31,7 +32,20 @@ local M = {
       return table.concat(parts, ".")
     end,
   }),
-  capabilities = { tls = true, sql = true, query_language = "sql" },
+  capabilities = {
+    tls = true,
+    sql = true,
+    query_language = "sql",
+    write = true,
+    transactions = true,
+    returning = false,
+  },
+  write = {
+    placeholder = function()
+      return "?"
+    end,
+    begin = "START TRANSACTION",
+  },
 }
 
 local NULL = vim.NIL
@@ -230,6 +244,7 @@ end
 
 local Conn = {}
 Conn.__index = Conn
+M.Conn = Conn -- (protocol tests)
 
 ---Read one logical packet (joining 16 MB continuation packets).
 function Conn:read_packet()
@@ -448,7 +463,13 @@ local function parse_column(p)
   if bit.band(flags, FLAG_UNSIGNED) ~= 0 then
     tn = tn .. " UNSIGNED"
   end
-  return { name = name, type = M.logical(t, flags, charset), db_type = tn }
+  return {
+    name = name,
+    type = M.logical(t, flags, charset),
+    db_type = tn,
+    wire = t, -- (binary rows: how the value is written)
+    unsigned = bit.band(flags, FLAG_UNSIGNED) ~= 0,
+  }
 end
 M.parse_column = parse_column
 
@@ -456,10 +477,185 @@ local function is_eof(p)
   return p:byte(1) == 0xfe and #p < 9
 end
 
-function Conn:execute(query, opts)
-  local max = opts.max_rows or 10000
-  self.seq = 0
-  self:write_packet("\3" .. query)
+-- Binary values (prepared statements) ------------------------------------------------------
+
+local ffi = require("ffi")
+local NumType = ffi.typeof("union { uint8_t b[8]; int64_t i; uint64_t u; double d; float f; }")
+
+---8 bytes seen as an integer, a double or a float.
+---@return any
+local function Num()
+  return NumType()
+end
+
+---A 64-bit integer's decimal digits (cdata tostring has an LL / ULL suffix).
+local function digits(n)
+  return (tostring(n):gsub("U?LL$", ""))
+end
+
+---8 bytes (little-endian) of a whole number given as its digits.
+local function int64_bytes(s)
+  local neg = s:sub(1, 1) == "-"
+  local v = ffi.new("int64_t", 0)
+  for d in s:gmatch("%d") do
+    v = v * 10 + tonumber(d)
+  end
+  local n = Num()
+  n.i = neg and -v or v
+  return ffi.string(n.b, 8)
+end
+
+---A parameter's type (2 bytes: the type, the unsigned flag) and value; nil value for NULL.
+local function param(v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "null" then
+    return "\6\0", nil
+  elseif kind == "boolean" then
+    return "\1\0", x and "\1" or "\0"
+  elseif kind == "integer" then
+    return "\8\0", int64_bytes(x)
+  elseif kind == "number" then
+    local n = Num()
+    n.d = x
+    return "\5\0", ffi.string(n.b, 8)
+  end
+  return "\253\0", lenenc(#x) .. x -- VAR_STRING (a string, JSON text)
+end
+
+---COM_STMT_EXECUTE of a prepared statement with its params.
+function M.stmt_execute(stmt_id, params)
+  local n = require("dbdash.db.params").count(params)
+  local out = { "\23", le(stmt_id, 4), "\0", le(1, 4) }
+  if n > 0 then
+    local bitmap, types, values = {}, {}, {}
+    for i = 1, math.floor((n + 7) / 8) do
+      bitmap[i] = 0
+    end
+    for i = 1, n do
+      local t, v = param(params[i])
+      types[i] = t
+      if v == nil then
+        local byte = math.floor((i - 1) / 8) + 1
+        bitmap[byte] = bitmap[byte] + 2 ^ ((i - 1) % 8)
+      else
+        values[#values + 1] = v
+      end
+    end
+    for i, b in ipairs(bitmap) do
+      bitmap[i] = string.char(b)
+    end
+    out[#out + 1] = table.concat(bitmap) .. "\1" .. table.concat(types) .. table.concat(values)
+  end
+  return table.concat(out)
+end
+
+local function two(n)
+  return ("%02d"):format(n)
+end
+
+---A value of a binary row at `pos` as the text protocol has it; returns it and the next pos.
+local function binary_value(r, pos, col)
+  local t = col.wire
+  local function int(size)
+    local n = Num()
+    n.u = 0
+    for k = 0, size - 1 do
+      n.b[k] = r:byte(pos + k)
+    end
+    local v
+    if col.unsigned then
+      v = n.u
+    elseif size < 8 then -- sign-extend
+      local x = tonumber(n.u)
+      local half = 2 ^ (size * 8 - 1)
+      v = x >= half and x - 2 * half or x
+      return tostring(v), pos + size
+    else
+      v = n.i
+    end
+    return digits(v), pos + size
+  end
+  if t == 0x01 then
+    return int(1)
+  elseif t == 0x02 or t == 0x0d then
+    return int(2)
+  elseif t == 0x03 or t == 0x09 then
+    return int(4)
+  elseif t == 0x08 then
+    return int(8)
+  elseif t == 0x04 or t == 0x05 then
+    local n, size = Num(), t == 0x04 and 4 or 8
+    for k = 0, size - 1 do
+      n.b[k] = r:byte(pos + k)
+    end
+    local v = size == 4 and n.f or n.d
+    return ("%.17g"):format(v), pos + size
+  elseif t == 0x0a or t == 0x07 or t == 0x0c or t == 0x0e or t == 0x11 or t == 0x12 then
+    local len = r:byte(pos)
+    local p = pos + 1
+    local y, mo, d, h, mi, s, us = 0, 0, 0, 0, 0, 0, 0
+    if len >= 4 then
+      y, mo, d = read_le(r, p, 2), r:byte(p + 2), r:byte(p + 3)
+    end
+    if len >= 7 then
+      h, mi, s = r:byte(p + 4), r:byte(p + 5), r:byte(p + 6)
+    end
+    if len >= 11 then
+      us = read_le(r, p + 7, 4)
+    end
+    local out = ("%04d-%s-%s"):format(y, two(mo), two(d))
+    if t ~= 0x0a and t ~= 0x0e then
+      out = out .. (" %s:%s:%s"):format(two(h), two(mi), two(s))
+      if us > 0 then
+        out = out .. (".%06d"):format(us)
+      end
+    end
+    return out, pos + 1 + len
+  elseif t == 0x0b then
+    local len = r:byte(pos)
+    local p = pos + 1
+    if len == 0 then
+      return "00:00:00", pos + 1
+    end
+    local neg, days = r:byte(p) == 1, read_le(r, p + 1, 4)
+    local h, mi, s = r:byte(p + 5), r:byte(p + 6), r:byte(p + 7)
+    local out = ("%s%s:%s:%s"):format(neg and "-" or "", two(days * 24 + h), two(mi), two(s))
+    if len >= 12 then
+      local us = read_le(r, p + 8, 4)
+      if us > 0 then
+        out = out .. (".%06d"):format(us)
+      end
+    end
+    return out, pos + 1 + len
+  end
+  return read_lenenc_str(r, pos) -- decimals, strings, blobs, JSON, bits, enums
+end
+
+---A binary result row (0x00, a NULL bitmap offset by 2 bits, the values).
+function M.binary_row(r, cols)
+  local n = #cols
+  local nb = math.floor((n + 7 + 2) / 8)
+  local pos = 2 + nb
+  local row = {}
+  for i = 1, n do
+    local bitpos = i - 1 + 2
+    local byte = r:byte(2 + math.floor(bitpos / 8))
+    if bit.band(byte, bit.lshift(1, bitpos % 8)) ~= 0 then
+      row[i] = NULL
+    else
+      local raw
+      raw, pos = binary_value(r, pos, cols[i])
+      row[i] = decode_value(raw, cols[i])
+    end
+  end
+  return row
+end
+
+-- Queries ---------------------------------------------------------------------------------
+
+---Read the response of a query (COM_QUERY, COM_STMT_EXECUTE): result sets (text or binary
+---rows) and OK packets, until none follows.
+function Conn:results(max, binary)
   local result, err, warnings = nil, nil, {}
   while true do
     local p = self:read_packet()
@@ -503,6 +699,8 @@ function Conn:execute(query, opts)
         end
         if #rs.rows >= max then
           rs.truncated = true
+        elseif binary then
+          rs.rows[#rs.rows + 1] = M.binary_row(r, cols)
         else
           local row, pos = {}, 1
           for i = 1, ncols do
@@ -526,11 +724,62 @@ function Conn:execute(query, opts)
     raise_err(err, "query")
   end
   result = result or { columns = {}, rows = {} }
+  for _, c in ipairs(result.columns) do
+    c.wire, c.unsigned = nil, nil
+  end
   return resultset.new(
     result.columns,
     result.rows,
     { truncated = result.truncated, affected = result.affected, warnings = warnings }
   )
+end
+
+---Prepare a statement: its id (the definitions of its parameters and columns are read and
+---left: the rows carry their own).
+function Conn:prepare(query)
+  self.seq = 0
+  self:write_packet("\22" .. query) -- COM_STMT_PREPARE
+  local p = self:read_packet()
+  if p:byte(1) == 0xff then
+    raise_err(p, "query")
+  end
+  local id = read_le(p, 2, 4)
+  local ncols, nparams = read_le(p, 6, 2), read_le(p, 8, 2)
+  for _, n in ipairs({ nparams, ncols }) do
+    if n > 0 then
+      for _ = 1, n do
+        self:read_packet()
+      end
+      self:read_packet() -- EOF
+    end
+  end
+  return id, nparams
+end
+
+function Conn:execute(query, opts)
+  local max = opts.max_rows or 10000
+  local params = opts.params
+  local n = require("dbdash.db.params").count(params)
+  if n == 0 then
+    self.seq = 0
+    self:write_packet("\3" .. query)
+    return self:results(max, false)
+  end
+  local id, nparams = self:prepare(query)
+  local ok, rs = pcall(function()
+    if nparams ~= n then
+      dberr.raise("query", ("%d parameters given, the statement has %d"):format(n, nparams))
+    end
+    self.seq = 0
+    self:write_packet(M.stmt_execute(id, params))
+    return self:results(max, true)
+  end)
+  self.seq = 0
+  self:write_packet("\25" .. le(id, 4)) -- COM_STMT_CLOSE (no reply)
+  if not ok then
+    error(rs, 0)
+  end
+  return rs
 end
 
 function Conn:close()

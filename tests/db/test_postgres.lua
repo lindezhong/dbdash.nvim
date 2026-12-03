@@ -73,6 +73,62 @@ T["error responses"] = function()
   eq(f, { S = "ERROR", C = "42601", M = 'syntax error at or near "SELEC"', P = "1" })
 end
 
+local function be(n, size)
+  local out = {}
+  for i = size, 1, -1 do
+    out[i] = string.char(n % 256)
+    n = math.floor(n / 256)
+  end
+  return table.concat(out)
+end
+
+local function msg(t, body)
+  return t .. be(#body + 4, 4) .. body
+end
+
+T["parameters: Parse, Bind (text values, NULL as -1), Describe, Execute, Sync"] = function()
+  eq(
+    pg.extended("SELECT $1, $2, $3, $4", { 7, vim.NIL, true, "it's" }),
+    msg("P", "\0SELECT $1, $2, $3, $4\0" .. be(0, 2))
+      .. msg(
+        "B",
+        "\0\0"
+          .. be(0, 2)
+          .. be(4, 2)
+          .. be(1, 4)
+          .. "7"
+          .. "\255\255\255\255"
+          .. be(4, 4)
+          .. "true"
+          .. be(4, 4)
+          .. "it's"
+          .. be(0, 2)
+      )
+      .. msg("D", "P\0")
+      .. msg("E", "\0" .. be(0, 4))
+      .. msg("S", "")
+  )
+  -- the replies: ParseComplete, BindComplete, the rows, CommandComplete, ReadyForQuery
+  local field = "id\0" .. be(0, 4) .. be(0, 2) .. be(23, 4) .. be(4, 2) .. be(0, 4) .. be(0, 2)
+  local sock = h.fake_socket(
+    msg("1", "")
+      .. msg("2", "")
+      .. msg("T", be(1, 2) .. field)
+      .. msg("D", be(1, 2) .. be(1, 4) .. "7")
+      .. msg("C", "INSERT 0 1\0")
+      .. msg("Z", "I")
+  )
+  local conn = setmetatable({ sock = sock, params = {} }, pg.Conn)
+  local rs = conn:execute("INSERT INTO t (id) VALUES ($1) RETURNING id", { params = { 7 } })
+  eq(rs.rows, { { 7 } })
+  eq(sock.written[1], pg.extended("INSERT INTO t (id) VALUES ($1) RETURNING id", { 7 }))
+  -- without parameters: Simple Query; the affected rows from the tag
+  sock = h.fake_socket(msg("C", "UPDATE 2\0") .. msg("Z", "I"))
+  conn.sock = sock
+  eq(conn:execute("UPDATE t SET a = 1", {}).affected, 2)
+  eq(sock.written[1], msg("Q", "UPDATE t SET a = 1\0"))
+end
+
 -- Integration (make it) ---------------------------------------------------------------------
 
 local URL = "postgres://dbdash:dbdash_pw@127.0.0.1:15432/dbdash_test"
@@ -171,6 +227,16 @@ T["it: connection still usable after an error inside a multi-statement query"] =
   local r = h.query(URL, "SELECT 1; SELECT 1/0; SELECT 3")
   eq(r.err.code, "22012")
   eq(h.ok(URL, "SELECT 2").rows[1][1], 2)
+end
+
+T["it: writes: bound values, conflicts, one transaction"] = function()
+  h.require_it()
+  h.write_roundtrip(
+    URL,
+    "DROP TABLE IF EXISTS dbdash_w",
+    "CREATE TABLE dbdash_w (id int PRIMARY KEY, name text)",
+    "SELECT id, name FROM dbdash_w ORDER BY id"
+  )
 end
 
 return T

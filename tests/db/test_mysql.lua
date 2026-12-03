@@ -50,6 +50,110 @@ end
 
 -- Integration (make it) ---------------------------------------------------------------------
 
+local function le(n, size)
+  local out = {}
+  for i = 1, size do
+    out[i] = string.char(n % 256)
+    n = math.floor(n / 256)
+  end
+  return table.concat(out)
+end
+
+local function lstr(x)
+  return string.char(#x) .. x
+end
+
+local function pkt(seq, payload)
+  return le(#payload, 3) .. string.char(seq) .. payload
+end
+
+---A column definition: its name, wire type and flags.
+local function coldef(name, t, flags)
+  return lstr("def")
+    .. lstr("")
+    .. lstr("")
+    .. lstr("")
+    .. lstr(name)
+    .. lstr(name)
+    .. "\12"
+    .. le(63, 2)
+    .. le(20, 4)
+    .. string.char(t)
+    .. le(flags or 0, 2)
+    .. "\0\0\0"
+end
+
+local EOF = "\254\0\0\2\0"
+
+T["parameters: typed, NULL in the bitmap; binary rows as the text protocol has them"] = function()
+  eq(
+    mysql.stmt_execute(5, { 7, vim.NIL, "it's", true, 1.5 }),
+    "\23"
+      .. le(5, 4)
+      .. "\0"
+      .. le(1, 4)
+      .. "\2" -- the 2nd is NULL
+      .. "\1"
+      .. "\8\0\6\0\253\0\1\0\5\0"
+      .. le(7, 8)
+      .. "\4it's"
+      .. "\1"
+      .. "\0\0\0\0\0\0\248\63"
+  )
+  -- negative 64-bit integers
+  eq(mysql.stmt_execute(1, { -2 }):sub(-8), "\254\255\255\255\255\255\255\255")
+  local cols = {
+    { type = "integer", wire = 0x08 },
+    { type = "integer", wire = 0x01 },
+    { type = "string", wire = 0xfd },
+    { type = "datetime", wire = 0x0c },
+    { type = "number", wire = 0x05 },
+    { type = "string", wire = 0xfd },
+    { type = "time", wire = 0x0b },
+  }
+  -- NULL bitmap (offset 2): the 6th column NULL = bit 7
+  local row = "\0"
+    .. "\128\0"
+    .. "\255\255\255\255\255\255\255\255"
+    .. "\253"
+    .. "\3abc"
+    .. "\7"
+    .. le(2026, 2)
+    .. "\11\20\10\5\9"
+    .. "\0\0\0\0\0\0\248\63"
+    .. "\8\1"
+    .. le(1, 4)
+    .. "\2\3\4"
+  eq(
+    mysql.binary_row(row, cols),
+    { -1, -3, "abc", "2026-11-20 10:05:09", 1.5, vim.NIL, "-26:03:04" }
+  )
+end
+
+T["parameters: prepare, execute, close on the connection"] = function()
+  local prepare_ok = "\0" .. le(9, 4) .. le(1, 2) .. le(1, 2) .. "\0" .. le(0, 2)
+  local sock = h.fake_socket(
+    pkt(1, prepare_ok)
+      .. pkt(2, coldef("?", 0xfd))
+      .. pkt(3, EOF)
+      .. pkt(4, coldef("id", 0x03))
+      .. pkt(5, EOF)
+      -- the execute's result: 1 column, its definition, EOF, a binary row, EOF
+      .. pkt(1, "\1")
+      .. pkt(2, coldef("id", 0x03))
+      .. pkt(3, EOF)
+      .. pkt(4, "\0\0" .. le(42, 4))
+      .. pkt(5, EOF)
+  )
+  local conn = setmetatable({ sock = sock, seq = 0 }, mysql.Conn)
+  local rs = conn:execute("SELECT id FROM t WHERE id = ?", { params = { 42 } })
+  eq(rs.rows, { { 42 } })
+  eq(rawget(rs.columns[1], "wire"), nil) -- (only the rows read it)
+  eq(sock.written[1], pkt(0, "\22SELECT id FROM t WHERE id = ?"))
+  eq(sock.written[2], pkt(0, mysql.stmt_execute(9, { 42 })))
+  eq(sock.written[3], pkt(0, "\25" .. le(9, 4)))
+end
+
 local URL = "mysql://dbdash:dbdash_pw@127.0.0.1:13306/dbdash_test"
 
 local function types(rs)
@@ -143,6 +247,26 @@ T["it: errors"] = function()
   eq(r.err.code, "1064 42000")
   r = h.query(URL .. "?timeout=300ms", "SELECT SLEEP(2)")
   eq(r.err.phase, "timeout")
+end
+
+T["it: writes: bound values, conflicts, one transaction"] = function()
+  h.require_it()
+  h.write_roundtrip(
+    URL,
+    "DROP TABLE IF EXISTS dbdash_w",
+    "CREATE TABLE dbdash_w (id int PRIMARY KEY, name text) ENGINE=InnoDB",
+    "SELECT id, name FROM dbdash_w ORDER BY id"
+  )
+  -- a SELECT with parameters: binary rows, decoded as the text protocol
+  local err, res = h.write(URL, {
+    {
+      op = "exec",
+      stmt = "SELECT ? AS a, ? AS b, CAST(? AS SIGNED) AS c",
+      params = { "x", vim.NIL, -5 },
+    },
+  })
+  eq(err, nil)
+  eq(res[1].rows, { { "x", vim.NIL, -5 } })
 end
 
 return T

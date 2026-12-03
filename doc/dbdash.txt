@@ -3780,10 +3780,11 @@ that failed (`err.op`, its index). An update or delete that finds no row is
 a conflict (error phase "conflict"): the row changed or was deleted since it
 was read, and nothing is overwritten.
 
-Databases that write: SQLite. Placeholders in `dbdash.exec`: `?`. Other
-sources cannot: their panel gives `edit.handler`, Lua given the changes
-(`changes`, a list of operations as above) that writes them, in a trusted
-config as other Lua (|dbdash-trust|): >yaml
+Databases that write, with the placeholders of `dbdash.exec`: SQLite
+(`?`), PostgreSQL (`$1`, `$2`, ...), MySQL (`?`). `returning` needs SQLite or
+PostgreSQL. Other sources cannot: their panel gives `edit.handler`, Lua
+given the changes (`changes`, a list of operations as above) that writes
+them, in a trusted config as other Lua (|dbdash-trust|): >yaml
   edit:
     handler: |
       for _, c in ipairs(changes) do

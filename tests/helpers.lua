@@ -85,6 +85,60 @@ function M.ok(url, q, opts)
   return r.rs
 end
 
+---Write operations (db/write.lua) and wait: err, results.
+---@return any err, any results
+function M.write(url, ops, opts)
+  local done, err, res = false, nil, nil
+  require("dbdash.db.write").commit(url, ops, opts or {}, function(e, r)
+    done, err, res = true, e, r
+  end)
+  vim.wait(20000, function()
+    return done
+  end, 5)
+  assert(done, "the write did not finish")
+  return err, res
+end
+
+---The integration check of a database's writes (make it): a table of its own, bound values
+---(a quote, NULL), an update by its key and original values, a conflict rolling a whole
+---commit back, returning when the driver has it. `ddl` creates `dbdash_w (id, name)`;
+---`drop` removes it first.
+function M.write_roundtrip(url, drop, ddl, select)
+  local eq = MiniTest.expect.equality
+  M.write(url, { { op = "exec", stmt = drop } })
+  local err = M.write(url, { { op = "exec", stmt = ddl } })
+  eq(err, nil)
+  err = M.write(url, {
+    { op = "insert", table = "dbdash_w", row = { id = 1, name = "it's" } },
+    { op = "insert", table = "dbdash_w", row = { id = 2, name = vim.NIL } },
+  })
+  eq(err, nil)
+  err = M.write(url, {
+    {
+      op = "update",
+      table = "dbdash_w",
+      key = { id = 1 },
+      values = { name = "new" },
+      original = { name = "it's" },
+    },
+  })
+  eq(err, nil)
+  err = M.write(url, {
+    { op = "delete", table = "dbdash_w", key = { id = 2 }, original = { name = vim.NIL } },
+    {
+      op = "update",
+      table = "dbdash_w",
+      key = { id = 1 },
+      values = { name = "x" },
+      original = { name = "stale" },
+    },
+  })
+  eq({ err and err.phase, err and err.op }, { "conflict", 2 })
+  local rs = M.ok(url, select)
+  eq(#rs.rows, 2) -- the delete was rolled back
+  eq(tostring(rs.rows[1][2]), "new")
+end
+
 ---Fake socket reading from a fixed byte string (protocol unit tests).
 function M.fake_socket(bytes)
   local s = { buf = bytes, written = {} }
