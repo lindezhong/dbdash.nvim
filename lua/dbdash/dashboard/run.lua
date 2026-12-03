@@ -97,9 +97,9 @@ end
 ---A run of panel `p`'s pipeline with `values` (default: the current arguments).
 ---@param p dbdash.Panel
 ---@param parent dbdash.Run? the run this one is a callback of
----@param kind "refresh"|"callback"|"push"|"render"? render: :DbDashShowSQL and descriptions
----  (not a run of the life); push: an item of a push source; default refresh, or callback
----  with a parent
+---@param kind "refresh"|"callback"|"push"|"render"|"write"? render: :DbDashShowSQL and
+---  descriptions (not a run of the life); push: an item of a push source; write: a write
+---  (Panel:write: edit.handler); default refresh, or callback with a parent
 ---@return dbdash.Run
 function M.new(p, values, parent, kind)
   local run = setmetatable({
@@ -220,7 +220,45 @@ end
 ---its rows as Lua data.
 function Run:helpers()
   local run, p = self, self.panel
+  ---Write through the panel's database (ARCHITECTURE.md#data-sources): one transaction.
+  local function write(ops)
+    return p:commit_async(ops, run)
+  end
   local own = {
+    ---dbdash.write({ op, ... }, ...): operations (db/write.lua) -> their results
+    write = function(ops)
+      return write(ops)
+    end,
+    ---dbdash.insert(table, rows): a row (column -> value) or a list of them -> rows written
+    insert = function(tbl, rows)
+      rows = vim.islist(rows) and rows or { rows }
+      local ops = {}
+      for i, row in ipairs(rows) do
+        ops[i] = { op = "insert", table = tbl, row = row }
+      end
+      local n = 0
+      for _, r in ipairs(write(ops)) do
+        n = n + r.affected
+      end
+      return n
+    end,
+    ---dbdash.update(table, key, values, original) -> rows written (a conflict raises)
+    update = function(tbl, key, values, original)
+      return write({
+        { op = "update", table = tbl, key = key, values = values, original = original },
+      })[1].affected
+    end,
+    ---dbdash.delete(table, key, original) -> rows deleted (a conflict raises)
+    delete = function(tbl, key, original)
+      return write({ { op = "delete", table = tbl, key = key, original = original } })[1].affected
+    end,
+    ---dbdash.exec(stmt, params) -> what it returned (a result set, as dbdash.query's; nil
+    ---when it returns no rows), the rows written
+    exec = function(stmt, params)
+      local r = write({ { op = "exec", stmt = stmt, params = params } })[1]
+      local rs = r.columns and require("dbdash.db.resultset").new(r.columns, r.rows) or nil
+      return rs, r.affected
+    end,
     run = function(over)
       if over ~= nil and type(over) ~= "table" then
         error(("dbdash.run: expected a table of arguments, got %s"):format(type(over)), 2)

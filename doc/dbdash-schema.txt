@@ -76,6 +76,7 @@ configs (|dbdash-examples|). Every field has a tag:
     #     chart
     # belong in each panel.
     properties:
+      edit: false
       query:
         properties: { sql: false, transform: false, args: false }
       show:
@@ -106,6 +107,11 @@ configs (|dbdash-examples|). Every field has a tag:
       description: >-
         The single chart's query; with panels, defaults of every panel's
         query (timeout, max_rows, autoescape).
+<
+                                                    *dbdash-schema-edit* >yaml
+    edit:
+      $ref: "#/definitions/edit"
+      description: "How the single chart's changes are written."
 <
                                                     *dbdash-schema-show* >yaml
     show:
@@ -800,6 +806,9 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             This panel's key sheet: its rules match only in this panel and
             win over the dashboard's.
+<
+                                              *dbdash-schema-panel.edit* >yaml
+        edit: { $ref: "#/definitions/edit" }
 
 <
                                               *dbdash-schema-def-series* >yaml
@@ -2565,6 +2574,23 @@ configs (|dbdash-examples|). Every field has a tag:
       additionalProperties:
         type: object
         additionalProperties: { $ref: "#/definitions/action" }
+<
+                                                *dbdash-schema-def-edit* >yaml
+    edit:
+      type: object
+      additionalProperties: false
+      description: >-
+        How the panel's changes are written (:help dbdash-write).
+      properties:
+<
+                                            *dbdash-schema-edit.handler* >yaml
+        handler:
+          type: string
+          description: >-
+            Lua given the changes (`changes`, a list of operations) that
+            writes them instead of the database (a source that cannot write:
+            lua://, http(s)://); dbdash.write(changes) writes them there.
+            The config is trusted before it runs.
 <
                                               *dbdash-schema-def-action* >yaml
     action:

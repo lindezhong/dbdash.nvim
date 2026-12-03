@@ -36,6 +36,12 @@ pcall(
     int sqlite3_extended_errcode(sqlite3*);
     int sqlite3_changes(sqlite3*);
     const char* sqlite3_libversion(void);
+    int sqlite3_bind_parameter_count(sqlite3_stmt*);
+    int sqlite3_bind_null(sqlite3_stmt*, int);
+    int sqlite3_bind_int64(sqlite3_stmt*, int, int64_t);
+    int sqlite3_bind_double(sqlite3_stmt*, int, double);
+    int sqlite3_bind_text(sqlite3_stmt*, int, const char*, int, void(*)(void*));
+    int sqlite3_bind_blob(sqlite3_stmt*, int, const void*, int, void(*)(void*));
   ]]
 )
 
@@ -210,10 +216,65 @@ local function step_all(r, stmt, limit)
   end
 end
 
+local function unhex(s)
+  return (s:gsub("%x%x", function(h)
+    return string.char(tonumber(h, 16))
+  end))
+end
+
+---A 64-bit integer from its decimal digits.
+local function int64(digits)
+  local neg = digits:sub(1, 1) == "-"
+  local v = ffi.new("int64_t", 0)
+  for d in digits:gmatch("%d") do
+    v = v * 10 + tonumber(d)
+  end
+  return neg and -v or v
+end
+
+---Bind the next parameters (tagged: N null, I integer digits, R real, T text, B blob hex)
+---to a statement's; `pos` is how many are bound already. Returns the new position or nil
+---and an error.
+local function bind(r, stmt, params, pos)
+  local lib = r.lib
+  local n = lib.sqlite3_bind_parameter_count(stmt)
+  local transient = ffi.cast("void(*)(void*)", -1) -- SQLITE_TRANSIENT: SQLite copies
+  for i = 1, n do
+    local p = params[pos + i]
+    if not p then
+      return nil,
+        {
+          phase = "query",
+          message = ("the statement has more parameters than the %d given"):format(#params),
+        }
+    end
+    local tag, v = p[1], p[2]
+    local rc
+    if tag == "N" then
+      rc = lib.sqlite3_bind_null(stmt, i)
+    elseif tag == "I" then
+      rc = lib.sqlite3_bind_int64(stmt, i, int64(v))
+    elseif tag == "R" then
+      rc = lib.sqlite3_bind_double(stmt, i, v)
+    elseif tag == "T" then
+      rc = lib.sqlite3_bind_text(stmt, i, v, #v, transient)
+    else -- B
+      local b = unhex(v)
+      rc = lib.sqlite3_bind_blob(stmt, i, b, #b, transient)
+    end
+    if rc ~= 0 then
+      r.rc = rc
+      return nil, db_error(r, "query")
+    end
+  end
+  return pos + n
+end
+
 ---Run every statement of `sql`; the last one that returns columns gives the result (or the
----number of rows the last one changed). Returns the result or nil and an error.
+---number of rows the last one changed). The params go to the statements' parameters in
+---order. Returns the result or nil and an error.
 ---@return table? result, table? err
-local function run_all(r, sql, limit)
+local function run_all(r, sql, limit, params)
   local lib = r.lib
   local out =
     { columns = {}, rows = {}, truncated = false, version = ffi.string(lib.sqlite3_libversion()) }
@@ -221,6 +282,7 @@ local function run_all(r, sql, limit)
   local tail = ffi.new("const char*[1]")
   local buf = ffi.new("char[?]", #sql + 1, sql)
   local cur = buf
+  local pos = 0
   while true do
     r.rc = lib.sqlite3_prepare_v2(r.db, cur, -1, pstmt, tail)
     if r.rc ~= 0 then
@@ -228,9 +290,22 @@ local function run_all(r, sql, limit)
     end
     local stmt = pstmt[0]
     if stmt == nil then -- only whitespace or comments left
+      if pos < #params then
+        return nil,
+          {
+            phase = "query",
+            message = ("%d parameters given, the statements have %d"):format(#params, pos),
+          }
+      end
       return out
     end
     cur = tail[0]
+    local next_pos, err = bind(r, stmt, params, pos)
+    if not next_pos then
+      lib.sqlite3_finalize(stmt)
+      return nil, err
+    end
+    pos = next_pos
     local columns, rows, truncated = step_all(r, stmt, limit)
     lib.sqlite3_finalize(stmt)
     if not columns then
@@ -245,35 +320,65 @@ local function run_all(r, sql, limit)
   end
 end
 
----The work of one query; arguments and result are strings (JSON).
-function M.run(path, sql, max_rows, timeout_ms, libs, readonly, create, cancel_addr)
+---The library (loaded once per thread VM).
+local function library(libs)
   local candidates = {}
   for name in libs:gmatch("[^\n]+") do
     candidates[#candidates + 1] = name
   end
   local lib, load_errs = load_lib(candidates)
   if not lib then
-    return vim.json.encode({
-      phase = "connect",
-      message = "cannot load the SQLite library (tried "
-        .. table.concat(candidates, ", ")
-        .. "); set database.options.lib_path",
-      detail = load_errs,
-    })
+    return nil,
+      {
+        phase = "connect",
+        message = "cannot load the SQLite library (tried "
+          .. table.concat(candidates, ", ")
+          .. "); set database.options.lib_path",
+        detail = load_errs,
+      }
+  end
+  return lib
+end
+
+local function address(p)
+  return ("%.0f"):format(tonumber(ffi.cast("uintptr_t", p))) -- (tostring keeps 14 digits)
+end
+
+---The work of one statement (or several) on a connection; arguments and result are strings
+---(JSON). `db_addr` is the open database of the connection ("" opens it); the result has
+---its address (`db`), the connection closes it (M.close).
+function M.run(
+  path,
+  sql,
+  params_json,
+  max_rows,
+  timeout_ms,
+  libs,
+  readonly,
+  create,
+  cancel_addr,
+  db_addr
+)
+  local lib, err = library(libs)
+  if not lib then
+    return vim.json.encode(err)
   end
   local r = { lib = lib, timed_out = false, cancelled = false }
-  local err = open(r, path, readonly, create)
-  if err then
-    return vim.json.encode(err)
+  if db_addr ~= "" then
+    r.db = ffi.cast("sqlite3*", ffi.cast("uintptr_t", tonumber(db_addr)))
+  else
+    err = open(r, path, readonly, create)
+    if err then
+      return vim.json.encode(err)
+    end
   end
   local timeout = tonumber(timeout_ms) or 0
   lib.sqlite3_busy_timeout(r.db, math.min(timeout, 5000))
   local progress = guard(r, timeout, cancel_addr)
   local out
-  out, err = run_all(r, sql, tonumber(max_rows) or 0)
+  out, err = run_all(r, sql, tonumber(max_rows) or 0, vim.json.decode(params_json))
   lib.sqlite3_progress_handler(r.db, 0, nil, nil)
   progress:free()
-  lib.sqlite3_close_v2(r.db)
   if err then
     if r.cancelled then
       err.phase = "cancelled"
@@ -282,9 +387,19 @@ function M.run(path, sql, max_rows, timeout_ms, libs, readonly, create, cancel_a
       err.phase = "timeout"
       err.message = "query interrupted after " .. timeout .. "ms"
     end
-    return vim.json.encode({ error = err })
+    return vim.json.encode({ error = err, db = address(r.db) })
   end
+  out.db = address(r.db)
   return vim.json.encode(out)
+end
+
+---Close a connection's database.
+function M.close(libs, db_addr)
+  local lib = library(libs)
+  if lib then
+    lib.sqlite3_close_v2(ffi.cast("sqlite3*", ffi.cast("uintptr_t", tonumber(db_addr))))
+  end
+  return ""
 end
 
 return M

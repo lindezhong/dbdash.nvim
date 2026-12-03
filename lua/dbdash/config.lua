@@ -51,13 +51,15 @@ local nn = require("dbdash.util.null").nn
 ---@field index integer
 ---@field id string `id:` or the index; local arguments are given as <id>.<name>
 ---@field prefix string where its fields are written: "" or "panels[i]."
----@field raw { database: table?, query: table?, show: table?, style: table?, keys: table? }
+---@field raw { database: table?, query: table?, show: table?, style: table?, keys: table?,
+---  edit: table? }
 ---  as written, the top-level defaults merged in (query, show; the database only when it has none)
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase
 ---@field query dbdash.ConfigQuery
 ---@field show table
 ---@field args dbdash.ArgSpec[] local arguments (query.args), only for this panel
+---@field edit { handler: string?, handler_line: integer }? how its changes are written
 ---@field visible_args dbdash.ArgSpec[] what `args` holds in this panel: the shared arguments,
 ---  each shadowed by a local one of the same name
 ---@field shown_args dbdash.ArgSpec[] the arguments on this panel's args_show line
@@ -217,7 +219,7 @@ local function panels(ctx, cfg, data)
       ctx:fail("panels", "panels must not be empty")
     end
   else
-    list = { { query = nn(data.query), show = nn(data.show) } }
+    list = { { query = nn(data.query), show = nn(data.show), edit = nn(data.edit) } }
   end
   local top_query = listed and nn(data.query) or nil
   local top_show = listed and nn(data.show) or nil
@@ -245,6 +247,7 @@ local function panels(ctx, cfg, data)
         show = M.merge(top_show, nn(raw.show)),
         style = listed and nn(raw.style) or nil,
         keys = listed and nn(raw.keys) or nil,
+        edit = nn(raw.edit),
       },
     }
   end

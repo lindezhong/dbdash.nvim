@@ -38,6 +38,7 @@ local M = {}
 ---  source that sends data is alive
 ---@field drawing boolean its results are committed and drawn (the dashboard is shown)
 ---@field activity "idle"|"querying"|"retrying"
+---@field writing boolean it writes changes (Panel:write): it takes no keys
 ---@field source string? what a source that sends data says ("listening ...", "ended")
 ---@field next_at integer? loop time (ms) of its next tick
 ---@field result dbdash.db.ResultSet? the current result
@@ -125,6 +126,7 @@ function M.new(d, index, cfg)
     fetching = false,
     drawing = not d.paused,
     activity = "idle",
+    writing = false,
     next_at = p.next_at,
   }
   d.events:on("panel:tick", function(q)
@@ -252,7 +254,7 @@ function Panel:arg_spec(name)
 end
 
 ---A run of the panel's pipeline (dashboard/run.lua).
----@param kind "refresh"|"callback"|"push"|"render"?
+---@param kind "refresh"|"callback"|"push"|"render"|"write"?
 ---@return dbdash.Run
 function Panel:new_run(values, parent, kind)
   return Run.new(self, values, parent, kind)
@@ -685,6 +687,65 @@ function Panel:describe_async(cb)
     run.read_only = true -- showing a description does not change arguments
     return run:render(show.description, show.description_line)
   end, cb)
+end
+
+-- Writing ---------------------------------------------------------------------------------
+
+---The options of the panel's writes: those of its queries (its database, the run's Lua
+---globals), without what only a run of its source has.
+---@param run dbdash.Run?
+function Panel:write_opts(run)
+  local o = self:query_opts(run)
+  o.raw, o.interval, o.backoff, o.failures = nil, nil, nil, nil
+  return o
+end
+
+---Write operations through the panel's database (db/write.lua), in one transaction. Inside
+---a task; raises.
+---@param ops dbdash.db.WriteOp[]
+---@param run dbdash.Run?
+---@return dbdash.db.WriteResult[]
+function Panel:commit_async(ops, run)
+  return require("dbdash.db.write").commit_async(self.cfg.database.url, ops, self:write_opts(run))
+end
+
+---Write changes through the panel (ARCHITECTURE.md#data-sources): edit.handler when it has one
+---(Lua given `changes`, with dbdash.insert/update/delete/exec/write), else db.write on its
+---database in one transaction; then a database panel queries again. The panel is inert
+---while it writes (state.writing). `cb(err, results)` on the main loop.
+---@param ops dbdash.db.WriteOp[]
+---@param cb fun(err: dbdash.Error?, results: any)
+function Panel:write(ops, cb)
+  local run = self:new_run(nil, nil, "write")
+  self:set({ writing = true })
+  local edit = self.cfg.edit
+  async.run(function()
+    if edit and edit.handler then
+      return require("dbdash.db.lua_env").run(edit.handler, {
+        phase = "write",
+        source = vim.fn.fnamemodify(self.d.path, ":~:."),
+        line = edit.handler_line,
+        args = run.args,
+        meta = run.meta,
+        lua = run.lua,
+        vars = { changes = vim.deepcopy(ops) },
+        timeout = self.cfg.query.timeout or require("dbdash.options").default_ms("timeout"),
+        cancel = run.life.cancel,
+      })
+    end
+    return self:commit_async(ops, run)
+  end, function(err, results)
+    vim.schedule(function()
+      err = err and errors.wrap(err) or nil
+      run:finish(err)
+      run.life.cancel:release()
+      self:set({ writing = false })
+      if not self.sends then
+        self:restart("written")
+      end
+      cb(err, results)
+    end)
+  end)
 end
 
 ---Render the templates in a task; `cb(err, sql, transform_code)` on the main loop.

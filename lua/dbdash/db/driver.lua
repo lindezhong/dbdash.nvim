@@ -92,7 +92,12 @@ function Query:run(query, exec_opts, opts)
     return
   end
   self.conn = c
-  local ok, rs = pcall(c.execute, c, query, exec_opts)
+  local ok, rs
+  if type(query) == "function" then -- statements on this connection (db/write.lua)
+    ok, rs = pcall(query, c, exec_opts)
+  else
+    ok, rs = pcall(c.execute, c, query, exec_opts)
+  end
   local e = rs ---@type any (the error when not ok)
   if not ok and type(e) == "table" and e.phase == "timeout" then
     self:stop_server()
@@ -101,6 +106,9 @@ function Query:run(query, exec_opts, opts)
   end
   if not ok then
     error(rs, 0)
+  end
+  if type(query) == "function" then
+    return rs
   end
   local lua_result = require("dbdash.db.lua_result")
   if lua_result.is_raw(rs) and not opts.raw then
@@ -120,11 +128,13 @@ end
 ---     CancelRequest, MySQL KILL QUERY, SQL Server attention, MongoDB killOp, SQLite
 ---     interrupt, Lua scripts stop); drivers without it (redis, cassandra, http) skip this;
 ---  3. the connection is closed.
+---`query` is a statement, or a function given the connection and the execute options that
+---runs statements on it (a transaction: db/write.lua) and returns what the callback gets.
 ---@param driver dbdash.db.Driver
 ---@param info dbdash.db.ConnInfo
----@param query string
+---@param query string|fun(conn: dbdash.db.Connection, o: dbdash.db.ExecuteOpts): any
 ---@param opts dbdash.db.QueryOpts?
----@param callback fun(err: dbdash.Error?, rs: dbdash.db.ResultSet?)
+---@param callback fun(err: dbdash.Error?, rs: any)
 ---@return { cancel: fun(self, reason: string?) }
 function M.execute(driver, info, query, opts, callback)
   opts = opts or {}
@@ -161,6 +171,7 @@ function M.execute(driver, info, query, opts, callback)
     source = opts.source,
     line = opts.line,
     allow_writes = opts.allow_writes,
+    params = opts.params,
     cancel = q.token,
   }
   local limit = info.connect_timeout + q_timeout

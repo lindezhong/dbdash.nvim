@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Writing (:help dbdash-write). A panel's Lua code writes through its database with
+# dbdash.insert / update / delete / exec / write: every value a bound parameter, the
+# operations of one call in one transaction (an error rolls them all back), an update or
+# delete that finds its row changed since it was read a conflict. A source that cannot
+# write (lua://, http(s)://) gives edit.handler: Lua given the changes (`changes`) that
+# writes them where they belong; tables and forms write through it.
+# Try: :DbDashStart writing.yaml, then r: "Notes" writes on every refresh.
+title: "Writing"
+description: |
+  Notes written by a transform (bound values, `RETURNING`), and a to-do list kept by
+  Lua whose changes go through `edit.handler`.
+
+panels:
+  - id: notes
+    database:
+      url: "sqlite:///:memory:"
+    query:
+      sql: "SELECT 1"
+      # one transaction: the table, then a row; a quote in a value is only a value
+      transform: |
+        local r = dbdash.write({
+          { op = "exec", stmt = "CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT)" },
+          {
+            op = "insert",
+            table = "notes",
+            row = { body = "it's bound, not quoted: '); DROP TABLE notes; --" },
+            returning = { "id", "body" },
+          },
+        })
+        local row = r[2].rows[1]
+        return { { id = row[1], body = row[2], written = r[2].affected } }
+    show:
+      title: "Notes"
+      description: "A row inserted with its values bound, returned by `RETURNING`."
+
+  - id: todo
+    database:
+      url: "lua://"
+    query:
+      sql: |
+        store.items = store.items or {
+          { id = 1, task = "Write the report", done = false },
+          { id = 2, task = "Review the numbers", done = true },
+        }
+        return store.items
+    # lua:// cannot write: its changes go to the panel's store
+    edit:
+      handler: |
+        for _, c in ipairs(changes) do
+          if c.op == "insert" then
+            table.insert(store.items, c.row)
+          else
+            for i, item in ipairs(store.items) do
+              if item.id == c.key.id then
+                if c.op == "update" then
+                  for k, v in pairs(c.values) do
+                    item[k] = v
+                  end
+                else
+                  table.remove(store.items, i)
+                end
+                break
+              end
+            end
+          end
+        end
+    show:
+      title: "To do"
+      description: "Kept by Lua; `edit.handler` writes its changes."

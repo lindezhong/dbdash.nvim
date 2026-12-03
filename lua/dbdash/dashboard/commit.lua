@@ -102,6 +102,8 @@ function M.status(p)
   local st = p.state
   child(p.node, "error"):set_text(st.error and format_error(st.error) or nil)
   p.node:set_data("running", st.activity == "querying")
+  -- a panel that writes takes no keys (events.key)
+  p.node:set_attr("inert", st.writing and "" or nil)
   p.node:set_data("state", st.source)
   p.node:set_data("next_at", st.next_at)
   M.header_status(p.d)

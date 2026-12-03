@@ -17,14 +17,27 @@ local M = {
   name = "sqlite",
   schemes = { "sqlite", "sqlite3" },
   dialect = require("dbdash.db.dialect").make("sqlite", {}),
-  capabilities = { tls = false, sql = true, query_language = "sql" },
+  capabilities = {
+    tls = false,
+    sql = true,
+    query_language = "sql",
+    write = true,
+    transactions = true,
+    returning = true,
+  },
+  write = {
+    placeholder = function()
+      return "?"
+    end,
+  },
 }
 
 -- Runs in a worker thread (it shares nothing with the main loop: no upvalues): loads
--- thread.lua (next to this file) from its source (`code`) there and runs the query. Arguments and
--- result are strings.
-local function worker(code, ...)
-  return assert(loadstring(code, "=sqlite/thread.lua"))().run(...)
+-- thread.lua (next to this file) from its source (`code`) there and calls its function
+-- `fn` (run, close) with the arguments in `args` (a JSON list: a work takes at most 9
+-- arguments). The result is a string.
+local function worker(code, fn, args)
+  return assert(loadstring(code, "=sqlite/thread.lua"))()[fn](unpack(vim.json.decode(args)))
 end
 
 ---The source of thread.lua (read once).
@@ -178,30 +191,74 @@ function M.lib_candidates(lib_path)
   return { "libsqlite3.so.0", "libsqlite3.so", "sqlite3" }
 end
 
+---A parameter as the worker binds it: { tag, value } (N null, I integer digits, R real,
+---T text, B blob as hex).
+local function param(v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "null" then
+    return { "N" }
+  elseif kind == "boolean" then
+    return { "I", x and "1" or "0" }
+  elseif kind == "integer" then
+    return { "I", x }
+  elseif kind == "number" then
+    if x ~= x or x == math.huge or x == -math.huge then
+      dberr.raise("query", "a parameter cannot be " .. tostring(x))
+    end
+    return { "R", x }
+  elseif not require("dbdash.util.utf8").valid(x) then
+    return { "B", (x:gsub(".", function(c)
+      return ("%02x"):format(c:byte())
+    end)) }
+  end
+  return { "T", x }
+end
+
+local function libs(o)
+  local lib_path = o.lib_path ~= nil and o.lib_path ~= vim.NIL and o.lib_path or nil
+  return table.concat(M.lib_candidates(lib_path), "\n")
+end
+
+---Run statements on the connection's database (opened by the first, kept until close).
 function Conn:execute(sql, opts)
   local o = self.info.options or {}
-  local lib_path = o.lib_path ~= nil and o.lib_path ~= vim.NIL and o.lib_path or nil
+  local params = {}
+  for i = 1, require("dbdash.db.params").count(opts.params) do
+    params[i] = param(opts.params[i])
+  end
   -- The flag M.cancel sets; the worker's progress handler reads it. The connection keeps
   -- it alive until the worker is done.
   local ffi = require("ffi")
   local flag = ffi.new("int32_t[1]")
   self.cancel_flag = flag
+  self.busy = true
   local raw = async.await(function(cb)
     local work = vim.uv.new_work(worker, cb)
     work:queue(
       thread_source(),
-      self.info.database,
-      sql,
-      tostring(opts.max_rows),
-      tostring(opts.timeout),
-      table.concat(M.lib_candidates(lib_path), "\n"),
-      o.readonly == true and "1" or "0",
-      o.create == true and "1" or "0",
-      ("%.0f"):format(tonumber(ffi.cast("uintptr_t", flag))) -- (tostring keeps 14 digits)
+      "run",
+      vim.json.encode({
+        self.info.database,
+        sql,
+        vim.json.encode(params),
+        tostring(opts.max_rows),
+        tostring(opts.timeout),
+        libs(o),
+        o.readonly == true and "1" or "0",
+        o.create == true and "1" or "0",
+        ("%.0f"):format(tonumber(ffi.cast("uintptr_t", flag))), -- (tostring keeps 14 digits)
+        self.db or "",
+      })
     )
   end)
   self.cancel_flag = nil
+  self.busy = false
   local res = vim.json.decode(raw, { luanil = { object = true, array = true } })
+  self.db = res.db or self.db
+  for _, w in ipairs(self.idle or {}) do
+    w()
+  end
+  self.idle = nil
   if res.error or res.phase then
     local e = res.error or res
     dberr.raise(e.phase, e.message, { code = e.code, detail = e.detail })
@@ -210,7 +267,25 @@ function Conn:execute(sql, opts)
   return build(res)
 end
 
-function Conn:close() end
+---Close the database (after a statement that still runs: a cancelled one stops soon).
+function Conn:close()
+  if self.busy then
+    async.await(function(cb)
+      self.idle = self.idle or {}
+      table.insert(self.idle, cb)
+    end)
+  end
+  local db = self.db
+  if not db then
+    return
+  end
+  self.db = nil
+  async.await(function(cb)
+    vim.uv
+      .new_work(worker, cb)
+      :queue(thread_source(), "close", vim.json.encode({ libs(self.info.options or {}), db }))
+  end)
+end
 
 ---Stop the query running on `conn`: its worker's progress handler interrupts SQLite.
 function M.cancel(conn)

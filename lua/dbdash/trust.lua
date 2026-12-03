@@ -1,12 +1,12 @@
 -- Trust for configs that run Lua code. One question covers all the Lua a config would run:
--- its own (lua:// queries, query.transform, {% lua %} blocks), the files it imports (.lua
--- modules and templates with {% lua %} blocks), found in its structure before any validator
--- runs, and its runtimepath's directories (ARCHITECTURE.md#realms: every lua/**/*.lua in
--- each). Decisions are stored in stdpath("state")/dbdash/trust.json: a config's by its real
--- path with the hashes of the config and its files (configs sharing a .lua file are asked
--- about separately); a directory's on its own ("dir:" and its real path), with the hash of
--- each of its files, for every config that has it. When a file changes, or a directory's
--- files are not the same any more, the question comes again.
+-- its own (lua:// queries, query.transform, edit.handler, {% lua %} blocks), the files it
+-- imports (.lua modules and templates with {% lua %} blocks), found in its structure before
+-- any validator runs, and its runtimepath's directories (ARCHITECTURE.md#realms: every
+-- lua/**/*.lua in each). Decisions are stored in stdpath("state")/dbdash/trust.json: a
+-- config's by its real path with the hashes of the config and its files (configs sharing a
+-- .lua file are asked about separately); a directory's on its own ("dir:" and its real
+-- path), with the hash of each of its files, for every config that has it. When a file
+-- changes, or a directory's files are not the same any more, the question comes again.
 local M = {}
 
 ---@class dbdash.trust.File
@@ -177,6 +177,13 @@ function M.collect(path, cfg)
     end
     visit(sql)
     visit(transform or "")
+    -- edit.handler: Lua that writes a panel's changes
+    local e = nn(p.raw.edit)
+    local handler = type(e) == "table" and nn(e.handler) or nil
+    if type(handler) == "string" then
+      has_lua = true
+      visit(handler)
+    end
     local show = nn(p.raw.show)
     local desc = type(show) == "table" and nn(show.description) or nil
     if type(desc) == "string" then

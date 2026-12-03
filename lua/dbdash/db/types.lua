@@ -19,12 +19,30 @@
 ---@field source string? config file name (lua:// error locations)
 ---@field line integer? the query's line in the config file
 ---@field allow_writes boolean? the query may write files (curl -c)
+---@field params any[]? values bound to the statement's parameters (db/write.lua): nil and
+---  vim.NIL are NULL; a table is JSON; resultset integers keep their digits
 ---@field cancel dbdash.db.CancelToken stops Lua code of the query
 
 ---@class dbdash.db.Connection
 ---@field execute fun(self, query: string, opts: dbdash.db.ExecuteOpts): dbdash.db.ResultSet
 ---@field close fun(self)
 ---@field server_version fun(self): string?
+
+---@class dbdash.db.Capabilities what a driver can do
+---@field tls boolean
+---@field sql boolean
+---@field query_language string
+---@field write boolean?
+---@field transactions boolean?
+---@field returning boolean?
+
+---@class dbdash.db.WriteSpec how db/write.lua writes through a driver
+---@field placeholder fun(i: integer): string the i-th parameter in a statement (SQL)
+---@field begin string? the statements of a transaction (default BEGIN, COMMIT, ROLLBACK)
+---@field commit string?
+---@field rollback string?
+---@field statement (fun(op: dbdash.db.WriteOp): string, any[])? a driver without SQL: its
+---  statement and params of an operation
 
 ---@class dbdash.db.Driver a data source (ARCHITECTURE.md#data-sources): it has connect (a
 ---  database, queried on every tick by db/driver.lua's producer) or produce (a source that
@@ -33,7 +51,10 @@
 ---@field schemes string[] URL schemes (default { name })
 ---@field dialect dbdash.template.Dialect how template values are written in its queries
 ---  (db/dialect.lua: make; without one standard SQL, which db.add sets)
----@field capabilities { tls: boolean, sql: boolean, query_language: string }?
+---@field capabilities dbdash.db.Capabilities?
+---  write: Connection:execute binds opts.params and db/write.lua can write through it;
+---  transactions: a commit is one transaction; returning: an insert can return columns
+---@field write dbdash.db.WriteSpec? how db/write.lua writes through it (capabilities.write)
 ---@field query_optional boolean? a config may leave query.sql out
 ---@field options table<string, string|fun(v: any): string?>? the database.options it reads
 ---  (db/options.lua checks them; nil: not checked)
@@ -61,6 +82,7 @@
 ---@field allow_writes boolean? the query may write files (http(s):// curl -c cookie files);
 ---   set for configs that were trusted with it
 ---@field cancel dbdash.db.CancelToken? cancelling it stops the query (see M.query)
+---@field params any[]? values bound to the statement's parameters (ExecuteOpts.params)
 ---@field on_status fun(text: string)? push sources: their status changed (M.run)
 ---@field wait_tick (fun(not_before: integer?, failures: integer?): boolean)? a run of a
 ---  driver with connect: waits for its next tick, false when the run stops (default: one)

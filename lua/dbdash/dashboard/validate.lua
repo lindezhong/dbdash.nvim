@@ -1,9 +1,10 @@
 -- [dashboard] (config/types.lua): what every dashboard and every panel has: the top-level
 -- title, description and interval (a refresh of every panel); each panel's query (sql,
 -- transform, autoescape, max_rows, timeout; a driver may leave sql out) and its show's
--- common fields (title, description, interval, args_show, refresh_hidden); fields of one
--- chart are not top-level defaults when there are panels. Also the intervals (at least a
--- second) and refresh_hidden (not for a source that sends data).
+-- common fields (title, description, interval, args_show, refresh_hidden); its edit
+-- (edit.handler); fields of one chart are not top-level defaults when there are panels.
+-- Also the intervals (at least a second) and refresh_hidden (not for a source that sends
+-- data).
 local map = require("dbdash.util.map")
 local nn = require("dbdash.util.null").nn
 
@@ -96,6 +97,18 @@ local function query(ctx, p)
     timeout = ctx:duration(prefix .. "query.timeout", q.timeout),
     args = p.args, -- its own arguments ([args])
   }
+end
+
+---A panel's edit: how its changes are written (ARCHITECTURE.md#data-sources). edit.handler is
+---Lua given `changes` (a list of operations) instead of db.write.
+local function edit(ctx, p)
+  local e = ctx:expect(p.prefix .. "edit", p.raw.edit, "map", true)
+  if not e then
+    return nil
+  end
+  local handler = ctx:expect(p.prefix .. "edit.handler", e.handler, "string", true)
+  local hp = ctx.pos[p.prefix .. "edit.handler"]
+  return { handler = handler, handler_line = hp and hp.line or 1 }
 end
 
 ---A panel's show: every field kept (a chart type reads its own), the common ones
@@ -200,6 +213,9 @@ local M = {
   validate = function(cfg, ctx)
     local data = cfg.raw
     dashboard_fields(ctx, cfg, data)
+    if cfg.listed and nn(data.edit) ~= nil then
+      ctx:fail("edit", "'edit' belongs to one panel; with panels, set it in each panel")
+    end
     if cfg.listed then
       check_defaults(
         ctx,
@@ -211,6 +227,7 @@ local M = {
     for _, p in ipairs(cfg.panels) do
       p.query = query(ctx, p)
       p.show = show(ctx, p.raw.show, top_interval, p.prefix)
+      p.edit = edit(ctx, p)
       p.follows_global = cfg.refresh_all ~= nil and p.show.interval >= cfg.refresh_all
       if
         p.show.refresh_hidden and require("dbdash.db").driver(p.database.type, ctx.realm).produce

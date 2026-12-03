@@ -15,6 +15,7 @@ local M = {}
 ---| "template"
 ---| "args"
 ---| "render"
+---| "conflict"
 
 ---@class dbdash.Error every error of dbdash: what failed (phase) and why
 ---@field phase dbdash.Phase
@@ -29,6 +30,7 @@ local M = {}
 ---@field col integer? its column (template syntax errors)
 ---@field not_found boolean? a template that does not exist ({% include ... ignore missing %})
 ---@field tls_closed boolean? the peer closed the connection during the TLS handshake
+---@field op integer? a write's operation that failed (db/write.lua)
 
 local Error = {}
 Error.__index = Error

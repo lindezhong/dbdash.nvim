@@ -3744,6 +3744,56 @@ right away: use the server's TLS port (|dbdash-tls|). Cancelling closes the
 connection. Dialect: 'it''s', "ident", TRUE/FALSE. Health:
 `:checkhealth dbdash.cassandra`. Example: `example/databases/cassandra.yaml`.
 
+------------------------------------------------------------------------------
+Writing                                                         *dbdash-write*
+
+Tables and forms write what is changed in them through these functions only;
+a panel's Lua code (|dbdash-lua|) has them as well, on the panel's database:
+  dbdash.insert(table, rows)    a row (column = value) or a list of them;
+                                returns the rows written
+  dbdash.update(table, key, values, original)   set `values` in the row whose
+                                unique key is `key` (columns = values) and
+                                whose columns still have the `original`
+                                values; returns 1
+  dbdash.delete(table, key, original)   delete that row; returns 1
+  dbdash.exec(stmt, params)     a statement of the database with
+                                placeholders and their values; returns what
+                                it returned (a result set, or nil) and the
+                                rows written
+  dbdash.write(ops)             operations in one transaction: each
+                                { op = "insert", table, row },
+                                { op = "update", table, key, values,
+                                original }, { op = "delete", table, key,
+                                original }, { op = "exec", stmt, params }; an
+                                insert or update may have `returning` (a
+                                list of columns); returns a result for each
+                                ({ affected, columns, rows })
+
+Every value is a bound parameter, never part of the statement's text; names
+of tables and columns are identifiers (letters, digits, _, schema.table),
+quoted by the database's dialect. A whole number is an integer, other
+numbers floats, a table JSON text; `nil` and `vim.NIL` are NULL.
+
+The operations of one call run in one transaction (one per call of
+insert, update...): an error rolls them all back and names the operation
+that failed (`err.op`, its index). An update or delete that finds no row is
+a conflict (error phase "conflict"): the row changed or was deleted since it
+was read, and nothing is overwritten.
+
+Databases that write: SQLite. Placeholders in `dbdash.exec`: `?`. Other
+sources cannot: their panel gives `edit.handler`, Lua given the changes
+(`changes`, a list of operations as above) that writes them, in a trusted
+config as other Lua (|dbdash-trust|): >yaml
+  edit:
+    handler: |
+      for _, c in ipairs(changes) do
+        dbdash.system({ "notify-send", c.op .. " " .. c.table })
+      end
+      return dbdash.write(changes)
+<
+A handler replaces the default writes of any panel. While a panel writes it
+takes no keys; after it, the panel queries again.
+
 Cancelling queries                                           *dbdash-cancel*
 
 A running query is cancelled when the dashboard stops (|:DbDashStop|,
@@ -3879,6 +3929,8 @@ plus:
   dbdash.checkpoint()   let the editor run during a long computation
   dbdash.run(args)      run this panel's query again with other arguments
                         and return its rows (|dbdash-callback|)
+  dbdash.insert, update, delete, exec, write   write through the panel's
+                        database (|dbdash-write|)
   dbdash.null           NULL in returned rows (nil works too)
   dbdash.safe(s)        (templates) output s as is, even with autoescape
 
@@ -3944,15 +3996,17 @@ script still running at the query timeout, or when its refresh is cancelled
 then). Blocking calls such as `vim.fn.system()` freeze
 the editor: use `dbdash.system()`.
 
+                                                                *dbdash-trust*
 Trust: Lua runs with your permissions, so a config that runs Lua (or a script:
 `exec://`) is trusted before it starts. The unit is the config: one question
 covers all the Lua it runs, its own (`lua://`, `luastream://`, `exec://`,
-`transform`, `{% lua %}` blocks) and the files it imports, includes or extends
-(`.lua` modules and templates with `{% lua %}` blocks, found through imports,
-includes and extends whose target is a quoted name), and every `lua/**/*.lua`
-of its `runtimepath` directories (|dbdash-extend|), found before any of its
-code runs. The question lists what is not trusted yet: the config's files,
-each directory with how many files it has and how many are new or changed.
+`transform`, `edit.handler`, `{% lua %}` blocks) and the files it imports,
+includes or extends (`.lua` modules and templates with `{% lua %}` blocks,
+found through imports, includes and extends whose target is a quoted name),
+and every `lua/**/*.lua` of its `runtimepath` directories (|dbdash-extend|),
+found before any of its code runs. The question lists what is not trusted
+yet: the config's files, each directory with how many files it has and how
+many are new or changed.
 Allow, View, Deny or Not now. View shows them in one floating window: the list
 of the files first (new, changed), then the config (named in the title), then
 each other file after a separator line with its path; `a` allows (and starts
@@ -4411,6 +4465,10 @@ require("dbdash").query({url}, {query}, {opts}, {callback})
     once, on the main loop. Returns a handle: `handle:cancel(reason)` stops
     the query (|dbdash-cancel|). Push sources (|dbdash-push|) cannot be
     queried this way: they run as a panel's stream.
+require("dbdash").write({url}, {ops}, {opts}, {callback})
+    write operations (|dbdash-write|) in one transaction on a new
+    connection; callback(err, results) is called once, on the main loop.
+    Returns a handle: `handle:cancel(reason)`.
                                                         *dbdash-session-state*
 require("dbdash").mksession({file})
     Write the argument values of running dashboards that differ from their

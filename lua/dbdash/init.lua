@@ -114,4 +114,10 @@ function M.query(url, query, opts, callback)
   return require("dbdash.db").query(url, query, opts, callback)
 end
 
+---Write operations (insert, update, delete, exec) in one transaction on a new connection
+---of the database: callback(err, results) (:help dbdash-write).
+function M.write(url, ops, opts, callback)
+  return require("dbdash.db.write").commit(url, ops, opts, callback)
+end
+
 return M

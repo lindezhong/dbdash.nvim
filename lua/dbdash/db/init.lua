@@ -280,6 +280,27 @@ function M.splitter(delimiter, max, emit, stats)
   return write, flush
 end
 
+---A URL's driver and its connection info (${NAME} expanded, checked, the driver's
+---parse_url applied). Raises a config error.
+---@param raw_url string
+---@param opts dbdash.db.QueryOpts
+---@return dbdash.db.Driver, dbdash.db.ConnInfo
+function M.prepare(raw_url, opts)
+  local expanded, env_err = require("dbdash.db.credentials").expand_env(raw_url)
+  if not expanded then
+    dberr.raise("config", env_err or "invalid URL")
+  end
+  ---@cast expanded string
+  local d = M.validate(expanded, opts.options, opts.realm)
+  local i = url.parse(expanded) --[[@as dbdash.db.ConnInfo]]
+  i.options = opts.options or {}
+  i.base_dir = opts.base_dir
+  if d.parse_url then
+    i = d.parse_url(i)
+  end
+  return d, i
+end
+
 ---Run a data source. A driver with produce sends results until it returns (on_end(nil)),
 ---fails (on_end(err)) or is stopped; a driver with connect is queried on every tick of
 ---opts.wait_tick (once without it) and never ends by itself. handle:stop(reason) or
@@ -334,18 +355,8 @@ function M.run(raw_url, query, opts, on_result, on_end)
     }))
   end)
   local ok, prep = pcall(function()
-    local expanded, env_err = require("dbdash.db.credentials").expand_env(raw_url)
-    if not expanded then
-      return dberr.raise("config", env_err or "invalid URL")
-    end
-    local d = M.validate(expanded, opts.options, opts.realm)
+    local d, i = M.prepare(raw_url, opts)
     driver_name = d.name
-    local i = url.parse(expanded) --[[@as dbdash.db.ConnInfo]]
-    i.options = opts.options or {}
-    i.base_dir = opts.base_dir
-    if d.parse_url then
-      i = d.parse_url(i)
-    end
     return { driver = d, info = i }
   end)
   if not ok and not opts.wait_tick then
