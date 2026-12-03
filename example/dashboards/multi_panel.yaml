@@ -50,6 +50,8 @@ style:                              # the style sheet of every panel (:help dbda
 
 keys:                               # the key sheet (:help dbdash-keys): selector -> keys
   dashboard: { gs: show_sql }       # gs too shows the query under the cursor
+  dialog: { "<C-c>": close }        # the floats (dialogs) close with <C-c> too; gh on a
+                                    # table row shows its cells whole (its tooltip)
 
 panels:
   - query:

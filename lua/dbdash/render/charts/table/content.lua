@@ -2,6 +2,7 @@
 --   table > header[column] (one per column), row (one per result row, in show.sort order;
 --           the class of show.row_thresholds) > cell[column] (.null for NULL, the class of
 --           the column's thresholds)
+-- A row's title (its tooltip) is its cells, "column: text" a line each.
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
 -- marks them), a NULL cell has no text (no_value, or cell.null { content }, gives it one).
@@ -258,47 +259,58 @@ function M.build(chart, rs, show)
   content.children(tbl, "header", cols, function(col)
     return { text = col.label, attrs = { column = col.label } }
   end)
-  local function cells(node, row)
-    content.children(node, "cell", cols, function(col)
-      local v
-      if col.index then
-        v = row[col.index] -- not `and ... or nil`: that turned false into NULL
-      end
-      local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
-      local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
-      if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
-        local nv = mapped and mapped.text or col.number.no_value
-        local classes = { "null", mapped and mapped.class or nil }
-        return { text = nv and tostring(nv), classes = classes, attrs = { column = col.label } }
-      end
-      local text = fmt(v, col.ltype, "", true)
-      if mapped and mapped.text then
-        text = mapped.text
-      elseif n and N.custom(col.number) then
-        text = N.text(n, col.number)
-      end
-      text = M.display(col, v, n, text, gauge_ranges[col])
-      local classes
-      if mapped and mapped.class then
-        classes = { mapped.class }
-      elseif col.thresholds then
-        local _, step = T.level(v, col.thresholds, col.below)
-        classes = T.classes(step)
-      end
-      if col.display == "color-background" or col.display == "pill" then -- its colors' class
-        classes = vim.list_extend({ col.display }, classes or {})
-      end
-      return { text = text, classes = classes, attrs = { column = col.label } }
-    end)
+  ---The fields of a row's cell of `col`.
+  local function cell(row, col)
+    local v
+    if col.index then
+      v = row[col.index] -- not `and ... or nil`: that turned false into NULL
+    end
+    local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
+    local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
+    if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
+      local nv = mapped and mapped.text or col.number.no_value
+      local classes = { "null", mapped and mapped.class or nil }
+      return { text = nv and tostring(nv), classes = classes, attrs = { column = col.label } }
+    end
+    local text = fmt(v, col.ltype, "", true)
+    if mapped and mapped.text then
+      text = mapped.text
+    elseif n and N.custom(col.number) then
+      text = N.text(n, col.number)
+    end
+    text = M.display(col, v, n, text, gauge_ranges[col])
+    local classes
+    if mapped and mapped.class then
+      classes = { mapped.class }
+    elseif col.thresholds then
+      local _, step = T.level(v, col.thresholds, col.below)
+      classes = T.classes(step)
+    end
+    if col.display == "color-background" or col.display == "pill" then -- its colors' class
+      classes = vim.list_extend({ col.display }, classes or {})
+    end
+    return { text = text, classes = classes, attrs = { column = col.label } }
   end
+  local cells = {} -- each row's cells' fields
   content.children(tbl, "row", rows, function(row)
     local classes = {}
     if row_steps then
       local _, step = T.level(row[row_col], row_steps, row_below)
       classes = T.classes(step)
     end
-    return { classes = classes }
-  end, cells)
+    -- its tooltip: every cell, "column: text" (a cut cell shown whole)
+    local fs, title = {}, {}
+    for i, col in ipairs(cols) do
+      fs[i] = cell(row, col)
+      title[i] = col.label .. ": " .. (fs[i].text or "")
+    end
+    cells[row] = fs
+    return { classes = classes, attrs = { title = table.concat(title, "\n") } }
+  end, function(node, row)
+    content.children(node, "cell", cells[row], function(f)
+      return f
+    end)
+  end)
   return tbl
 end
 

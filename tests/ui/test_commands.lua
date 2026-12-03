@@ -437,10 +437,10 @@ T["defaults.history caps the status history"] = function()
   eq(child.lua_get("#require('dbdash.dashboard').list()[1].panels[1].history"), 2)
 end
 
-T["popup border and maximum size come from setup()"] = function()
+T["dialog border and maximum size come from setup()"] = function()
   child.o.columns, child.o.lines = 160, 40
   child.lua(
-    [[require("dbdash").setup({ popup = { border = "single", max_width = "50%", max_height = 3 } })]]
+    [[require("dbdash").setup({ dialog = { border = "single", max_width = "50%", max_height = 3 } })]]
   )
   child.cmd("DbDashStart board.yaml")
   wait_loaded()

@@ -38,6 +38,15 @@ M.GLOBAL = {
   describe = { "K", "Show the description" },
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },
+  tooltip = { "gh", "Show the tooltip (the title) of the element" },
+}
+
+-- The actions of every dialog (view/dialog.lua; listeners on its root), each with its
+-- default keys there (a button's <CR> presses it).
+M.DIALOG = {
+  close = { { "q", "<Esc>" }, "Close" },
+  yank = { { "y" }, "Yank the text and close" },
+  press = { {}, "Press the button" },
 }
 
 ---The dashboard's own keys (the lowest of the UA origin): the global actions on its root.

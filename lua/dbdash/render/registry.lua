@@ -217,6 +217,9 @@ function M.keys(realm)
     for name in pairs(ck.GLOBAL) do
       actions[name] = true
     end
+    for name in pairs(ck.DIALOG) do
+      actions[name] = true
+    end
     local types = M.types(realm)
     local names = vim.tbl_keys(types)
     table.sort(names)

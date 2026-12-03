@@ -257,7 +257,7 @@ local function view_then(path, key)
   require("dbdash.view.dashboard").start(path, { no_show = true })
   local win = vim.api.nvim_get_current_win()
   local buf = vim.api.nvim_get_current_buf()
-  local ns = vim.api.nvim_get_namespaces().dbdash_trust
+  local ns = vim.api.nvim_get_namespaces().dbdash_dialog
   local marks = vim.api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })
   local shown = {
     floating = vim.api.nvim_win_get_config(win).relative ~= "",

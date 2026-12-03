@@ -21,7 +21,7 @@ local db_defaults = require("dbdash.db.defaults") -- the built-in values
 ---@field pause_hidden boolean while no window of the current tab shows it: no queries, no
 ---  drawing (sources that send data keep receiving; :help dbdash-pause)
 
----@class dbdash.PopupOptions
+---@class dbdash.DialogOptions
 ---@field border string|string[] floating window border (default "rounded")
 ---@field max_width dbdash.Size (default 120)
 ---@field max_height dbdash.Size (default "100%")
@@ -58,7 +58,7 @@ local db_defaults = require("dbdash.db.defaults") -- the built-in values
 ---@field register table<string, any> custom render implementations ("chart/bar/mine", ...)
 ---@field sidebar dbdash.SidebarOptions
 ---@field dashboard dbdash.DashboardOptions
----@field popup dbdash.PopupOptions
+---@field dialog dbdash.DialogOptions
 ---@field defaults dbdash.DefaultsOptions
 ---@field errors dbdash.ErrorsOptions
 ---@field lua dbdash.LuaOptions
@@ -85,7 +85,7 @@ local defaults = {
     open = "current",
     pause_hidden = true,
   },
-  popup = { border = "rounded", max_width = 120, max_height = "100%" },
+  dialog = { border = "rounded", max_width = 120, max_height = "100%" },
   defaults = {
     interval = "30s",
     timeout = db_defaults.BUILTIN.timeout,
@@ -259,7 +259,7 @@ local SPEC = {
     open = enum("current", "vsplit", "split", "tab"),
     pause_hidden = of_type("boolean"),
   },
-  popup = {
+  dialog = {
     border = of_type("string", "table"),
     max_width = size.check,
     max_height = size.check,

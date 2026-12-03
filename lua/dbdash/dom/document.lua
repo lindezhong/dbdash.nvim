@@ -13,6 +13,7 @@ local M = {}
 ---@field sheets table[] style sheets, each { origin, rules, scope? } (css/cascade.lua)
 ---@field key_sheets table[] key sheets, each { origin, rules, scope? } (css/keys.lua)
 ---@field focus dbdash.dom.Node? the focused element (the one at the cursor: events/)
+---@field attr_deps table<string, true>? the attributes its sheets' selectors test
 ---@field pending table<dbdash.dom.Node, string>
 ---@field dirty_root dbdash.dom.Node?
 ---@field reasons table<string, boolean>
@@ -162,6 +163,19 @@ function Document:set_sheet(origin, rules, scope)
     end
   end
   self.sheets[#self.sheets + 1] = { origin = origin, rules = rules, scope = scope }
+  -- the attributes selectors test (Stylo's attribute dependencies): a change of another
+  -- one (a title) restyles nothing
+  local deps = {}
+  for _, s in ipairs(self.sheets) do
+    for _, r in ipairs(s.rules) do
+      for _, c in ipairs(r.selector.parts) do
+        for _, a in ipairs(c.attrs) do
+          deps[a.name] = true
+        end
+      end
+    end
+  end
+  self.attr_deps = deps
   self:note_reason("sheets")
 end
 

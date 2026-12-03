@@ -1935,8 +1935,9 @@ definitions:
       works on the element under the cursor: from it up, the first element
       a rule of the key matches gives the action (the most specific rule
       there, then the later sheet). An action is a name (modify,
-      show_args, refresh, reset, show_sql, export, describe, focus_next,
-      focus_prev, or a chart type's) or false (Vim's own key there).
+      show_args, refresh, reset, show_sql, export, describe, tooltip,
+      focus_next, focus_prev; a dialog's close, yank, press; or a chart
+      type's) or false (Vim's own key there).
     additionalProperties:
       type: object
       additionalProperties:

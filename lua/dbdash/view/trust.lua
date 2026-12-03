@@ -1,4 +1,4 @@
--- The View float of a config's trust prompt: every file it would run, `a` allows, `d`
+-- The View dialog of a config's trust prompt: every file it would run, `a` allows, `d`
 -- denies (recorded in dbdash.trust), `q` closes without deciding.
 local trust = require("dbdash.trust")
 
@@ -60,96 +60,90 @@ local function go(win, row)
   end)
 end
 
----Show every file in a floating window where the user decides: `a` allows, `d` denies
----(both recorded), `q` / <Esc> close without deciding. To read them: <CR> on a line of the
----list goes to that file, ]f / [f to the next / previous file, gO back to the list.
----`on_decided(answer)` gets "allow", "deny" or "cancel" once the window is closed.
+---Show every file in a dialog where the user decides: `a` allows, `d` denies (both
+---recorded), `q` / <Esc> close without deciding. To read them: <CR> on a line of the list
+---goes to that file, ]f / [f to the next / previous file, gO back to the list (its key
+---sheet and actions). `on_decided(answer)` gets "allow", "deny" or "cancel" once it is
+---closed.
+---@return dbdash.Dialog
 function M.view(config_path, files, on_decided)
+  local dialog = require("dbdash.view.dialog")
   local width = math.min(
     require("dbdash.util.size").resolve(
-      require("dbdash.options").current.popup.max_width,
+      require("dbdash.options").current.dialog.max_width,
       vim.o.columns
     ),
     vim.o.columns - 4
   )
   local lines, seps, starts = M.lines(files, width - 2)
   local list = #files > 1 -- the list of the files heads the float
-  local win, buf = require("dbdash.view.popup").open(lines, {
+  local decision = "cancel"
+  local dlg
+  local function row()
+    return vim.api.nvim_win_get_cursor(dlg.win)[1] - 1
+  end
+  local function decide(answer)
+    return function()
+      decision = answer
+      trust.record(config_path, answer, files)
+      dialog.close(dlg)
+    end
+  end
+  local actions = {
+    allow = decide("allow"),
+    deny = decide("deny"),
+    -- on the list: the file of that line
+    goto_file = function()
+      local r = row()
+      if r < #files then
+        go(dlg.win, starts[r + 1])
+      end
+    end,
+    next_file = function()
+      local r = row()
+      for _, st in ipairs(starts) do
+        if st > r then
+          return go(dlg.win, st)
+        end
+      end
+    end,
+    prev_file = function()
+      local r = row()
+      for i = #starts, 1, -1 do
+        if starts[i] < r then
+          return go(dlg.win, starts[i])
+        end
+      end
+    end,
+    files = function()
+      go(dlg.win, 0)
+    end,
+  }
+  local keys = { a = "allow", d = "deny" }
+  if list then
+    keys["<CR>"], keys["]f"], keys["[f"], keys.gO = "goto_file", "next_file", "prev_file", "files"
+  end
+  local hl = {}
+  for _, r in ipairs(seps) do
+    hl[#hl + 1] = { row = r, line = true, group = "DbDashTrustFile" }
+  end
+  dlg = dialog.open({
+    lines = lines,
+    hl = hl,
     title = ("%s: Lua code - a allow, d deny, q close%s"):format(
       vim.fn.fnamemodify(config_path, ":t"),
       list and ", <CR> ]f [f gO files" or ""
     ),
     filetype = "lua",
-  })
-  local ns = vim.api.nvim_create_namespace("dbdash_trust")
-  for _, row in ipairs(seps) do
-    vim.api.nvim_buf_set_extmark(buf, ns, row, 0, { line_hl_group = "DbDashTrustFile" })
-  end
-  local decision = "cancel"
-  local function decide(answer)
-    decision = answer
-    trust.record(config_path, answer, files)
-    if vim.api.nvim_win_is_valid(win) then
-      vim.api.nvim_win_close(win, true)
-    end
-  end
-  for lhs, answer in pairs({ a = "allow", d = "deny" }) do
-    vim.keymap.set("n", lhs, function()
-      decide(answer)
-    end, { buffer = buf, nowait = true, desc = "dbdash: " .. answer .. " this config" })
-  end
-  if list then
-    local function row()
-      return vim.api.nvim_win_get_cursor(win)[1] - 1
-    end
-    local keys = {
-      -- on the list: the file of that line
-      ["<CR>"] = function()
-        local r = row()
-        if r < #files then
-          go(win, starts[r + 1])
-        end
-      end,
-      ["]f"] = function()
-        local r = row()
-        for _, s in ipairs(starts) do
-          if s > r then
-            return go(win, s)
-          end
-        end
-      end,
-      ["[f"] = function()
-        local r = row()
-        for i = #starts, 1, -1 do
-          if starts[i] < r then
-            return go(win, starts[i])
-          end
-        end
-      end,
-      gO = function()
-        go(win, 0)
-      end,
-    }
-    local desc = {
-      ["<CR>"] = "go to the file of this line",
-      ["]f"] = "next file",
-      ["[f"] = "previous file",
-      gO = "the list of the files",
-    }
-    for lhs, fn in pairs(keys) do
-      vim.keymap.set("n", lhs, fn, { buffer = buf, nowait = true, desc = "dbdash: " .. desc[lhs] })
-    end
-  end
-  vim.api.nvim_create_autocmd("BufWipeout", {
-    buffer = buf,
-    once = true,
-    callback = function()
+    keys = { dialog = keys },
+    actions = actions,
+    on_close = function()
       vim.schedule(function()
         on_decided(decision)
       end)
     end,
   })
-  return win, buf
+  return dlg
 end
 
 return M

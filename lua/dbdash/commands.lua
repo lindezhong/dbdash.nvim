@@ -228,7 +228,7 @@ function M.status()
       end
     end
   end
-  require("dbdash.view.popup").open(lines, { title = "DbDash status" })
+  require("dbdash.view.dialog").open({ lines = lines, title = "DbDash status" })
 end
 
 function M.browse()
@@ -274,7 +274,7 @@ function M.show_variables()
     end
     lines[#lines + 1] = line
   end
-  require("dbdash.view.popup").open(lines, { title = "DbDash arguments", hl = hl })
+  require("dbdash.view.dialog").open({ lines = lines, title = "DbDash arguments", hl = hl })
 end
 
 function M.modify_variable()
@@ -407,7 +407,8 @@ function M.show_sql()
         lines[#lines + 1] = "-- query.transform"
         vim.list_extend(lines, vim.split(code, "\n", { plain = true }))
       end
-      require("dbdash.view.popup").open(lines, {
+      require("dbdash.view.dialog").open({
+        lines = lines,
         title = "DbDash query: " .. p:title(),
         filetype = ({ mongodb = "json", http = "json", lua = "lua" })[p.cfg.database.type] or "sql",
       })
@@ -445,7 +446,8 @@ function M.describe()
         local title = #parts == 1 and parts[1].name
           or (cfg.title or vim.fn.fnamemodify(d.path, ":t"))
         local text = table.concat(texts, "\n\n")
-        return require("dbdash.view.popup").open(vim.split(text, "\n", { plain = true }), {
+        return require("dbdash.view.dialog").open({
+          lines = vim.split(text, "\n", { plain = true }),
           title = "DbDash: " .. title,
           markdown = true,
         })
@@ -835,7 +837,11 @@ local GLOBAL = {
 
 ---A global action (an `action` event that reached the document's root): its command.
 function M.action(d, action, ev)
-  if action == "focus_next" or action == "focus_prev" then
+  if action == "tooltip" then
+    if not require("dbdash.view.dialog").tooltip(ev.target) then
+      notifier.warn("no tooltip here")
+    end
+  elseif action == "focus_next" or action == "focus_prev" then
     local step = math.max(1, ev.detail.count or 0)
     require("dbdash.events").focus_move(d, action == "focus_next" and step or -step)
   elseif action == "export" then

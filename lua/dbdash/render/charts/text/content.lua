@@ -5,7 +5,8 @@
 -- auto: the first level word in the line, as Grafana's). A line's text is its cells joined
 -- by show.separator; a NULL cell is the character "\1" there, which layout replaces with
 -- cell.null { content }. show.dedup collapses repeated lines (Grafana's dedup), counting
--- them (×N); show.pretty_json indents a line that is JSON.
+-- them (×N); show.pretty_json indents a line that is JSON. A line's title (its tooltip) is
+-- its whole text.
 local content = require("dbdash.render.content")
 local tbl = require("dbdash.render.format")
 
@@ -206,7 +207,8 @@ function M.build(chart, rs, show)
         break
       end
     end
-    return { text = text, classes = #classes > 0 and classes or nil }
+    -- its tooltip: the whole line (one cut to the width shown whole)
+    return { text = text, classes = #classes > 0 and classes or nil, attrs = { title = plain } }
   end)
   return root
 end

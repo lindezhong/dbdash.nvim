@@ -24,7 +24,7 @@ T["defaults keep the previous behavior"] = function()
   dbdash.setup()
   local o = require("dbdash.options").current
   eq(
-    { o.sidebar.width, o.sidebar.position, o.dashboard.open, o.popup.border },
+    { o.sidebar.width, o.sidebar.position, o.dashboard.open, o.dialog.border },
     { 30, "left", "current", "rounded" }
   )
   eq(o.sidebar.keys, { select = "<CR>", stop = "t", refresh = "r", close = "q" })

@@ -208,16 +208,16 @@ T[":DbDashStatus lists a cancelled refresh"] = function()
   d:restart()
   vim.wait(100)
   local lines
-  local popup = require("dbdash.view.popup")
-  local real = popup.open
+  local dialog = require("dbdash.view.dialog")
+  local real = dialog.open
   ---@diagnostic disable-next-line: duplicate-set-field (replaced for the test)
-  popup.open = function(l)
-    lines = l
+  dialog.open = function(o)
+    lines = o.lines
   end
   vim.api.nvim_set_current_buf(d.buf)
   pcall(require("dbdash.commands").status)
   ---@diagnostic disable-next-line: duplicate-set-field (replaced for the test)
-  popup.open = real
+  dialog.open = real
   eq(
     lines ~= nil
       and table.concat(lines, "\n"):find("cancelled %(replaced by a new refresh%)") ~= nil,

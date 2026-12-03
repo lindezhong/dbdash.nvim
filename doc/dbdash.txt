@@ -67,7 +67,7 @@ defaults: >lua
                            -- no queries, no drawing (|dbdash-pause|)
     },
     keys = {},             -- your key sheet (|dbdash-keys|)
-    popup = {              -- :DbDashShowSQL and the other floats
+    dialog = {             -- :DbDashShowSQL and the other dialogs
       border = "rounded",  -- any 'winborder' value or a list of chars
       max_width = 120,     -- columns or "N%"
       max_height = "100%", -- rows or "N%"
@@ -351,6 +351,8 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   r   refresh now                 R   reset arguments
   s   show the rendered query     e   export the result
   K   show the description (|:DbDashDescribe|)
+  gh  show the tooltip (the `title`) of the element under the cursor: a
+      table row's cells whole, a text line whole; moving closes it
   <Tab>    the next panel         <S-Tab>  the previous one
 
 The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
@@ -372,11 +374,24 @@ panel only). >lua
   } })
 <
 An action is a name (the global ones above: modify, show_args, refresh,
-reset, show_sql, export, describe, focus_next, focus_prev; or one of a chart
-type's) or `false`:
-there the key is Vim's own again, and a key that every sheet turns off is
-not mapped. A count and a register go to the action ("xe exports to
-register x). A panel that is writing takes no keys.
+reset, show_sql, export, describe, tooltip, focus_next, focus_prev; a
+dialog's: close, yank, press; or one of a chart type's) or `false`: there
+the key is Vim's own again, and a key that every sheet turns off is not
+mapped. A count and a register go to the action ("xe exports to register
+x). A panel that is writing takes no keys.
+
+                                                              *dbdash-dialog*
+The query, argument, status and description floats, the trust prompt and
+tooltips are dialogs: small documents of their own (`dialog` > `body`,
+`buttons` > `button[name]`) with the same style sheets and key sheets. Their
+keys: `q` and <Esc> close, `y` yanks the text ("xy: to register x) and
+closes, <Tab> and <S-Tab> move between buttons, <CR> presses one. Their
+size and border are `dialog` in |dbdash-setup|. >lua
+  require("dbdash").setup({
+    keys = { dialog = { ["<C-c>"] = "close" } },
+    style = { ["button:focus"] = { color = "DiagnosticOk" } },
+  })
+<
 
 Sidebar (`sidebar.keys`: select, stop, refresh, close):
 
@@ -855,6 +870,9 @@ Elements                                                 *dbdash-css-elements*
         lines        > line (one per result row; .<highlight class>);
                      line-number: the lines' numbers
   note, warning      notes ("… 3 more rows") and warnings
+
+A dialog (|dbdash-dialog|) is a document of its own: dialog > body,
+buttons > button[name] (button:focus: the one the cursor is on).
 
 The sidebar is a document of its own: sidebar-dir, sidebar-item (.active,
 .partly, .idle, .stopped, .cursor). A file's mark is the `content` of its

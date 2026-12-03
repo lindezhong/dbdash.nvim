@@ -203,7 +203,10 @@ function M.open(d, tag)
       ("(%d %s elements here: the first; put the cursor on another)"):format(others, tag)
     )
   end
-  return require("dbdash.view.popup").open(lines, { title = "DbDash inspect: " .. node:describe() })
+  return require("dbdash.view.dialog").open({
+    lines = lines,
+    title = "DbDash inspect: " .. node:describe(),
+  })
 end
 
 ---Tags under the element at the cursor, for completion.

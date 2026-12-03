@@ -188,10 +188,14 @@ function Node:set_classes(list)
   end
 end
 
+---Set an attribute: a restyle when a selector of its document's sheets tests it.
 function Node:set_attr(name, value)
   if self.attrs[name] ~= value then
     self.attrs[name] = value
-    self:dirty(M.STYLE)
+    local doc = self.document
+    if not (doc and doc.attr_deps) or doc.attr_deps[name] then
+      self:dirty(M.STYLE)
+    end
   end
 end
 

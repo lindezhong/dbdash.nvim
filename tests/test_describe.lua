@@ -203,13 +203,13 @@ T["floats work without treesitter parsers (filetype plugins would fail)"] = func
   end
   vim.v.errmsg = ""
   local ok, e = pcall(function()
-    local popup = require("dbdash.view.popup")
-    local win, buf = popup.open({ "local x = 1" }, { filetype = "lua" })
-    eq({ vim.bo[buf].filetype, vim.bo[buf].syntax }, { "lua", "lua" })
-    vim.api.nvim_win_close(win, true)
-    win, buf = popup.open({ "# Title", "**bold**" }, { markdown = true })
-    eq({ vim.bo[buf].filetype, vim.bo[buf].syntax }, { "markdown", "markdown" })
-    vim.api.nvim_win_close(win, true)
+    local dialog = require("dbdash.view.dialog")
+    local dlg = dialog.open({ lines = { "local x = 1" }, filetype = "lua" })
+    eq({ vim.bo[dlg.buf].filetype, vim.bo[dlg.buf].syntax }, { "lua", "lua" })
+    dialog.close(dlg)
+    dlg = dialog.open({ lines = { "# Title", "**bold**" }, markdown = true })
+    eq({ vim.bo[dlg.buf].filetype, vim.bo[dlg.buf].syntax }, { "markdown", "markdown" })
+    dialog.close(dlg)
   end)
   vim.treesitter.start, vim.treesitter.language.add = real_start, real_add
   assert(ok, e)
