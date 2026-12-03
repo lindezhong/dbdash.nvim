@@ -114,7 +114,7 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
 ┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆  │ paint's      │ ║
 │ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆  │ regions; the │ ║
 │ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘  │ key sheets'  │ ║
-│            │      │              │      │ read show.*_column     │        ┌──►│ rule; focus  │ ║
+│ key sheets │      │              │      │ read show.*_column     │        ┌──►│ rule; focus  │ ║
 └────────────┘      └──────────────┘      │ of the result set      │        │   └──────────────┘ ║
                             │             └────────────────────────┘        │key,                ║
                             ▼                                               │cursor              ▼
@@ -145,18 +145,23 @@ Input, from a key to what it does (the main diagram's events and dom boxes):
 │ view/buffer  │───────►│ events              │═══════►│ document (dom), at the target: the  │
 │ the sheets'  │        │ hit test: the       │        │ capture listeners from the root     │
 │ keys, mapped │        │ regions painting    │        │ down, its own, then the bubble ones │
-│ once         │        │ recorded; the key   │        │ back up; the action's listeners run │
-└──────────────┘        │ sheets' first rule  │        │ it, and one may stop it             │
-                        │ that matches up;    │        └─────────────────────────────────────┘
-                        │ the focus (:focus)  │                │ listeners, added when the
-                        └─────────────────────┘                │ document is built
+│ once; the    │        │ recorded; none in   │        │ back up; the action's listeners run │
+│ accesskeys   │        │ an inert element;   │        │ it, and one may stop it             │
+│ first; no    │        │ the rule: css/keys  │        └─────────────────────────────────────┘
+│ action: Vim's│        │ (from the target    │                │ listeners, added when the
+│ own key      │        │ up); the focus      │                │ document is built
+└──────────────┘        │ (:focus), the <Tab> │                │
+                        │ order (tabindex)    │                │
+                        └─────────────────────┘                │
+                                   ▲cursor moved               │
+                                   │(view/dashboard.on_cursor) │
                                                                ▼
                         ┌───────────────────────────────────────────────────────────────────┐
                         │ actions                                                           │
                         │ a chart type's, on its chart's node (init.lua `actions`): edit,   │
                         │ delete_row, next_page, filter, submit, toggle, zoom, ...          │
                         │ the document's, on its root: refresh, describe, export, tooltip,  │
-                        │ the focus moves, set (arguments), open (a dashboard), url         │
+                        │ focus_next, focus_prev, set (arguments), open (a dashboard), url  │
                         └───────────────────────────────────────────────────────────────────┘
                                                                │ calls
                                                                ▼
@@ -699,26 +704,34 @@ keys:
   "*":            { r: refresh, K: describe, gh: tooltip }
 ```
 
-`view/buffer.lua` maps every key the sheets have once in the dashboard's buffer. A key
-hit-tests the node at the cursor (`events.hit_test`: the innermost element region painting
-recorded: a cell, a bar, a legend item, a form field) and finds the rule: from the target
-up, the first node a rule of that key matches (`css/match.lua`; the most specific, then
-the latest origin). Its action is dispatched as an `action` event at the target
-(`events.dispatch`: capture listeners from the root down to it, its own, then bubble
-listeners back up to the root): the listeners of the action run it, and may stop it. An
-action is a name: a chart type's (`actions` in its init.lua: table edit, delete_row,
-next_page; form submit; ...) or a global one (refresh, describe, export, tooltip, focus
-moves); or a table: `{ set = {...} }` sets arguments (a drilldown), `{ open = file, args =
-{...} }` opens a dashboard, `{ url = ... }` opens a URL; their values are templates over
-the node (`node.value`, `node.attrs`, `row`). The event carries the target, the action,
-the count, the register and the panel. The document's own actions are listeners on its
-root. Actions do what they do through `commands.lua`, which the `:DbDash*` commands call
-too: setting arguments, opening a dashboard or a dialog, a panel's write (`Panel:write`,
-then the panel queries again). An `inert` panel (writing, submitting) takes no keys.
+`view/buffer.lua` maps every key the sheets have once in the dashboard's buffer, after the
+elements' `accesskey`s (each focuses its element). A key hit-tests the node at the cursor
+(`events.hit_test`: the innermost element region painting recorded: a cell, a bar, a
+legend item, a form field; renderers give theirs as `hits`, rows and columns) and finds
+the rule (`css/keys.lua`, which parses the sheets too: the config's validators and setup
+check them below events): from the target up, the first node a rule of that key matches
+(`css/match.lua`; the most specific, then the latest origin). An action `false` leaves the
+key to Vim there; a key every sheet turns off is not mapped. Its action is dispatched as
+an `action` event at the target (`events.dispatch`: capture listeners from the root down
+to it, its own, then bubble listeners back up to the root): the listeners of the action
+run it, and may stop it. An action is a name: a chart type's (`actions` in its init.lua:
+table edit, delete_row, next_page; form submit; ...) or a global one (`css/keys.lua`
+GLOBAL: refresh, describe, export, tooltip, focus_next, focus_prev, ...); or a table: `{
+set = {...} }` sets arguments (a drilldown), `{ open = file, args = {...} }` opens a
+dashboard, `{ url = ... }` opens a URL; their values are templates over the node
+(`node.value`, `node.attrs`, `row`). The event carries the target, the action, the count,
+the register and the panel. The document's own actions are listeners on its root. Actions
+do what they do through `commands.lua`, which the `:DbDash*` commands call too: setting
+arguments, opening a dashboard or a dialog, a panel's write (`Panel:write`, then the panel
+queries again). In an `inert` element (a panel writing, submitting) a key does nothing.
 
-The node at the cursor is focused: `:focus` matches it, `:focus-within` its ancestors
-(`CursorMoved` marks them dirty: a repaint). `tabindex` orders the elements `<Tab>` moves
-between; `accesskey` binds a key that focuses an element (a panel, a field, a button).
+The node at the cursor is focused (`doc.focus`; `view/dashboard.on_cursor` on
+`CursorMoved`): `:focus` matches it, `:focus-within` its ancestors. When the sheets use
+them, the elements whose state changes are marked dirty (below the nearest ancestor the
+old and the new focus share): a restyle. `tabindex` orders the elements `<Tab>` moves
+between (`events.tab_order`: above 0 by the value, then 0 as the document has them, a
+negative one left out; panels have 0, `panels[].tabindex`); `accesskey` binds a key that
+puts the cursor on an element (a panel: `panels[].accesskey`; a field, a button).
 
 A dialog (`view/dialog.lua`, as HTML's `<dialog>`) is a small document of its own, its
 sheet and keys, drawn in a float: editing a cell, a form in a float, confirming, the SQL a
@@ -772,7 +785,7 @@ render/charts/gauge/
 | File | Needed | What it is |
 |---|---|---|
 | `init.lua` | yes | the type, a table of the fields below |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines and highlights (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
 | other files | no | its own code (shared by its renderers) |
 
@@ -787,6 +800,8 @@ render/charts/gauge/
 | `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered in its realm's documents |
 | `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
 | `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
+| `keys` | no | its key sheet (`selector → { key → action }`): the UA origin of its realm's documents, with the dashboard's default keys |
+| `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |
 | `track` | no | `track(rs, show)` → `value, keep`: a value of each result its panel keeps (the last `keep`), given to its renderers as `ctx.history` (stat: its change and sparkline) |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
@@ -872,15 +887,16 @@ lua/dbdash/
                            the validators, their interface
   options.lua, session.lua setup's options; argument values and view state in sessions
   trust.lua, metadata.lua  trust records (configs, directories); meta for templates and Lua
-  events/                  input: hit tests, dispatch (capture, bubble), key sheets and
-                           actions, focus
+  events/                  input: hit tests, dispatch (capture, bubble), keys to actions,
+                           focus, the <Tab> order
   layout/, paint/          grid and panels; display lists and boxes (borders, padding)
   render/, compositor/     chart types (charts/<type>/: the type, its checks, its
                            renderers), their content, the registry, the interfaces; layers
                            into lines
   css/, dom/               the style engine and the standard (base properties, the UA
                            sheet, base highlight groups, custom and registered
-                           properties, as a document has them); documents and nodes
+                           properties, as a document has them), key sheets (parsing,
+                           a key's rule: css/keys); documents and nodes
   db/                      db.run, the drivers' interface and base (types, driver, how
                            dialects are made, the checks they share), writing (write),
                            drivers
