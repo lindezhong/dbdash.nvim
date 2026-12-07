@@ -3044,7 +3044,10 @@ height, padding, white-space, word-break, vertical-align, text-overflow }`
 (`cell.null { content }`, `.<class>`, `[value="..."]`: the value as read),
 `rule` (lines between rows, hidden
 by default), `row-number` (a first column of the rows' numbers, hidden by
-default), `footer` (its lines). Renderer: `box`. Example:
+default), `footer` (its lines). Renderers: `box`, and `record`: each row
+down the panel, a line per column, its name (its header: `s`, `/`) then its
+value (its cell: `e`, `f`), "─[ n ]─" between rows (one row: none; psql's
+expanded display, HTML's <dl>). Example:
 `example/charts/table.yaml`.
 
 A cell whose value is not the one its row had in the result before is

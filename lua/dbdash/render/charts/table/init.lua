@@ -3,7 +3,7 @@
 local paging = require("dbdash.render.charts.table.paging")
 
 local M = {
-  renderers = { "box" },
+  renderers = { "box", "record" }, -- (record: a row down the panel, a line per column)
   -- its page and filters: arguments (charts/table/paging.lua)
   args = paging.args,
   paging = function(show)

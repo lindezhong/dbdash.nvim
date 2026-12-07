@@ -508,19 +508,9 @@ function M.render(rs, show, ctx)
   local body_s = #t.lines
   local hits = draw_body(t, row_nodes, css:get("rule").display ~= "none")
   table_region(t, hits, body_s, tnode)
-  local pg = tnode.data.paging
-  if pg then -- the page (show.paging): "page 2 of 10 (487 rows)", "page 2"
-    local text = ("page %d"):format(pg.page)
-    if pg.count and pg.size then
-      text = ("page %d of %d (%d rows)"):format(
-        pg.page,
-        math.max(1, math.ceil(pg.count / pg.size)),
-        pg.count
-      )
-    elseif pg.count_error then
-      text = text .. " (count: " .. pg.count_error:gsub("\n.*", "") .. ")"
-    end
-    add(t, text, { { 0, #text, ctx.css:hl("note") } })
+  local page = require("dbdash.render.charts.table.paging").note(tnode.data.paging)
+  if page then
+    add(t, page, { { 0, #page, ctx.css:hl("note") } })
   end
   local note
   if tnode.data.total == 0 then

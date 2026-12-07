@@ -48,7 +48,7 @@ local function settled(d)
   require("dbdash.view.dashboard").redraw(d)
 end
 
-local function start()
+local function start(extra)
   exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)")
   exec("INSERT INTO items VALUES (1, 'apple', 3), (2, 'pear', 5), (3, 'plum', NULL)")
   local path = dir .. "/board.yaml"
@@ -58,6 +58,7 @@ local function start()
     "query: { sql: 'SELECT id, name, qty FROM items ORDER BY id' }",
     "edit: { table: items, key: id }",
     "show: { title: Items }",
+    extra or "",
   }, path)
   require("dbdash.view.dashboard").start(path, {})
   local d = assert(sched.get(sched.normalize(path)))
@@ -230,6 +231,24 @@ T["a table without edit.key: dd, u, <C-s> are Vim's (e: the dashboard's export)"
   for _, lhs in ipairs({ "dd", "u", "<C-s>" }) do
     eq({ lhs, ev.key(d, lhs) }, { lhs, nil })
   end
+end
+
+T["record: a row down the panel, its values cells (e edits one), its names headers"] = function()
+  local d = start("style: { chart: { renderer: record } }")
+  local text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+  eq(text:find("─[ 2 ]─", 1, true) ~= nil, true)
+  eq(text:find("name │ pear", 1, true) ~= nil, true)
+  goto_node(d, "cell", "pear")
+  eq(require("dbdash.events").at_cursor(d).text, "pear")
+  keys("e")
+  eq(form()[1], "name: pear")
+  submit({ name = "quince" })
+  settled(d)
+  eq(d.panels[1].edits.cells["2"], { name = "quince" })
+  text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+  eq(text:find("name │ quince", 1, true) ~= nil, true)
+  local h = goto_node(d, "header", "qty")
+  eq(require("dbdash.events").at_cursor(d), h)
 end
 
 T["a form's line: \\N is NULL, \\n a newline, \\\\ a backslash"] = function()

@@ -265,3 +265,17 @@ panels:
         - { column: meta, display: json }
         - { column: cpu, alias: load, display: color-background,
             thresholds: [{ value: 0, class: success }, { value: 90, class: danger }] }
+
+  - query:
+      sql: |
+        SELECT 1 AS id, 'Alice' AS name, 'alice@example.com' AS email, 'admin' AS role
+        UNION ALL SELECT 2, 'Bob', 'bob@example.com', 'viewer'
+    show:
+      type: table
+      title: "chart { renderer: record }"
+      description: |
+        Each row down the panel, a line per column: its name, then its value (psql's
+        expanded display; HTML's `<dl>`). A query of one row shows it without its
+        `─[ n ]─` line: a record a link of another panel picks.
+    style:
+      chart: { renderer: record }

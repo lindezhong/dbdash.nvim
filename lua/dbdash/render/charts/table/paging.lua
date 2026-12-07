@@ -65,6 +65,26 @@ function M.filters(show)
   return out
 end
 
+---The line of the page shown (rs.paging): "page 2 of 10 (487 rows)", "page 2" without a
+---count (and the count's error); nil without pages.
+---@return string?
+function M.note(pg)
+  if not pg then
+    return nil
+  end
+  local text = ("page %d"):format(pg.page)
+  if pg.count and pg.size then
+    text = ("page %d of %d (%d rows)"):format(
+      pg.page,
+      math.max(1, math.ceil(pg.count / pg.size)),
+      pg.count
+    )
+  elseif pg.count_error then
+    text = text .. " (count: " .. pg.count_error:gsub("\n.*", "") .. ")"
+  end
+  return text
+end
+
 ---The arguments the table defines (render/registry.lua `args`); none when show.paging or
 ---show.filters is wrong ([chart table] tells).
 ---@return dbdash.ArgSpec[]
