@@ -387,14 +387,20 @@ dbdash.delete(table, key)    dbdash.exec(stmt, params)          on the panel's c
                 { params })
     SQL drivers: the dialect's quote_ident for names, every value a bound parameter
                  (sqlite bind, postgres Parse/Bind/Execute, mysql COM_STMT_*, mssql
-                 sp_executesql, cassandra prepared statements)
-    mongodb insertOne / updateOne / deleteOne, redis SET / HSET / DEL
+                 sp_executesql)
+    cassandra: prepared statements (values encoded by the markers' types), writes as
+               lightweight transactions (IF NOT EXISTS / IF <original>)
+    mongodb insertOne / updateOne ($set) / deleteOne, values back to their types (types)
+    redis: one script (EVAL) that checks the value read and writes; * the string keys,
+           any other table a hash
   update, delete: WHERE the unique key (any columns that are one); update also the
-                  original values: no row changed is a conflict, nothing is overwritten
+                  original values
+  insert, update, delete: no row written is a conflict, nothing is overwritten
   a commit's operations in one transaction (capabilities.transactions)
 ```
 
-A driver says what it can: `capabilities.write`, `transactions`, `returning`. One that
+A driver says what it can: `capabilities.write`, `transactions`, `returning`. Without
+transactions (cassandra, redis, a standalone mongodb) each operation stands alone. One that
 cannot write (http, lua) errors, and its panel gives `edit.handler`: Lua that takes the
 changes and may call the same functions, in a trusted config as other Lua. Tables and
 forms write through these functions only.
