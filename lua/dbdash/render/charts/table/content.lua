@@ -7,6 +7,9 @@
 -- A cell whose value differs from the one the previous result had in its row (the row of
 -- the same edit.key, else at the same place) is .changed, its title the value it had (as
 -- HTML's <ins> and <del>).
+-- Staged edits (show.edits, dashboard/edits.lua): a cell shows its staged value (.dirty, its
+-- title the value read), a deleted row is .deleted, a row added is a row.new after the
+-- others, a row whose write failed .error (its title the error). A row's data: { id }.
 -- A row's title (its tooltip) is its cells, "column: text" a line each.
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
@@ -27,29 +30,45 @@ end
 
 ---The show fields the content depends on.
 function M.key(show)
-  return { show.column_list, show.sort, show.row_thresholds, show.edit }
+  return { show.column_list, show.sort, show.row_thresholds, show.edit, show.edits }
 end
 
----Each row's values as text by column, by the row's identity: its edit.key values, else
----its place.
-local function values_by_row(rs, rows, key)
+---A row's identity: its key's values (edit.key, their indexes `idx`) as text, else its
+---place `i`.
+---@param idx integer[]
+function M.row_id(row, idx, i)
+  if #idx == 0 then
+    return tostring(i)
+  end
+  local parts = {}
+  for j, c in ipairs(idx) do
+    parts[j] = M.value_text(row[c]) or "\0NULL"
+  end
+  return table.concat(parts, "\0")
+end
+
+---The indexes of the key's columns in a result; nil when one is missing.
+---@return integer[]?
+function M.key_index(rs, key)
   local idx = {}
   for i, k in ipairs(key or {}) do
     idx[i] = rs:col_index(k)
     if not idx[i] then
-      return nil -- (no key column: nothing compared)
+      return nil
     end
+  end
+  return idx
+end
+
+---Each row's values as text by column, by the row's identity (M.row_id).
+local function values_by_row(rs, rows, key)
+  local idx = M.key_index(rs, key)
+  if not idx then
+    return nil -- (no key column: nothing compared)
   end
   local out, ids = {}, {}
   for i, row in ipairs(rows) do
-    local id = tostring(i)
-    if #idx > 0 then
-      local parts = {}
-      for j, c in ipairs(idx) do
-        parts[j] = M.value_text(row[c]) or "\0NULL"
-      end
-      id = table.concat(parts, "\0")
-    end
+    local id = M.row_id(row, idx, i)
     local vals = {}
     for c, col in ipairs(rs.columns) do
       vals[col.name] = M.value_text(row[c]) or false
@@ -295,7 +314,7 @@ local function compare(tbl, rs, rows, show)
   return before, ids
 end
 
----The fields of a row's cell of `col`; `b` is the build's { ranges, before, ids }.
+---The fields of a row's cell of `col`; `b` is the build's { ranges, before, ids, edits }.
 local function cell(b, row, col)
   local fmt = require("dbdash.render.format").value_text
   local N = require("dbdash.render.charts.lib.numbers")
@@ -304,14 +323,39 @@ local function cell(b, row, col)
   if col.index then
     v = row[col.index] -- not `and ... or nil`: that turned false into NULL
   end
+  local read = v
+  local id = b.ids and b.ids[row]
+  local staged = b.edits and id and b.edits.cells and b.edits.cells[id]
+  local dirty = staged and col.name and staged[col.name] ~= nil
+  if dirty then
+    ---@cast staged -false
+    v = staged[col.name]
+  end
   local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
   local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
   -- its value in the previous result (false: NULL)
-  local was = b.before and b.ids and b.before[b.ids[row]]
+  local was = b.before and id and b.before[id]
   local old = was and col.name and was[col.name]
-  local changed = old ~= nil and old ~= (M.value_text(v) or false)
+  local changed = not dirty and old ~= nil and old ~= (M.value_text(v) or false)
   local function title(shown)
+    if dirty then
+      return col.label
+        .. ": "
+        .. (M.value_text(read) or "NULL")
+        .. " → "
+        .. shown
+        .. " (not written)"
+    end
     return changed and (col.label .. ": " .. (old or "NULL") .. " → " .. shown) or nil
+  end
+  local function mark(classes)
+    if changed then
+      classes[#classes + 1] = "changed"
+    end
+    if dirty then
+      classes[#classes + 1] = "dirty"
+    end
+    return classes
   end
   if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
     local nv = mapped and mapped.text or col.number.no_value
@@ -319,14 +363,11 @@ local function cell(b, row, col)
     if mapped and mapped.class then
       classes[#classes + 1] = mapped.class
     end
-    if changed then
-      classes[#classes + 1] = "changed"
-    end
     return {
       text = nv and tostring(nv),
-      classes = classes,
+      classes = mark(classes),
       attrs = { column = col.label, title = title("NULL") },
-      data = { value = vim.NIL, name = col.name },
+      data = { value = read, name = col.name },
     }
   end
   local text = fmt(v, col.ltype, "", true)
@@ -346,15 +387,30 @@ local function cell(b, row, col)
   if col.display == "color-background" or col.display == "pill" then -- its colors' class
     classes = vim.list_extend({ col.display }, classes or {})
   end
-  if changed then
-    classes = vim.list_extend({ "changed" }, classes or {})
-  end
   return {
     text = text,
-    classes = classes,
+    classes = mark(classes or {}),
     attrs = { column = col.label, value = M.value_text(v), title = title(text) },
-    data = { value = v, name = col.name },
+    data = { value = read, name = col.name },
   }
+end
+
+---The rows and the rows added (staged edits: after the others, their ids in `ids`).
+local function added(rs, rows, ids, edits)
+  if not (edits and ids and #(edits.new or {}) > 0) then
+    return rows
+  end
+  rows = vim.list_extend({}, rows)
+  for _, nr in ipairs(edits.new) do
+    local row = {}
+    for c, column in ipairs(rs.columns) do
+      local x = nr.values[column.name]
+      row[c] = x == nil and vim.NIL or x
+    end
+    rows[#rows + 1] = row
+    ids[row] = nr.id
+  end
+  return rows
 end
 
 ---@param chart dbdash.dom.Node
@@ -374,7 +430,9 @@ function M.build(chart, rs, show)
     row_steps = T.steps(nn(row_th.steps) or {}, row_below)
   end
   local before, ids = compare(tbl, rs, rows, show)
-  local b = { ranges = ranges(rs, cols), before = before, ids = ids }
+  local edits = nn(show.edits)
+  rows = added(rs, rows, ids, edits)
+  local b = { ranges = ranges(rs, cols), before = before, ids = ids, edits = edits }
   -- [paging], [filters]: it has them (its keys to turn pages and filter apply)
   local attrs = {} ---@type table<string, string>
   if nn(show.paging) ~= nil then
@@ -382,6 +440,17 @@ function M.build(chart, rs, show)
   end
   if nn(show.filters) ~= nil then
     attrs.filters = ""
+  end
+  -- [edit]: its rows change (a key, and a table or a handler); [insert], [delete]
+  local edit = nn(show.edit)
+  if edit and edit.key and (edit.table or edit.handler) then
+    attrs.edit = ""
+    if edit.insert ~= false then
+      attrs.insert = ""
+    end
+    if edit.delete ~= false then
+      attrs.delete = ""
+    end
   end
   content.set(tbl, {
     attrs = attrs,
@@ -403,6 +472,18 @@ function M.build(chart, rs, show)
       local _, step = T.level(row[row_col], row_steps, row_below)
       classes = T.classes(step)
     end
+    local id = ids and ids[row]
+    local err = edits and id and edits.errors and edits.errors[id]
+    if id and edits then
+      if id:sub(1, 1) == "+" then
+        classes[#classes + 1] = "new"
+      elseif edits.deleted and edits.deleted[id] then
+        classes[#classes + 1] = "deleted"
+      end
+      if err then
+        classes[#classes + 1] = "error"
+      end
+    end
     -- its tooltip: every cell, "column: text" (a cut cell shown whole)
     local fs, title = {}, {}
     for i, col in ipairs(cols) do
@@ -410,7 +491,14 @@ function M.build(chart, rs, show)
       title[i] = col.label .. ": " .. (fs[i].text or "")
     end
     cells[row] = fs
-    return { classes = classes, attrs = { title = table.concat(title, "\n") } }
+    if err then
+      table.insert(title, 1, err)
+    end
+    return {
+      classes = classes,
+      attrs = { title = table.concat(title, "\n") },
+      data = id and { id = id } or nil,
+    }
   end, function(node, row)
     content.children(node, "cell", cells[row], function(f)
       return f

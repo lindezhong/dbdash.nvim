@@ -75,6 +75,7 @@ local M = {}
 ---@field transform_code string? last rendered query.transform
 ---@field history dbdash.HistoryEntry[] (dashboard/history.lua)
 ---@field style table overrides from :DbDashStyle
+---@field edits dbdash.Edits? a table's staged edits (dashboard/edits.lua)
 ---@field runtime_style table? :DbDashStyle rules of the panel
 ---@field store table `store` of its Lua code
 ---@field meta table? the metadata of the last run (meta)
@@ -234,13 +235,14 @@ end
 
 ---The effective show config (config file + :DbDashStyle overrides).
 function Panel:show_config()
-  if next(self.style) == nil then
+  if next(self.style) == nil and not self.edits then
     return self.cfg.show
   end
   local show = vim.deepcopy(self.cfg.show)
   for k, v in pairs(self.style) do
     show[k] = v
   end
+  show.edits = self.edits -- what is staged (dashboard/edits.lua)
   return show
 end
 

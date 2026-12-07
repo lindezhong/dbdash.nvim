@@ -1,7 +1,7 @@
 -- A table's actions (ARCHITECTURE.md#events): turning pages, filtering by a cell's value
 -- or a header's input, clearing the filters (arguments: the panel queries again), sorting
--- by a header's column (the rows shown). They act through the dashboard's commands
--- (ev.dashboard).
+-- by a header's column (the rows shown), editing cells and rows. They act through the
+-- dashboard's commands (ev.dashboard).
 local paging = require("dbdash.render.charts.table.paging")
 
 local M = {}
@@ -142,6 +142,28 @@ function M.sort(ev)
     return warn(ev, "not on a header")
   end
   ev.dashboard.sort(ev.detail.dashboard, ev.detail.panel, column)
+end
+
+-- Editing (view/edits.lua through the dashboard's commands): staged until <C-s> writes.
+
+function M.edit(ev)
+  ev.dashboard.edit_cell(ev.detail.dashboard, ev.detail.panel, ev.target)
+end
+
+function M.insert_row(ev)
+  ev.dashboard.insert_row(ev.detail.dashboard, ev.detail.panel)
+end
+
+function M.delete_row(ev)
+  ev.dashboard.delete_row(ev.detail.dashboard, ev.detail.panel, ev.target)
+end
+
+function M.undo_edit(ev)
+  ev.dashboard.undo_edit(ev.detail.dashboard, ev.detail.panel, ev.target)
+end
+
+function M.write_edits(ev)
+  ev.dashboard.write_edits(ev.detail.dashboard, ev.detail.panel)
 end
 
 return M

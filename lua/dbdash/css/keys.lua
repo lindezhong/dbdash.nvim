@@ -54,6 +54,7 @@ M.DIALOG = {
   close = { { "q", "<Esc>" }, "Close" },
   yank = { { "y" }, "Yank the text and close" },
   press = { {}, "Press the button" },
+  submit = { { "<C-s>" }, "Submit the form" },
 }
 
 ---The dashboard's own keys (the lowest of the UA origin): the global actions on its root.

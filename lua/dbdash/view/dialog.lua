@@ -4,6 +4,9 @@
 --     body          the text: lines and highlights given, or Markdown
 --     buttons       a row of them under the text
 --       button[name] focusable (tabindex 0); <CR> presses it: its action, then it closes
+-- A form (`fields`) is a line per field, "label: value", in a buffer one edits; <C-s> (in
+-- Normal or Insert mode, or its button "submit") gives the values to `on_submit`. A value
+-- is a line: \n a newline, \\ a backslash, \N alone NULL (as COPY writes them).
 -- Keys are key sheets (css/keys.lua): the dialog's defaults, setup's, the caller's. A key is
 -- an `action` event at the element under the cursor (events.key), as in a dashboard; the
 -- dialog's actions listen on its root, the caller's (`actions`) too. The query, argument,
@@ -65,7 +68,7 @@ end
 
 ---@class dbdash.DialogOpts
 ---@field title string?
----@field lines string[] the text
+---@field lines string[]? the text (a form: its fields')
 ---@field hl table[]? its highlights (0-based rows, byte columns; `line`: the whole line)
 ---@field filetype string?
 ---@field markdown boolean? wrapped text at most 80 columns wide, highlighted and concealed
@@ -76,6 +79,8 @@ end
 ---@field at "editor"|"cursor"? where it opens (default: the middle of the editor)
 ---@field enter boolean? the cursor goes into it (default true; a tooltip's stays)
 ---@field on_close fun()?
+---@field fields { name: string, label: string?, value: any }[]? a form: a line per field
+---@field on_submit fun(values: table<string, any>)? the form's values (vim.NIL: NULL)
 
 ---@class dbdash.Dialog
 ---@field doc dbdash.dom.Document
@@ -85,6 +90,46 @@ end
 ---@field panels table[] none (events/ asks a document's panels)
 ---@field lines string[] the text
 ---@field closed boolean?
+
+-- Form values ---------------------------------------------------------------------------
+
+---A value as a form's line: \N for NULL, newlines and backslashes escaped.
+function M.field_text(v)
+  if v == nil or v == vim.NIL then
+    return "\\N"
+  end
+  local s = type(v) == "string" and v or require("dbdash.render.charts.table.content").value_text(v)
+  return (s:gsub("\\", "\\\\"):gsub("\n", "\\n"))
+end
+
+---A form's line back to its value: vim.NIL for \N.
+function M.field_value(text)
+  if text == "\\N" then
+    return vim.NIL
+  end
+  return (text:gsub("\\(.)", function(c)
+    return c == "n" and "\n" or c
+  end))
+end
+
+---The prefix of a field's line.
+local function prefix(f)
+  return (f.label or f.name) .. ": "
+end
+
+---A form's values as its buffer has them (a line whose prefix was deleted: all of it).
+function M.form_values(dlg)
+  local lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, #dlg.fields, false)
+  local out = {}
+  for i, f in ipairs(dlg.fields) do
+    local line, pre = lines[i] or "", prefix(f)
+    if vim.startswith(line, pre) then
+      line = line:sub(#pre + 1)
+    end
+    out[f.name] = M.field_value(line)
+  end
+  return out
+end
 
 ---The document of a dialog: dialog > body, buttons > button.
 local function document(o)
@@ -99,8 +144,16 @@ local function document(o)
   if user then
     doc:set_keys("user", user)
   end
-  if o.keys then
-    doc:set_keys("author", assert(ck.parse(o.keys)))
+  local keys = o.keys
+  if o.fields then -- a form is text one edits: y yanks there
+    keys = vim.deepcopy(keys or {})
+    keys.dialog = keys.dialog or {}
+    if keys.dialog.y == nil then
+      keys.dialog.y = false
+    end
+  end
+  if keys then
+    doc:set_keys("author", assert(ck.parse(keys)))
   end
   doc.root:append(dom.new("body"))
   local row = doc.root:append(dom.new("buttons"))
@@ -136,6 +189,10 @@ function M.draw(dlg)
   if dlg.closed or not vim.api.nvim_buf_is_valid(dlg.buf) then
     return
   end
+  if dlg.fields and dlg.drawn then -- a form keeps what was typed
+    dlg.lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, #dlg.fields, false)
+  end
+  dlg.drawn = true
   local lines = vim.list_extend({}, dlg.lines)
   local hl = vim.list_extend({}, dlg.hl or {})
   if #dlg.doc.root.children[2].children > 0 then
@@ -146,7 +203,7 @@ function M.draw(dlg)
   end
   vim.bo[dlg.buf].modifiable = true
   vim.api.nvim_buf_set_lines(dlg.buf, 0, -1, false, lines)
-  vim.bo[dlg.buf].modifiable = false
+  vim.bo[dlg.buf].modifiable = dlg.fields ~= nil
   vim.api.nvim_buf_clear_namespace(dlg.buf, M.ns, 0, -1)
   for _, h in ipairs(hl) do
     -- (pcall: a highlight past the end of a line is skipped)
@@ -194,7 +251,16 @@ function M.close(dlg)
   end
 end
 
----The dialog's own actions, on its root: close, yank, press; then the caller's.
+---Submit a form: its values to on_submit, then it closes.
+local function submit(dlg)
+  local values = M.form_values(dlg)
+  M.close(dlg)
+  if dlg.on_submit then
+    dlg.on_submit(values)
+  end
+end
+
+---The dialog's own actions, on its root: close, yank, press, submit; then the caller's.
 local function listen(dlg, actions)
   dlg.doc.root:on("action", function(ev)
     local name = ev.detail.name
@@ -213,8 +279,13 @@ local function listen(dlg, actions)
       local step = math.max(1, ev.detail.count or 0)
       require("dbdash.events").focus_move(dlg, name == "focus_next" and step or -step)
       M.draw(dlg)
+    elseif name == "submit" and dlg.fields then
+      submit(dlg)
     elseif name == "press" then
       local b = ev.target.tag == "button" and ev.target
+      if b and b.attrs.name == "submit" and dlg.fields then
+        return submit(dlg)
+      end
       local fn = b and actions[b.attrs.name]
       if fn then
         fn(ev, dlg)
@@ -250,7 +321,16 @@ function M.open(o)
     hits = {},
     panels = {},
     on_close = o.on_close,
+    fields = o.fields,
+    on_submit = o.on_submit,
   }
+  if o.fields then -- a form: a line per field, its label highlighted
+    dlg.lines, dlg.hl = {}, {}
+    for i, f in ipairs(o.fields) do
+      dlg.lines[i] = prefix(f) .. M.field_text(f.value)
+      dlg.hl[i] = { row = i - 1, col_s = 0, col_e = #prefix(f) - 1, group = "DbDashArgName" }
+    end
+  end
   dlg.buf = vim.api.nvim_create_buf(false, true)
   vim.bo[dlg.buf].bufhidden = "wipe"
   if o.markdown or o.filetype then
@@ -286,8 +366,15 @@ function M.open(o)
   end
   listen(dlg, o.actions or {})
   map_keys(dlg)
-  -- the first button is focused, the cursor on it
-  local first = dlg.doc.root.children[2].children[1]
+  if o.fields and enter then -- a form: the cursor at the end of its first value
+    vim.api.nvim_win_set_cursor(dlg.win, { 1, math.max(0, #dlg.lines[1] - 1) })
+    vim.keymap.set("i", "<C-s>", function()
+      vim.cmd("stopinsert")
+      submit(dlg)
+    end, { buffer = dlg.buf, silent = true })
+  end
+  -- the first button is focused, the cursor on it (not in a form: on its first field)
+  local first = not o.fields and dlg.doc.root.children[2].children[1]
   if first and enter then
     require("dbdash.events").move_to(dlg, first)
     M.draw(dlg)

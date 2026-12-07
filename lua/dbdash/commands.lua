@@ -986,6 +986,23 @@ function M.sort(d, p, column)
   require("dbdash.view.dashboard").redraw(d)
 end
 
+-- Editing a table (view/edits.lua): its chart type's actions call these.
+function M.edit_cell(d, p, node)
+  require("dbdash.view.edits").edit_cell(d, p, node)
+end
+function M.insert_row(d, p)
+  require("dbdash.view.edits").insert_row(d, p)
+end
+function M.delete_row(d, p, node)
+  require("dbdash.view.edits").delete_row(d, p, node)
+end
+function M.undo_edit(d, p, node)
+  require("dbdash.view.edits").undo(d, p, node)
+end
+function M.write_edits(d, p)
+  require("dbdash.view.edits").write(d, p)
+end
+
 ---A global action (an `action` event that reached the document's root): its command.
 function M.action(d, action, ev)
   if action == "set" or action == "open" or action == "url" then

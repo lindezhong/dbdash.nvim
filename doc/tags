@@ -479,6 +479,7 @@ dbdash-setup	dbdash.txt	/*dbdash-setup*
 dbdash-sqlite	dbdash.txt	/*dbdash-sqlite*
 dbdash-store	dbdash.txt	/*dbdash-store*
 dbdash-styles	dbdash.txt	/*dbdash-styles*
+dbdash-table-edit	dbdash.txt	/*dbdash-table-edit*
 dbdash-template-autoescape	dbdash.txt	/*dbdash-template-autoescape*
 dbdash-template-dialects	dbdash.txt	/*dbdash-template-dialects*
 dbdash-template-errors	dbdash.txt	/*dbdash-template-errors*

@@ -40,6 +40,12 @@ local M = {
     ["table[filters] cell"] = { f = "filter_by_value" },
     ["table[filters] header"] = { ["/"] = "filter" },
     ["table header"] = { s = "sort" },
+    -- editing (where its rows change: edit.key and edit.table or edit.handler)
+    ["table[edit] cell"] = { e = "edit" },
+    ["table[edit] row"] = { u = "undo_edit" },
+    ["table[edit][delete] row"] = { dd = "delete_row" },
+    ["table[edit][insert]"] = { o = "insert_row" },
+    ["table[edit]"] = { ["<C-s>"] = "write_edits" },
   },
   actions = require("dbdash.render.charts.table.actions"),
   -- table > header[column], row > cell[column] (charts/table/content.lua)
@@ -64,6 +70,11 @@ local M = {
     ["cell.pill"] = { ["background-color"] = "DbDashSeries1", color = "Normal" },
     -- changed since the last result (its title: the value it had)
     ["cell.changed"] = { ["background-color"] = "DbDashChanged" },
+    -- staged edits: a cell changed, rows added and deleted, a row whose write failed
+    ["cell.dirty"] = { ["background-color"] = "DbDashDirty" },
+    ["row.new"] = { ["background-color"] = "DbDashNew" },
+    ["row.deleted"] = { ["background-color"] = "DbDashDeleted" },
+    ["row.error"] = { color = "DbDashError" },
   },
 }
 
