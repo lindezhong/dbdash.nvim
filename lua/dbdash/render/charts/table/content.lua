@@ -30,7 +30,16 @@ end
 
 ---The show fields the content depends on.
 function M.key(show)
-  return { show.column_list, show.sort, show.row_thresholds, show.edit, show.edits }
+  return {
+    show.column_list,
+    show.sort,
+    show.row_thresholds,
+    show.edit,
+    show.edits,
+    show.group_by,
+    show.merge,
+    show.collapsed,
+  }
 end
 
 ---A row's identity: its key's values (edit.key, their indexes `idx`) as text, else its
@@ -131,6 +140,25 @@ function M.columns(rs, show)
   return cols
 end
 
+---Each column's `rows` reduced by `id` (lib/reduce), written in its number spec; "" for
+---a column that is not a number.
+---@return string[]
+function M.reduced(rs, rows, cols, id)
+  local R = require("dbdash.render.charts.lib.reduce")
+  local N = require("dbdash.render.charts.lib.numbers")
+  local texts = {}
+  for c, col in ipairs(cols) do
+    local text = ""
+    if col.index and NUMERIC[col.ltype] then
+      local values, n = R.values({ columns = rs.columns, rows = rows }, col.index)
+      local v = R.reduce(values, n, id)
+      text = v ~= nil and N.text(v, col.number) or ""
+    end
+    texts[c] = text
+  end
+  return texts
+end
+
 ---show.footer: a line per reducer (lib/reduce; Grafana's table footer) of each column's
 ---values, written in its number spec; the first column's is the reducer's name when it
 ---is not a number. nil without one.
@@ -141,22 +169,12 @@ function M.footer(rs, show, cols)
     return nil
   end
   local R = require("dbdash.render.charts.lib.reduce")
-  local N = require("dbdash.render.charts.lib.numbers")
   local out = {}
   for _, id in ipairs(ids) do
     if not R.known(id) then
       fail("show.footer: unknown reduce '%s'", tostring(id))
     end
-    local texts = {}
-    for c, col in ipairs(cols) do
-      local text = ""
-      if col.index and NUMERIC[col.ltype] then
-        local values, n = R.values(rs, col.index)
-        local v = R.reduce(values, n, id)
-        text = v ~= nil and N.text(v, col.number) or ""
-      end
-      texts[c] = text
-    end
+    local texts = M.reduced(rs, rs.rows, cols, id)
     if texts[1] == "" then
       texts[1] = id
     end
@@ -395,6 +413,67 @@ local function cell(b, row, col)
   }
 end
 
+---The fields of a group's head row and its cells (charts/table/groups.lua): its value and
+---its rows' count in the group column's cell (not shown: the first), the group's reduce of
+---each number column in the others.
+local function group_head(rs, cols, g, grp)
+  local texts = M.reduced(rs, grp.rows, cols, g.reduce)
+  local shown = grp.value == vim.NIL and "NULL" or grp.key
+  local cells = {}
+  for c, col in ipairs(cols) do
+    cells[c] = { text = texts[c], attrs = { column = col.label }, data = { name = col.name } }
+  end
+  local at = 1
+  for c, col in ipairs(cols) do
+    if col.name == g.column then
+      at = c
+      break
+    end
+  end
+  cells[at] = {
+    text = ("%s %s (%d)"):format(grp.collapsed and "▸" or "▾", shown, #grp.rows),
+    attrs = { column = cols[at].label, value = M.value_text(grp.value) },
+    data = { value = grp.value, name = g.column },
+  }
+  local classes = { "group" }
+  if grp.collapsed then
+    classes[2] = "collapsed"
+  end
+  return {
+    classes = classes,
+    attrs = { title = ("%s: %s (%d rows)"):format(g.column, shown, #grp.rows) },
+    data = { group = grp.key },
+  },
+    cells
+end
+
+---The table's row elements: the rows, or each group's head and (open) its rows; the runs
+---of rows merged cells look in, and the heads (item -> its group).
+local function arrange(rs, rows, show)
+  local G = require("dbdash.render.charts.table.groups")
+  local ok, g = pcall(G.group_by, show)
+  if not ok then
+    fail("%s", g)
+  end
+  if not g then
+    return rows, { rows }, {}, nil
+  end
+  local okg, groups = pcall(G.arrange, rs, rows, show, g, M.value_text)
+  if not okg then
+    fail("%s", groups)
+  end
+  local items, runs, heads = {}, {}, {}
+  for _, grp in ipairs(groups) do
+    local head = {}
+    items[#items + 1], heads[head] = head, grp
+    if not grp.collapsed then
+      vim.list_extend(items, grp.rows)
+    end
+    runs[#runs + 1] = grp.rows
+  end
+  return items, runs, heads, g
+end
+
 ---The rows and the rows added (staged edits: after the others, their ids in `ids`).
 local function added(rs, rows, ids, edits)
   if not (edits and ids and #(edits.new or {}) > 0) then
@@ -413,33 +492,18 @@ local function added(rs, rows, ids, edits)
   return rows
 end
 
----@param chart dbdash.dom.Node
----@return dbdash.dom.Node table
-function M.build(chart, rs, show)
-  local tbl = require("dbdash.css").scope(chart):part("table")
-  local cols = M.columns(rs, show)
-  local rows = sorted(rs, show)
-  local row_th = nn(show.row_thresholds)
-  local row_steps, row_col, row_below
-  if row_th then
-    row_col = rs:col_index(nn(row_th.column) or "")
-    if not row_col then
-      fail("show.row_thresholds: no column '%s'", tostring(nn(row_th.column)))
-    end
-    row_below = nn(row_th.below) == true
-    row_steps = T.steps(nn(row_th.steps) or {}, row_below)
-  end
-  local before, ids = compare(tbl, rs, rows, show)
-  local edits = nn(show.edits)
-  rows = added(rs, rows, ids, edits)
-  local b = { ranges = ranges(rs, cols), before = before, ids = ids, edits = edits }
-  -- [paging], [filters]: it has them (its keys to turn pages and filter apply)
+---The table's attributes: [paging], [filters], [groups] (its keys for them apply),
+---[edit] (its rows change: a key, and a table or a handler), [insert], [delete].
+local function table_attrs(show, g)
   local attrs = {} ---@type table<string, string>
   if nn(show.paging) ~= nil then
     attrs.paging = ""
   end
   if nn(show.filters) ~= nil then
     attrs.filters = ""
+  end
+  if g then -- [groups]: its keys to open and close them apply
+    attrs.groups = ""
   end
   -- [edit]: its rows change (a key, and a table or a handler); [insert], [delete]
   local edit = nn(show.edit)
@@ -452,8 +516,81 @@ function M.build(chart, rs, show)
       attrs.delete = ""
     end
   end
+  return attrs
+end
+
+---The fields of a row element and (in `cells`) its cells': classes of its thresholds and
+---its staged edits, cells merged, its tooltip every cell.
+local function row_fields(b, cols, row, cells, merged)
+  local edits, ids, rt = b.edits, b.ids, b.row_th
+  local classes = {}
+  if rt then
+    local _, step = T.level(row[rt.col], rt.steps, rt.below)
+    classes = T.classes(step)
+  end
+  local id = ids and ids[row]
+  local err = edits and id and edits.errors and edits.errors[id]
+  if id and edits then
+    if id:sub(1, 1) == "+" then
+      classes[#classes + 1] = "new"
+    elseif edits.deleted and edits.deleted[id] then
+      classes[#classes + 1] = "deleted"
+    end
+    if err then
+      classes[#classes + 1] = "error"
+    end
+  end
+  -- its tooltip: every cell, "column: text" (a cut cell shown whole)
+  local fs, title = {}, {}
+  for i, col in ipairs(cols) do
+    fs[i] = cell(b, row, col)
+    title[i] = col.label .. ": " .. (fs[i].text or "")
+    if merged[row] and col.name and merged[row][col.name] then -- shown in a row above
+      fs[i].text = ""
+      table.insert(fs[i].classes, "merged")
+    end
+  end
+  cells[row] = fs
+  if err then
+    table.insert(title, 1, err)
+  end
+  return {
+    classes = classes,
+    attrs = { title = table.concat(title, "\n") },
+    data = id and { id = id } or nil,
+  }
+end
+
+---@param chart dbdash.dom.Node
+---@return dbdash.dom.Node table
+function M.build(chart, rs, show)
+  local tbl = require("dbdash.css").scope(chart):part("table")
+  local cols = M.columns(rs, show)
+  local rows = sorted(rs, show)
+  local row_th = nn(show.row_thresholds)
+  local rt -- { col, steps, below }: show.row_thresholds
+  if row_th then
+    local col = rs:col_index(nn(row_th.column) or "")
+    if not col then
+      fail("show.row_thresholds: no column '%s'", tostring(nn(row_th.column)))
+    end
+    local below = nn(row_th.below) == true
+    rt = { col = col, steps = T.steps(nn(row_th.steps) or {}, below), below = below }
+  end
+  local before, ids = compare(tbl, rs, rows, show)
+  local edits = nn(show.edits)
+  rows = added(rs, rows, ids, edits)
+  local items, runs, heads, g = arrange(rs, rows, show)
+  local G = require("dbdash.render.charts.table.groups")
+  local okm, merged = pcall(function()
+    return G.merged(rs, runs, G.merge(show), M.value_text)
+  end)
+  if not okm then
+    fail("%s", merged)
+  end
+  local b = { ranges = ranges(rs, cols), before = before, ids = ids, edits = edits, row_th = rt }
   content.set(tbl, {
-    attrs = attrs,
+    attrs = table_attrs(show, g),
     data = {
       columns = cols,
       total = #rs.rows,
@@ -466,39 +603,15 @@ function M.build(chart, rs, show)
     return { text = col.label, attrs = { column = col.label } }
   end)
   local cells = {} -- each row's cells' fields
-  content.children(tbl, "row", rows, function(row)
-    local classes = {}
-    if row_steps then
-      local _, step = T.level(row[row_col], row_steps, row_below)
-      classes = T.classes(step)
+  content.children(tbl, "row", items, function(row)
+    local grp = heads[row]
+    if grp then
+      local fields
+      ---@cast g -nil
+      fields, cells[row] = group_head(rs, cols, g, grp)
+      return fields
     end
-    local id = ids and ids[row]
-    local err = edits and id and edits.errors and edits.errors[id]
-    if id and edits then
-      if id:sub(1, 1) == "+" then
-        classes[#classes + 1] = "new"
-      elseif edits.deleted and edits.deleted[id] then
-        classes[#classes + 1] = "deleted"
-      end
-      if err then
-        classes[#classes + 1] = "error"
-      end
-    end
-    -- its tooltip: every cell, "column: text" (a cut cell shown whole)
-    local fs, title = {}, {}
-    for i, col in ipairs(cols) do
-      fs[i] = cell(b, row, col)
-      title[i] = col.label .. ": " .. (fs[i].text or "")
-    end
-    cells[row] = fs
-    if err then
-      table.insert(title, 1, err)
-    end
-    return {
-      classes = classes,
-      attrs = { title = table.concat(title, "\n") },
-      data = id and { id = id } or nil,
-    }
+    return row_fields(b, cols, row, cells, merged)
   end, function(node, row)
     content.children(node, "cell", cells[row], function(f)
       return f

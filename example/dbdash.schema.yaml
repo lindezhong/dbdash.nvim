@@ -1338,12 +1338,17 @@ definitions:
           per value, its bars side by side over the same bins; pie: the
           series of a stacked rose (circle, --rose).
       merge:
-        type: boolean
-        default: true
         description: >-
           timeline: the same state in consecutive rows is one span
-          (Grafana's merge equal consecutive values); false keeps each
-          row's.
+          (Grafana's merge equal consecutive values; default true); false
+          keeps each row's. table: columns whose value shows once while
+          the rows under it have it too (a column merges while the ones
+          before it do).
+        oneOf:
+          - type: boolean
+          - type: string
+          - type: array
+            items: { type: string }
       time_format:
         type: string
         description: >-
@@ -1667,6 +1672,24 @@ definitions:
         additionalProperties:
           type: string
           pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+      group_by:
+        description: >-
+          table: rows of the same value of a column together under a head
+          row (its count, the group's reduce of each number column); za
+          opens and closes one, zM and zR all.
+        oneOf:
+          - type: string
+          - type: object
+            additionalProperties: false
+            required: [column]
+            properties:
+              column: { type: string }
+              reduce:
+                type: string
+                description: "A reducer for the head's cells (default sum)."
+              collapsed:
+                type: boolean
+                description: "The groups start closed."
       column_list:
         type: array
         description: >-

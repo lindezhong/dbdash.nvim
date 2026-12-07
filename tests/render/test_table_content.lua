@@ -1,5 +1,6 @@
 -- The table's content (charts/table/content.lua): cells' values as read, and cells that
--- changed since the result before (.changed, their title the value they had).
+-- changed since the result before (.changed, their title the value they had), row groups
+-- (show.group_by) and merged cells (show.merge).
 local H = require("tests.perf.helpers")
 local content = require("dbdash.render.content")
 local resultset = require("dbdash.db.resultset")
@@ -54,6 +55,63 @@ T["with edit.key, rows are matched by their key, not their place"] = function()
   local got = cells(chart)
   eq({ got[1][2][3], got[2][2][3], got[3][2][3] }, { nil, nil, true }) -- a new row is not changed
   eq(got[3][2][4], "name: b → x")
+end
+
+local function sales()
+  return resultset.new({
+    { name = "region", type = "string" },
+    { name = "city", type = "string" },
+    { name = "amount", type = "integer" },
+  }, {
+    { "north", "Oslo", 3 },
+    { "south", "Rome", 4 },
+    { "north", "Oslo", 5 },
+    { "north", "Bergen", 1 },
+  })
+end
+
+---Each row's cell texts; a group's head first marked "G".
+local function texts(chart)
+  local out = {}
+  for _, row in ipairs(content.list(content.root(chart), "row")) do
+    local r = { row:has_class("group") and "G" or "" }
+    for _, c in ipairs(content.list(row, "cell")) do
+      r[#r + 1] = c.text or "NULL"
+    end
+    out[#out + 1] = table.concat(r, "|")
+  end
+  return out
+end
+
+T["group_by: a head per group (its count, its reduce), rows together; collapsed"] = function()
+  local _, chart = H.chart("table")
+  content.build(chart, sales(), { type = "table", group_by = "region" })
+  eq(texts(chart), {
+    "G|▾ north (3)||9",
+    "|north|Oslo|3",
+    "|north|Oslo|5",
+    "|north|Bergen|1",
+    "G|▾ south (1)||4",
+    "|south|Rome|4",
+  })
+  -- the view's collapsed groups (za), over the config's
+  content.build(chart, sales(), {
+    type = "table",
+    group_by = { column = "region", reduce = "max", collapsed = true },
+    collapsed = { south = false },
+  })
+  eq(texts(chart), { "G|▸ north (3)||5", "G|▾ south (1)||4", "|south|Rome|4" })
+end
+
+T["merge: a value shown once while the rows under it have it (in their group)"] = function()
+  local _, chart = H.chart("table")
+  content.build(chart, sales(), { type = "table", sort = "region", merge = { "region", "city" } })
+  eq(texts(chart), { "|north|Oslo|3", "|||5", "||Bergen|1", "|south|Rome|4" })
+  -- the value stays the cell's (f filters by it), its tooltip says it
+  local row2 = content.list(content.root(chart), "row")[2]
+  eq(row2.children[1].attrs.value, "north")
+  eq(row2.children[1]:has_class("merged"), true)
+  eq(row2.attrs.title:find("region: north", 1, true) ~= nil, true)
 end
 
 return T

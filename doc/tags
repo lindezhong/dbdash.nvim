@@ -299,6 +299,10 @@ dbdash-schema-show.footer	dbdash-schema.txt	/*dbdash-schema-show.footer*
 dbdash-schema-show.format	dbdash-schema.txt	/*dbdash-schema-show.format*
 dbdash-schema-show.from_column	dbdash-schema.txt	/*dbdash-schema-show.from_column*
 dbdash-schema-show.frozen_columns	dbdash-schema.txt	/*dbdash-schema-show.frozen_columns*
+dbdash-schema-show.group_by	dbdash-schema.txt	/*dbdash-schema-show.group_by*
+dbdash-schema-show.group_by.collapsed	dbdash-schema.txt	/*dbdash-schema-show.group_by.collapsed*
+dbdash-schema-show.group_by.column	dbdash-schema.txt	/*dbdash-schema-show.group_by.column*
+dbdash-schema-show.group_by.reduce	dbdash-schema.txt	/*dbdash-schema-show.group_by.reduce*
 dbdash-schema-show.group_column	dbdash-schema.txt	/*dbdash-schema-show.group_column*
 dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
@@ -480,6 +484,7 @@ dbdash-sqlite	dbdash.txt	/*dbdash-sqlite*
 dbdash-store	dbdash.txt	/*dbdash-store*
 dbdash-styles	dbdash.txt	/*dbdash-styles*
 dbdash-table-edit	dbdash.txt	/*dbdash-table-edit*
+dbdash-table-groups	dbdash.txt	/*dbdash-table-groups*
 dbdash-template-autoescape	dbdash.txt	/*dbdash-template-autoescape*
 dbdash-template-dialects	dbdash.txt	/*dbdash-template-dialects*
 dbdash-template-errors	dbdash.txt	/*dbdash-template-errors*

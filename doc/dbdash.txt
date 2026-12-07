@@ -3016,6 +3016,12 @@ The rows as a table (the default chart): >
                   10 (487 rows)", or "page 2" without a count
   filters         `{ <column>: args.<name> }`: a filter of a column is an
                   argument its query reads (empty: no filter)
+  group_by        a column, or `{ column, reduce: sum, collapsed }`: rows
+                  of the same value together, under a head row
+                  (|dbdash-table-groups|)
+  merge           `[<column>, ...]`: a value shows once while the rows
+                  under it have it too (a column merges while the ones
+                  before it in the list do; HTML's rowspan)
 
 The table defines the arguments `paging` and `filters` name, the panel's
 own (|dbdash-arguments|): a page an int (1 the first), a size an int (50), a
@@ -3047,6 +3053,17 @@ had. Rows are the same row by their `edit.key` (|dbdash-write|), else by
 their place. Each cell is an element under the cursor: keys and links
 (|dbdash-links|) act on it (`node.value`, `node.column`, `row.<column>`:
 the values as read).
+
+                                                        *dbdash-table-groups*
+With `group_by` the rows of a value of its column are together, the groups
+in the order of their first rows, each under a head row (`row.group`): the
+value and the rows' count in that column's cell ("▾ north (3)"), the
+group's `reduce` (a reducer of |dbdash-chart-numbers|, default sum) of
+each number column in the others. `za` on a group opens or closes it
+(`row.group.collapsed`, "▸": its head only), `zM` closes every group, `zR`
+opens them; `collapsed: true` starts them closed. Merged cells
+(`cell.merged`) keep their values: `f` filters by them, `gh` shows them.
+Example: `example/charts/table_groups.yaml`.
 
                                                           *dbdash-table-edit*
 A table whose panel has `edit` with a `key` and a `table` or a `handler`

@@ -172,6 +172,32 @@ T["without paging and filters the table's keys are Vim's"] = function()
   error("no cell")
 end
 
+T["za opens and closes a group, zM and zR all of them"] = function()
+  local lines = vim.list_slice(CONFIG, 1, 6)
+  lines[4] = '  sql: "' .. ROWS:match("^(.-){%%") .. ' ORDER BY i LIMIT 6"'
+  lines[#lines + 1] = "  group_by: { column: kind, reduce: max }"
+  local d = start(lines)
+  local function heads()
+    local out = {}
+    for _, h in ipairs(d.hits) do
+      if h.node.tag == "row" and h.node:has_class("group") then
+        out[#out + 1] = h.node.children[2].text .. "|" .. h.node.children[1].text
+      end
+    end
+    return out
+  end
+  eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
+  press(d, "cell", "▾ odd (3)", "za", true)
+  eq(heads(), { "▸ odd (3)|5", "▾ even (3)|6" })
+  eq(buffer_has(d, "│ 3 "), false)
+  press(d, "cell", "▸ odd (3)", "za", true)
+  eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
+  press(d, "cell", "2", "zM", true)
+  eq(heads(), { "▸ odd (3)|5", "▸ even (3)|6" })
+  press(d, "cell", "▸ odd (3)", "zR", true)
+  eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
+end
+
 T["config: paging and filters name arguments; one declared must be of the type"] = function()
   local function err(lines)
     local path = dir .. "/bad.yaml"

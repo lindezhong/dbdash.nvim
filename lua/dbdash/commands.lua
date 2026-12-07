@@ -981,7 +981,13 @@ function M.sort(d, p, column)
   if type(cur) == "table" and cur.column == column then
     order = cur.order == "asc" and "desc" or nil
   end
-  p.style.sort = order and { column = column, order = order } or nil
+  M.set_style(d, p, "sort", order and { column = column, order = order } or nil)
+end
+
+---Set a show field of the view (p.style, as :DbDashStyle does: a table's sort, its groups
+---collapsed) and draw it again.
+function M.set_style(d, p, name, value)
+  p.style[name] = value
   d:commit()
   require("dbdash.view.dashboard").redraw(d)
 end

@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Row groups and merged cells (:help dbdash-table-groups). group_by puts the rows of a
+# region together under a head row: its count and each number column's sum (reduce);
+# za on a head closes or opens its group, zM closes them all, zR opens them. merge shows
+# a city once while the rows under it are of it too.
+# Try: :DbDashStart table_groups.yaml, then za on "▾ north (4)".
+
+title: "Sales by region"
+description: |
+  Sales grouped by region (`za` opens and closes a group, `zM` / `zR` all of them), a
+  city shown once for its rows.
+
+database:
+  url: "sqlite:///:memory:"
+
+panels:
+  - id: sales
+    query:
+      sql: |
+        SELECT 'north' AS region, 'Oslo' AS city, 'March' AS month, 120 AS amount
+        UNION ALL SELECT 'north', 'Oslo', 'April', 95
+        UNION ALL SELECT 'north', 'Bergen', 'March', 40
+        UNION ALL SELECT 'north', 'Bergen', 'April', 55
+        UNION ALL SELECT 'south', 'Rome', 'March', 210
+        UNION ALL SELECT 'south', 'Rome', 'April', 180
+        UNION ALL SELECT 'south', 'Naples', 'April', 75
+    show:
+      title: "Sales"
+      description: "A head per region: its rows and the sum of their amounts."
+      group_by: { column: region, reduce: sum, collapsed: false } # collapsed: start closed
+      merge: [city]

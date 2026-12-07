@@ -40,6 +40,8 @@ local M = {
     ["table[filters] cell"] = { f = "filter_by_value" },
     ["table[filters] header"] = { ["/"] = "filter" },
     ["table header"] = { s = "sort" },
+    ["table[groups] row"] = { za = "toggle_group" },
+    ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
     -- editing (where its rows change: edit.key and edit.table or edit.handler)
     ["table[edit] cell"] = { e = "edit" },
     ["table[edit] row"] = { u = "undo_edit" },
@@ -70,6 +72,8 @@ local M = {
     ["cell.pill"] = { ["background-color"] = "DbDashSeries1", color = "Normal" },
     -- changed since the last result (its title: the value it had)
     ["cell.changed"] = { ["background-color"] = "DbDashChanged" },
+    -- a group's head (show.group_by)
+    ["row.group"] = { color = "DbDashHeader" },
     -- staged edits: a cell changed, rows added and deleted, a row whose write failed
     ["cell.dirty"] = { ["background-color"] = "DbDashDirty" },
     ["row.new"] = { ["background-color"] = "DbDashNew" },

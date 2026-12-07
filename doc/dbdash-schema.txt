@@ -1742,12 +1742,17 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:
-          type: boolean
-          default: true
           description: >-
             timeline: the same state in consecutive rows is one span
-            (Grafana's merge equal consecutive values); false keeps each
-            row's.
+            (Grafana's merge equal consecutive values; default true); false
+            keeps each row's. table: columns whose value shows once while
+            the rows under it have it too (a column merges while the ones
+            before it do).
+          oneOf:
+            - type: boolean
+            - type: string
+            - type: array
+              items: { type: string }
 <
                                         *dbdash-schema-show.time_format* >yaml
         time_format:
@@ -2211,6 +2216,32 @@ configs (|dbdash-examples|). Every field has a tag:
           additionalProperties:
             type: string
             pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+<
+                                           *dbdash-schema-show.group_by* >yaml
+        group_by:
+          description: >-
+            table: rows of the same value of a column together under a head
+            row (its count, the group's reduce of each number column); za
+            opens and closes one, zM and zR all.
+          oneOf:
+            - type: string
+            - type: object
+              additionalProperties: false
+              required: [column]
+              properties:
+<
+                                    *dbdash-schema-show.group_by.column* >yaml
+                column: { type: string }
+<
+                                    *dbdash-schema-show.group_by.reduce* >yaml
+                reduce:
+                  type: string
+                  description: "A reducer for the head's cells (default sum)."
+<
+                                 *dbdash-schema-show.group_by.collapsed* >yaml
+                collapsed:
+                  type: boolean
+                  description: "The groups start closed."
 <
                                         *dbdash-schema-show.column_list* >yaml
         column_list:

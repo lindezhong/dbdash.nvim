@@ -1,7 +1,7 @@
 -- A table's actions (ARCHITECTURE.md#events): turning pages, filtering by a cell's value
 -- or a header's input, clearing the filters (arguments: the panel queries again), sorting
--- by a header's column (the rows shown), editing cells and rows. They act through the
--- dashboard's commands (ev.dashboard).
+-- by a header's column (the rows shown), opening and closing groups, editing cells and
+-- rows. They act through the dashboard's commands (ev.dashboard).
 local paging = require("dbdash.render.charts.table.paging")
 
 local M = {}
@@ -142,6 +142,56 @@ function M.sort(ev)
     return warn(ev, "not on a header")
   end
   ev.dashboard.sort(ev.detail.dashboard, ev.detail.panel, column)
+end
+
+-- Groups (show.group_by): open and closed as the view has them (show.collapsed).
+
+---The groups' values (as text) and whether each is collapsed, as shown.
+local function groups_shown(ev)
+  local out = {}
+  local t = ev.target
+  while t and t.tag ~= "table" do
+    t = t.parent
+  end
+  for _, r in ipairs(t and require("dbdash.render.content").list(t, "row") or {}) do
+    if r.data and r.data.group then
+      out[r.data.group] = r:has_class("collapsed")
+    end
+  end
+  return out
+end
+
+---za on a group's head (or a row of it): it opens or closes.
+function M.toggle_group(ev)
+  local row = ev.target
+  while row and row.tag ~= "row" do
+    row = row.parent
+  end
+  local key = row and row.data and row.data.group
+  if not key then
+    return warn(ev, "not on a group's head")
+  end
+  local p = ev.detail.panel
+  local view = vim.deepcopy(p.style.collapsed or {})
+  view[key] = not row:has_class("collapsed")
+  ev.dashboard.set_style(ev.detail.dashboard, p, "collapsed", view)
+end
+
+---zM / zR: every group closed / open.
+local function all_groups(ev, collapsed)
+  local view = {}
+  for key in pairs(groups_shown(ev)) do
+    view[key] = collapsed
+  end
+  ev.dashboard.set_style(ev.detail.dashboard, ev.detail.panel, "collapsed", view)
+end
+
+function M.collapse_groups(ev)
+  all_groups(ev, true)
+end
+
+function M.expand_groups(ev)
+  all_groups(ev, false)
 end
 
 -- Editing (view/edits.lua through the dashboard's commands): staged until <C-s> writes.

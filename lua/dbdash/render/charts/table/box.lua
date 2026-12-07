@@ -12,7 +12,8 @@
 --   table   border (rich: heavy header, light body), border-color, line-clamp (rows shown)
 --   header  color; header[column=name]
 --   rule    display: block draws a line between rows
---   row     background-color (row:nth-child(even) stripes), color; row.<threshold class>
+--   row     background-color (row:nth-child(even) stripes), color; row.<threshold class>;
+--           row.group a group's head (show.group_by), row.group.collapsed
 --   cell    padding, width, height, white-space (nowrap: one line), word-break
 --           (break-all: wrap anywhere), vertical-align, text-overflow, color;
 --           cell[column=name], cell.null { content: "NULL" }, cell.<threshold class>
@@ -299,8 +300,9 @@ local function draw_row(t, r, row, vbar)
   return first_line, #t.lines - 1, xs
 end
 
----A row number column first (row-number { display: block }): "#", each row's number.
-local function number_rows(t, css)
+---A row number column first (row-number { display: block }): "#", each row's number (a
+---group's head has none).
+local function number_rows(t, css, row_nodes)
   if css:get("row-number").display == "none" then
     return
   end
@@ -309,8 +311,11 @@ local function number_rows(t, css)
   table.insert(t.cols, 1, { label = "#", align = "right", header_group = g })
   table.insert(t.widths, 1, w)
   table.insert(t.data_w, 1, w)
+  local n = 0
   for r, row in ipairs(t.cells) do
-    table.insert(row, 1, { text = tostring(r), group = g })
+    local head = row_nodes[r] and row_nodes[r]:has_class("group")
+    n = head and n or n + 1
+    table.insert(row, 1, { text = head and "" or tostring(n), group = g })
   end
   for _, f in ipairs(t.footer or {}) do
     table.insert(f, 1, { text = "", group = g })
@@ -462,7 +467,7 @@ function M.render(rs, show, ctx)
   end
   measure(t, row_nodes)
   footer_cells(t, tnode, css)
-  number_rows(t, css)
+  number_rows(t, css, row_nodes)
   -- Overhead: the bars around and between the columns and the padding of every cell.
   local pad = t.pad
   local function overhead_of(n)
