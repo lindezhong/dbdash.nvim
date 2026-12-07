@@ -4,6 +4,10 @@
 --     "filter": {...}, "projection": {...}, "sort": {...}, "limit": 100,
 --     "pipeline": [...], "field": "region", "flatten": 1 }
 -- "collection" may be omitted for aggregate to run a database-level pipeline.
+-- Writes: "insertOne" ("document"), "updateOne" ("filter", "update"), "deleteOne"
+-- ("filter"): the rows they wrote are the result's affected; "startTransaction",
+-- "commitTransaction", "abortTransaction" (on a replica set or mongos: elsewhere each write
+-- stands alone).
 -- Each document is a row; columns are the union of top-level keys in first-seen order;
 -- nested documents are expanded to "a.b" columns up to `flatten` levels.
 local bson = require("dbdash.db.bson")
@@ -36,7 +40,14 @@ local M = {
       return require("dbdash.db.dialect").json(v)
     end,
   }),
-  capabilities = { tls = true, sql = false, query_language = "mongo-json" },
+  capabilities = {
+    tls = true,
+    sql = false,
+    query_language = "mongo-json",
+    write = true,
+    transactions = true, -- (replica sets and mongos; a standalone server has none)
+    returning = false,
+  },
 }
 
 local NULL = vim.NIL
@@ -246,6 +257,7 @@ local function open(info, host, port)
     error(res, 0)
   end
   c.max_wire = res.maxWireVersion
+  c.sessions = res.setName ~= nil or res.msg == "isdbgrid" -- (transactions)
   return c, res
 end
 
@@ -550,7 +562,100 @@ function OPS.command(self, x)
   return M.to_resultset({ row }, x.levels, false)
 end
 
+-- Writes ----------------------------------------------------------------------------------
+
+---A write command's reply: the documents it wrote, or its first write error.
+local function written(reply)
+  local we = reply.writeErrors and reply.writeErrors[1]
+  if we then
+    dberr.raise("query", tostring(we.errmsg), { code = we.code and tostring(we.code) })
+  end
+  local wce = reply.writeConcernError
+  if wce then
+    dberr.raise("query", tostring(wce.errmsg), { code = wce.code and tostring(wce.code) })
+  end
+  return resultset.new({}, {}, { affected = tonumber(reply.n) or 0 })
+end
+
+local function needs(x, name)
+  local v = opt(x.q, name)
+  if not map.is_map(v) then
+    dberr.raise("query", ('%s needs "%s": { ... }'):format(opt(x.q, "operation"), name))
+  end
+  return v
+end
+
+function OPS.insertOne(self, x)
+  local d = needs(x, "document")
+  return written(self:command(x.command({ { "insert", x.coll }, { "documents", { d } } })))
+end
+
+function OPS.updateOne(self, x)
+  local u = needs(x, "update")
+  local one = doc({ { "q", x.filter }, { "u", u } })
+  return written(self:command(x.command({ { "update", x.coll }, { "updates", { one } } })))
+end
+
+function OPS.deleteOne(self, x)
+  local one = doc({ { "q", x.filter }, { "limit", 1 } })
+  return written(self:command(x.command({ { "delete", x.coll }, { "deletes", { one } } })))
+end
+
+---A transaction: a session (lsid) and a transaction number that the commands in it carry;
+---the first one starts it. Without sessions (a standalone server) the writes stand alone.
+function OPS.startTransaction(self)
+  self.txn = nil
+  if self.sessions then
+    local id = require("dbdash.util.uuid").v7():gsub("-", "")
+    local bytes = id:gsub("%x%x", function(h)
+      return string.char(tonumber(h, 16))
+    end)
+    self.txn_number = (self.txn_number or 0) + 1
+    self.lsid = self.lsid
+      or doc({
+        {
+          "id",
+          doc({
+            { "$binary", doc({ { "base64", vim.base64.encode(bytes) }, { "subType", "04" } }) },
+          }),
+        },
+      })
+    self.txn = { number = self.txn_number, started = false }
+  end
+  return resultset.new({}, {})
+end
+
+local function end_transaction(self, name)
+  local txn = self.txn
+  self.txn = nil
+  if txn and txn.started then
+    self:command(doc({
+      { name, 1 },
+      { "lsid", self.lsid },
+      { "txnNumber", json.int64(tostring(txn.number)) },
+      { "autocommit", false },
+      { "$db", "admin" },
+    }))
+  end
+  return resultset.new({}, {})
+end
+
+function OPS.commitTransaction(self)
+  return end_transaction(self, "commitTransaction")
+end
+
+function OPS.abortTransaction(self)
+  return end_transaction(self, "abortTransaction")
+end
+
+-- operations that need no collection
+local NO_COLLECTION =
+  { command = true, startTransaction = true, commitTransaction = true, abortTransaction = true }
+
 function Conn:execute(query, opts)
+  if require("dbdash.db.params").count(opts.params) > 0 then
+    dberr.raise("query", "a MongoDB query is a JSON document: write its values in it")
+  end
   local q = json.parse(query)
   if not map.is_map(q) then
     dberr.raise("query", "a MongoDB query must be a JSON object")
@@ -559,14 +664,17 @@ function Conn:execute(query, opts)
   local op = opt(q, "operation") or "find"
   if op == "aggregate" and coll == nil then
     coll = 1 -- database-level aggregation ($documents, $currentOp, ...)
-  elseif op ~= "command" and type(coll) ~= "string" then
+  elseif not NO_COLLECTION[op] and type(coll) ~= "string" then
     dberr.raise("query", 'the query needs "collection": "<name>"')
   end
   local run = OPS[op]
   if not run then
     dberr.raise(
       "query",
-      ("unknown operation %q (use find, aggregate, count, distinct or command)"):format(op)
+      (
+        "unknown operation %q (use find, aggregate, count, distinct, command, insertOne, "
+        .. "updateOne, deleteOne, startTransaction, commitTransaction or abortTransaction)"
+      ):format(op)
     )
   end
   local db = opt(q, "database") or self.db
@@ -586,6 +694,16 @@ function Conn:execute(query, opts)
     command = function(fields)
       if self.op_comment then
         fields[#fields + 1] = { "comment", self.op_comment }
+      end
+      local txn = self.txn
+      if txn then
+        fields[#fields + 1] = { "lsid", self.lsid }
+        fields[#fields + 1] = { "txnNumber", json.int64(tostring(txn.number)) }
+        if not txn.started then
+          fields[#fields + 1] = { "startTransaction", true }
+          txn.started = true
+        end
+        fields[#fields + 1] = { "autocommit", false }
       end
       fields[#fields + 1] = { "$db", db }
       return doc(fields)
@@ -626,6 +744,101 @@ function M.cancel(conn, info)
   end)
   c:close()
 end
+
+---JSON text keeping the order of ordered mappings (a filter on a subdocument matches its
+---fields in order); a float box stays a double ("2.0").
+function M.to_json(v)
+  local number = require("dbdash.util.number")
+  if v == nil or v == NULL then
+    return "null"
+  elseif type(v) == "boolean" then
+    return tostring(v)
+  elseif type(v) == "number" or number.is_float_box(v) then
+    return number.numstr(v)
+  elseif type(v) == "string" then
+    return vim.json.encode(v)
+  elseif type(v) == "table" and (map.is_map(v) or (next(v) ~= nil and not vim.islist(v))) then
+    local keys = map.is_map(v) and map.keys(v) or vim.tbl_keys(v)
+    if not map.is_map(v) then
+      table.sort(keys)
+    end
+    local parts = {}
+    for i, k in ipairs(keys) do
+      parts[i] = vim.json.encode(tostring(k)) .. ": " .. M.to_json(v[k])
+    end
+    return "{" .. table.concat(parts, ", ") .. "}"
+  elseif type(v) == "table" then
+    local parts = {}
+    for i, x in ipairs(v) do
+      parts[i] = M.to_json(x)
+    end
+    return "[" .. table.concat(parts, ", ") .. "]"
+  end
+  dberr.raise("query", ("cannot write a %s value"):format(type(v)))
+end
+
+-- The types a result's values lose (convert): back to Extended JSON.
+local TYPED = {
+  objectId = function(v)
+    return doc({ { "$oid", v } })
+  end,
+  date = function(v)
+    return doc({ { "$date", v } })
+  end,
+  long = function(v)
+    return doc({ { "$numberLong", tostring(v) } })
+  end,
+  double = function(v)
+    return require("dbdash.util.number").float(v)
+  end,
+}
+
+---A write's statement (db/write.lua): a query of insertOne, updateOne ($set) or deleteOne;
+---an update or a delete finds its document by its key and the values it had when read.
+M.write = {
+  begin = '{"operation": "startTransaction"}',
+  commit = '{"operation": "commitTransaction"}',
+  rollback = '{"operation": "abortTransaction"}',
+  statement = function(op)
+    local types = op.types or {}
+    local function cols(t)
+      local out = map.is_map(t) and map.keys(t) or vim.tbl_keys(t)
+      if not map.is_map(t) then
+        table.sort(out)
+      end
+      return out
+    end
+    local function fields(t, out, seen)
+      out = out or map.new()
+      for _, c in ipairs(cols(t)) do
+        if not (seen and seen[c]) then
+          local v = t[c]
+          local typed = v ~= nil and v ~= NULL and TYPED[types[c]]
+          map.set(out, c, typed and typed(v) or v)
+          if seen then
+            seen[c] = true
+          end
+        end
+      end
+      return out
+    end
+    local q = doc({ { "collection", op.table } })
+    if op.op == "insert" then
+      map.set(q, "operation", "insertOne")
+      map.set(q, "document", fields(op.row))
+    else
+      local seen = {}
+      local filter = fields(op.key, nil, seen)
+      fields(op.original or {}, filter, seen)
+      map.set(q, "operation", op.op == "update" and "updateOne" or "deleteOne")
+      map.set(q, "filter", filter)
+      if op.op == "update" then
+        map.set(q, "update", doc({ { "$set", fields(op.values) } }))
+      end
+    end
+    return M.to_json(q), {}
+  end,
+}
 
 -- database.options: none (dbdash.db.options)
 M.options = {}

@@ -1,5 +1,7 @@
 -- Cassandra driver (:help dbdash-databases): CQL native protocol v4 over TCP or TLS,
 -- PasswordAuthenticator (SASL PLAIN), QUERY with paging, RESULT Rows mapped by column type.
+-- With parameters: PREPARE (the types of the bind markers), then EXECUTE with the values
+-- encoded by those types. Writes are lightweight transactions (IF): [applied] tells.
 local bit = require("bit")
 local ffi = require("ffi")
 local dberr = require("dbdash.util.error")
@@ -11,7 +13,15 @@ local M = {
   name = "cassandra",
   schemes = { "cassandra", "cql" },
   dialect = require("dbdash.db.dialect").make("cassandra", {}),
-  capabilities = { tls = true, sql = true, query_language = "cql" },
+  capabilities = {
+    tls = true,
+    sql = true,
+    query_language = "cql",
+    write = true,
+    transactions = false, -- (a logged BATCH is atomic, but has no isolation and no LWT across
+    -- partitions: each operation stands alone)
+    returning = false,
+  },
 }
 
 local NULL = vim.NIL
@@ -23,6 +33,8 @@ local OP = {
   AUTHENTICATE = 0x03,
   QUERY = 0x07,
   RESULT = 0x08,
+  PREPARE = 0x09,
+  EXECUTE = 0x0A,
   AUTH_CHALLENGE = 0x0E,
   AUTH_RESPONSE = 0x0F,
   AUTH_SUCCESS = 0x10,
@@ -472,6 +484,283 @@ function decode(t, b)
 end
 M.decode = decode
 
+-- Value encoding (bound values: the inverse of decoding) --------------------------------
+
+local function bytes_of(b)
+  return b == nil and i32(-1) or (i32(#b) .. b)
+end
+
+---A decimal digit string (or a number) -> its magnitude as big-endian bytes and its sign.
+local function magnitude(v)
+  local s = type(v) == "number" and ("%.0f"):format(v) or tostring(v)
+  local neg = s:sub(1, 1) == "-"
+  local digits = s:gsub("^[-+]", "")
+  if not digits:match("^%d+$") then
+    error(("%q is not an integer"):format(s), 0)
+  end
+  local dec = { digits:byte(1, -1) }
+  for i, c in ipairs(dec) do
+    dec[i] = c - 48
+  end
+  local out = {}
+  repeat
+    local rem, q, nonzero = 0, {}, false
+    for i = 1, #dec do
+      local cur = rem * 10 + dec[i]
+      q[i] = math.floor(cur / 256)
+      rem = cur % 256
+      nonzero = nonzero or q[i] ~= 0
+    end
+    table.insert(out, 1, rem)
+    dec = q
+  until not nonzero
+  return out, neg
+end
+
+---Two's complement big-endian bytes of an integer: `size` bytes, or the fewest (varint).
+function M.int_bytes(v, size)
+  local mag, neg = magnitude(v)
+  if neg then -- two's complement of the magnitude
+    local carry = 1
+    for i = #mag, 1, -1 do
+      local x = (255 - mag[i]) + carry
+      mag[i] = x % 256
+      carry = math.floor(x / 256)
+    end
+  end
+  local pad = neg and 255 or 0
+  if size then
+    if #mag > size then
+      local keep = true
+      for i = 1, #mag - size do
+        keep = keep and mag[i] == pad
+      end
+      if not keep or (mag[#mag - size + 1] >= 128) ~= neg then
+        error(("%s does not fit in %d bytes"):format(tostring(v), size), 0)
+      end
+      mag = { unpack(mag, #mag - size + 1) }
+    end
+    while #mag < size do
+      table.insert(mag, 1, pad)
+    end
+    if (mag[1] >= 128) ~= neg and not (v == 0 or v == "0") then
+      error(("%s does not fit in %d bytes"):format(tostring(v), size), 0)
+    end
+  else
+    if (mag[1] >= 128) ~= neg then
+      table.insert(mag, 1, pad)
+    end
+    while #mag > 1 and mag[1] == pad and (mag[2] >= 128) == neg do
+      table.remove(mag, 1)
+    end
+  end
+  return string.char(unpack(mag))
+end
+
+local function be_number(ctype, size, v)
+  local buf = ffi.new(ctype .. "[1]", tonumber(v))
+  return ffi.string(buf, size):reverse()
+end
+
+local function hex_bytes(h)
+  return (h:gsub("%x%x", function(x)
+    return string.char(tonumber(x, 16))
+  end))
+end
+
+local function inet_bytes(s)
+  local a, b, c, d = s:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+  if a then
+    return string.char(
+      tonumber(a) --[[@as integer]],
+      tonumber(b) --[[@as integer]],
+      tonumber(c) --[[@as integer]],
+      tonumber(d) --[[@as integer]]
+    )
+  end
+  local head, tail = s:match("^(.-)::(.*)$")
+  local function groups(x)
+    local out = {}
+    for g in x:gmatch("[^:]+") do
+      out[#out + 1] = tonumber(g, 16)
+    end
+    return out
+  end
+  local hs, ts = groups(head or s), head and groups(tail) or {}
+  local all = vim.list_extend(vim.list_extend({}, hs), vim.fn["repeat"]({ 0 }, 8 - #hs - #ts))
+  vim.list_extend(all, ts)
+  if #all ~= 8 then
+    error(("%q is not an IP address"):format(s), 0)
+  end
+  local out = {}
+  for i, g in ipairs(all) do
+    out[i] = string.char(math.floor(g / 256), g % 256)
+  end
+  return table.concat(out)
+end
+
+local encode
+
+---Text of a value bound to a text column.
+local function text(v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "boolean" then
+    return x and "true" or "false"
+  elseif kind == "number" then
+    return ("%.17g"):format(x)
+  end
+  return x
+end
+
+local ENCODE = {
+  ascii = text,
+  varchar = text,
+  blob = text,
+  bigint = function(v)
+    return M.int_bytes(v, 8)
+  end,
+  counter = function(v)
+    return M.int_bytes(v, 8)
+  end,
+  int = function(v)
+    return M.int_bytes(v, 4)
+  end,
+  smallint = function(v)
+    return M.int_bytes(v, 2)
+  end,
+  tinyint = function(v)
+    return M.int_bytes(v, 1)
+  end,
+  varint = function(v)
+    return M.int_bytes(v)
+  end,
+  boolean = function(v)
+    if type(v) ~= "boolean" then
+      error(("%s is not a boolean"):format(vim.inspect(v)), 0)
+    end
+    return string.char(v and 1 or 0)
+  end,
+  double = function(v)
+    return be_number("double", 8, v)
+  end,
+  float = function(v)
+    return be_number("float", 4, v)
+  end,
+  decimal = function(v)
+    local s = type(v) == "number" and ("%.17g"):format(v) or tostring(v)
+    local int, frac = s:match("^([-+]?%d*)%.?(%d*)$")
+    if not int then
+      error(("%q is not a decimal"):format(s), 0)
+    end
+    local unscaled = int .. frac
+    return i32(#frac) .. M.int_bytes(unscaled == "-" and "0" or unscaled)
+  end,
+  timestamp = function(v)
+    local ms = v
+    if type(v) == "string" then
+      local e
+      ms, e = require("dbdash.util.time").iso_to_ms(v)
+      if not ms then
+        error(e, 0)
+      end
+    end
+    return M.int_bytes(ms, 8)
+  end,
+  date = function(v)
+    local ms, e = require("dbdash.util.time").iso_to_ms(tostring(v))
+    if not ms then
+      error(e, 0)
+    end
+    return i32(math.floor(ms / 86400000) + 2 ^ 31)
+  end,
+  time = function(v)
+    local h, m, sec, frac = tostring(v):match("^(%d+):(%d+):(%d+)%.?(%d*)$")
+    if not h then
+      error(("%q is not a time"):format(tostring(v)), 0)
+    end
+    local ns = ffi.new("int64_t", (tonumber(h) * 3600 + tonumber(m) * 60 + tonumber(sec)))
+        * 1000000000
+      + (tonumber((frac .. "000000000"):sub(1, 9)))
+    return M.int_bytes((tostring(ns):gsub("LL$", "")), 8)
+  end,
+  uuid = function(v)
+    local h = tostring(v):gsub("-", "")
+    if not h:match("^%x+$") or #h ~= 32 then
+      error(("%q is not a UUID"):format(tostring(v)), 0)
+    end
+    return hex_bytes(h)
+  end,
+  inet = function(v)
+    return inet_bytes(tostring(v))
+  end,
+}
+ENCODE.timeuuid = ENCODE.uuid
+
+local function is_null(v)
+  return v == nil or v == NULL
+end
+
+local ENCODE_COMPOSITE = {
+  list = function(t, v)
+    local out = { i32(#v) }
+    for i, e in ipairs(v) do
+      out[i + 1] = bytes_of(encode(t.sub[1], e))
+    end
+    return table.concat(out)
+  end,
+  map = function(t, v)
+    local keys = map.is_map(v) and map.keys(v) or vim.tbl_keys(v)
+    local out = { i32(#keys) }
+    for _, k in ipairs(keys) do
+      local kt = TYPE_NAMES[t.sub[1].id]
+      local key = (type(k) == "string" and LOGICAL[kt] == "integer" and k)
+        or (type(k) == "string" and LOGICAL[kt] == "number" and tonumber(k))
+        or k
+      out[#out + 1] = bytes_of(encode(t.sub[1], key)) .. bytes_of(encode(t.sub[2], v[k]))
+    end
+    return table.concat(out)
+  end,
+  udt = function(t, v)
+    local out = {}
+    for i, f in ipairs(t.fields) do
+      out[i] = bytes_of(encode(f.type, v[f.name]))
+    end
+    return table.concat(out)
+  end,
+  tuple = function(t, v)
+    local out = {}
+    for i, st in ipairs(t.sub) do
+      out[i] = bytes_of(encode(st, v[i]))
+    end
+    return table.concat(out)
+  end,
+}
+ENCODE_COMPOSITE.set = ENCODE_COMPOSITE.list
+
+---Encode a value for a bind marker of type t: its bytes, nil for NULL.
+---@param t dbdash.cql.Type
+---@param v any
+---@return string?
+function encode(t, v)
+  if is_null(v) then
+    return nil
+  end
+  local name = TYPE_NAMES[t.id]
+  local composite = ENCODE_COMPOSITE[name]
+  if composite then
+    if type(v) ~= "table" then
+      error(("%s is not a %s"):format(vim.inspect(v), name), 0)
+    end
+    return composite(t, v)
+  end
+  local f = ENCODE[name]
+  if not f then
+    error(("cannot bind a value of type %s"):format(type_name(t)), 0)
+  end
+  return f(v)
+end
+M.encode = encode
+
 -- Connection ------------------------------------------------------------------------------
 
 local Conn = {}
@@ -576,7 +865,7 @@ function M.connect(info)
       dberr.raise("connect", "unexpected response to STARTUP")
     end
     if info.database then
-      c:query('USE "' .. info.database:gsub('"', '""') .. '"', 1, nil)
+      c:query({ cql = 'USE "' .. info.database:gsub('"', '""') .. '"' }, 1, nil)
     end
   end)
   if not ok then
@@ -586,22 +875,101 @@ function M.connect(info)
   return c
 end
 
----Run one QUERY page. Returns kind and parsed result.
----@return integer kind, table? result (rows: kind 2)
-function Conn:query(cql, page_size, paging_state)
-  local flags = 0x04
-  local extra = i32(page_size)
-  if paging_state then
-    flags = flags + 0x08
-    extra = extra .. i32(#paging_state) .. paging_state
+---Column specs (a metadata's): name and type each; global keyspace and table first when
+---`global`.
+local function col_specs(body, p, n, global)
+  local cols = {}
+  if global then
+    local _
+    _, p = rd_string(body, p)
+    _, p = rd_string(body, p)
   end
-  self:send(OP.QUERY, i32(#cql) .. cql .. u16(self.consistency) .. string.char(flags) .. extra)
+  for i = 1, n do
+    if not global then
+      local _
+      _, p = rd_string(body, p)
+      _, p = rd_string(body, p)
+    end
+    local name, t
+    name, p = rd_string(body, p)
+    t, p = read_type(body, p)
+    cols[i] = { name = name, t = t }
+  end
+  return cols, p
+end
+
+local function result(self)
   local op, body = self:recv()
   if op == OP.ERROR then
     raise_error(body, "query")
   elseif op ~= OP.RESULT then
     dberr.raise("decode", "unexpected response opcode " .. op)
   end
+  return body
+end
+
+---The query parameters of a QUERY or an EXECUTE: consistency, values, page size, paging
+---state.
+local function query_params(self, values, page_size, paging_state)
+  local flags = 0x04
+  local extra = ""
+  if values then
+    flags = flags + 0x01
+    extra = u16(#values)
+    for i = 1, #values do
+      extra = extra .. bytes_of(values[i] or nil)
+    end
+  end
+  extra = extra .. i32(page_size)
+  if paging_state then
+    flags = flags + 0x08
+    extra = extra .. i32(#paging_state) .. paging_state
+  end
+  return u16(self.consistency) .. string.char(flags) .. extra
+end
+
+---PREPARE a statement (kept for the connection): its id and the types of its markers.
+---@return string id, dbdash.cql.Type[] types
+function Conn:prepare(cql)
+  self.prepared = self.prepared or {}
+  local hit = self.prepared[cql]
+  if hit then
+    return hit.id, hit.types
+  end
+  self:send(OP.PREPARE, i32(#cql) .. cql)
+  local body = result(self)
+  local kind, p = rd_i32(body, 1)
+  if kind ~= 4 then
+    dberr.raise("decode", "PREPARE gave a result of kind " .. kind)
+  end
+  local n, id, flags, ncols, npk
+  n, p = rd_u16(body, p)
+  id, p = body:sub(p, p + n - 1), p + n
+  flags, p = rd_i32(body, p)
+  ncols, p = rd_i32(body, p)
+  npk, p = rd_i32(body, p)
+  p = p + 2 * npk
+  local cols = col_specs(body, p, ncols, bit.band(flags, 0x0001) ~= 0)
+  local types = {}
+  for i, c in ipairs(cols) do
+    types[i] = c.t
+  end
+  self.prepared[cql] = { id = id, types = types }
+  return id, types
+end
+
+---Run one page of a statement: a QUERY, or an EXECUTE of a prepared one (stmt.id, its
+---encoded values). Returns kind and parsed result.
+---@param stmt { cql: string?, id: string?, values: (string|false)[]? }
+---@return integer kind, table? result (rows: kind 2)
+function Conn:query(stmt, page_size, paging_state)
+  local qp = query_params(self, stmt.values, page_size, paging_state)
+  if stmt.id then
+    self:send(OP.EXECUTE, u16(#stmt.id) .. stmt.id .. qp)
+  else
+    self:send(OP.QUERY, i32(#stmt.cql) .. stmt.cql .. qp)
+  end
+  local body = result(self)
   local kind, p = rd_i32(body, 1)
   if kind ~= 2 then
     return kind
@@ -616,23 +984,7 @@ function Conn:query(cql, page_size, paging_state)
   end
   local cols = {}
   if bit.band(mflags, 0x0004) == 0 then
-    local global = bit.band(mflags, 0x0001) ~= 0
-    if global then
-      local _
-      _, p = rd_string(body, p)
-      _, p = rd_string(body, p)
-    end
-    for i = 1, ncols do
-      if not global then
-        local _
-        _, p = rd_string(body, p)
-        _, p = rd_string(body, p)
-      end
-      local name, t
-      name, p = rd_string(body, p)
-      t, p = read_type(body, p)
-      cols[i] = { name = name, t = t }
-    end
+    cols, p = col_specs(body, p, ncols, bit.band(mflags, 0x0001) ~= 0)
   end
   local nrows
   nrows, p = rd_i32(body, p)
@@ -653,14 +1005,32 @@ function Conn:execute(query, opts)
   local max = opts.max_rows or 10000
   local cql = vim.trim(query):gsub(";%s*$", "")
   local page = math.min(max + 1, 5000)
-  local kind, res = self:query(cql, page, nil)
+  local stmt = { cql = cql }
+  local params = require("dbdash.db.params")
+  local n = params.count(opts.params)
+  if n > 0 then
+    local id, types = self:prepare(cql)
+    if #types ~= n then
+      dberr.raise("query", ("the statement has %d bind markers, %d values given"):format(#types, n))
+    end
+    local values = {}
+    for i, t in ipairs(types) do
+      local ok, b = pcall(encode, t, opts.params[i])
+      if not ok then
+        dberr.raise("query", ("value %d (%s): %s"):format(i, type_name(t), b))
+      end
+      values[i] = b or false
+    end
+    stmt = { id = id, values = values }
+  end
+  local kind, res = self:query(stmt, page, nil)
   if kind ~= 2 then
     return resultset.new({}, {})
   end
   ---@cast res -nil (rows: kind 2)
   local cols, rows = res.cols, res.rows
   while res.paging_state and #rows <= max do
-    res = select(2, self:query(cql, page, res.paging_state))
+    res = select(2, self:query(stmt, page, res.paging_state))
     vim.list_extend(rows, res.rows)
   end
   local truncated = #rows > max or res.paging_state ~= nil
@@ -672,12 +1042,79 @@ function Conn:execute(query, opts)
     local tn = TYPE_NAMES[c.t.id] or "custom"
     columns[i] = { name = c.name, type = LOGICAL[tn] or "unknown", db_type = type_name(c.t) }
   end
-  return resultset.new(columns, rows, { truncated = truncated, warnings = self.warnings })
+  -- a lightweight transaction (IF): [applied] says whether it wrote its row
+  local affected
+  if columns[1] and columns[1].name == "[applied]" and rows[1] then
+    affected = rows[1][1] == true and 1 or 0
+  end
+  return resultset.new(
+    columns,
+    rows,
+    { truncated = truncated, warnings = self.warnings, affected = affected }
+  )
 end
 
 function Conn:close()
   self.sock:close()
 end
+
+---A write's CQL (db/write.lua): lightweight transactions, so that, as in SQL, an insert does
+---not overwrite a row and an update or a delete finds its row as it was read: INSERT ... IF
+---NOT EXISTS, UPDATE / DELETE ... WHERE <key> IF <original> (IF EXISTS without one).
+M.write = {
+  statement = function(op)
+    local q = M.dialect.quote_ident
+    local params = {}
+    local function param(v)
+      params[#params + 1] = v == nil and NULL or v
+      return "?"
+    end
+    local function cols(t)
+      local out = map.is_map(t) and map.keys(t) or vim.tbl_keys(t)
+      if not map.is_map(t) then
+        table.sort(out)
+      end
+      return out
+    end
+    local t = q(op.table)
+    if op.op == "insert" then
+      local names, marks = {}, {}
+      for i, c in ipairs(cols(op.row)) do
+        names[i], marks[i] = q(c), param(op.row[c])
+      end
+      return ("INSERT INTO %s (%s) VALUES (%s) IF NOT EXISTS"):format(
+        t,
+        table.concat(names, ", "),
+        table.concat(marks, ", ")
+      ),
+        params
+    end
+    local head = "DELETE FROM " .. t
+    if op.op == "update" then
+      local sets = {}
+      for i, c in ipairs(cols(op.values)) do
+        sets[i] = q(c) .. " = " .. param(op.values[c])
+      end
+      head = ("UPDATE %s SET %s"):format(t, table.concat(sets, ", "))
+    end
+    local where = {}
+    for i, c in ipairs(cols(op.key)) do
+      where[i] = q(c) .. " = " .. param(op.key[c])
+    end
+    local conds = {}
+    for _, c in ipairs(cols(op.original or {})) do
+      if op.key[c] == nil then -- (a key column cannot have a condition)
+        conds[#conds + 1] = q(c) .. " = " .. param(op.original[c])
+      end
+    end
+    return ("%s WHERE %s IF %s"):format(
+      head,
+      table.concat(where, " AND "),
+      #conds > 0 and table.concat(conds, " AND ") or "EXISTS"
+    ),
+      params
+  end,
+}
 
 -- database.options: none (dbdash.db.options)
 M.options = {}

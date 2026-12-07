@@ -66,6 +66,40 @@ T["mappers"] = function()
   eq({ rs.rows, rs.truncated }, { { { 0, "a" }, { 1, "b" } }, true })
 end
 
+T["writes: one script; * the string keys, any other table a hash"] = function()
+  local stmt, params = redis.write.statement({
+    op = "update",
+    table = "user:1",
+    key = { field = "name" },
+    values = { value = "Bo" },
+    original = { field = "name", value = "Ann" },
+  })
+  eq(stmt:match('^EVAL "') ~= nil and stmt:match(" 1$") ~= nil, true)
+  eq(redis.tokenize(stmt)[2]:find("redis.call('HGET', k, f)", 1, true) ~= nil, true)
+  eq(params, { "user:1", "1", "name", "1", "Ann", "Bo", "update" })
+  eq(
+    select(2, redis.write.statement({ op = "insert", table = "*", row = { key = "k", value = 3 } })),
+    { "k", "0", "", "0", "", 3, "insert" }
+  )
+  eq(
+    select(
+      2,
+      redis.write.statement({
+        op = "delete",
+        table = "*",
+        key = { key = "k" },
+        original = { value = vim.NIL },
+      })
+    ),
+    { "k", "0", "", "2", "", "", "delete" }
+  )
+  local ok, e = pcall(
+    redis.write.statement,
+    { op = "update", table = "*", key = { id = 1 }, values = { value = 1 } }
+  )
+  eq({ ok, e.message }, { false, "update: the key has columns key (table *: the string keys)" })
+end
+
 -- Integration (make it) ---------------------------------------------------------------------
 
 local URL = "redis://:dbdash_pw@127.0.0.1:16379/0"
@@ -116,6 +150,48 @@ T["it: errors"] = function()
   eq(r.err.phase, "query")
   r = h.query("redis://127.0.0.1:1", "PING")
   eq(r.err.phase, "connect")
+end
+
+T["it: writes: parameters as arguments, conflicts, string keys and hashes"] = function()
+  h.require_it()
+  h.ok(URL, "DEL dbdash_w:k dbdash_w:h")
+  local err, results = h.write(URL, {
+    { op = "exec", stmt = "HSET dbdash_w:h", params = { "name", 'it\'s "x"', "n", 2 } },
+  })
+  eq({ err, results[1].rows[1][1] }, { nil, 2 })
+  err = h.write(URL, {
+    { op = "insert", table = "*", row = { key = "dbdash_w:k", value = "a" } },
+    {
+      op = "update",
+      table = "dbdash_w:h",
+      key = { field = "name" },
+      values = { value = "new" },
+      original = { value = 'it\'s "x"' },
+    },
+  })
+  eq(err, nil)
+  eq(h.ok(URL, "HGET dbdash_w:h name").rows[1][1], "new")
+  err = h.write(URL, { { op = "insert", table = "*", row = { key = "dbdash_w:k", value = "b" } } })
+  eq({ err and err.phase }, { "conflict" })
+  err = h.write(URL, {
+    {
+      op = "update",
+      table = "*",
+      key = { key = "dbdash_w:k" },
+      values = { value = "c" },
+      original = { value = "stale" },
+    },
+  })
+  eq({ err and err.phase }, { "conflict" })
+  err = h.write(URL, {
+    { op = "delete", table = "dbdash_w:h", key = { field = "n" }, original = { value = "2" } },
+    { op = "delete", table = "*", key = { key = "dbdash_w:k" } },
+  })
+  eq(err, nil)
+  eq(h.ok(URL, "HGETALL dbdash_w:h").rows, { { "name", "new" } })
+  eq(h.ok(URL, "EXISTS dbdash_w:k").rows[1][1], 0)
+  err = h.write(URL, { { op = "exec", stmt = "SET a", params = { vim.NIL } } })
+  eq(err.message, "parameter 1 is NULL: Redis has none")
 end
 
 return T

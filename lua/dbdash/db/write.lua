@@ -18,6 +18,9 @@ local M = {}
 ---  other row there is a conflict)
 ---@field returning string[]? insert, update: columns of the row to return
 ---  (capabilities.returning)
+---@field types table<string, string>? columns -> their db_type as read (a result's
+---  columns): a driver whose values lose their type in a result binds them back as it
+---  (MongoDB: objectId, date, long, double)
 ---@field stmt string? exec: a statement in the database's language, its placeholders
 ---@field params any[]? exec: their values
 
@@ -80,6 +83,16 @@ function M.check(op)
   end
   if op.returning ~= nil and not (vim.islist(op.returning) and #op.returning > 0) then
     return kind .. ": returning is a list of columns"
+  end
+  if op.types ~= nil then
+    if not is_columns(op.types) then
+      return kind .. ": types is a mapping of columns to types"
+    end
+    for _, t in pairs(op.types) do
+      if type(t) ~= "string" then
+        return kind .. ": types is a mapping of columns to types"
+      end
+    end
   end
   return nil
 end
@@ -185,8 +198,12 @@ function M.apply(driver, conn, ops, eo)
   for i, op in ipairs(ops) do
     local ok, res = pcall(function()
       local rs = run(M.statement(driver, op))
-      local affected = rs.affected or #rs.rows
-      if (op.op == "update" or op.op == "delete") and affected == 0 then
+      local affected = (op.op ~= "exec" and w.affected and w.affected(rs))
+        or rs.affected
+        or #rs.rows
+      if op.op == "insert" and affected == 0 then -- (a driver's IF NOT EXISTS)
+        dberr.raise("conflict", describe(op) .. ": a row with its key exists")
+      elseif (op.op == "update" or op.op == "delete") and affected == 0 then
         dberr.raise(
           "conflict",
           describe(op)

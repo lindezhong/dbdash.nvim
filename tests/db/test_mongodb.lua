@@ -114,6 +114,44 @@ T["host selection follows the primary and readPreference"] = function()
   mongo.open = real
 end
 
+T["writes: insertOne, updateOne ($set), deleteOne; values back to their types"] = function()
+  local function st(op)
+    local text, params = mongo.write.statement(op)
+    eq(params, {})
+    return text
+  end
+  eq(
+    st({
+      op = "insert",
+      table = "c",
+      row = { a = 1, b = map.from_pairs({ { "y", 1 }, { "x", 2 } }) },
+    }),
+    '{"collection": "c", "operation": "insertOne", "document": {"a": 1, "b": {"y": 1, "x": 2}}}'
+  )
+  eq(
+    st({
+      op = "update",
+      table = "c",
+      key = { _id = "656f1f77bcf86cd799439011" },
+      values = { n = 2 },
+      original = {
+        _id = "656f1f77bcf86cd799439011",
+        at = "2026-11-20T10:00:00.000Z",
+        n = 2,
+        big = "9007199254740993",
+      },
+      types = { _id = "objectId", at = "date", n = "double", big = "long" },
+    }),
+    '{"collection": "c", "operation": "updateOne", "filter": {"_id": {"$oid": "656f1f77bcf86cd799439011"}, '
+      .. '"at": {"$date": "2026-11-20T10:00:00.000Z"}, "big": {"$numberLong": "9007199254740993"}, "n": 2.0}, '
+      .. '"update": {"$set": {"n": 2.0}}}'
+  )
+  eq(
+    st({ op = "delete", table = "c", key = { id = 1 }, original = { x = vim.NIL } }),
+    '{"collection": "c", "operation": "deleteOne", "filter": {"id": 1, "x": null}}'
+  )
+end
+
 -- Integration (make it) ---------------------------------------------------------------------
 
 local URL = "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/dbdash_test?authSource=admin"
@@ -238,6 +276,61 @@ T["it: mongodb+srv through a local DNS server and seed lists"] = function()
     ).row_count,
     1
   )
+end
+
+T["it: writes: typed values found again, conflicts, one transaction"] = function()
+  h.require_it()
+  ensure_rs()
+  h.ok(URL, q({ operation = "command", command = { drop = "dbdash_w" } })) -- (7.0: never fails)
+  local err = h.write(URL, {
+    {
+      op = "exec",
+      stmt = [[{"collection": "dbdash_w", "operation": "insertOne",
+      "document": {"_id": {"$oid": "656f1f77bcf86cd799439011"}, "name": "it's", "at": {"$date": "2026-11-20T10:00:00Z"}, "n": 2.0}}]],
+    },
+    { op = "insert", table = "dbdash_w", row = { _id = 2, name = vim.NIL } },
+  })
+  eq(err, nil)
+  local rs = h.ok(
+    URL,
+    q({ collection = "dbdash_w", filter = { _id = { ["$oid"] = "656f1f77bcf86cd799439011" } } })
+  )
+  local types, original = {}, {}
+  for i, c in ipairs(rs.columns) do
+    types[c.name], original[c.name] = c.db_type, rs.rows[1][i]
+  end
+  err = h.write(URL, {
+    {
+      op = "update",
+      table = "dbdash_w",
+      key = { _id = original._id },
+      values = { name = "new" },
+      original = original,
+      types = types,
+    },
+  })
+  eq(err, nil)
+  err = h.write(URL, {
+    { op = "delete", table = "dbdash_w", key = { _id = 2 }, original = { name = vim.NIL } },
+    {
+      op = "update",
+      table = "dbdash_w",
+      key = { _id = original._id },
+      values = { name = "x" },
+      original = { name = "stale" },
+      types = types,
+    },
+  })
+  eq({ err and err.phase, err and err.op }, { "conflict", 2 })
+  rs = h.ok(
+    URL,
+    q({ collection = "dbdash_w", sort = { name = 1 }, projection = { name = 1, _id = 0 } })
+  )
+  eq(rs.rows, { { vim.NIL }, { "new" } }) -- the delete was rolled back
+  err = h.write(URL, { { op = "insert", table = "dbdash_w", row = { _id = 2 } } })
+  eq({ err and err.phase, err and err.code }, { "query", "11000" })
+  err = h.write(URL, { { op = "exec", stmt = "{}", params = { 1 } } })
+  eq(err.message, "a MongoDB query is a JSON document: write its values in it")
 end
 
 return T

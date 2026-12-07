@@ -1,6 +1,6 @@
 -- SQL Server driver (:help dbdash-databases): TDS 7.4, optionally encrypted (TLS negotiated in
--- PRELOGIN, or TDS 8 strict mode), SQL authentication via LOGIN7, SQL_BATCH, and
--- COLMETADATA / ROW / NBCROW decoding.
+-- PRELOGIN, or TDS 8 strict mode), SQL authentication via LOGIN7, SQL_BATCH (an RPC of
+-- sp_executesql when there are parameters), and COLMETADATA / ROW / NBCROW decoding.
 local bit = require("bit")
 local ffi = require("ffi")
 local dberr = require("dbdash.util.error")
@@ -21,12 +21,28 @@ local M = {
       return b and "1" or "0"
     end,
   }),
-  capabilities = { tls = true, sql = true, query_language = "sql" },
+  capabilities = {
+    tls = true,
+    sql = true,
+    query_language = "sql",
+    write = true,
+    transactions = true,
+    returning = false, -- (T-SQL has OUTPUT, not RETURNING)
+  },
+  write = {
+    placeholder = function(i)
+      return "@P" .. i
+    end,
+    begin = "BEGIN TRANSACTION",
+    commit = "COMMIT TRANSACTION",
+    rollback = "ROLLBACK TRANSACTION",
+  },
 }
 
 local NULL = vim.NIL
 
-local PKT = { SQL_BATCH = 0x01, REPLY = 0x04, ATTENTION = 0x06, LOGIN7 = 0x10, PRELOGIN = 0x12 }
+local PKT =
+  { SQL_BATCH = 0x01, RPC = 0x03, REPLY = 0x04, ATTENTION = 0x06, LOGIN7 = 0x10, PRELOGIN = 0x12 }
 local PACKET_SIZE = 4096
 
 -- Little-endian helpers ---------------------------------------------------------------------
@@ -721,8 +737,13 @@ ON[TOKEN.INFO] = message
 ON[TOKEN.ENVCHANGE] = function(r)
   local s, p = r.s, r.p
   local len = rd_u(s, p, 2)
-  if s:byte(p + 2) == 4 then -- packet size: new value as B_VARCHAR
+  local kind = s:byte(p + 2)
+  if kind == 4 then -- packet size: new value as B_VARCHAR
     r.env.packet_size = tonumber((b_varchar(s, p + 3)))
+  elseif kind == 8 then -- a transaction began: its descriptor (B_VARBYTE of 8)
+    r.env.transaction = s:sub(p + 4, p + 3 + s:byte(p + 3))
+  elseif kind == 9 or kind == 10 or kind == 17 then -- committed, rolled back, ended
+    r.env.transaction = string.rep("\0", 8)
   end
   r.p = p + 2 + len
 end
@@ -868,13 +889,74 @@ function M.connect(info)
   return c
 end
 
----ALL_HEADERS with a transaction descriptor (required since TDS 7.2).
-local ALL_HEADERS = le(22, 4) .. le(18, 4) .. le(2, 2) .. string.rep("\0", 8) .. le(1, 4)
+---ALL_HEADERS with the transaction descriptor (required since TDS 7.2): the one of the
+---transaction open on the connection (ENVCHANGE), else zeros.
+local function all_headers(transaction)
+  return le(22, 4) .. le(18, 4) .. le(2, 2) .. (transaction or string.rep("\0", 8)) .. le(1, 4)
+end
+
+---An NVARCHAR(MAX) value: its TYPE_INFO (maximal length 0xFFFF, a collation) and the
+---value as PLP chunks (nil: PLP NULL).
+local NVARCHAR_MAX = string.char(0xE7) .. le(0xFFFF, 2) .. string.rep("\0", 5)
+local function plp(s)
+  if s == nil then
+    return string.rep("\255", 8)
+  end
+  local u = M.utf16(s)
+  return le(#u, 8) .. (#u > 0 and (le(#u, 4) .. u) or "") .. le(0, 4)
+end
+
+---A parameter's declaration, TYPE_INFO and value (its kind: db/params.lua).
+local function param(v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "boolean" then
+    return "bit", string.char(0x68, 1), string.char(1, x and 1 or 0)
+  elseif kind == "integer" then
+    local n = ffi.new("int64_t[1]", tonumber(x))
+    return "bigint", string.char(0x26, 8), string.char(8) .. ffi.string(n, 8)
+  elseif kind == "number" then
+    local n = ffi.new("double[1]", x)
+    return "float", string.char(0x6D, 8), string.char(8) .. ffi.string(n, 8)
+  end
+  return "nvarchar(max)", NVARCHAR_MAX, plp(x) -- strings, JSON, NULL
+end
+
+---An RPC of sp_executesql (ProcID 10): @stmt, the declarations of @P1.., their values.
+---@param query string
+---@param params any[]
+---@param transaction string? the descriptor of the open transaction
+function M.rpc(query, params, transaction)
+  local n = require("dbdash.db.params").count(params)
+  local decls, values = {}, {}
+  local function named(name, ti, v)
+    local u = M.utf16(name)
+    return string.char(#u / 2) .. u .. "\0" .. ti .. v
+  end
+  for i = 1, n do
+    local decl, ti, v = param(params[i])
+    decls[i] = ("@P%d %s"):format(i, decl)
+    values[i] = named("@P" .. i, ti, v)
+  end
+  return all_headers(transaction)
+    .. le(0xFFFF, 2)
+    .. le(10, 2) -- sp_executesql
+    .. le(0, 2)
+    .. named("@stmt", NVARCHAR_MAX, plp(query))
+    .. named("@params", NVARCHAR_MAX, plp(table.concat(decls, ", ")))
+    .. table.concat(values)
+end
 
 function Conn:execute(query, opts)
   local max = opts.max_rows or 10000
-  self:send(PKT.SQL_BATCH, ALL_HEADERS .. M.utf16(query))
-  local results, err, infos = M.parse_tokens(self:recv(), max)
+  if require("dbdash.db.params").count(opts.params) > 0 then
+    self:send(PKT.RPC, M.rpc(query, opts.params, self.transaction))
+  else
+    self:send(PKT.SQL_BATCH, all_headers(self.transaction) .. M.utf16(query))
+  end
+  local results, err, infos, env = M.parse_tokens(self:recv(), max)
+  if env.transaction then
+    self.transaction = env.transaction
+  end
   if err then
     raise_sql(err, "query")
   end

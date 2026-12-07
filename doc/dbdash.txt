@@ -3715,7 +3715,9 @@ URL: `mongodb://user:pass@host:27017/db?authSource=admin`, or
    "sort": {"created_at": -1}, "limit": 100, "flatten": 1}
 <`operation`: find | aggregate (`pipeline`; omit `collection` for
 database-level stages such as $documents) | count | distinct (`field`) |
-command (`"command": {...}`, the reply as one row). Use Extended JSON for
+command (`"command": {...}`, the reply as one row) | insertOne, updateOne,
+deleteOne, startTransaction, commitTransaction, abortTransaction (writes,
+|dbdash-write|: their result has only the rows written). Use Extended JSON for
 special values ({"$oid": ...}, {"$date": "2026-01-01T00:00:00Z"},
 {"$numberLong": "1"}) and `| tojson` in templates. Columns are the union of
 the top-level keys; `flatten` expands nested documents to a.b columns.
@@ -3766,8 +3768,10 @@ a panel's Lua code (|dbdash-lua|) has them as well, on the panel's database:
                                 original }, { op = "delete", table, key,
                                 original }, { op = "exec", stmt, params }; an
                                 insert or update may have `returning` (a
-                                list of columns); returns a result for each
-                                ({ affected, columns, rows })
+                                list of columns), and `types` (columns =
+                                their db_type as read: see MongoDB below);
+                                returns a result for each ({ affected,
+                                columns, rows })
 
 Every value is a bound parameter, never part of the statement's text; names
 of tables and columns are identifiers (letters, digits, _, schema.table),
@@ -3775,14 +3779,37 @@ quoted by the database's dialect. A whole number is an integer, other
 numbers floats, a table JSON text; `nil` and `vim.NIL` are NULL.
 
 The operations of one call run in one transaction (one per call of
-insert, update...): an error rolls them all back and names the operation
-that failed (`err.op`, its index). An update or delete that finds no row is
-a conflict (error phase "conflict"): the row changed or was deleted since it
-was read, and nothing is overwritten.
+insert, update...) where the database has them: an error rolls them all
+back and names the operation that failed (`err.op`, its index). An update
+or delete that finds no row is a conflict (error phase "conflict"): the row
+changed or was deleted since it was read, and nothing is overwritten; so is
+an insert the database did not write because the row exists.
 
-Databases that write, with the placeholders of `dbdash.exec`: SQLite
-(`?`), PostgreSQL (`$1`, `$2`, ...), MySQL (`?`). `returning` needs SQLite or
-PostgreSQL. Other sources cannot: their panel gives `edit.handler`, Lua
+The databases, the placeholders of `dbdash.exec` and their transactions:
+  SQLite       `?`                  yes; `returning`
+  PostgreSQL   `$1`, `$2`, ...      yes; `returning`
+  MySQL        `?`                  yes (InnoDB)
+  SQL Server   `@P1`, `@P2`, ...    yes (sp_executesql)
+  Cassandra    `?`                  no: each operation stands alone. The
+               values are encoded by the types of the statement's markers
+               (it is prepared first). Writes are lightweight transactions:
+               INSERT ... IF NOT EXISTS, UPDATE and DELETE ... IF the
+               original values (IF EXISTS without them)
+  MongoDB      none: a statement is a query (|dbdash-mongodb|) with its
+               values in it; the operations `insertOne` ("document"),
+               `updateOne` ("filter", "update"), `deleteOne` ("filter")
+               write. An update is a `$set`. Transactions on a replica set
+               or mongos (a standalone server: each stands alone). Values
+               a result shows as text are written back as their type when
+               an operation has `types`: objectId, date, long, double
+  Redis        none: the values are more arguments of the command
+               (`dbdash.exec("HSET user:1", { "name", "Ann" })`); no
+               transactions. Tables: `*` the string keys (columns `key`
+               and `value`, as GET and SCAN give them), any other name
+               the hash of that key (columns `field` and `value`, as
+               HGETALL gives them). A script checks the value read and
+               writes at once; Redis has no NULL
+Other sources cannot write: their panel gives `edit.handler`, Lua
 given the changes (`changes`, a list of operations as above) that writes
 them, in a trusted config as other Lua (|dbdash-trust|): >yaml
   edit:

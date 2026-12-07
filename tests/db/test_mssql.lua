@@ -42,6 +42,49 @@ T["strict mode offers ALPN tds/8.0"] = function()
   eq(no13:find("\19\1", 1, true), nil) -- no TLS 1.3 suites
 end
 
+T["parameters: an RPC of sp_executesql (declarations, typed values, PLP strings)"] = function()
+  local function le(n, k)
+    local out = {}
+    for i = 1, k do
+      out[i] = string.char(n % 256)
+      n = math.floor(n / 256)
+    end
+    return table.concat(out)
+  end
+  local nvarchar = "\231\255\255" .. string.rep("\0", 5)
+  local function plp(s)
+    local w = ms.utf16(s)
+    return le(#w, 8) .. (#w > 0 and le(#w, 4) .. w or "") .. le(0, 4)
+  end
+  local function named(n, ti, v)
+    return string.char(#n) .. ms.utf16(n) .. "\0" .. ti .. v
+  end
+  local tx = "\1\2\3\4\5\6\7\8"
+  local rpc = ms.rpc("UPDATE t SET a = @P1 WHERE b = @P2", { 7, "x", true, 1.5, vim.NIL }, tx)
+  eq(
+    u.hex(rpc),
+    u.hex(
+      le(22, 4)
+        .. le(18, 4)
+        .. le(2, 2)
+        .. tx
+        .. le(1, 4)
+        .. "\255\255\10\0\0\0"
+        .. named("@stmt", nvarchar, plp("UPDATE t SET a = @P1 WHERE b = @P2"))
+        .. named(
+          "@params",
+          nvarchar,
+          plp("@P1 bigint, @P2 nvarchar(max), @P3 bit, @P4 float, @P5 nvarchar(max)")
+        )
+        .. named("@P1", "\38\8", "\8" .. le(7, 8))
+        .. named("@P2", nvarchar, plp("x"))
+        .. named("@P3", "\104\1", "\1\1")
+        .. named("@P4", "\109\8", "\8" .. "\0\0\0\0\0\0\248\63")
+        .. named("@P5", nvarchar, string.rep("\255", 8))
+    )
+  )
+end
+
 -- Integration (make it) ---------------------------------------------------------------------
 
 local URL = "mssql://sa:Dbdash_pw1@127.0.0.1:11433/master"
@@ -108,6 +151,28 @@ T["it: types"] = function()
     "string",
     "datetime",
   })
+end
+
+T["it: writes: bound values, conflicts, one transaction"] = function()
+  h.require_it()
+  h.write_roundtrip(
+    URL,
+    "DROP TABLE IF EXISTS dbdash_w",
+    "CREATE TABLE dbdash_w (id int PRIMARY KEY, name nvarchar(50))",
+    "SELECT id, name FROM dbdash_w ORDER BY id"
+  )
+  -- non-ASCII text and a long statement go through as UTF-16 PLP
+  local results = select(
+    2,
+    h.write(URL, {
+      {
+        op = "exec",
+        stmt = "SELECT @P1 AS s, @P2 AS n" .. string.rep(" ", 9000),
+        params = { "中文😀", 2 ^ 40 },
+      },
+    })
+  )
+  eq(results[1].rows[1], { "中文😀", 2 ^ 40 })
 end
 
 T["it: batches, rows, max_rows, errors"] = function()

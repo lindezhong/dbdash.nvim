@@ -1,5 +1,6 @@
 -- Redis driver (:help dbdash-databases): one command per query, tokenized shell-style; replies are
--- mapped to tables by command, with generic fallbacks.
+-- mapped to tables by command, with generic fallbacks. Parameters are more arguments of the
+-- command. Writes are a script (EVAL) that checks and writes at once.
 --
 -- Connects with HELLO 3 (RESP3: maps, doubles, booleans) and falls back to RESP2 + AUTH
 -- for servers that do not know HELLO.
@@ -24,7 +25,14 @@ local M = {
     end,
     null = '""',
   }),
-  capabilities = { tls = true, sql = false, query_language = "redis-command" },
+  capabilities = {
+    tls = true,
+    sql = false,
+    query_language = "redis-command",
+    write = true,
+    transactions = false, -- (MULTI queues commands: no rollback, no reply to check in it)
+    returning = false,
+  },
 }
 
 local NULL = vim.NIL
@@ -467,10 +475,27 @@ function M.connect(info)
   return c
 end
 
+---A parameter as an argument of a command: its text (Redis has no NULL).
+local function argument(i, v)
+  local kind, x = require("dbdash.db.params").kind(v)
+  if kind == "null" then
+    dberr.raise("query", ("parameter %d is NULL: Redis has none"):format(i))
+  elseif kind == "boolean" then
+    return x and "1" or "0"
+  elseif kind == "number" then
+    return ("%.17g"):format(x)
+  end
+  return x
+end
+
 function Conn:execute(query, opts)
   local args = M.tokenize(query)
   if #args == 0 then
     dberr.raise("query", "empty command")
+  end
+  local params = opts.params or {}
+  for i = 1, require("dbdash.db.params").count(params) do
+    args[#args + 1] = argument(i, params[i])
   end
   local cmd = args[1]:upper()
   local max = opts.max_rows or 10000
@@ -511,6 +536,77 @@ end
 function Conn:server_version()
   return self.version
 end
+
+-- A write: KEYS[1] the key; ARGV: "1" for a hash's field (else a string key), the field,
+-- "1" to compare its value with the one read ("2": it was missing), that value, the new
+-- one, the operation. Returns 1 when it wrote, 0 when the row is not as read (an insert:
+-- when it exists).
+local SCRIPT = [[
+local k, hash, f, cmp, old, new, op = KEYS[1], ARGV[1] == '1', ARGV[2], ARGV[3], ARGV[4], ARGV[5], ARGV[6]
+local cur
+if hash then cur = redis.call('HGET', k, f) else cur = redis.call('GET', k) end
+if (cmp == '1' and cur ~= old) or (cmp == '2' and cur) then return 0 end
+if (op == 'insert') == (cur ~= false) then return 0 end
+if op == 'delete' then
+  if hash then redis.call('HDEL', k, f) else redis.call('DEL', k) end
+elseif hash then redis.call('HSET', k, f, new)
+elseif op == 'insert' then redis.call('SET', k, new)
+else redis.call('SET', k, new, 'KEEPTTL') end
+return 1]]
+
+---A write's command (db/write.lua). Tables: `*` the string keys (columns key and value, as
+---GET, MGET and SCAN give them); any other is the hash of that key (columns field and value,
+---as HGETALL gives them). The key is { key = k } or { field = f }; a row and values have
+---value (a row its key column too).
+M.write = {
+  statement = function(op)
+    local hash = op.table ~= "*"
+    local name = hash and "field" or "key"
+    local function only(t, cols, what)
+      for c in pairs(t) do
+        if not vim.tbl_contains(cols, c) then
+          dberr.raise(
+            "query",
+            ("%s: %s has columns %s (table %s)"):format(
+              op.op,
+              what,
+              table.concat(cols, " and "),
+              hash and "a hash's key" or "*: the string keys"
+            )
+          )
+        end
+      end
+    end
+    local key, new
+    if op.op == "insert" then
+      only(op.row, { name, "value" }, "a row")
+      key, new = op.row[name], op.row.value
+    else
+      only(op.key, { name }, "the key")
+      key = op.key[name]
+      if op.op == "update" then
+        only(op.values, { "value" }, "values")
+        new = op.values.value
+      end
+    end
+    if key == nil or key == vim.NIL or (op.op ~= "delete" and (new == nil or new == vim.NIL)) then
+      dberr.raise("query", op.op .. ": Redis has no NULL: give the " .. name .. " and the value")
+    end
+    local cmp, old = "0", ""
+    local original = op.original and op.original.value
+    if original == vim.NIL then
+      cmp = "2"
+    elseif original ~= nil then
+      cmp, old = "1", original
+    end
+    local params = hash and { op.table, "1", key } or { key, "0", "" }
+    vim.list_extend(params, { cmp, old, new == nil and "" or new, op.op })
+    return "EVAL " .. M.dialect.quote_string(SCRIPT) .. " 1", params
+  end,
+  affected = function(rs)
+    return tonumber(rs.rows[1] and rs.rows[1][1]) or 0
+  end,
+}
 
 -- database.options: none (dbdash.db.options)
 M.options = {}

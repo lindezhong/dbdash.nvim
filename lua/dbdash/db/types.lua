@@ -37,12 +37,14 @@
 ---@field returning boolean?
 
 ---@class dbdash.db.WriteSpec how db/write.lua writes through a driver
----@field placeholder fun(i: integer): string the i-th parameter in a statement (SQL)
+---@field placeholder (fun(i: integer): string)? the i-th parameter in a statement (SQL)
 ---@field begin string? the statements of a transaction (default BEGIN, COMMIT, ROLLBACK)
 ---@field commit string?
 ---@field rollback string?
 ---@field statement (fun(op: dbdash.db.WriteOp): string, any[])? a driver without SQL: its
 ---  statement and params of an operation
+---@field affected (fun(rs: dbdash.db.ResultSet): integer)? the rows an insert, update or
+---  delete wrote, from its result (default: the result's affected, else its rows)
 
 ---@class dbdash.db.Driver a data source (ARCHITECTURE.md#data-sources): it has connect (a
 ---  database, queried on every tick by db/driver.lua's producer) or produce (a source that
