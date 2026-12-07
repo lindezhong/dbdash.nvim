@@ -431,6 +431,11 @@ end
 ---(Re)start the panel's source: a new run (the old one, if any, stops first).
 function Panel:start()
   self:stop_run("restarted")
+  if self.cfg.query.none then -- no query (a form's): its result is empty, nothing runs
+    local run = self:new_run(nil, nil, "refresh")
+    self:settle(run, nil, require("dbdash.db.resultset").new({}, {}))
+    return
+  end
   local gen = self.gen
   local feed = {
     queue = {},

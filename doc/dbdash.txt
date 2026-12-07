@@ -885,8 +885,17 @@ Elements                                                 *dbdash-css-elements*
                      result row; .<row threshold class>) > cell[column]
                      [value] (.null, .<threshold class>, .changed);
                      row-number, footer
+        table        rows' classes: .group (.collapsed), .new, .deleted,
+                     .error; cells': .dirty, .error, .merged
         lines        > line (one per result row; .<highlight class>);
                      line-number: the lines' numbers
+        form         > fieldset > legend; field[name][type] > label,
+                     input (.placeholder), message; output > label,
+                     input; button[op]; status (.info, .error). A
+                     field's states are pseudo-classes: :valid,
+                     :invalid, :user-invalid, :required, :optional,
+                     :disabled, :enabled, :checked, :read-only
+                     (|dbdash-chart-form|)
   note, warning      notes ("… 3 more rows") and warnings
 
 A dialog (|dbdash-dialog|) is a document of its own: dialog > body,
@@ -1128,6 +1137,7 @@ left out.
   graph      nodes and the links between them    source, target_column
   text       rows as lines of text               column_list
   table      rows as a table                     column_list
+  form       fields one fills in and writes      fields
 
 Fields of every chart:
 
@@ -1312,9 +1322,10 @@ Renderers                                                      *dbdash-styles*
   boxplot    boxdraw, vertical
   heatmap    halfblock, block
   pie        bar, circle                        (circle: canvas)
-  table      box
+  table      box, record
   stat       big
   text       plain
+  form       fields
 
 Pick them with the `renderer` and `canvas` properties of the `chart`
 element, for one panel, a dashboard or (setup) every dashboard: >lua
@@ -3090,6 +3101,80 @@ their tooltip (`gh`). On an editable
 table's cells `e` edits; the dashboard's export is `e` elsewhere.
 Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`.
 Example: the to-do list of `example/dashboards/writing.yaml`.
+
+------------------------------------------------------------------------------
+Form                                                      *dbdash-chart-form*
+
+Fields one fills in, written by the form's buttons to the panel's database
+(HTML's <form>). A form needs no query: without one nothing runs. With one,
+its first row fills the fields (a column by a field's name): a row to
+update, which a link of another panel picks (`{ set = { id = "{{ row.id
+}}" } }` on a table's row, the form's query `WHERE id = {{ args.id }}`).
+What it writes is the panel's `edit` (|dbdash-write|): `edit.table` (an
+insert, an update, a delete), its rows found by `edit.key`; `edit.handler`
+writes them instead. >yaml
+  edit: { table: items, key: id }
+  show:
+    type: form
+    fields:
+      - { name: id, type: hidden }
+      - { name: task, label: Task, required: true, maxlength: 80 }
+      - { name: qty, type: number, min: 1, step: 1, default: 1 }
+      - { type: button, label: Save, op: update }
+<
+Fields:
+  fields          a list; each item has a `type` (default text):
+                  text, textarea, password, number, range, date, time,
+                  datetime-local, email, url, select, checkbox, radio,
+                  hidden: a field (below); output: a value computed from
+                  the others (`value`, a template over `fields`: `{{
+                  fields.qty * fields.price }}`); fieldset: `legend` and
+                  `fields`, a group; button (below)
+  empty           what an empty field writes: null (default) or ""
+  after           `{ refresh: [<panel id>, ...], keep, message }`: after
+                  a write those panels query again, the form shows its
+                  query's row (or its defaults) again unless `keep: true`,
+                  `message` its status line (default: "Save: 1 row")
+
+A field: `name` (its column; `user[name]` builds a document, `items[0][qty]`
+a list in one, `tags[]` a list of every field of the name), `label`,
+`default`, `placeholder`, `readonly`, `disabled` (not written), `hidden`
+(a template over `fields`: true hides it), and the checks HTML's
+constraint validation makes: `required`, `min`, `max` and `step` (numbers;
+`min` and `max` for dates and times too), `minlength`, `maxlength`,
+`pattern` (an ECMAScript regex of the whole value; `title` its message),
+email and url their formats. A select or radio has `options`: values, `{
+value, label }`, `{ group, options }` (HTML's <optgroup>); a select with
+`multiple: true` writes a list. A checkbox writes true, unchecked
+`unchecked` (default false). Number and range values are numbers, dates
+`YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`.
+
+A button: `label` and `op`: insert, update (its row by `edit.key`, and
+only if it still has the values the query read: else a conflict), delete,
+exec (`stmt` in the database's language with its placeholders, `params`
+the fields bound to them), reset; or a link: `set`, `open`, `url`
+(|dbdash-links|, with `fields`). `confirm: true` shows the statement in a
+dialog first, `message` the status after it, `returning: { id: args.id }`
+sets arguments from what an insert returns.
+
+Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` on a
+field edits it (a dialog: the value on a line, `\n` a newline; an option
+picked; a checkbox toggled), `<Space>` toggles a checkbox or takes the next
+option, `<CR>` on a button presses it, `<C-s>` submits (its first button
+that writes), `<C-r>` resets. A write needs the fields it writes valid (a
+delete its key, a statement its params): else nothing is written and their
+messages show (a field shows its message once it changed: touched). An
+error the database gives is the field's it names (`NOT NULL constraint
+failed: items.task`; its errors), else the status line's. What one typed
+is the panel's view state, kept across its queries.
+
+Elements: `form > fieldset > legend`, `field[name][type]` (`:valid`,
+`:invalid`, `:user-invalid`: invalid once changed or submitted, `:required`,
+`:optional`, `:disabled`, `:enabled`, `:checked`, `:read-only`; `.hidden`)
+with `label`, `input` (`.placeholder`) and
+`message`, `output`, `button` (`:focus`), `status` (`.info`, `.error`).
+Renderer: `fields` (a line per field: its label, its value, its message).
+Example: `example/charts/form.yaml`.
 
 ------------------------------------------------------------------------------
 Chart types of your own                            *dbdash-charts-your-own*

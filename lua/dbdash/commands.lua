@@ -836,8 +836,9 @@ local GLOBAL = {
 }
 
 ---The template variables of a link at an element (ARCHITECTURE.md#events): `node` (its
----attributes, value, text, tag), `row` (the cells of the row it is in: column -> text) and
----`args` (the values of its panel's arguments, else the dashboard's).
+---attributes, value, text, tag), `row` (the cells of the row it is in: column -> text),
+---`fields` (the values of the form it is in) and `args` (the values of its panel's
+---arguments, else the dashboard's).
 function M.link_vars(d, ev)
   local map = require("dbdash.util.map")
   local n = ev.target
@@ -877,6 +878,17 @@ function M.link_vars(d, ev)
   local vars = map.new()
   map.set(vars, "node", node)
   map.set(vars, "row", row)
+  local f = n
+  while f and f.tag ~= "form" do
+    f = f.parent
+  end
+  if f and f.data and f.data.values then -- in a form: its values (charts/form/content.lua)
+    map.set(
+      vars,
+      "fields",
+      require("dbdash.render.charts.form.content").template_fields(f.data.values)
+    )
+  end
   map.set(vars, "args", R.freeze(amap, "args"))
   return vars
 end
@@ -1007,6 +1019,20 @@ function M.undo_edit(d, p, node)
 end
 function M.write_edits(d, p)
   require("dbdash.view.edits").write(d, p)
+end
+
+-- Filling in a form (view/form.lua): its chart type's actions call these.
+function M.form_edit(d, p, field)
+  require("dbdash.view.form").edit(d, p, field)
+end
+function M.form_toggle(d, p, field)
+  require("dbdash.view.form").toggle(d, p, field)
+end
+function M.form_press(d, p, item, ev)
+  require("dbdash.view.form").press(d, p, item, ev)
+end
+function M.form_reset(d, p)
+  require("dbdash.view.form").reset(d, p)
 end
 
 ---A global action (an `action` event that reached the document's root): its command.

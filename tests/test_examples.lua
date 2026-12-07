@@ -70,7 +70,7 @@ local function run_example(f)
       goto continue
     end
     local rs = assert(p.state.result, f .. ": no result")
-    eq(rs.row_count > 0, true)
+    eq(rs.row_count > 0 or p.cfg.query.none == true, true) -- (a form may have no query)
     -- in the dashboard's realm (its config's runtimepath: example/extend has its own types)
     local out = render.render(rs, p.cfg.show, { width = 100, height = 30, realm = d.realm })
     for _, hl in ipairs(out.hl) do

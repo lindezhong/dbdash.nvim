@@ -22,8 +22,10 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   parcats (rows' paths through categories), chord (flows between nodes round a ring),
   parallel (each row as a line across measures), sankey (flows between nodes), graph
   (nodes and their links), text (the result as plain text, e.g. log lines or a command's
-  output; or Markdown or code, highlighted by treesitter), each with alternative renderers
-  (braille / block canvases, vertical bars, round pie, ...).
+  output; or Markdown or code, highlighted by treesitter), form (fields checked as HTML
+  checks them, written to the panel's database by its buttons), each with alternative
+  renderers (braille / block canvases, vertical bars, round pie, a table's rows as
+  records, ...). Tables page, filter, sort, group and edit their rows where they are.
 - **Numbers, legends and axes**, the same in every chart: units (bytes, bits, durations,
   rates, percent, currency, ...) with decimals and a text for no value, value mappings
   (values, ranges, patterns, NULL), Grafana's reducers, legends as a list or a table of

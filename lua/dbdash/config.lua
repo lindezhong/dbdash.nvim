@@ -26,6 +26,7 @@ local nn = require("dbdash.util.null").nn
 ---@field max_rows integer
 ---@field timeout integer?
 ---@field args dbdash.ArgSpec[]
+---@field none boolean? no query (a chart that may have none: a form): its result is empty
 
 ---@class dbdash.Config
 ---@field path string absolute path of the YAML file

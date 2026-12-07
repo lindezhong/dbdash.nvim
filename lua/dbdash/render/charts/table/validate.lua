@@ -9,8 +9,8 @@ local checks = {
 
 local M = {
   name = "chart table",
-  checks = "the tables' show.paging, show.filters, show.group_by and show.merge",
-  after = { "chart" },
+  checks = "the tables' show.paging, show.filters, show.group_by, show.merge; edit.key",
+  after = { "chart", "dashboard" },
   validate = function(cfg, ctx)
     for _, p in ipairs(cfg.panels) do
       if p.show.type == "table" then
@@ -19,6 +19,10 @@ local M = {
           if not ok then
             ctx:fail(p.prefix .. "show." .. f, "%s", err)
           end
+        end
+        -- its rows are edited where they are found by edit.key
+        if p.edit and p.edit.table and not p.edit.key then
+          ctx:fail(p.prefix .. "edit.key", "a table's rows are found by edit.key: its columns")
         end
       end
     end

@@ -155,6 +155,72 @@ properties:
 additionalProperties: false
 
 definitions:
+  form_item:
+    type: object
+    description: "A form's field, output, fieldset or button."
+    properties:
+      type:
+        enum: [text, textarea, password, number, range, date, time,
+               datetime-local, email, url, select, checkbox, radio, hidden,
+               output, fieldset, button]
+        default: text
+      name:
+        type: string
+        description: "Its column; user[name], items[0][qty], tags[] nest."
+      label: { type: string }
+      default: { description: "Its value at first." }
+      placeholder: { type: string }
+      readonly: { type: boolean }
+      disabled: { type: boolean, description: "Not written." }
+      required: { type: boolean }
+      min: { description: "A number, date or time at least." }
+      max: { description: "A number, date or time at most." }
+      step: { type: number }
+      minlength: { type: integer, minimum: 0 }
+      maxlength: { type: integer, minimum: 0 }
+      pattern:
+        type: string
+        description: "An ECMAScript regex of the whole value."
+      title: { type: string, description: "The pattern's message." }
+      hidden:
+        type: string
+        description: "A template over fields: true hides it."
+      multiple: { type: boolean, description: "A select of several." }
+      unchecked: { description: "What an unchecked checkbox writes." }
+      options:
+        description: >-
+          A select's or radio's: values, { value, label }, { group,
+          options }.
+        type: array
+      value:
+        type: string
+        description: "An output's: a template over fields."
+      legend: { type: string, description: "A fieldset's." }
+      fields:
+        type: array
+        description: "A fieldset's items."
+        items: { $ref: "#/definitions/form_item" }
+      op:
+        enum: [insert, update, delete, exec, reset]
+        description: "What a button does (edit.table, edit.key)."
+      stmt: { type: string, description: "exec: a statement." }
+      params:
+        type: array
+        items: { type: string }
+        description: "exec: the fields bound to its placeholders."
+      confirm:
+        type: boolean
+        description: "The statement shown in a dialog first."
+      message: { type: string, description: "The status after it." }
+      returning:
+        type: object
+        description: "Returned columns to arguments: { id: args.id }."
+        additionalProperties: { type: string }
+      set: { type: object, description: "A link: arguments to set." }
+      open: { type: string, description: "A link: a dashboard to open." }
+      args: { type: object, description: "A link's arguments of open." }
+      url: { type: string, description: "A link: a URL to open." }
+    additionalProperties: false
   span_op:
     enum: ["=", "!=", "=~", "!~"]
     default: "="
@@ -800,6 +866,7 @@ definitions:
           - sankey
           - graph
           - text
+          - form
         default: table
       title:
         type: string
@@ -1672,6 +1739,32 @@ definitions:
         additionalProperties:
           type: string
           pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+      fields:
+        type: array
+        description: >-
+          form: its fields (:help dbdash-chart-form): each a type (text,
+          textarea, password, number, range, date, time, datetime-local,
+          email, url, select, checkbox, radio, hidden, output, fieldset,
+          button) and its attributes.
+        items: { $ref: "#/definitions/form_item" }
+      empty:
+        enum: ["null", ""]
+        description: "form: what an empty field writes (default null)."
+      after:
+        type: object
+        additionalProperties: false
+        description: "form: after a write (:help dbdash-chart-form)."
+        properties:
+          refresh:
+            type: array
+            items: { type: string }
+            description: "Panels (ids) that query again."
+          keep:
+            type: boolean
+            description: "The values typed stay (default: the form again)."
+          message:
+            type: string
+            description: "The status line after a write."
       group_by:
         description: >-
           table: rows of the same value of a column together under a head
@@ -2005,7 +2098,6 @@ definitions:
     description: >-
       What of the panel's rows may change and how its changes are written
       (:help dbdash-write).
-    dependentRequired: { table: [key] }
     properties:
       table:
         type: string

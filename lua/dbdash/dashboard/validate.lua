@@ -77,11 +77,16 @@ local function query(ctx, p)
   local prefix = p.prefix
   local optional = require("dbdash.db").driver(p.database.type, ctx.realm).query_optional
   local q = p.raw.query
-  if optional and nn(q) == nil then
+  -- a chart that may have no query (a form): without one, nothing runs (`none`)
+  local show = nn(p.raw.show)
+  local tname = type(show) == "table" and nn(show.type) or nil
+  local chart = type(tname) == "string" and require("dbdash.render.registry").type(tname, ctx.realm)
+  local none = nn(q) == nil and chart and chart.query_optional and not optional
+  if (optional or none) and nn(q) == nil then
     q = map.new()
   end
   q = ctx:expect(prefix .. "query", q, "map")
-  local sql = ctx:expect(prefix .. "query.sql", q.sql, "string", optional) or ""
+  local sql = ctx:expect(prefix .. "query.sql", q.sql, "string", optional or none) or ""
   local sp = ctx.pos[prefix .. "query.sql"]
   local transform = ctx:expect(prefix .. "query.transform", q.transform, "string", true)
   local tp = ctx.pos[prefix .. "query.transform"]
@@ -96,6 +101,7 @@ local function query(ctx, p)
       or DEFAULTS.max_rows,
     timeout = ctx:duration(prefix .. "query.timeout", q.timeout),
     args = p.args, -- its own arguments ([args])
+    none = none or nil,
   }
 end
 
@@ -123,9 +129,6 @@ local function edit(ctx, p)
     if not ok then
       ctx:fail(path .. ".key", "'%s.key' must be a column or a list of columns", path)
     end
-  end
-  if tbl and not key then
-    ctx:fail(path .. ".key", "'%s.table' needs '%s.key': the columns that find a row", path, path)
   end
   local insert = ctx:expect(path .. ".insert", e.insert, "boolean", true)
   local delete = ctx:expect(path .. ".delete", e.delete, "boolean", true)

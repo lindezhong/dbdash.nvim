@@ -198,6 +198,13 @@ local SHARED = {
   edit = true, -- the panel's edit (dashboard/validate.lua sets it)
   edits = true, -- its staged edits (Panel:show_config: dashboard/edits.lua)
   collapsed = true, -- a table's groups closed, the view's (za: p.style)
+  -- a form's view state (view/form.lua: p.style)
+  values = true,
+  touched = true,
+  checked = true,
+  errors = true,
+  options = true,
+  status = true,
 }
 
 T["every show field a chart reads is in the schema and in its type's help section"] = function()

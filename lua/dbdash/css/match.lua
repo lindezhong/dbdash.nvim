@@ -2,6 +2,51 @@
 -- against the node, the others against its ancestors (descendant combinator).
 local M = {}
 
+-- A form control's states (HTML's pseudo-classes): from its attributes, set by its content
+-- (charts/form/content.lua: validity, touched, required, disabled, readonly, checked).
+local STATE = {
+  valid = function(n)
+    return n.attrs.validity == "valid"
+  end,
+  invalid = function(n)
+    return n.attrs.validity == "invalid"
+  end,
+  -- invalid once one changed it, or tried to submit it (HTML's :user-invalid)
+  ["user-invalid"] = function(n)
+    return n.attrs.validity == "invalid" and n.attrs.touched ~= nil
+  end,
+  required = function(n)
+    return n.attrs.required ~= nil
+  end,
+  optional = function(n)
+    return n.attrs.validity ~= nil and n.attrs.required == nil
+  end,
+  disabled = function(n)
+    return n.attrs.disabled ~= nil
+  end,
+  enabled = function(n)
+    return n.attrs.validity ~= nil and n.attrs.disabled == nil
+  end,
+  checked = function(n)
+    return n.attrs.checked ~= nil
+  end,
+  ["read-only"] = function(n)
+    return n.attrs.readonly ~= nil
+  end,
+}
+
+-- The pseudo-classes known (the parser rejects others).
+M.PSEUDO = {
+  ["first-child"] = true,
+  ["last-child"] = true,
+  focus = true,
+  ["focus-within"] = true,
+  ["nth-child"] = true,
+}
+for name in pairs(STATE) do
+  M.PSEUDO[name] = true
+end
+
 ---Does a compound selector match the node?
 ---@param c dbdash.css.Compound
 ---@param n dbdash.dom.Node
@@ -43,6 +88,10 @@ function M.compound(c, n)
         f = f.parent
       end
       if not f then
+        return false
+      end
+    elseif STATE[p.name] then
+      if not STATE[p.name](n) then
         return false
       end
     elseif p.name == "nth-child" then

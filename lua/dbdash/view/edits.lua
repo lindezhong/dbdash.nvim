@@ -130,7 +130,7 @@ function M.preview(p, ops)
   local lines = {}
   local ok, driver = pcall(require("dbdash.db").prepare, p.cfg.database.url, p:query_opts())
   local caps = ok and driver.capabilities or {}
-  if p.cfg.edit.handler or not (ok and caps.write and driver.write) then
+  if (p.cfg.edit and p.cfg.edit.handler) or not (ok and caps.write and driver.write) then
     for _, op in ipairs(ops) do
       lines[#lines + 1] = vim.inspect(op, { newline = " ", indent = "" })
     end

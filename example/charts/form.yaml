@@ -1,0 +1,94 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Forms (:help dbdash-chart-form): fields filled in with keys, checked as HTML checks them,
+# written by buttons to the panel's database (edit.table; rows found by edit.key). The
+# "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
+# query reads it and fills its fields.
+# Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
+# the table, <CR> to edit it on the right.
+
+title: "Tasks"
+description: |
+  A form adds tasks (`<CR>` edits a field, `<Space>` toggles, `<C-s>` writes); `<CR>` on a
+  task in the table opens it in the form beside it, to save or delete.
+
+database:
+  url: "sqlite://.form-example.db" # next to this file (a file: the writes stay)
+  options: { create: true }
+
+args:
+  - { name: id, type: int, default: 1, description: "The task the edit form shows." }
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - id: tasks
+    query:
+      sql: |
+        CREATE TABLE IF NOT EXISTS tasks (
+          id INTEGER PRIMARY KEY, task TEXT NOT NULL, kind TEXT, qty INTEGER,
+          price REAL, due TEXT, done INTEGER, note TEXT);
+        INSERT OR IGNORE INTO tasks VALUES
+          (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL);
+        SELECT id, task, kind, qty, due, done FROM tasks ORDER BY id
+    show:
+      title: "Tasks"
+      description: "Every task; `<CR>` on one edits it in the form beside it."
+    keys:
+      "table row": { "<CR>": { set: { id: "{{ row.id }}" } } }
+
+  - id: add
+    edit: { table: tasks }
+    show:
+      type: form
+      title: "Add a task"
+      description: "Fields checked as HTML checks them; `<C-s>` adds the task."
+      fields:
+        - { name: task, label: Task, required: true, maxlength: 40, placeholder: "what to do" }
+        - name: kind
+          type: select
+          options:
+            - { group: Work, options: [work, meeting] }
+            - { group: Home, options: [{ value: home, label: "at home" }] }
+          default: work
+        - { name: qty, type: number, min: 1, step: 1, default: 1 }
+        - { name: price, type: number, min: 0, step: 0.01, default: 0 }
+        - { name: total, type: output, value: "{{ fields.qty * fields.price }}" }
+        - type: fieldset
+          legend: When
+          fields:
+            - { name: due, type: date, min: "2026-01-01" }
+            - { name: done, type: checkbox, unchecked: 0 }
+        - { name: note, type: textarea, minlength: 3, hidden: "{{ fields.kind == 'meeting' }}" }
+        - name: tags
+          type: select
+          multiple: true
+          options: [urgent, later]
+          disabled: true # (shown, not written)
+        - { type: button, label: Add, op: insert, returning: { id: args.id } }
+        - { type: button, label: Clear, op: reset }
+      empty: "null"
+      after: { refresh: [tasks], message: "Added." }
+
+  - id: edit
+    query:
+      sql: "SELECT id, task, qty, done FROM tasks WHERE id = {{ args.id }}"
+    edit: { table: tasks, key: id }
+    show:
+      type: form
+      title: "Edit task {{ args.id }}"
+      description: "The task the table picked: Save writes it back, Delete asks first."
+      fields:
+        - { name: id, type: hidden }
+        - { name: task, required: true, pattern: "\\S.*", title: "not blank" }
+        - { name: qty, type: range, min: 1, max: 10 }
+        - { name: done, type: checkbox }
+        - { type: button, label: Save, op: update }
+        - { type: button, label: Delete, op: delete, confirm: true }
+        - type: button
+          label: Done
+          op: exec
+          stmt: "UPDATE tasks SET done = 1 WHERE id = ?"
+          params: [id]
+      after: { refresh: [tasks], keep: true }

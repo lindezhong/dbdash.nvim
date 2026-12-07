@@ -63,6 +63,8 @@ end
 ---  one of the name (args/validate.lua)
 ---@field paging (fun(show: table): dbdash.render.Paging?)? its pages: the argument of the
 ---  page, the size, a count query (dashboard/panel.lua runs it, rs.paging tells)
+---@field query_optional boolean? its panels may have no query (a form): their result is
+---  empty, nothing runs
 ---@field keys table<string, table>? its default key sheet (the UA origin's; css/keys.lua)
 ---@field actions table<string, fun(ev: dbdash.events.Event)>? its actions by name: listeners
 ---  of the `action` event on its charts' nodes (ARCHITECTURE.md#events)
