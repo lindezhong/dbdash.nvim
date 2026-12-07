@@ -3052,7 +3052,9 @@ A cell whose value is not the one its row had in the result before is
 had. Rows are the same row by their `edit.key` (|dbdash-write|), else by
 their place. Each cell is an element under the cursor: keys and links
 (|dbdash-links|) act on it (`node.value`, `node.column`, `row.<column>`:
-the values as read).
+the values as read). A table whose header scrolled above the window's top
+shows it in the window's 'winbar' while the cursor is in the table (CSS
+position: sticky); elsewhere the winbar is what it was.
 
                                                         *dbdash-table-groups*
 With `group_by` the rows of a value of its column are together, the groups

@@ -1,6 +1,7 @@
 -- A table's pages and filters (show.paging, show.filters): arguments the table defines, its
 -- keys set them and the panel queries again; the count query runs with the query, on its
--- connection, when an argument but the page changed (and on a refresh).
+-- connection, when an argument but the page changed (and on a refresh). Its groups' keys,
+-- its sticky header.
 local sched = require("dbdash.dashboard")
 local eq = MiniTest.expect.equality
 
@@ -196,6 +197,34 @@ T["za opens and closes a group, zM and zR all of them"] = function()
   eq(heads(), { "▸ odd (3)|5", "▸ even (3)|6" })
   press(d, "cell", "▸ odd (3)", "zR", true)
   eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
+end
+
+T["a table's header scrolled out of view is the winbar while the cursor is in it"] = function()
+  local lines = vim.list_slice(CONFIG, 1, 6)
+  lines[4] = '  sql: "' .. ROWS:match("^(.-){%%") .. ' ORDER BY i"'
+  local d = start(lines)
+  local win = vim.fn.bufwinid(d.buf)
+  vim.api.nvim_set_current_win(win)
+  eq(vim.wo[win].winbar, "")
+  -- the header's line, then rows: scrolled past it, the cursor on a row
+  local n = vim.api.nvim_buf_line_count(d.buf)
+  vim.api.nvim_win_set_cursor(win, { n - 3, 0 })
+  vim.cmd("normal! zt")
+  require("dbdash.view.sticky").update(d)
+  local bar = vim.wo[win].winbar
+  eq(bar:find("kind", 1, true) ~= nil and bar:find("%#", 1, true) ~= nil, true)
+  -- back at the top: the header is in view, the winbar as it was
+  vim.cmd("normal! gg")
+  require("dbdash.view.sticky").update(d)
+  eq(vim.wo[win].winbar, "")
+end
+
+T["winbar: highlights as %#Group#, % escaped"] = function()
+  local sticky = require("dbdash.view.sticky")
+  eq(
+    sticky.winbar({ line = "│ a% │ b │", spans = { { 4, 6, "H" } } }, 2),
+    "  │ %#H#a%%%* │ b │"
+  )
 end
 
 T["config: paging and filters name arguments; one declared must be of the type"] = function()

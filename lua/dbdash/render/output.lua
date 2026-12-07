@@ -32,8 +32,14 @@ function M.stack(parts)
     -- the rows of elements inside a part (a table's rows, a text's lines) move with it
     for _, h in ipairs(part.hits or {}) do
       out.hits = out.hits or {}
-      out.hits[#out.hits + 1] =
-        { row_s = h.row_s + off, row_e = h.row_e + off, x = h.x, width = h.width, node = h.node }
+      out.hits[#out.hits + 1] = {
+        row_s = h.row_s + off,
+        row_e = h.row_e + off,
+        x = h.x,
+        width = h.width,
+        node = h.node,
+        sticky = h.sticky,
+      }
     end
   end
   return out
@@ -60,6 +66,7 @@ function M.beside(parts, width, gap)
           x = at + x,
           width = math.min(h.width or width, width - x),
           node = h.node,
+          sticky = h.sticky,
         }
       end
     end

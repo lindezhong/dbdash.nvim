@@ -65,6 +65,7 @@ function M.fragment(frag)
         x = left + x,
         width = math.max(0, math.min(h.width or inner_w, inner_w - x)),
         node = h.node,
+        sticky = h.sticky,
       }
     end
     top = top + #part.lines
@@ -104,6 +105,7 @@ end
 ---@field x integer
 ---@field width integer
 ---@field node dbdash.dom.Node
+---@field sticky { line: string, spans: table[] }? a header kept in view (view/sticky.lua)
 
 ---The display list of a view: layers with their position (cells), in painting order.
 ---@return dbdash.paint.DisplayList
@@ -132,6 +134,7 @@ function M.view(tree)
         x = l.x + h.x,
         width = h.width,
         node = h.node,
+        sticky = h.sticky,
       }
     end
   end

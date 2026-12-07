@@ -100,6 +100,7 @@ function M.render_view(d, width, height)
       x = h.x,
       width = h.width,
       node = h.node,
+      sticky = h.sticky,
     }
   end
   d.doc.updating = false
@@ -161,6 +162,7 @@ function M.redraw(d)
   buffer.draw(d.buf, lines, hl)
   vim.b[d.buf].dbdash_regions = d.regions
   M.update_status(d)
+  require("dbdash.view.sticky").update(d)
 end
 
 ---A status `text` placed in `slot` (buffer row, window columns: `start` of the line,
@@ -317,6 +319,7 @@ local function attach(d, o)
     end
   end)
   buffer.apply_keys(d.buf, d)
+  require("dbdash.view.sticky").attach(d) -- a table's header in the winbar when scrolled
   if not o.no_show then
     show_in(d.buf, o.win, o.open)
   end

@@ -17,7 +17,8 @@
 --   cell    padding, width, height, white-space (nowrap: one line), word-break
 --           (break-all: wrap anywhere), vertical-align, text-overflow, color;
 --           cell[column=name], cell.null { content: "NULL" }, cell.<threshold class>
--- A cell still longer than its height ends with text-overflow.
+-- A cell still longer than its height ends with text-overflow. The table's rows under its
+-- header are its region (hits), the header line its sticky header (view/sticky.lua).
 local W = require("dbdash.util.width")
 
 local M = { name = "box" }
@@ -232,6 +233,9 @@ local function draw_header(t, cell)
       local line, spans
       line, spans, xs = row_line(t, texts, hgroups, vbar)
       add(t, line, spans)
+      if k == 1 then -- the header line a sticky header shows (the winbar's: view/sticky.lua)
+        t.sticky = { line = line, spans = spans }
+      end
     end
     for c, col in ipairs(t.cols) do -- each header an element under the cursor
       if col.header_node then
@@ -404,6 +408,25 @@ local function draw_body(t, row_nodes, show_lines)
   return hits
 end
 
+---The table's width on its rows' regions, and the table's own region: its rows under its
+---header, the header line its sticky header (view/sticky.lua).
+local function table_region(t, hits, body_s, tnode)
+  if #t.lines <= body_s then
+    return
+  end
+  local width = 0
+  for _, l in ipairs(t.lines) do
+    width = math.max(width, W.width(l))
+  end
+  for _, h in ipairs(hits) do
+    if not h.x then
+      h.x, h.width = 0, width
+    end
+  end
+  hits[#hits + 1] =
+    { row_s = body_s, row_e = #t.lines - 1, x = 0, width = width, node = tnode, sticky = t.sticky }
+end
+
 ---The columns with their widths and heights (the first row's cells) and header colors.
 local function columns(tnode, row_nodes, header_nodes)
   local style, hl = require("dbdash.css.style"), require("dbdash.css.hl")
@@ -482,7 +505,9 @@ function M.render(rs, show, ctx)
   local n = #t.cols
   fit(t.widths, math.max(ctx.width - overhead_of(n), MIN_COL * n), t.cols, t.data_w)
   draw_header(t, cell)
+  local body_s = #t.lines
   local hits = draw_body(t, row_nodes, css:get("rule").display ~= "none")
+  table_region(t, hits, body_s, tnode)
   local pg = tnode.data.paging
   if pg then -- the page (show.paging): "page 2 of 10 (487 rows)", "page 2"
     local text = ("page %d"):format(pg.page)
