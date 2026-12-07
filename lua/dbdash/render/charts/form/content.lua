@@ -160,7 +160,7 @@ local function item_fields(it, b)
   if it.type == "button" then
     return {
       text = it.label,
-      attrs = { op = it.op, tabindex = "0", label = it.label },
+      attrs = { op = it.op, tabindex = tostring(nn(r.tabindex) or 0), label = it.label },
       data = { item = it },
     }
   end
@@ -168,7 +168,7 @@ local function item_fields(it, b)
   local attrs = { name = it.name, type = it.type }
   local classes = {}
   if it.type ~= "output" then
-    attrs.tabindex = "0"
+    attrs.tabindex = tostring(nn(r.tabindex) or 0) -- (a positive one first: HTML's order)
     for _, k in ipairs({ "required", "disabled", "readonly" }) do
       if nn(r[k]) == true then
         attrs[k] = ""

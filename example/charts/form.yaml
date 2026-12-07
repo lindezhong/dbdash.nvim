@@ -65,7 +65,7 @@ panels:
                 ('meeting', 'Room 2'), ('home', 'kitchen'))
               SELECT room FROM rooms WHERE kind = ? ORDER BY room
             params: [kind]
-        - { name: qty, type: number, min: 1, step: 1, default: 1 }
+        - { name: qty, type: number, min: 1, step: 1, default: 1, tabindex: 1 }
         - { name: price, type: number, min: 0, step: 0.01, default: 0, autocomplete: false }
         - { name: total, type: output, value: "{{ fields.qty * fields.price }}" }
         - type: fieldset
@@ -83,6 +83,8 @@ panels:
         - { type: button, label: Clear, op: reset }
       empty: "null"
       after: { refresh: [tasks], message: "Added." }
+    style:
+      form: { grid-template-columns: 2 } # its fields in two columns
 
   - id: edit
     query:

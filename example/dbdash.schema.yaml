@@ -181,6 +181,9 @@ definitions:
       default: { description: "Its value at first." }
       placeholder: { type: string }
       readonly: { type: boolean }
+      tabindex:
+        type: integer
+        description: "Its place in <Tab>'s order (positive ones first)."
       disabled: { type: boolean, description: "Not written." }
       required: { type: boolean }
       min: { description: "A number, date or time at least." }

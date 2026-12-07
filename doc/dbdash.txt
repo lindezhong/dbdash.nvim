@@ -3138,7 +3138,8 @@ Fields:
 
 A field: `name` (its column; `user[name]` builds a document, `items[0][qty]`
 a list in one, `tags[]` a list of every field of the name), `label`,
-`default`, `placeholder`, `readonly`, `disabled` (not written), `hidden`
+`default`, `placeholder`, `readonly`, `disabled` (not written), `tabindex`
+(its place in `<Tab>`'s order: positive ones first, as HTML's), `hidden`
 (a template over `fields`: true hides it), and the checks HTML's
 constraint validation makes: `required`, `min`, `max` and `step` (numbers;
 `min` and `max` for dates and times too), `minlength`, `maxlength`,
@@ -3179,7 +3180,9 @@ Elements: `form > fieldset > legend`, `field[name][type]` (`:valid`,
 `:optional`, `:disabled`, `:enabled`, `:checked`, `:read-only`; `.hidden`)
 with `label`, `input` (`.placeholder`) and
 `message`, `output`, `button` (`:focus`), `status` (`.info`, `.error`).
-Renderer: `fields` (a line per field: its label, its value, its message).
+Renderer: `fields` (a line per field: its label, its value, its message;
+`form { grid-template-columns: 2 }` puts the fields in two equal columns,
+a fieldset, the buttons and the status a whole row each).
 Example: `example/charts/form.yaml`.
 
 ------------------------------------------------------------------------------

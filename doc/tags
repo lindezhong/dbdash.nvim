@@ -219,6 +219,7 @@ dbdash-schema-form_item.returning	dbdash-schema.txt	/*dbdash-schema-form_item.re
 dbdash-schema-form_item.set	dbdash-schema.txt	/*dbdash-schema-form_item.set*
 dbdash-schema-form_item.step	dbdash-schema.txt	/*dbdash-schema-form_item.step*
 dbdash-schema-form_item.stmt	dbdash-schema.txt	/*dbdash-schema-form_item.stmt*
+dbdash-schema-form_item.tabindex	dbdash-schema.txt	/*dbdash-schema-form_item.tabindex*
 dbdash-schema-form_item.title	dbdash-schema.txt	/*dbdash-schema-form_item.title*
 dbdash-schema-form_item.type	dbdash-schema.txt	/*dbdash-schema-form_item.type*
 dbdash-schema-form_item.unchecked	dbdash-schema.txt	/*dbdash-schema-form_item.unchecked*

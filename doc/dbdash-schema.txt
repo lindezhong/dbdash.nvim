@@ -240,6 +240,11 @@ configs (|dbdash-examples|). Every field has a tag:
                                       *dbdash-schema-form_item.readonly* >yaml
         readonly: { type: boolean }
 <
+                                      *dbdash-schema-form_item.tabindex* >yaml
+        tabindex:
+          type: integer
+          description: "Its place in <Tab>'s order (positive ones first)."
+<
                                       *dbdash-schema-form_item.disabled* >yaml
         disabled: { type: boolean, description: "Not written." }
 <

@@ -11,6 +11,8 @@
 --
 -- Styles: label, input (input.placeholder), message, legend, button (button:focus),
 -- field:focus, field:invalid, field.hidden { display: none }, status (.info, .error).
+-- form { grid-template-columns: N } (or N tracks) puts its fields in N equal columns, row
+-- by row; a fieldset, the buttons and the status take a whole row.
 local W = require("dbdash.util.width")
 
 local M = { name = "fields" }
@@ -98,11 +100,73 @@ local function field(out, c, g, indent)
   }
 end
 
+---Outputs side by side, each `w` cells wide and `gap` apart: lines padded, highlights and
+---regions moved.
+local function beside(out, parts, w, gap)
+  local rows = 0
+  for _, p in ipairs(parts) do
+    rows = math.max(rows, #p.lines)
+  end
+  local top = #out.lines
+  for r = 1, rows do
+    local line, bytes = "", {}
+    for i, p in ipairs(parts) do
+      bytes[i] = #line
+      local l = p.lines[r] or ""
+      line = line .. l
+      if i < #parts then
+        line = line .. (" "):rep(math.max(0, (w + gap) * i - W.width(line)))
+      end
+    end
+    out.lines[#out.lines + 1] = line
+    for i, p in ipairs(parts) do
+      for _, h in ipairs(p.hl) do
+        if h.row == r - 1 then
+          out.hl[#out.hl + 1] = {
+            row = top + r - 1,
+            col_s = h.col_s + bytes[i],
+            col_e = h.col_e + bytes[i],
+            group = h.group,
+          }
+        end
+      end
+    end
+  end
+  for i, p in ipairs(parts) do
+    for _, h in ipairs(p.hits) do
+      out.hits[#out.hits + 1] = {
+        row_s = top + h.row_s,
+        row_e = top + h.row_e,
+        x = (i - 1) * (w + gap) + (h.x or 0),
+        width = math.min(h.width or w, w),
+        node = h.node,
+      }
+    end
+  end
+end
+
 ---The items of a node (the form, a fieldset), `indent` before them; buttons on a line.
 local function items(out, node, g, indent)
   local style, hl = require("dbdash.css.style"), require("dbdash.css.hl")
-  local buttons = {}
+  local buttons, row = {}, {} -- (row: fields waiting for their grid row)
+  local function flush_row()
+    if #row == 0 then
+      return
+    end
+    local gap = 2
+    local w = math.floor((g.width - gap * (g.columns - 1)) / g.columns)
+    local cg = vim.deepcopy(g)
+    cg.width, cg.value_w = w, math.max(1, w - g.label_w - W.width(g.sep))
+    local parts = {}
+    for i, c in ipairs(row) do
+      parts[i] = { lines = {}, hl = {}, hits = {} }
+      field(parts[i], c, cg, indent)
+    end
+    beside(out, parts, w, gap)
+    row = {}
+  end
   local function flush()
+    flush_row()
     if #buttons == 0 then
       return
     end
@@ -126,9 +190,12 @@ local function items(out, node, g, indent)
   for _, c in ipairs(ordered(node)) do
     if style.get(c).display ~= "none" then
       if c.tag == "button" then
+        flush_row()
         buttons[#buttons + 1] = c
       else
-        flush()
+        if c.tag == "fieldset" or #buttons > 0 or not (g.columns > 1 and indent == "") then
+          flush() -- (fields in a grid row wait for it to fill)
+        end
         if c.tag == "fieldset" then
           local legend = child(c, "legend")
           if legend then
@@ -136,6 +203,11 @@ local function items(out, node, g, indent)
             add(out, line, { { #indent, #line, hl.group(style.get(legend)) } })
           end
           items(out, c, g, indent .. "  ")
+        elseif g.columns > 1 and indent == "" then
+          row[#row + 1] = c
+          if #row == g.columns then
+            flush_row()
+          end
         else
           field(out, c, g, indent)
         end
@@ -156,12 +228,19 @@ function M.render(_, _, ctx)
   end
   local out = { lines = {}, hl = {}, hits = {} }
   local sep = " │ "
-  local label_w = math.min(label_width(form, 0, 1), math.max(1, math.floor(ctx.width / 3)))
+  -- its columns: form { grid-template-columns: N }, or N tracks (equal)
+  local tracks = style.get(form)["grid-template-columns"]
+  local columns = type(tracks) == "number" and tracks
+    or (type(tracks) == "string" and #vim.split(vim.trim(tracks), "%s+") or 1)
+  columns = math.max(1, math.floor(columns))
+  local col_w = math.floor(ctx.width / columns)
+  local label_w = math.min(label_width(form, 0, 1), math.max(1, math.floor(col_w / 3)))
   local g = {
     label_w = label_w,
     sep = sep,
     value_w = math.max(1, ctx.width - label_w - W.width(sep)),
     width = ctx.width,
+    columns = columns,
     border = ctx.css:border_hl("form"),
   }
   items(out, form, g, "")

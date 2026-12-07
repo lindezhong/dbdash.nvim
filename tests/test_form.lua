@@ -272,6 +272,29 @@ T["values written are suggested again"] = function()
   )
 end
 
+T["form { grid-template-columns: 2 }: fields side by side; tabindex orders <Tab>"] = function()
+  local lines = vim.deepcopy(FORM)
+  lines[#lines + 1] = "style: { form: { grid-template-columns: 2 } }"
+  lines[7] = "    - { name: qty, type: number, min: 1, step: 1, default: 1, tabindex: 1 }"
+  local d = start(lines)
+  local task, qty = field(d, "task"), field(d, "qty")
+  local ht, hq
+  for _, h in ipairs(d.hits) do
+    if h.node == task then
+      ht = h
+    elseif h.node == qty then
+      hq = h
+    end
+  end
+  eq(ht.row_s, hq.row_s) -- one row
+  eq(hq.x > ht.x, true)
+  -- <Tab> from the top: qty first (tabindex 1), then the others as they come
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  keys("<Tab>")
+  eq(require("dbdash.events").at_cursor(d), qty)
+end
+
 T["spec: unknown types, options, a button without an op are config errors"] = function()
   local spec = require("dbdash.render.charts.form.spec")
   local function err(fields)
