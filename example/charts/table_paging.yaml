@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Table pages and filters (:help dbdash-chart-table): show.paging and show.filters name
+# arguments the table defines and its query reads. ]p / [p turn pages (3]p: three), f on a
+# cell filters its column by its value, / on a header asks for a column's filter, F empties
+# them; s on a header sorts the rows shown. The count runs with the query when a filter
+# changes, not on a page turn. Rows changed since the last refresh are .changed (gh: the
+# value they had).
+# Try: :DbDashStart table_paging.yaml, ]p, f on "paid", F, s on "total".
+
+title: "Orders"
+description: |
+  237 orders, 10 a page: `]p` / `[p` turn pages, `f` on a status shows only that status,
+  `/` on the status header asks for one, `F` shows all again, `s` on a header sorts.
+
+database:
+  url: "sqlite:///:memory:"
+
+panels:
+  - id: orders
+    query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237),
+        orders AS (
+          SELECT i AS id,
+                 CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END AS status,
+                 CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END AS region,
+                 (i * 37) % 500 + 0.99 AS total
+          FROM n
+        )
+        SELECT * FROM orders
+        WHERE 1 = 1
+        {% if args.status %} AND status = '{{ args.status }}'{% endif %}
+        {% if args.region %} AND region = '{{ args.region }}'{% endif %}
+        ORDER BY id
+        LIMIT 10 OFFSET {{ (args.page - 1) * 10 }}
+    edit:
+      key: id # rows are the same row by their id (.changed)
+    show:
+      title: "Orders"
+      description: "Ten a page; filter by status or region."
+      paging:
+        page: args.page
+        size: 10
+        count: |
+          WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237)
+          SELECT count(*) FROM n
+          WHERE 1 = 1
+          {% if args.status %} AND CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END = '{{ args.status }}'{% endif %}
+          {% if args.region %} AND CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END = '{{ args.region }}'{% endif %}
+      filters:
+        status: args.status
+        region: args.region

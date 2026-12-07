@@ -222,12 +222,26 @@ local function draw_header(t, cell)
     hn = math.max(hn, #head_lines[c])
   end
   local function header_rows(vbar)
+    local first, xs = #t.lines, nil
     for k = 1, hn do
       local texts = {}
       for c = 1, #t.cols do
         texts[c] = head_lines[c][k] or ""
       end
-      add(t, row_line(t, texts, hgroups, vbar))
+      local line, spans
+      line, spans, xs = row_line(t, texts, hgroups, vbar)
+      add(t, line, spans)
+    end
+    for c, col in ipairs(t.cols) do -- each header an element under the cursor
+      if col.header_node then
+        t.hits[#t.hits + 1] = {
+          row_s = first,
+          row_e = #t.lines - 1,
+          x = xs[c].x,
+          width = xs[c].width,
+          node = col.header_node,
+        }
+      end
     end
   end
   local chars = t.chars
@@ -349,7 +363,7 @@ end
 local function draw_body(t, row_nodes, show_lines)
   local chars = t.chars
   local v = t.rich and "│" or (chars and chars.v or "")
-  local hits = {}
+  local hits = t.hits
   for r, row in ipairs(t.cells) do
     if show_lines and r > 1 and t.border then
       if t.rich then
@@ -395,6 +409,7 @@ local function columns(tnode, row_nodes, header_nodes)
     col.width = col.width or cc.width
     col.height = col.height or cc.height
     col.header_group = header_nodes[c] and hl.group(style.get(header_nodes[c])) or nil
+    col.header_node = header_nodes[c]
   end
   return cols
 end
@@ -432,6 +447,7 @@ function M.render(rs, show, ctx)
     border = chars ~= nil,
     pad = cell.padding[2],
     g_border = css:border_hl("table"),
+    hits = {},
   }
   if #t.cols == 0 then
     add(t, "(no columns)", { { 0, #"(no columns)", ctx.css:hl("note") } })
@@ -462,6 +478,20 @@ function M.render(rs, show, ctx)
   fit(t.widths, math.max(ctx.width - overhead_of(n), MIN_COL * n), t.cols, t.data_w)
   draw_header(t, cell)
   local hits = draw_body(t, row_nodes, css:get("rule").display ~= "none")
+  local pg = tnode.data.paging
+  if pg then -- the page (show.paging): "page 2 of 10 (487 rows)", "page 2"
+    local text = ("page %d"):format(pg.page)
+    if pg.count and pg.size then
+      text = ("page %d of %d (%d rows)"):format(
+        pg.page,
+        math.max(1, math.ceil(pg.count / pg.size)),
+        pg.count
+      )
+    elseif pg.count_error then
+      text = text .. " (count: " .. pg.count_error:gsub("\n.*", "") .. ")"
+    end
+    add(t, text, { { 0, #text, ctx.css:hl("note") } })
+  end
   local note
   if tnode.data.total == 0 then
     note = "(no rows)"

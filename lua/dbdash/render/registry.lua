@@ -58,9 +58,20 @@ end
 ---  thresholds reach in a result, by source (render/thresholds.lua)
 ---@field track (fun(rs: dbdash.db.ResultSet, show: table): any, integer?)? a value of each
 ---  result its panel keeps, and how many (ctx.history of its renderers)
+---@field args (fun(show: table): dbdash.ArgSpec[])? the arguments a chart of it defines
+---  (a table's page and filters): its panel's own, unless the panel or the config declares
+---  one of the name (args/validate.lua)
+---@field paging (fun(show: table): dbdash.render.Paging?)? its pages: the argument of the
+---  page, the size, a count query (dashboard/panel.lua runs it, rs.paging tells)
 ---@field keys table<string, table>? its default key sheet (the UA origin's; css/keys.lua)
 ---@field actions table<string, fun(ev: dbdash.events.Event)>? its actions by name: listeners
 ---  of the `action` event on its charts' nodes (ARCHITECTURE.md#events)
+
+---@class dbdash.render.Paging
+---@field page string the argument of the page number (1 the first)
+---@field size integer|string rows per page, or the argument of it
+---@field count string? a query of the same arguments: its first value the rows of all pages
+---@field count_line integer? its line in the config
 
 ---@class dbdash.render.ChartParts
 ---@field key fun(show: table): table the show fields the content depends on
@@ -82,7 +93,7 @@ local function check_type(name, t)
       error(("chart type %s: %s must be a table"):format(name, field), 0)
     end
   end
-  for _, field in ipairs({ "levels", "track" }) do
+  for _, field in ipairs({ "levels", "track", "args", "paging" }) do
     if t[field] ~= nil and type(t[field]) ~= "function" then
       error(("chart type %s: %s must be a function"):format(name, field), 0)
     end

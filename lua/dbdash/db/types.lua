@@ -85,6 +85,8 @@
 ---   set for configs that were trusted with it
 ---@field cancel dbdash.db.CancelToken? cancelling it stops the query (see M.query)
 ---@field params any[]? values bound to the statement's parameters (ExecuteOpts.params)
+---@field also { stmts: string[], results: table[] }? statements run after the query on its
+---  connection (a table's count, db/driver.lua Query:also): their results filled in
 ---@field on_status fun(text: string)? push sources: their status changed (M.run)
 ---@field wait_tick (fun(not_before: integer?, failures: integer?): boolean)? a run of a
 ---  driver with connect: waits for its next tick, false when the run stops (default: one)

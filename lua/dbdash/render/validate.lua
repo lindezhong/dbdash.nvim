@@ -1,6 +1,7 @@
 -- [chart] (config/types.lua): what every chart has: show.type is a chart type (table when
 -- unset; render/charts/<type>/), the renderer, canvas and palette names in style sheets
--- exist and the values of the chart types' custom properties parse, the actions key
+-- exist and the values of the chart types' custom properties parse, the arguments charts
+-- define (their type's `args`) are added to their panels', the actions key
 -- sheets name exist, thresholds are valid
 -- (show.thresholds and those of show.column_list entries). What only one chart type knows
 -- is its own validator's ([chart <type>], render/charts/<type>/validate.lua).
@@ -93,7 +94,6 @@ local M = {
   validate = function(cfg, ctx)
     names(ctx, cfg.style_rules, "style")
     registered(ctx, cfg.style_rules, "style")
-    actions(ctx, cfg, cfg.key_rules, "keys")
     -- setup's sheet applies to this dashboard too: its values in this realm
     local user = require("dbdash.css").user_rules()
     local err = user
@@ -107,14 +107,21 @@ local M = {
     for _, p in ipairs(cfg.panels) do
       local path = p.prefix .. "show"
       p.show.type = ctx:expect(path .. ".type", p.show.type, "string", true) or "table"
-      if not require("dbdash.render.registry").type(p.show.type, ctx.realm) then
+      local t = require("dbdash.render.registry").type(p.show.type, ctx.realm)
+      if not t then
         ctx:fail(path .. ".type", "unknown chart type '%s'", p.show.type)
+      elseif t.args then -- the arguments the chart defines (a table's page and filters)
+        local bad = require("dbdash.args.validate").add_chart_args(cfg, p, t.args(p.show))
+        if bad then
+          ctx:fail(path, "%s", bad)
+        end
       end
       thresholds(ctx, p.show, path)
       names(ctx, p.style_rules, p.prefix .. "style")
       registered(ctx, p.style_rules, p.prefix .. "style")
       actions(ctx, cfg, p.key_rules, p.prefix .. "keys")
     end
+    actions(ctx, cfg, cfg.key_rules, "keys") -- (after the charts' arguments)
   end,
 }
 

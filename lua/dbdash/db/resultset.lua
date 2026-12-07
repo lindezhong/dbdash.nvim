@@ -35,6 +35,8 @@ M.NULL = vim.NIL
 ---@field elapsed_ms number
 ---@field warnings string[]
 ---@field item any? the item of a source that sends data, as it came (meta.prev.query)
+---@field paging { page: integer, size: integer?, count: integer?, count_error: string? }?
+---  the page of a chart with pages (dashboard/panel.lua: a table's show.paging)
 local ResultSet = {}
 ResultSet.__index = ResultSet
 M.ResultSet = ResultSet

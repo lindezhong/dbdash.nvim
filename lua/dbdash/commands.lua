@@ -953,6 +953,39 @@ function M.link(d, ev)
   end
 end
 
+---A warning (chart types' actions tell what they cannot do).
+function M.warn(msg)
+  notifier.warn(msg)
+end
+
+---Set arguments of panel `p` by name (its own or shared ones: a table's page and filters);
+---the panels query again. A value nil or "" is none (the argument's default).
+---@param values table<string, any>
+function M.set_panel_args(d, p, values)
+  local out = {}
+  for name, v in pairs(values) do
+    local spec = p:arg_spec(name)
+    if not spec then
+      return err(("panel %s has no argument '%s'"):format(p.cfg.id, name))
+    end
+    out[spec.key] = (v == "" or v == nil) and vim.NIL or v
+  end
+  d:set_args(out)
+end
+
+---Sort panel `p`'s rows by `column` (a table's header): ascending, then descending, then as
+---its config has them.
+function M.sort(d, p, column)
+  local cur = p.style.sort
+  local order = "asc" ---@type string?
+  if type(cur) == "table" and cur.column == column then
+    order = cur.order == "asc" and "desc" or nil
+  end
+  p.style.sort = order and { column = column, order = order } or nil
+  d:commit()
+  require("dbdash.view.dashboard").redraw(d)
+end
+
 ---A global action (an `action` event that reached the document's root): its command.
 function M.action(d, action, ev)
   if action == "set" or action == "open" or action == "url" then

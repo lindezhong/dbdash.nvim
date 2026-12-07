@@ -291,6 +291,70 @@ function Panel:query_opts(run)
   return o
 end
 
+---The chart's pages (its type's `paging`: a table's show.paging); nil without.
+---@return dbdash.render.Paging?
+function Panel:paging()
+  local t = require("dbdash.render.registry").type(self.cfg.show.type, self.d.realm)
+  return t and t.paging and t.paging(self.cfg.show) or nil
+end
+
+---What the count of pages depends on: the arguments but the page.
+local function count_key(values, page)
+  local names = vim.tbl_keys(values)
+  table.sort(names)
+  local parts = {}
+  for _, n in ipairs(names) do
+    if n ~= page then
+      local ok, v = pcall(vim.json.encode, values[n])
+      parts[#parts + 1] = n .. "=" .. (ok and v or tostring(values[n]))
+    end
+  end
+  return table.concat(parts, "\0")
+end
+
+---The count query of the run (show.paging.count), on the query's connection after it,
+---when it has not run for these arguments (a page turn keeps the count; a refresh, r,
+---forgets it: Dashboard:restart).
+function Panel:count_for(run)
+  local pg = self:paging()
+  if not (pg and pg.count) then
+    return nil
+  end
+  local key = count_key(run.values, pg.page)
+  if key == self.count_key then
+    return nil
+  end
+  run.count_key = key
+  run.also = { stmts = { run:render(pg.count, 1) }, results = {} }
+  return run.also
+end
+
+---rs.paging: the page shown, rows per page, the rows of all pages (the count, kept for the
+---arguments it ran for) or why there is none.
+function Panel:page_of(run, rs)
+  local pg = self:paging()
+  if not pg then
+    return
+  end
+  local r = run.also and run.also.results[1]
+  if r then
+    self.count_key = run.count_key
+    if r.error then
+      self.page_count, self.count_error = nil, r.error.message
+    else
+      local v = r.rows and r.rows[1] and r.rows[1][1]
+      self.page_count, self.count_error = tonumber(v), nil
+    end
+  end
+  local size = type(pg.size) == "string" and tonumber(run.values[pg.size]) or pg.size
+  rs.paging = {
+    page = tonumber(run.values[pg.page]) or 1,
+    size = size,
+    count = pg.count and self.page_count or nil,
+    count_error = pg.count and self.count_error or nil,
+  }
+end
+
 ---A new run of the panel, rendered for one query (on a tick): its sql, the run (passed
 ---along with the result) and the options of its query. Inside the source's task; raises
 ---template errors (the run is self.current).
@@ -305,7 +369,7 @@ function Panel:prepare_run()
   if run.depth == 0 then
     self.sql, self.transform_code = sql, code
   end
-  return sql, run, { args = run.args, meta = run.meta, lua = run.lua }
+  return sql, run, { args = run.args, meta = run.meta, lua = run.lua, also = self:count_for(run) }
 end
 
 ---Wait in the source's task for the panel's next tick; false when the run stopped. The
@@ -630,6 +694,9 @@ function Panel:settle(run, err, rs)
     fields.error = err
   else
     self.prev_ok, self.prev_ok_runs = run.record, run.life.runs
+    if ticked then
+      self:page_of(run, rs)
+    end
     -- how long the data took: a query's own time, or the item's processing
     run.record.data_ms = ticked and rs.elapsed_ms or run.record.elapsed_ms
     fields.result, fields.error = rs, NONE

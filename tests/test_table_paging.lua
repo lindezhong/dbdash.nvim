@@ -1,0 +1,196 @@
+-- A table's pages and filters (show.paging, show.filters): arguments the table defines, its
+-- keys set them and the panel queries again; the count query runs with the query, on its
+-- connection, when an argument but the page changed (and on a refresh).
+local sched = require("dbdash.dashboard")
+local eq = MiniTest.expect.equality
+
+local dir
+local T = MiniTest.new_set({
+  hooks = {
+    pre_case = function()
+      dir = vim.fs.normalize(vim.fn.tempname())
+      vim.fn.mkdir(dir, "p")
+      require("dbdash").setup({ lua = { confirm = false } })
+      vim.cmd("runtime plugin/dbdash.lua")
+    end,
+    post_case = function()
+      for _, d in ipairs(sched.list()) do
+        sched.stop(d.path)
+      end
+      vim.cmd("silent! only")
+      require("dbdash").setup({})
+    end,
+  },
+})
+
+-- 23 numbers, odd and even; 5 a page
+local ROWS = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 23) "
+  .. "SELECT * FROM (SELECT i, CASE WHEN i % 2 = 0 THEN 'even' ELSE 'odd' END AS kind FROM n) "
+  .. "{% if args.kind %}WHERE kind = '{{ args.kind }}'{% endif %}"
+
+local CONFIG = {
+  "title: Numbers",
+  "database: { url: 'sqlite:///:memory:' }",
+  "query:",
+  '  sql: "' .. ROWS .. ' ORDER BY i LIMIT 5 OFFSET {{ (args.page - 1) * 5 }}"',
+  "show:",
+  "  title: Numbers",
+  "  paging:",
+  "    page: args.page",
+  "    size: 5",
+  '    count: "SELECT count(*) FROM (' .. ROWS .. ')"',
+  "  filters: { kind: args.kind }",
+}
+
+local function settled(d)
+  vim.wait(5000, function()
+    local p = d.panels[1]
+    return (p.state.result ~= nil or p.state.error ~= nil) and not p.running
+  end, 10)
+  require("dbdash.view.dashboard").redraw(d)
+end
+
+local function start(lines)
+  local path = dir .. "/numbers.yaml"
+  vim.fn.writefile(lines, path)
+  require("dbdash.view.dashboard").start(path, {})
+  local d = assert(sched.get(sched.normalize(path)))
+  settled(d)
+  return d
+end
+
+---Press `keys` on the first node of `tag` (and `text`), wait for the panel's next result
+---(unless `local_only`: the keys change only what is shown).
+local function press(d, tag, text, keys, local_only)
+  local h
+  for _, x in ipairs(d.hits) do
+    if x.node.tag == tag and (text == nil or x.node.text == text) then
+      h = x
+      break
+    end
+  end
+  assert(h, "no " .. tag .. " " .. tostring(text))
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
+  -- the byte of the character at display column h.x + 1 (inside its padding: its text)
+  local col = 0
+  for k = 0, vim.fn.strchars(line) do
+    local c = vim.fn.byteidx(line, k)
+    if vim.fn.strdisplaywidth(line:sub(1, c)) >= h.x + 1 then
+      col = c
+      break
+    end
+  end
+  vim.api.nvim_win_set_cursor(0, { h.row_s + 1, col })
+  local before = d.panels[1].state.result
+  vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+  vim.wait(local_only and 0 or 5000, function()
+    return d.panels[1].state.result ~= before and not d.panels[1].running
+  end, 10)
+  settled(d)
+end
+
+local function ids(d)
+  local out = {}
+  for i, row in ipairs(d.panels[1].state.result.rows) do
+    out[i] = row[1]
+  end
+  return out
+end
+
+local function buffer_has(d, text)
+  return table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n"):find(text, 1, true)
+    ~= nil
+end
+
+T["pages turn with ]p and [p; the count runs once for them, the filter resets the page"] = function()
+  local d = start(CONFIG)
+  local p = d.panels[1]
+  eq(ids(d), { 1, 2, 3, 4, 5 })
+  eq(p.state.result.paging, { page = 1, size = 5, count = 23 })
+  eq(buffer_has(d, "page 1 of 5 (23 rows)"), true)
+  local key = p.count_key
+  press(d, "cell", "3", "]p")
+  eq(ids(d), { 6, 7, 8, 9, 10 })
+  eq(p.state.result.paging.count, 23) -- kept: only the page changed
+  eq(p.count_key, key)
+  press(d, "cell", "6", "[p")
+  eq(ids(d), { 1, 2, 3, 4, 5 })
+  -- a count: that many pages, not past the last
+  press(d, "cell", "1", "9]p")
+  eq(ids(d), { 21, 22, 23 })
+  -- f on a cell: its column's filter, back to the first page; the count runs again
+  press(d, "cell", "even", "f")
+  eq(ids(d), { 2, 4, 6, 8, 10 })
+  eq(p.state.result.paging, { page = 1, size = 5, count = 11 })
+  -- F: every filter empty
+  press(d, "cell", "2", "F")
+  eq(p.state.result.paging.count, 23)
+end
+
+T["s on a header sorts by its column, then the other way, then as configured"] = function()
+  local d = start(CONFIG)
+  press(d, "header", "i", "s", true)
+  local function shown()
+    local out = {}
+    for _, row in
+      ipairs(
+        require("dbdash.render.content").list(
+          require("dbdash.render.content").root(d.panels[1].chart_node),
+          "row"
+        )
+      )
+    do
+      out[#out + 1] = row.children[1].text
+    end
+    return out
+  end
+  eq(shown(), { "1", "2", "3", "4", "5" })
+  press(d, "header", "i", "s", true)
+  eq(shown(), { "5", "4", "3", "2", "1" })
+  press(d, "header", "i", "s", true)
+  eq(shown(), { "1", "2", "3", "4", "5" })
+end
+
+T["without paging and filters the table's keys are Vim's"] = function()
+  local lines = vim.list_slice(CONFIG, 1, 6)
+  lines[4] = '  sql: "SELECT 1 AS i"'
+  local d = start(lines)
+  local ev = require("dbdash.events")
+  for _, h in ipairs(d.hits) do
+    if h.node.tag == "cell" then
+      vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+      local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
+      vim.api.nvim_win_set_cursor(0, { h.row_s + 1, line:find("1", 1, true) - 1 })
+      eq(ev.at_cursor(d), h.node)
+      for _, lhs in ipairs({ "]p", "[p", "f", "F" }) do
+        eq({ lhs, ev.key(d, lhs) }, { lhs, nil }) -- no action: Vim's key
+      end
+      return
+    end
+  end
+  error("no cell")
+end
+
+T["config: paging and filters name arguments; one declared must be of the type"] = function()
+  local function err(lines)
+    local path = dir .. "/bad.yaml"
+    vim.fn.writefile(lines, path)
+    local _, e = require("dbdash.config").load(path)
+    return e and tostring(e) or nil
+  end
+  local bad = vim.deepcopy(CONFIG)
+  bad[8] = "    page: page"
+  eq(
+    err(bad):find("show.paging.page names the argument of the page: args.<name>", 1, true) ~= nil,
+    true
+  )
+  bad = vim.deepcopy(CONFIG)
+  table.insert(bad, 3, "args: [ { name: page, type: string } ]")
+  eq(
+    err(bad):find("argument 'page' is a int here (the chart's), declared a string", 1, true) ~= nil,
+    true
+  )
+end
+
+return T

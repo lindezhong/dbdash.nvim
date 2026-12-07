@@ -381,7 +381,9 @@ end
 
 T["dashboard keys come from setup()"] = function()
   child.lua(
-    [[require("dbdash").setup({ keys = { dashboard = { S = "show_sql", s = false, R = false } } })]]
+    -- (s sorts a table's rows on its header too: off there as well, it is not mapped)
+    [[require("dbdash").setup({ keys = { dashboard = { S = "show_sql", s = false, R = false },
+      ["table header"] = { s = false } } })]]
   )
   child.cmd("DbDashStart board.yaml")
   wait_loaded()

@@ -3006,6 +3006,29 @@ The rows as a table (the default chart): >
                   fields; Grafana's table footer)
   frozen_columns  N: a narrow window drops columns from the right, the
                   first N kept ("… M more columns"; AG Grid pinned)
+  paging          `{ page: args.page, size: 50 | args.size, count }`:
+                  the table's pages are arguments its query reads
+                  (`LIMIT 50 OFFSET {{ (args.page - 1) * 50 }}`); `count`
+                  a query of the same arguments whose first value is the
+                  rows of every page: it runs after the query, on its
+                  connection, when an argument but the page changed (and
+                  on a refresh, `r`). A line under the table: "page 2 of
+                  10 (487 rows)", or "page 2" without a count
+  filters         `{ <column>: args.<name> }`: a filter of a column is an
+                  argument its query reads (empty: no filter)
+
+The table defines the arguments `paging` and `filters` name, the panel's
+own (|dbdash-arguments|): a page an int (1 the first), a size an int (50), a
+filter a string shown on the argument line; one the panel or the config
+declares is used instead (an int for a page). Keys: `]p` and `[p` turn
+pages (a count: that many; not past the last: the count's, else a page
+shorter than its size), `f` on a cell filters its column by its value,
+`/` on a header asks for its column's filter, `F` empties every filter (a
+filter goes back to the first page); `s` on a header sorts the rows shown
+by its column (ascending, descending, then as `sort` has them). The keys
+of pages and filters are the table's only where it has them
+(`table[paging]`, `table[filters]`). Example:
+`example/charts/table_paging.yaml`.
 
 Long cells wrap inside their column; newlines in a value start a new line.
 When the window is narrower than the table, the widest text columns shrink

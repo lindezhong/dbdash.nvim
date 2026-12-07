@@ -1,6 +1,7 @@
 -- A table's content as DOM, like an HTML table:
---   table > header[column] (one per column), row (one per result row, in show.sort order;
---           the class of show.row_thresholds) > cell[column][value] (.null for NULL, the
+--   table[paging][filters] > header[column] (one per column), row (one per result row, in
+--           show.sort order; the class of show.row_thresholds) > cell[column][value] (.null
+--           for NULL, the
 --           class of the column's thresholds; value: the value as read, as text)
 -- A cell's data: { value (as read), name (its result column) }: links and edits use them.
 -- A cell whose value differs from the one the previous result had in its row (the row of
@@ -374,12 +375,22 @@ function M.build(chart, rs, show)
   end
   local before, ids = compare(tbl, rs, rows, show)
   local b = { ranges = ranges(rs, cols), before = before, ids = ids }
+  -- [paging], [filters]: it has them (its keys to turn pages and filter apply)
+  local attrs = {} ---@type table<string, string>
+  if nn(show.paging) ~= nil then
+    attrs.paging = ""
+  end
+  if nn(show.filters) ~= nil then
+    attrs.filters = ""
+  end
   content.set(tbl, {
+    attrs = attrs,
     data = {
       columns = cols,
       total = #rs.rows,
       truncated = rs.truncated or false,
       footer = M.footer(rs, show, cols),
+      paging = rs.paging, -- the page shown (dashboard/panel.lua)
     },
   })
   content.children(tbl, "header", cols, function(col)

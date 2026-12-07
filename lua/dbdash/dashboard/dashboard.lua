@@ -151,6 +151,7 @@ end
 function Dashboard:restart()
   self.clock:start()
   for _, p in ipairs(self.panels) do
+    p.count_key = nil -- (a table's count runs again)
     p:restart()
   end
 end

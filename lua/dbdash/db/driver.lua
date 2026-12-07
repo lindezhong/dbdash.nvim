@@ -78,6 +78,23 @@ function Query:abort(phase, message)
   self:stop_server()
 end
 
+---More statements after a query, on its connection (a table's count: the same arguments,
+---the same moment): `also.results[i]` each one's result set, or { error }.
+---@param also { stmts: string[], results: table[] }
+function Query:also(c, also, exec_opts)
+  local lua_result = require("dbdash.db.lua_result")
+  for i, stmt in ipairs(also.stmts) do
+    local ok, rs = pcall(c.execute, c, stmt, exec_opts)
+    if ok and lua_result.is_raw(rs) then
+      ok, rs = pcall(lua_result.normalize, rs, { max_rows = exec_opts.max_rows, phase = "query" })
+    end
+    also.results[i] = ok and rs or { error = dberr.wrap(rs, self.driver.name) }
+    if self.done then
+      return
+    end
+  end
+end
+
 ---Inside a task: credentials, connect, execute, close (or stop the server when a read or
 ---write timed out: the query may still run there); the result as rows unless opts.raw.
 function Query:run(query, exec_opts, opts)
@@ -97,6 +114,9 @@ function Query:run(query, exec_opts, opts)
     ok, rs = pcall(query, c, exec_opts)
   else
     ok, rs = pcall(c.execute, c, query, exec_opts)
+    if ok and opts.also then
+      self:also(c, opts.also, exec_opts)
+    end
   end
   local e = rs ---@type any (the error when not ok)
   if not ok and type(e) == "table" and e.phase == "timeout" then

@@ -2172,6 +2172,46 @@ configs (|dbdash-examples|). Every field has a tag:
             table: a narrow window drops columns from the right, the first N
             kept.
 <
+                                             *dbdash-schema-show.paging* >yaml
+        paging:
+          type: object
+          additionalProperties: false
+          required: [page]
+          description: >-
+            table: its pages are arguments its query reads; ]p and [p turn
+            them (:help dbdash-chart-table).
+          properties:
+<
+                                        *dbdash-schema-show.paging.page* >yaml
+            page:
+              type: string
+              pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+              description: "The argument of the page: args.<name>."
+<
+                                        *dbdash-schema-show.paging.size* >yaml
+            size:
+              description: "Rows of a page (default 50), or an argument."
+              oneOf:
+                - { type: integer, minimum: 1 }
+                - { type: string, pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$" }
+<
+                                       *dbdash-schema-show.paging.count* >yaml
+            count:
+              type: string
+              description: >-
+                A query of the same arguments: its first value is the rows
+                of every page.
+<
+                                            *dbdash-schema-show.filters* >yaml
+        filters:
+          type: object
+          description: >-
+            table: a filter per column, an argument its query reads (empty:
+            none); f on a cell, / on a header set it, F empties them.
+          additionalProperties:
+            type: string
+            pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+<
                                         *dbdash-schema-show.column_list* >yaml
         column_list:
           type: array

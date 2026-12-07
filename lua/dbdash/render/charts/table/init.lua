@@ -1,7 +1,15 @@
 -- The table chart type (ARCHITECTURE.md#extending):
 -- the rows as they are, sorted, formatted, colored by thresholds.
+local paging = require("dbdash.render.charts.table.paging")
+
 local M = {
   renderers = { "box" },
+  -- its page and filters: arguments (charts/table/paging.lua)
+  args = paging.args,
+  paging = function(show)
+    local ok, p = pcall(paging.paging, show)
+    return ok and p or nil
+  end,
   -- what its thresholds reach: each column with thresholds, its most severe cell
   levels = function(rs, show)
     local T = require("dbdash.render.thresholds")
@@ -25,6 +33,15 @@ local M = {
     end
     return out
   end,
+  -- turning pages, filtering (charts/table/actions.lua): where the table has them
+  keys = {
+    ["table[paging]"] = { ["]p"] = "next_page", ["[p"] = "prev_page" },
+    ["table[filters]"] = { F = "clear_filters" },
+    ["table[filters] cell"] = { f = "filter_by_value" },
+    ["table[filters] header"] = { ["/"] = "filter" },
+    ["table header"] = { s = "sort" },
+  },
+  actions = require("dbdash.render.charts.table.actions"),
   -- table > header[column], row > cell[column] (charts/table/content.lua)
   parts = require("dbdash.render.charts.table.content"),
   style = {

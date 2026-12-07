@@ -1637,6 +1637,36 @@ definitions:
         description: >-
           table: a narrow window drops columns from the right, the first N
           kept.
+      paging:
+        type: object
+        additionalProperties: false
+        required: [page]
+        description: >-
+          table: its pages are arguments its query reads; ]p and [p turn
+          them (:help dbdash-chart-table).
+        properties:
+          page:
+            type: string
+            pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+            description: "The argument of the page: args.<name>."
+          size:
+            description: "Rows of a page (default 50), or an argument."
+            oneOf:
+              - { type: integer, minimum: 1 }
+              - { type: string, pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$" }
+          count:
+            type: string
+            description: >-
+              A query of the same arguments: its first value is the rows
+              of every page.
+      filters:
+        type: object
+        description: >-
+          table: a filter per column, an argument its query reads (empty:
+          none); f on a cell, / on a header set it, F empties them.
+        additionalProperties:
+          type: string
+          pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
       column_list:
         type: array
         description: >-
