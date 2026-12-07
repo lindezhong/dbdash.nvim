@@ -45,6 +45,8 @@ local M = {
       color = "Normal",
     },
     ["cell.pill"] = { ["background-color"] = "DbDashSeries1", color = "Normal" },
+    -- changed since the last result (its title: the value it had)
+    ["cell.changed"] = { ["background-color"] = "DbDashChanged" },
   },
 }
 

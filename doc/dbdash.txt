@@ -883,7 +883,8 @@ Elements                                                 *dbdash-css-elements*
                      (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column), row (one per
                      result row; .<row threshold class>) > cell[column]
-                     (.null, .<threshold class>); row-number, footer
+                     [value] (.null, .<threshold class>, .changed);
+                     row-number, footer
         lines        > line (one per result row; .<highlight class>);
                      line-number: the lines' numbers
   note, warning      notes ("… 3 more rows") and warnings
@@ -3011,10 +3012,18 @@ When the window is narrower than the table, the widest text columns shrink
 first and their cells wrap more. Style: `table { border, line-clamp }`,
 `header`, `row` (`row:nth-child(even)`, `.<class>`), `cell { width,
 height, padding, white-space, word-break, vertical-align, text-overflow }`
-(`cell.null { content }`, `.<class>`), `rule` (lines between rows, hidden
+(`cell.null { content }`, `.<class>`, `[value="..."]`: the value as read),
+`rule` (lines between rows, hidden
 by default), `row-number` (a first column of the rows' numbers, hidden by
 default), `footer` (its lines). Renderer: `box`. Example:
 `example/charts/table.yaml`.
+
+A cell whose value is not the one its row had in the result before is
+`.changed` (DbDashChanged behind it); its tooltip (`gh`) is the value it
+had. Rows are the same row by their `edit.key` (|dbdash-write|), else by
+their place. Each cell is an element under the cursor: keys and links
+(|dbdash-links|) act on it (`node.value`, `node.column`, `row.<column>`:
+the values as read).
 
 ------------------------------------------------------------------------------
 Chart types of your own                            *dbdash-charts-your-own*
@@ -4456,6 +4465,8 @@ All groups link to standard groups by default:
   DbDashArgName DbDashArgValue DbDashArgLocal DbDashDescIcon
   DbDashLegend DbDashGrid DbDashMark DbDashText
   DbDashSeries1 ... DbDashSeries8   chart series colors (palette "theme")
+  DbDashChanged DbDashDirty DbDashNew DbDashDeleted   table cells changed
+                since the last result, edited, rows added and deleted (Diff*)
 
 A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
 DbDashStatValue (Number), DbDashStatUp (DiagnosticOk), DbDashStatDown

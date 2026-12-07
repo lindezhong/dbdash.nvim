@@ -1950,8 +1950,30 @@ definitions:
     type: object
     additionalProperties: false
     description: >-
-      How the panel's changes are written (:help dbdash-write).
+      What of the panel's rows may change and how its changes are written
+      (:help dbdash-write).
+    dependentRequired: { table: [key] }
     properties:
+      table:
+        type: string
+        minLength: 1
+        description: "The table its rows are of (schema.table)."
+      key:
+        description: >-
+          The columns that are a unique key of its rows: a column or a list.
+        oneOf:
+          - { type: string, minLength: 1 }
+          - type: array
+            minItems: 1
+            items: { type: string, minLength: 1 }
+      insert:
+        type: boolean
+        default: true
+        description: "Rows may be added."
+      delete:
+        type: boolean
+        default: true
+        description: "Rows may be deleted."
       handler:
         type: string
         description: >-

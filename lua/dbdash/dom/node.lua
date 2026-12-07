@@ -26,6 +26,8 @@ local M = {}
 ---  styled (css.scope)
 ---@field content table? what render/content built from the result (its kind and data)
 ---@field content_items table? the chart's items by kind (render/content)
+---@field compared table? a table's values of its result and of the one before
+---  (charts/table/content.lua: .changed)
 ---@field content_sigs table? signatures of the built items, to update only what changed
 ---@field items table? the argument line's items (dashboard/commit.lua)
 ---@field scope boolean? the root of an inline style sheet's scope (a panel)

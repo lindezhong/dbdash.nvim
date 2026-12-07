@@ -3,6 +3,9 @@
 --           the class of show.row_thresholds) > cell[column][value] (.null for NULL, the
 --           class of the column's thresholds; value: the value as read, as text)
 -- A cell's data: { value (as read), name (its result column) }: links and edits use them.
+-- A cell whose value differs from the one the previous result had in its row (the row of
+-- the same edit.key, else at the same place) is .changed, its title the value it had (as
+-- HTML's <ins> and <del>).
 -- A row's title (its tooltip) is its cells, "column: text" a line each.
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
@@ -23,7 +26,36 @@ end
 
 ---The show fields the content depends on.
 function M.key(show)
-  return { show.column_list, show.sort, show.row_thresholds }
+  return { show.column_list, show.sort, show.row_thresholds, show.edit }
+end
+
+---Each row's values as text by column, by the row's identity: its edit.key values, else
+---its place.
+local function values_by_row(rs, rows, key)
+  local idx = {}
+  for i, k in ipairs(key or {}) do
+    idx[i] = rs:col_index(k)
+    if not idx[i] then
+      return nil -- (no key column: nothing compared)
+    end
+  end
+  local out, ids = {}, {}
+  for i, row in ipairs(rows) do
+    local id = tostring(i)
+    if #idx > 0 then
+      local parts = {}
+      for j, c in ipairs(idx) do
+        parts[j] = M.value_text(row[c]) or "\0NULL"
+      end
+      id = table.concat(parts, "\0")
+    end
+    local vals = {}
+    for c, col in ipairs(rs.columns) do
+      vals[col.name] = M.value_text(row[c]) or false
+    end
+    out[id], ids[row] = vals, id
+  end
+  return out, ids
 end
 
 ---Columns to show: { index, name, label, width?, height?, align, number, ltype,
@@ -246,6 +278,84 @@ function M.value_text(v)
   return tostring(v)
 end
 
+---The values of the result before this one (another result: a rebuild for the show
+---keeps the marks), and each row's identity; this result's values are kept on the table.
+local function compare(tbl, rs, rows, show)
+  local edit = nn(show.edit)
+  local now, ids = values_by_row(rs, rows, edit and edit.key)
+  local seen = tbl.compared
+  local before
+  if seen and seen.rs == rs then
+    before = seen.before
+  elseif seen then
+    before = seen.now
+  end
+  tbl.compared = { rs = rs, now = now, before = before }
+  return before, ids
+end
+
+---The fields of a row's cell of `col`; `b` is the build's { ranges, before, ids }.
+local function cell(b, row, col)
+  local fmt = require("dbdash.render.format").value_text
+  local N = require("dbdash.render.charts.lib.numbers")
+  local Mp = require("dbdash.render.charts.lib.mappings")
+  local v
+  if col.index then
+    v = row[col.index] -- not `and ... or nil`: that turned false into NULL
+  end
+  local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
+  local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
+  -- its value in the previous result (false: NULL)
+  local was = b.before and b.ids and b.before[b.ids[row]]
+  local old = was and col.name and was[col.name]
+  local changed = old ~= nil and old ~= (M.value_text(v) or false)
+  local function title(shown)
+    return changed and (col.label .. ": " .. (old or "NULL") .. " → " .. shown) or nil
+  end
+  if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
+    local nv = mapped and mapped.text or col.number.no_value
+    local classes = { "null" }
+    if mapped and mapped.class then
+      classes[#classes + 1] = mapped.class
+    end
+    if changed then
+      classes[#classes + 1] = "changed"
+    end
+    return {
+      text = nv and tostring(nv),
+      classes = classes,
+      attrs = { column = col.label, title = title("NULL") },
+      data = { value = vim.NIL, name = col.name },
+    }
+  end
+  local text = fmt(v, col.ltype, "", true)
+  if mapped and mapped.text then
+    text = mapped.text
+  elseif n and N.custom(col.number) then
+    text = N.text(n, col.number)
+  end
+  text = M.display(col, v, n, text, b.ranges[col])
+  local classes
+  if mapped and mapped.class then
+    classes = { mapped.class }
+  elseif col.thresholds then
+    local _, step = T.level(v, col.thresholds, col.below)
+    classes = T.classes(step)
+  end
+  if col.display == "color-background" or col.display == "pill" then -- its colors' class
+    classes = vim.list_extend({ col.display }, classes or {})
+  end
+  if changed then
+    classes = vim.list_extend({ "changed" }, classes or {})
+  end
+  return {
+    text = text,
+    classes = classes,
+    attrs = { column = col.label, value = M.value_text(v), title = title(text) },
+    data = { value = v, name = col.name },
+  }
+end
+
 ---@param chart dbdash.dom.Node
 ---@return dbdash.dom.Node table
 function M.build(chart, rs, show)
@@ -262,10 +372,8 @@ function M.build(chart, rs, show)
     row_below = nn(row_th.below) == true
     row_steps = T.steps(nn(row_th.steps) or {}, row_below)
   end
-  local fmt = require("dbdash.render.format").value_text
-  local N = require("dbdash.render.charts.lib.numbers")
-  local Mp = require("dbdash.render.charts.lib.mappings")
-  local gauge_ranges = ranges(rs, cols)
+  local before, ids = compare(tbl, rs, rows, show)
+  local b = { ranges = ranges(rs, cols), before = before, ids = ids }
   content.set(tbl, {
     data = {
       columns = cols,
@@ -277,49 +385,6 @@ function M.build(chart, rs, show)
   content.children(tbl, "header", cols, function(col)
     return { text = col.label, attrs = { column = col.label } }
   end)
-  ---The fields of a row's cell of `col`.
-  local function cell(row, col)
-    local v
-    if col.index then
-      v = row[col.index] -- not `and ... or nil`: that turned false into NULL
-    end
-    local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
-    local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
-    local data = { value = v, name = col.name }
-    if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
-      local nv = mapped and mapped.text or col.number.no_value
-      local classes = { "null", mapped and mapped.class or nil }
-      return {
-        text = nv and tostring(nv),
-        classes = classes,
-        attrs = { column = col.label },
-        data = { value = vim.NIL, name = col.name },
-      }
-    end
-    local text = fmt(v, col.ltype, "", true)
-    if mapped and mapped.text then
-      text = mapped.text
-    elseif n and N.custom(col.number) then
-      text = N.text(n, col.number)
-    end
-    text = M.display(col, v, n, text, gauge_ranges[col])
-    local classes
-    if mapped and mapped.class then
-      classes = { mapped.class }
-    elseif col.thresholds then
-      local _, step = T.level(v, col.thresholds, col.below)
-      classes = T.classes(step)
-    end
-    if col.display == "color-background" or col.display == "pill" then -- its colors' class
-      classes = vim.list_extend({ col.display }, classes or {})
-    end
-    return {
-      text = text,
-      classes = classes,
-      attrs = { column = col.label, value = M.value_text(v) },
-      data = data,
-    }
-  end
   local cells = {} -- each row's cells' fields
   content.children(tbl, "row", rows, function(row)
     local classes = {}
@@ -330,7 +395,7 @@ function M.build(chart, rs, show)
     -- its tooltip: every cell, "column: text" (a cut cell shown whole)
     local fs, title = {}, {}
     for i, col in ipairs(cols) do
-      fs[i] = cell(row, col)
+      fs[i] = cell(b, row, col)
       title[i] = col.label .. ": " .. (fs[i].text or "")
     end
     cells[row] = fs

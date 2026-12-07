@@ -42,6 +42,12 @@ M.BASE = {
   DbDashArgValue = { link = "String" },
   DbDashArgLocal = { link = "Special" }, -- a panel's local argument on its args_show line
   DbDashDescIcon = { link = "Comment" }, -- ⓘ: a description to read with K
+  -- table cells: changed since the last result, edited (not yet written), rows added and
+  -- deleted (not yet written)
+  DbDashChanged = { link = "DiffChange" },
+  DbDashDirty = { link = "DiffText" },
+  DbDashNew = { link = "DiffAdd" },
+  DbDashDeleted = { link = "DiffDelete" },
   -- Sidebar: directories (name and arrow); the marks of the configs below.
   DbDashSidebarDir = { link = "Directory" },
   DbDashTrustFile = { link = "Title" }, -- file separators in the trust View float

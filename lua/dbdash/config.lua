@@ -47,6 +47,14 @@ local nn = require("dbdash.util.null").nn
 ---@field style_rules dbdash.css.Rule[]? the dashboard's style sheet
 ---@field key_rules dbdash.css.KeyRule[]? the dashboard's key sheet
 
+---@class dbdash.Edit a panel's edit (dashboard/validate.lua)
+---@field table string? the table its rows are of
+---@field key string[]? the columns that are a unique key
+---@field insert boolean rows may be added
+---@field delete boolean rows may be deleted
+---@field handler string? Lua that writes the changes
+---@field handler_line integer
+
 ---@class dbdash.PanelConfig
 ---@field index integer
 ---@field id string `id:` or the index; local arguments are given as <id>.<name>
@@ -59,7 +67,7 @@ local nn = require("dbdash.util.null").nn
 ---@field query dbdash.ConfigQuery
 ---@field show table
 ---@field args dbdash.ArgSpec[] local arguments (query.args), only for this panel
----@field edit { handler: string?, handler_line: integer }? how its changes are written
+---@field edit dbdash.Edit? what of its rows may change, how its changes are written
 ---@field visible_args dbdash.ArgSpec[] what `args` holds in this panel: the shared arguments,
 ---  each shadowed by a local one of the same name
 ---@field shown_args dbdash.ArgSpec[] the arguments on this panel's args_show line

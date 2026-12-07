@@ -195,6 +195,7 @@ local SHARED = {
   interval = true,
   refresh_hidden = true,
   args_show = true,
+  edit = true, -- the panel's edit (dashboard/validate.lua sets it)
 }
 
 T["every show field a chart reads is in the schema and in its type's help section"] = function()

@@ -99,16 +99,46 @@ local function query(ctx, p)
   }
 end
 
----A panel's edit: how its changes are written (ARCHITECTURE.md#data-sources). edit.handler is
----Lua given `changes` (a list of operations) instead of db.write.
+---A panel's edit: what of its rows may change and how its changes are written
+---(ARCHITECTURE.md#events): `table` (the table its rows are of) and `key` (the columns that
+---are a unique key: a column or a list), `insert` and `delete` (rows may be added,
+---deleted: default true), `handler` (Lua given `changes`, a list of operations, instead
+---of db.write).
 local function edit(ctx, p)
-  local e = ctx:expect(p.prefix .. "edit", p.raw.edit, "map", true)
+  local path = p.prefix .. "edit"
+  local e = ctx:expect(path, p.raw.edit, "map", true)
   if not e then
     return nil
   end
-  local handler = ctx:expect(p.prefix .. "edit.handler", e.handler, "string", true)
-  local hp = ctx.pos[p.prefix .. "edit.handler"]
-  return { handler = handler, handler_line = hp and hp.line or 1 }
+  local tbl = ctx:expect(path .. ".table", e.table, "string", true)
+  local key = nn(e.key)
+  if type(key) == "string" then
+    key = { key }
+  end
+  if key ~= nil then
+    local ok = map.is_list(key) and #key > 0
+    for _, k in ipairs(ok and key or {}) do
+      ok = ok and type(k) == "string" and k ~= ""
+    end
+    if not ok then
+      ctx:fail(path .. ".key", "'%s.key' must be a column or a list of columns", path)
+    end
+  end
+  if tbl and not key then
+    ctx:fail(path .. ".key", "'%s.table' needs '%s.key': the columns that find a row", path, path)
+  end
+  local insert = ctx:expect(path .. ".insert", e.insert, "boolean", true)
+  local delete = ctx:expect(path .. ".delete", e.delete, "boolean", true)
+  local handler = ctx:expect(path .. ".handler", e.handler, "string", true)
+  local hp = ctx.pos[path .. ".handler"]
+  return {
+    table = tbl,
+    key = key and vim.deepcopy(key),
+    insert = insert ~= false,
+    delete = delete ~= false,
+    handler = handler,
+    handler_line = hp and hp.line or 1,
+  }
 end
 
 ---A panel's show: every field kept (a chart type reads its own), the common ones
@@ -228,6 +258,7 @@ local M = {
       p.query = query(ctx, p)
       p.show = show(ctx, p.raw.show, top_interval, p.prefix)
       p.edit = edit(ctx, p)
+      p.show.edit = p.edit -- (what of its rows may change: a chart type reads it)
       p.follows_global = cfg.refresh_all ~= nil and p.show.interval >= cfg.refresh_all
       if
         p.show.refresh_hidden and require("dbdash.db").driver(p.database.type, ctx.realm).produce

@@ -85,23 +85,36 @@ end
 T["table: only text changes, no restyle; a class change restyles that element"] = function()
   local doc, chart = built("table", 200)
   local rs, show = H.SCENARIOS.table(200, 0)
-  -- the same classes, other values (thresholds and NULLs at the same places)
-  for _, row in ipairs(rs.rows) do
-    if row[4] ~= vim.NIL then
-      row[4] = row[4] + 1000
+  ---Values of the 4th column + 1000 (thresholds and NULLs at the same places).
+  local function bump(r)
+    r = vim.deepcopy(r)
+    for _, row in ipairs(r.rows) do
+      if row[4] ~= vim.NIL then
+        row[4] = row[4] + 1000
+      end
     end
+    return r
   end
-  content.build(chart, rs, show)
-  doc.restyled = nil
-  style.restyle(doc)
-  eq(doc.restyled.nodes, 0)
-  -- one cell crosses a threshold: that cell restyles, nothing else
-  rs = vim.deepcopy(rs)
+  local function restyled(r)
+    content.build(chart, r, show)
+    doc.restyled = nil
+    style.restyle(doc)
+    return doc.restyled.nodes
+  end
+  -- the cells of other values become .changed: they restyle, nothing else
+  local n = 0
+  for _, row in ipairs(rs.rows) do
+    n = n + (row[4] ~= vim.NIL and 1 or 0)
+  end
+  rs = bump(rs)
+  eq(restyled(rs), n)
+  -- other values again: still .changed, only their text changes
+  rs = bump(rs)
+  eq(restyled(rs), 0)
+  -- one cell crosses a threshold (and changes): that cell restyles, nothing else
+  rs = bump(rs)
   rs.rows[10][2] = 950
-  content.build(chart, rs, show)
-  doc.restyled = nil
-  style.restyle(doc)
-  eq(doc.restyled.nodes, 1)
+  eq(restyled(rs), 1)
 end
 
 return T

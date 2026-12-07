@@ -2580,8 +2580,38 @@ configs (|dbdash-examples|). Every field has a tag:
       type: object
       additionalProperties: false
       description: >-
-        How the panel's changes are written (:help dbdash-write).
+        What of the panel's rows may change and how its changes are written
+        (:help dbdash-write).
+      dependentRequired: { table: [key] }
       properties:
+<
+                                              *dbdash-schema-edit.table* >yaml
+        table:
+          type: string
+          minLength: 1
+          description: "The table its rows are of (schema.table)."
+<
+                                                *dbdash-schema-edit.key* >yaml
+        key:
+          description: >-
+            The columns that are a unique key of its rows: a column or a list.
+          oneOf:
+            - { type: string, minLength: 1 }
+            - type: array
+              minItems: 1
+              items: { type: string, minLength: 1 }
+<
+                                             *dbdash-schema-edit.insert* >yaml
+        insert:
+          type: boolean
+          default: true
+          description: "Rows may be added."
+<
+                                             *dbdash-schema-edit.delete* >yaml
+        delete:
+          type: boolean
+          default: true
+          description: "Rows may be deleted."
 <
                                             *dbdash-schema-edit.handler* >yaml
         handler:

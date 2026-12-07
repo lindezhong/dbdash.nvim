@@ -47,6 +47,10 @@ panels:
         return store.items
     # lua:// cannot write: its changes go to the panel's store
     edit:
+      table: items # (what the changes name; a cell changed is .changed after)
+      key: id
+      insert: true
+      delete: true
       handler: |
         for _, c in ipairs(changes) do
           if c.op == "insert" then
