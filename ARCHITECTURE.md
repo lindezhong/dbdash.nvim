@@ -755,6 +755,30 @@ A table's pages and filters are arguments: `paging` and `filters` name them (`ar
 them; `paging.count`, a query of the same arguments, runs when the others change (not on
 a page turn).
 
+A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
+cells changed, rows added and deleted, kept across its results; its show gets them
+(`show.edits`), so its content marks them like any other class. `e` and `o` open a dialog
+form (a line per field), `<C-s>` a dialog of the statements the edits make
+(`db/write.lua`, as the driver writes them); `Write` is `Panel:write`, and an error comes
+back to the rows it came from. What only the view chooses (a sort by a header, the groups
+closed) is the panel's view state (`p.style`, as `:DbDashStyle` sets it): the show its
+chart is built from, not its config.
+
+```
+ e / o ──► dialog form ──► dashboard/edits (staged) ──► show.edits ──► .dirty .new .deleted
+ <C-s> ──► dialog: the statements ──Write──► Panel:write ──► db/write (one transaction)
+                                              │ error: its row, its cells (.error)
+                                              └► the panel queries again
+```
+
+A table groups its rows (`group_by`: a head row per value, its rows' reduce, open or
+closed) and merges equal values down a column (`merge`, as a timeline merges equal
+states). A region a renderer gives may carry a `sticky` header (a table's header line):
+while the cursor is in it and its header is above the window's top, the window's winbar
+shows it (`view/sticky.lua`). The `record` renderer draws the same elements a row down
+the panel: a column's name is its header's region, its value its cell's, so its keys are
+the table's.
+
 ## How it compares to a browser
 
 | Browser | dbdash |
@@ -791,7 +815,7 @@ render/charts/gauge/
 | File | Needed | What it is |
 |---|---|---|
 | `init.lua` | yes | the type, a table of the fields below |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target; `sticky`: a header kept in view) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
 | other files | no | its own code (shared by its renderers) |
 
@@ -808,6 +832,8 @@ render/charts/gauge/
 | `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
 | `keys` | no | its key sheet (`selector → { key → action }`): the UA origin of its realm's documents, with the dashboard's default keys |
 | `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |
+| `args` | no | `args(show)` → argument specs its charts define (a table's page and filters): the panel's own unless it or the config declares one of the name |
+| `paging` | no | `paging(show)` → `{ page, size, count }`: the argument of its page, and a count query the panel runs with its query (`rs.paging`) |
 | `track` | no | `track(rs, show)` → `value, keep`: a value of each result its panel keeps (the last `keep`), given to its renderers as `ctx.history` (stat: its change and sparkline) |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
