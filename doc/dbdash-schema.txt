@@ -194,6 +194,22 @@ configs (|dbdash-examples|). Every field has a tag:
 
   definitions:
 <
+                                          *dbdash-schema-def-form_query* >yaml
+    form_query:
+      type: object
+      required: [query]
+      additionalProperties: false
+      properties:
+<
+                                        *dbdash-schema-form_query.query* >yaml
+        query: { type: string, description: "Rows: a value, a label." }
+<
+                                       *dbdash-schema-form_query.params* >yaml
+        params:
+          type: array
+          items: { type: string }
+          description: "The fields bound to its placeholders."
+<
                                            *dbdash-schema-def-form_item* >yaml
     form_item:
       type: object
@@ -268,8 +284,22 @@ configs (|dbdash-examples|). Every field has a tag:
         options:
           description: >-
             A select's or radio's: values, { value, label }, { group,
-            options }.
-          type: array
+            options }; or { query, params } (its rows: value, label).
+          oneOf:
+            - type: array
+            - $ref: "#/definitions/form_query"
+<
+                                      *dbdash-schema-form_item.datalist* >yaml
+        datalist:
+          description: "Values a field suggests: as options."
+          oneOf:
+            - type: array
+            - $ref: "#/definitions/form_query"
+<
+                                  *dbdash-schema-form_item.autocomplete* >yaml
+        autocomplete:
+          type: boolean
+          description: "Values written before are suggested (default true)."
 <
                                          *dbdash-schema-form_item.value* >yaml
         value:

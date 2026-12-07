@@ -12,8 +12,10 @@
 --                   returning, confirm, message; or a link (set, open, url: templates
 --                   over `fields`)
 -- Options are values, { value, label } or { group, options } (HTML's <optgroup>), or a
--- query ({ query }: its rows' first column the value, the second the label; a template
--- over `fields`, run again when a field it reads changes).
+-- query ({ query, params }: its rows' first column the value, the second the label;
+-- params the fields bound to its placeholders: it runs again when one changes, a cascade).
+-- A text field's `datalist` suggests values the same ways; values written before are
+-- suggested too (autocomplete: false: not).
 local nn = require("dbdash.util.null").nn
 
 local M = {}
@@ -50,7 +52,9 @@ M.OPS = { insert = true, update = true, delete = true, exec = true, reset = true
 ---@field fields dbdash.form.Item[]? a fieldset's
 ---@field legend string?
 ---@field options dbdash.form.Option[]? a select's, a radio's (fixed ones)
----@field options_query string? options from a query
+---@field options_query { query: string, params: string[] }? options from a query
+---@field datalist dbdash.form.Option[]? suggestions
+---@field datalist_query { query: string, params: string[] }? suggestions from a query
 ---@field op string? a button's
 ---@field link table? a button's link (set, open, url)
 ---@field raw table the item as written
@@ -60,20 +64,23 @@ local function fail(path, msg, ...)
   error(path .. ": " .. msg:format(...), 0)
 end
 
----Options as written: values, { value, label }, { group, options }.
-local function options(item, path)
-  local o = nn(item.options)
+---Options as written (item[key]: options, datalist): values, { value, label }, { group,
+---options }; or a query { query, params }.
+local function options(item, path, key)
+  local o = nn(item[key])
+  path = path .. "." .. key
   if o == nil then
     return nil
   end
   if type(o) == "table" and not vim.islist(o) then
-    if type(nn(o.query)) ~= "string" then
-      fail(path .. ".options", "a list, or { query }")
+    local params = nn(o.params) or {}
+    if type(nn(o.query)) ~= "string" or type(params) ~= "table" then
+      fail(path, "a list, or { query, params }")
     end
-    return nil, o.query
+    return nil, { query = o.query, params = params }
   end
   if type(o) ~= "table" then
-    fail(path .. ".options", "a list, or { query }")
+    fail(path, "a list, or { query, params }")
   end
   local out = {}
   local function add(v, group, at)
@@ -95,7 +102,7 @@ local function options(item, path)
     end
   end
   for k, v in ipairs(o) do
-    add(v, nil, path .. ".options[" .. k .. "]")
+    add(v, nil, path .. "[" .. k .. "]")
   end
   return out
 end
@@ -157,8 +164,9 @@ local function items(list, path, names)
       if t == "output" and type(nn(item.value)) ~= "string" then
         fail(at .. ".value", "an output's value is a template over fields")
       end
+      it.datalist, it.datalist_query = options(item, at, "datalist")
       if t == "select" or t == "radio" then
-        it.options, it.options_query = options(item, at)
+        it.options, it.options_query = options(item, at, "options")
         if not (it.options or it.options_query) then
           fail(at .. ".options", "a %s has options", t)
         end

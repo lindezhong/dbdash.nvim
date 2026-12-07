@@ -3144,8 +3144,14 @@ constraint validation makes: `required`, `min`, `max` and `step` (numbers;
 `min` and `max` for dates and times too), `minlength`, `maxlength`,
 `pattern` (an ECMAScript regex of the whole value; `title` its message),
 email and url their formats. A select or radio has `options`: values, `{
-value, label }`, `{ group, options }` (HTML's <optgroup>); a select with
-`multiple: true` writes a list. A checkbox writes true, unchecked
+value, label }`, `{ group, options }` (HTML's <optgroup>), or a query `{
+query, params }`: its rows' first column the value, the second the label,
+`params` the fields bound to its placeholders; it runs again when one of
+them changes (a city's options follow its country's field; its rows are
+the view's lookups). A select with
+`multiple: true` writes a list. A field's `datalist` (the same forms)
+suggests values, and the values it wrote before (`autocomplete: false`:
+not): `<C-x><C-o>` in its dialog. A checkbox writes true, unchecked
 `unchecked` (default false). Number and range values are numbers, dates
 `YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`.
 

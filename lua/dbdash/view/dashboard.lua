@@ -163,6 +163,9 @@ function M.redraw(d)
   vim.b[d.buf].dbdash_regions = d.regions
   M.update_status(d)
   require("dbdash.view.sticky").update(d)
+  for _, p in ipairs(d.panels) do -- the queries charts ask for (a form's options)
+    require("dbdash.view.lookups").sync(d, p, M.redraw)
+  end
 end
 
 ---A status `text` placed in `slot` (buffer row, window columns: `start` of the line,

@@ -81,6 +81,7 @@ end
 ---@field on_close fun()?
 ---@field fields { name: string, label: string?, value: any }[]? a form: a line per field
 ---@field on_submit fun(values: table<string, any>)? the form's values (vim.NIL: NULL)
+---@field complete string[]? a form's suggestions: Insert mode's <C-x><C-o> (omnifunc)
 
 ---@class dbdash.Dialog
 ---@field doc dbdash.dom.Document
@@ -251,6 +252,26 @@ function M.close(dlg)
   end
 end
 
+-- each form buffer's suggestions (M.omnifunc)
+local completions = {}
+
+---'omnifunc' of a form: the suggestions that start with what is typed after its label.
+function M.omnifunc(findstart, base)
+  local buf = vim.api.nvim_get_current_buf()
+  if findstart == 1 then
+    local line = vim.api.nvim_get_current_line()
+    local colon = line:find(": ", 1, true)
+    return colon and colon + 1 or 0
+  end
+  local out = {}
+  for _, s in ipairs(completions[buf] or {}) do
+    if vim.startswith(s, base) then
+      out[#out + 1] = s
+    end
+  end
+  return out
+end
+
 ---Submit a form: its values to on_submit, then it closes.
 local function submit(dlg)
   local values = M.form_values(dlg)
@@ -366,6 +387,17 @@ function M.open(o)
   end
   listen(dlg, o.actions or {})
   map_keys(dlg)
+  if o.complete and #o.complete > 0 then
+    completions[dlg.buf] = o.complete
+    vim.bo[dlg.buf].omnifunc = "v:lua.require'dbdash.view.dialog'.omnifunc"
+    vim.api.nvim_create_autocmd("BufWipeout", {
+      buffer = dlg.buf,
+      once = true,
+      callback = function(a)
+        completions[a.buf] = nil
+      end,
+    })
+  end
   if o.fields and enter then -- a form: the cursor at the end of its first value
     vim.api.nvim_win_set_cursor(dlg.win, { 1, math.max(0, #dlg.lines[1] - 1) })
     vim.keymap.set("i", "<C-s>", function()

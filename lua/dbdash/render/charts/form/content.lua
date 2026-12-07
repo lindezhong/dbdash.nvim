@@ -24,8 +24,9 @@ function M.key(show)
     show.touched,
     show.checked,
     show.errors,
-    show.options,
+    show.lookups,
     show.status,
+    show.history,
     show.empty,
   }
 end
@@ -88,13 +89,46 @@ function M.values(rs, show, fields)
   return out
 end
 
----A field's options: its own, or its query's (show.options).
+---Options from a query's rows (show.lookups[key]: the first column the value, the second
+---the label).
+local function from_rows(rows)
+  local out = {}
+  for i, r in ipairs(type(rows) == "table" and rows or {}) do
+    local v = r[1]
+    out[i] = { value = v, label = tostring(r[2] == nil and v or r[2]) }
+  end
+  return out
+end
+
+---A field's options: its own, or its query's (show.lookups, run by view/lookups.lua).
 function M.options(it, show)
   if it.options then
     return it.options
   end
-  local q = nn(show.options)
-  return q and q[it.name] or {}
+  local l = nn(show.lookups)
+  return from_rows(l and l[it.name])
+end
+
+---A field's suggestions: its datalist (or its query's), then the values written before
+---(show.history), each once.
+function M.suggestions(it, show)
+  local out, seen = {}, {}
+  local l = nn(show.lookups)
+  local list = vim.list_extend({}, it.datalist or from_rows(l and l[it.name .. "#datalist"]))
+  local h = nn(show.history)
+  if nn(it.raw.autocomplete) ~= false then
+    for _, v in ipairs(h and h[it.name] or {}) do
+      list[#list + 1] = { value = v, label = tostring(v) }
+    end
+  end
+  for _, o in ipairs(list) do
+    local k = tostring(o.value)
+    if not seen[k] then
+      seen[k] = true
+      out[#out + 1] = o
+    end
+  end
+  return out
 end
 
 ---The input's text: the value as it shows (passwords hidden, options by their label).
@@ -250,12 +284,34 @@ function M.build(chart, rs, show)
     messages = {},
   }
   build_items(form, list, b)
+  -- the queries of options and suggestions, their params bound (view/lookups.lua runs a
+  -- changed one; its rows come back as show.lookups[key])
+  local queries = {}
+  for _, it in ipairs(fields) do
+    for key, q in pairs({
+      [it.name] = it.options_query,
+      [it.name .. "#datalist"] = it.datalist_query,
+    }) do
+      local params = {}
+      for i, name in ipairs(q.params) do
+        local v = b.values[name]
+        params[i] = (v == nil or V.empty(v)) and vim.NIL or v
+      end
+      queries[key] = { sql = q.query, params = params }
+    end
+  end
   local status = nn(show.status)
   content.children(form, "status", status and { status } or {}, function(st)
     return { text = st.text, classes = { st.kind or "info" } }
   end)
   content.set(form, {
-    data = { items = list, fields = fields, values = b.values, invalid = b.invalid },
+    data = {
+      items = list,
+      fields = fields,
+      values = b.values,
+      invalid = b.invalid,
+      queries = next(queries) and queries or nil,
+    },
   })
   return form
 end

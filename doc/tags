@@ -170,6 +170,7 @@ dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
 dbdash-schema-def-edit	dbdash-schema.txt	/*dbdash-schema-def-edit*
 dbdash-schema-def-form_item	dbdash-schema.txt	/*dbdash-schema-def-form_item*
+dbdash-schema-def-form_query	dbdash-schema.txt	/*dbdash-schema-def-form_query*
 dbdash-schema-def-keys	dbdash-schema.txt	/*dbdash-schema-def-keys*
 dbdash-schema-def-mappings	dbdash-schema.txt	/*dbdash-schema-def-mappings*
 dbdash-schema-def-panel	dbdash-schema.txt	/*dbdash-schema-def-panel*
@@ -190,7 +191,9 @@ dbdash-schema-edit.insert	dbdash-schema.txt	/*dbdash-schema-edit.insert*
 dbdash-schema-edit.key	dbdash-schema.txt	/*dbdash-schema-edit.key*
 dbdash-schema-edit.table	dbdash-schema.txt	/*dbdash-schema-edit.table*
 dbdash-schema-form_item.args	dbdash-schema.txt	/*dbdash-schema-form_item.args*
+dbdash-schema-form_item.autocomplete	dbdash-schema.txt	/*dbdash-schema-form_item.autocomplete*
 dbdash-schema-form_item.confirm	dbdash-schema.txt	/*dbdash-schema-form_item.confirm*
+dbdash-schema-form_item.datalist	dbdash-schema.txt	/*dbdash-schema-form_item.datalist*
 dbdash-schema-form_item.default	dbdash-schema.txt	/*dbdash-schema-form_item.default*
 dbdash-schema-form_item.disabled	dbdash-schema.txt	/*dbdash-schema-form_item.disabled*
 dbdash-schema-form_item.fields	dbdash-schema.txt	/*dbdash-schema-form_item.fields*
@@ -221,6 +224,8 @@ dbdash-schema-form_item.type	dbdash-schema.txt	/*dbdash-schema-form_item.type*
 dbdash-schema-form_item.unchecked	dbdash-schema.txt	/*dbdash-schema-form_item.unchecked*
 dbdash-schema-form_item.url	dbdash-schema.txt	/*dbdash-schema-form_item.url*
 dbdash-schema-form_item.value	dbdash-schema.txt	/*dbdash-schema-form_item.value*
+dbdash-schema-form_query.params	dbdash-schema.txt	/*dbdash-schema-form_query.params*
+dbdash-schema-form_query.query	dbdash-schema.txt	/*dbdash-schema-form_query.query*
 dbdash-schema-interval	dbdash-schema.txt	/*dbdash-schema-interval*
 dbdash-schema-keys	dbdash-schema.txt	/*dbdash-schema-keys*
 dbdash-schema-mappings.class	dbdash-schema.txt	/*dbdash-schema-mappings.class*

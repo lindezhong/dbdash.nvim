@@ -203,7 +203,8 @@ local SHARED = {
   touched = true,
   checked = true,
   errors = true,
-  options = true,
+  lookups = true, -- the rows of a chart's queries (view/lookups.lua)
+  history = true,
   status = true,
 }
 

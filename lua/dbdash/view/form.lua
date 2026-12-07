@@ -65,9 +65,18 @@ function M.edit(d, p, field)
       end
     end)
   end
+  M.ask(d, p, it, v)
+end
+
+---A field's value asked for in a dialog.
+function M.ask(d, p, it, v)
   require("dbdash.view.dialog").open({
     title = it.label,
     fields = { { name = it.name, label = it.label, value = V.text(v) } },
+    -- its suggestions: <C-x><C-o> (its datalist, the values written before)
+    complete = vim.tbl_map(function(o)
+      return V.text(o.value)
+    end, C.suggestions(it, p:show_config())),
     buttons = { { name = "submit", label = "OK" }, { name = "close", label = "Cancel" } },
     on_submit = function(values)
       local text = values[it.name]
@@ -192,6 +201,27 @@ local function field_errors(form, msg)
   return any and out or nil
 end
 
+-- the fields whose written values are suggested again (HTML's autocomplete)
+local REMEMBERED = { text = true, email = true, url = true, number = true, textarea = true }
+
+---The values written, first in each field's suggestions (the last 10).
+local function remember(p, form)
+  local history = vim.deepcopy(p.style.history or {})
+  for _, it in ipairs(form.data.fields) do
+    local v = form.data.values[it.name]
+    if REMEMBERED[it.type] and nn(it.raw.autocomplete) ~= false and not V.empty(v) then
+      local list = { v }
+      for _, x in ipairs(history[it.name] or {}) do
+        if x ~= v and #list < 10 then
+          list[#list + 1] = x
+        end
+      end
+      history[it.name] = list
+    end
+  end
+  return history
+end
+
 ---Write a button's operation; then what show.after says.
 local function write(d, p, item, op, form, ev)
   local show = p:show_config()
@@ -213,7 +243,8 @@ local function write(d, p, item, op, form, ev)
         r and r.affected or 0,
         (r and r.affected == 1) and "" or "s"
       )
-    local changes = { status = { kind = "info", text = tostring(text) } }
+    local changes =
+      { status = { kind = "info", text = tostring(text) }, history = remember(p, form) }
     if nn(after.keep) ~= true then
       changes.values, changes.touched, changes.checked, changes.errors =
         vim.NIL, vim.NIL, vim.NIL, vim.NIL

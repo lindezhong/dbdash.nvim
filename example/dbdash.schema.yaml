@@ -155,6 +155,16 @@ properties:
 additionalProperties: false
 
 definitions:
+  form_query:
+    type: object
+    required: [query]
+    additionalProperties: false
+    properties:
+      query: { type: string, description: "Rows: a value, a label." }
+      params:
+        type: array
+        items: { type: string }
+        description: "The fields bound to its placeholders."
   form_item:
     type: object
     description: "A form's field, output, fieldset or button."
@@ -190,8 +200,18 @@ definitions:
       options:
         description: >-
           A select's or radio's: values, { value, label }, { group,
-          options }.
-        type: array
+          options }; or { query, params } (its rows: value, label).
+        oneOf:
+          - type: array
+          - $ref: "#/definitions/form_query"
+      datalist:
+        description: "Values a field suggests: as options."
+        oneOf:
+          - type: array
+          - $ref: "#/definitions/form_query"
+      autocomplete:
+        type: boolean
+        description: "Values written before are suggested (default true)."
       value:
         type: string
         description: "An output's: a template over fields."

@@ -224,6 +224,54 @@ T["a query fills the fields; update and delete find the row by its key"] = funct
   eq(rows_in_db("SELECT count(*) FROM items"), { "0" })
 end
 
+T["options from a query, again when a field it binds changes (a cascade)"] = function()
+  exec("CREATE TABLE cities (country TEXT, city TEXT)")
+  exec("INSERT INTO cities VALUES ('nor', 'Oslo'), ('nor', 'Bergen'), ('ita', 'Rome')")
+  local d = start({
+    "edit: { table: items }",
+    "show:",
+    "  type: form",
+    "  fields:",
+    "    - { name: country, type: select, options: [nor, ita], default: nor } # (no: YAML's false)",
+    "    - name: task",
+    "      type: select",
+    "      options: { query: 'SELECT city FROM cities WHERE country = ? ORDER BY city', params: [country] }",
+  })
+  local p = d.panels[1]
+  vim.wait(3000, function()
+    return p.style.lookups and p.style.lookups.task ~= nil
+  end, 10)
+  settled(d)
+  eq(p.style.lookups.task, { { "Bergen" }, { "Oslo" } })
+  -- <Space> on country: the next option; the cities follow
+  goto_node(d, "field", named("country"))
+  keys("<Space>")
+  vim.wait(3000, function()
+    return p.style.lookups.task[1] and p.style.lookups.task[1][1] == "Rome"
+  end, 10)
+  eq(p.style.lookups.task, { { "Rome" } })
+  settled(d)
+  goto_node(d, "field", named("task"))
+  keys("<Space>")
+  settled(d)
+  eq(field(d, "task").data.value, "Rome")
+end
+
+T["values written are suggested again"] = function()
+  local d = start(FORM)
+  local p = d.panels[1]
+  fill(d, "task", "Water plants")
+  goto_node(d, "field", named("qty"))
+  keys("<C-s>")
+  settled(d)
+  eq(p.style.history.task, { "Water plants" })
+  local it = field(d, "task").data.item
+  eq(
+    require("dbdash.render.charts.form.content").suggestions(it, p:show_config())[1].value,
+    "Water plants"
+  )
+end
+
 T["spec: unknown types, options, a button without an op are config errors"] = function()
   local spec = require("dbdash.render.charts.form.spec")
   local function err(fields)

@@ -76,6 +76,8 @@ local M = {}
 ---@field history dbdash.HistoryEntry[] (dashboard/history.lua)
 ---@field style table overrides from :DbDashStyle
 ---@field edits dbdash.Edits? a table's staged edits (dashboard/edits.lua)
+---@field lookup_keys table<string, string>? the lookups asked last (view/lookups.lua)
+---@field lookup_result dbdash.db.ResultSet? the result they were asked for
 ---@field runtime_style table? :DbDashStyle rules of the panel
 ---@field store table `store` of its Lua code
 ---@field meta table? the metadata of the last run (meta)

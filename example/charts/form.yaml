@@ -28,9 +28,9 @@ panels:
       sql: |
         CREATE TABLE IF NOT EXISTS tasks (
           id INTEGER PRIMARY KEY, task TEXT NOT NULL, kind TEXT, qty INTEGER,
-          price REAL, due TEXT, done INTEGER, note TEXT);
+          price REAL, due TEXT, done INTEGER, note TEXT, room TEXT);
         INSERT OR IGNORE INTO tasks VALUES
-          (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL);
+          (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL, 'office');
         SELECT id, task, kind, qty, due, done FROM tasks ORDER BY id
     show:
       title: "Tasks"
@@ -45,15 +45,28 @@ panels:
       title: "Add a task"
       description: "Fields checked as HTML checks them; `<C-s>` adds the task."
       fields:
-        - { name: task, label: Task, required: true, maxlength: 40, placeholder: "what to do" }
+        - name: task
+          label: Task
+          required: true
+          maxlength: 40
+          placeholder: "what to do"
+          datalist: ["Call back", "Review the numbers"] # and what it wrote (<C-x><C-o>)
         - name: kind
           type: select
           options:
             - { group: Work, options: [work, meeting] }
             - { group: Home, options: [{ value: home, label: "at home" }] }
           default: work
+        - name: room # its options follow the kind (a query bound to it)
+          type: select
+          options:
+            query: |
+              WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),
+                ('meeting', 'Room 2'), ('home', 'kitchen'))
+              SELECT room FROM rooms WHERE kind = ? ORDER BY room
+            params: [kind]
         - { name: qty, type: number, min: 1, step: 1, default: 1 }
-        - { name: price, type: number, min: 0, step: 0.01, default: 0 }
+        - { name: price, type: number, min: 0, step: 0.01, default: 0, autocomplete: false }
         - { name: total, type: output, value: "{{ fields.qty * fields.price }}" }
         - type: fieldset
           legend: When
