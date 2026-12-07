@@ -123,6 +123,26 @@ T["inspect: a table row under the cursor is the row element"] = function()
   eq(text:find("Children: cell", 1, true) ~= nil, true)
 end
 
+T["a table cell under the cursor is the cell element: its column and value"] = function()
+  local d = start()
+  local cells = {}
+  for _, h in ipairs(d.hits) do
+    if h.node.tag == "cell" then
+      cells[#cells + 1] = h
+    end
+  end
+  assert(#cells > 1, "no cell elements in the hit regions")
+  -- cells of a row side by side, apart (one at a time under the cursor)
+  eq(cells[2].x >= cells[1].x + cells[1].width, true)
+  local ev = require("dbdash.events")
+  for _, h in ipairs({ cells[1], cells[2] }) do
+    for x = h.x, h.x + h.width - 1 do
+      eq(ev.hit_test(d, h.row_s + 1, x), h.node)
+    end
+    eq(h.node.data.name ~= nil and h.node.data.value ~= nil, true)
+  end
+end
+
 T[":DbDashStyle set adds a runtime rule over every other origin; reset drops it"] = function()
   local d = start()
   vim.cmd("DbDashStyle set panel-title color DiagnosticOk")

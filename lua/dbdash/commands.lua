@@ -859,8 +859,8 @@ function M.link_vars(d, ev)
     r = r.parent
   end
   for _, c in ipairs(r and r.children or {}) do
-    if c.attrs.column then
-      map.set(row, c.attrs.column, c.text)
+    if c.attrs.column then -- the value as read (a cell's value), else what it shows
+      map.set(row, c.attrs.column, c.attrs.value or c.text)
     end
   end
   -- the arguments as a query's template has them (dashboard/run.lua)

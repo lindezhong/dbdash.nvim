@@ -121,6 +121,7 @@ local function measure(t, row_nodes)
         multi = false
       end
       t.cells[r][c] = {
+        node = cn,
         text = text,
         null = cn.text == nil,
         group = d.group,
@@ -145,34 +146,40 @@ local function add(t, line, spans)
   end
 end
 
----One row line from cell texts; returns the line and its highlight spans.
+---One row line from cell texts; returns the line, its highlight spans and each column's
+---cells ({ x, width }: its padding and text, for hit testing).
 local function row_line(t, texts, groups, vbar)
-  local parts, spans, pos = {}, {}, 0
+  local parts, spans, pos, dcol, xs = {}, {}, 0, 0, {}
   local function put(s, group)
     if group then
       spans[#spans + 1] = { pos, pos + #s, group }
     end
     parts[#parts + 1] = s
     pos = pos + #s
+    dcol = dcol + W.width(s)
   end
   local sp = string.rep(" ", t.pad)
   local gap = string.rep(" ", math.max(2 * t.pad, 1))
   for c, col in ipairs(t.cols) do
     if t.border then
       put(vbar, t.g_border)
-      put(sp)
     elseif c > 1 then
       put(gap)
+    end
+    local x = dcol
+    if t.border then
+      put(sp)
     end
     put(W.pad(texts[c], t.widths[c], col.align), groups[c])
     if t.border then
       put(sp)
     end
+    xs[c] = { x = x, width = dcol - x }
   end
   if t.border then
     put(vbar, t.g_border)
   end
-  return table.concat(parts), spans
+  return table.concat(parts), spans, xs
 end
 
 ---A rule line across the columns.
@@ -244,9 +251,9 @@ local function draw_header(t, cell)
 end
 
 ---One row: its lines (cells top, middle or bottom aligned), its background; returns the
----row element's lines (hit testing: :DbDashInspect on a row).
+---row element's lines and its cells' columns (hit testing: a row, a cell).
 local function draw_row(t, r, row, vbar)
-  local first_line = #t.lines
+  local first_line, xs = #t.lines, nil
   local parts, groups, n = {}, {}, 1
   for c, rc in ipairs(row) do
     parts[c] = cell_lines(t, rc, c)
@@ -262,7 +269,9 @@ local function draw_row(t, r, row, vbar)
       local skip = va == "middle" and math.floor(free / 2) or (va == "bottom" and free or 0)
       texts[c] = parts[c][k - skip] or ""
     end
-    add(t, row_line(t, texts, groups, vbar))
+    local line, spans
+    line, spans, xs = row_line(t, texts, groups, vbar)
+    add(t, line, spans)
     if t.row_bg[r] then
       table.insert(t.hl, {
         row = #t.lines - 1,
@@ -273,7 +282,7 @@ local function draw_row(t, r, row, vbar)
       })
     end
   end
-  return first_line, #t.lines - 1
+  return first_line, #t.lines - 1, xs
 end
 
 ---A row number column first (row-number { display: block }): "#", each row's number.
@@ -349,8 +358,14 @@ local function draw_body(t, row_nodes, show_lines)
         add(t, rule(t, chars.lt, chars.h, chars.x, chars.rt))
       end
     end
-    local row_s, row_e = draw_row(t, r, row, v)
+    local row_s, row_e, xs = draw_row(t, r, row, v)
     hits[#hits + 1] = { row_s = row_s, row_e = row_e, node = row_nodes[r] }
+    for c, rc in ipairs(row) do
+      if rc.node then
+        hits[#hits + 1] =
+          { row_s = row_s, row_e = row_e, x = xs[c].x, width = xs[c].width, node = rc.node }
+      end
+    end
   end
   if #t.footer > 0 then -- the footer under a rule (Grafana's table footer)
     if t.border then

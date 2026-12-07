@@ -104,12 +104,12 @@ T["open: another dashboard, its arguments from the element; url: vim.ui.open"] =
     "keys:",
     "  row:",
     "    '<CR>': { open: detail.yaml, args: { who: '{{ row.name }}' } }",
-    "    gx: { url: 'https://example.com/users/{{ row.id }}?q={{ node.tag }}&{{ args.page }}' }",
+    "    gx: { url: 'https://example.com/users/{{ row.id }}?q={{ node.tag }}-{{ node.column }}-{{ node.value }}&{{ args.page }}' }",
   })
   cursor_on(d, "ann")
   vim.api.nvim_feedkeys("gx", "xt", false)
   vim.ui.open = real
-  eq(opened, "https://example.com/users/7?q=row&2")
+  eq(opened, "https://example.com/users/7?q=cell-name-ann&2")
   cursor_on(d, "ann")
   vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
   local other = assert(sched.get(sched.normalize(dir .. "/detail.yaml")), "detail did not start")

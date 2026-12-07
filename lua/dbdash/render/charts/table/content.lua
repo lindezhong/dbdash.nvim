@@ -1,7 +1,8 @@
 -- A table's content as DOM, like an HTML table:
 --   table > header[column] (one per column), row (one per result row, in show.sort order;
---           the class of show.row_thresholds) > cell[column] (.null for NULL, the class of
---           the column's thresholds)
+--           the class of show.row_thresholds) > cell[column][value] (.null for NULL, the
+--           class of the column's thresholds; value: the value as read, as text)
+-- A cell's data: { value (as read), name (its result column) }: links and edits use them.
 -- A row's title (its tooltip) is its cells, "column: text" a line each.
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
@@ -25,8 +26,8 @@ function M.key(show)
   return { show.column_list, show.sort, show.row_thresholds }
 end
 
----Columns to show: { index, label, width?, height?, align, number, ltype, thresholds?,
----below }; number is the column's lib/numbers spec, each field else the show's.
+---Columns to show: { index, name, label, width?, height?, align, number, ltype,
+---thresholds?, below }; number is the column's lib/numbers spec, each field else the show's.
 function M.columns(rs, show)
   local N = require("dbdash.render.charts.lib.numbers")
   local base = N.spec(show)
@@ -41,6 +42,7 @@ function M.columns(rs, show)
         local t = type(spec) == "table"
         cols[#cols + 1] = {
           index = idx,
+          name = name,
           label = t and nn(spec.alias) or name,
           width = t and tonumber(nn(spec.width)) or nil,
           height = t and tonumber(nn(spec.height)) or nil,
@@ -66,6 +68,7 @@ function M.columns(rs, show)
     for i, c in ipairs(rs.columns) do
       cols[i] = {
         index = i,
+        name = c.name,
         label = c.name,
         align = NUMERIC[c.type] and "right" or "left",
         ltype = c.type,
@@ -228,6 +231,21 @@ local function sorted(rs, show)
   return rows
 end
 
+---A value as read, as text (a cell's value attribute): JSON for lists and mappings.
+function M.value_text(v)
+  if v == nil or v == vim.NIL then
+    return nil
+  elseif type(v) == "string" then
+    return v
+  elseif type(v) == "number" then
+    return require("dbdash.util.number").numstr(v)
+  elseif type(v) == "table" then
+    local ok, s = pcall(vim.json.encode, v)
+    return ok and s or tostring(v)
+  end
+  return tostring(v)
+end
+
 ---@param chart dbdash.dom.Node
 ---@return dbdash.dom.Node table
 function M.build(chart, rs, show)
@@ -267,10 +285,16 @@ function M.build(chart, rs, show)
     end
     local n = type(v) == "number" and v or (NUMERIC[col.ltype] and tonumber(v)) -- decimals: text
     local mapped = Mp.match(col.number.mappings, n or v) -- a text and a class (mappings)
+    local data = { value = v, name = col.name }
     if v == nil or v == vim.NIL then -- no_value its text, else cell.null { content }
       local nv = mapped and mapped.text or col.number.no_value
       local classes = { "null", mapped and mapped.class or nil }
-      return { text = nv and tostring(nv), classes = classes, attrs = { column = col.label } }
+      return {
+        text = nv and tostring(nv),
+        classes = classes,
+        attrs = { column = col.label },
+        data = { value = vim.NIL, name = col.name },
+      }
     end
     local text = fmt(v, col.ltype, "", true)
     if mapped and mapped.text then
@@ -289,7 +313,12 @@ function M.build(chart, rs, show)
     if col.display == "color-background" or col.display == "pill" then -- its colors' class
       classes = vim.list_extend({ col.display }, classes or {})
     end
-    return { text = text, classes = classes, attrs = { column = col.label } }
+    return {
+      text = text,
+      classes = classes,
+      attrs = { column = col.label, value = M.value_text(v) },
+      data = data,
+    }
   end
   local cells = {} -- each row's cells' fields
   content.children(tbl, "row", rows, function(row)
