@@ -218,6 +218,7 @@ T["u undoes a cell; an error stays on its row and nothing is written"] = functio
   eq(p.edits.errors["2"] ~= nil, true)
   eq(p.edits.errors["1"], nil)
   eq(classes(d, "row").error, 1)
+  eq(classes(d, "cell").error, 1) -- its changed cell
 end
 
 T["a table without edit.key: dd, u, <C-s> are Vim's (e: the dashboard's export)"] = function()

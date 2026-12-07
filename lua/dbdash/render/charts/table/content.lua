@@ -355,14 +355,11 @@ local function cell(b, row, col)
   local was = b.before and id and b.before[id]
   local old = was and col.name and was[col.name]
   local changed = not dirty and old ~= nil and old ~= (M.value_text(v) or false)
+  local err = dirty and b.edits.errors and b.edits.errors[id] -- its write failed
   local function title(shown)
     if dirty then
-      return col.label
-        .. ": "
-        .. (M.value_text(read) or "NULL")
-        .. " → "
-        .. shown
-        .. " (not written)"
+      local t = col.label .. ": " .. (M.value_text(read) or "NULL") .. " → " .. shown
+      return err and (err .. "\n" .. t) or (t .. " (not written)")
     end
     return changed and (col.label .. ": " .. (old or "NULL") .. " → " .. shown) or nil
   end
@@ -372,6 +369,9 @@ local function cell(b, row, col)
     end
     if dirty then
       classes[#classes + 1] = "dirty"
+    end
+    if err then
+      classes[#classes + 1] = "error"
     end
     return classes
   end

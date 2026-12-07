@@ -79,6 +79,7 @@ local M = {
     ["row.new"] = { ["background-color"] = "DbDashNew" },
     ["row.deleted"] = { ["background-color"] = "DbDashDeleted" },
     ["row.error"] = { color = "DbDashError" },
+    ["cell.error"] = { color = "DbDashError" }, -- a changed cell of it
   },
 }
 

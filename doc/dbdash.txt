@@ -3085,7 +3085,8 @@ staged, not written: `cell.dirty` (DbDashDirty), `row.new` (DbDashNew),
 shows what they write (the statements and their values; with a handler,
 the operations it gets): `Write` writes them in one transaction and the
 panel queries again. When one fails nothing is written and its row is
-`row.error` (DbDashError), the error its tooltip (`gh`). On an editable
+`row.error` (DbDashError), its changed cells `cell.error`, the error
+their tooltip (`gh`). On an editable
 table's cells `e` edits; the dashboard's export is `e` elsewhere.
 Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`.
 Example: the to-do list of `example/dashboards/writing.yaml`.
