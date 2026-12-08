@@ -788,8 +788,9 @@ negative one left out; panels have 0, `panels[].tabindex`); `accesskey` binds a 
 puts the cursor on an element (a panel: `panels[].accesskey`; a field, a button).
 
 A dialog (`view/dialog.lua`, as HTML's `<dialog>`) is a small document of its own, its
-sheet and keys, drawn in a float: editing a cell, a form in a float, confirming, the SQL a
-commit runs, an element's `title` (its tooltip: chart types fill it for their parts: a
+sheet and keys, drawn in a float: editing a cell, a form in a float, confirming a button
+(what it runs: the SQL, or an `edit.handler`'s code and the changes it gets), an element's
+`title` (its tooltip: chart types fill it for their parts: a
 point, a bar, a slice, a node). The query, argument and description floats are dialogs.
 
 Elements that write: a table with `edit` (cells changed, rows added and deleted are kept

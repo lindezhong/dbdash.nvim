@@ -164,18 +164,27 @@ function M.undo(d, p, node)
   redraw(d)
 end
 
----The lines that show the operations: each statement and its values (a database that
----writes), or the operation as Lua (a handler gets them).
----@return string[] lines, string filetype
+---The lines that show what writing the operations runs: with edit.handler its code, then
+---the operations it gets (`changes`, as Lua); else each statement of the database and its
+---values. nil and why when the panel cannot write (a source that does not write, no
+---handler).
+---@return string[]? lines, string filetype_or_error
 function M.preview(p, ops)
   local lines = {}
-  local ok, driver = pcall(require("dbdash.db").prepare, p.cfg.database.url, p:query_opts())
-  local caps = ok and driver.capabilities or {}
-  if (p.cfg.edit and p.cfg.edit.handler) or not (ok and caps.write and driver.write) then
+  local handler = p.cfg.edit and p.cfg.edit.handler
+  if handler then
+    lines[1] = "-- edit.handler"
+    vim.list_extend(lines, vim.split(vim.trim(handler), "\n", { plain = true }))
+    lines[#lines + 1] = "-- changes"
     for _, op in ipairs(ops) do
       lines[#lines + 1] = vim.inspect(op, { newline = " ", indent = "" })
     end
     return lines, "lua"
+  end
+  local ok, driver = pcall(require("dbdash.db").prepare, p.cfg.database.url, p:query_opts())
+  local caps = ok and driver.capabilities or {}
+  if not (ok and caps.write and driver.write) then
+    return nil, ("%s cannot write: give the panel edit.handler"):format(p.cfg.database.type)
   end
   local write = require("dbdash.db.write")
   local literal = driver.dialect and driver.dialect.literal

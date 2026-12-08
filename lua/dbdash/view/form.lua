@@ -324,6 +324,9 @@ function M.press(d, p, item, ev)
     return write(d, p, item, op, form, ev)
   end
   local lines, ft = require("dbdash.view.edits").preview(p, { op })
+  if not lines then
+    return notifier.error(ft)
+  end
   require("dbdash.view.dialog").open({
     title = item.label,
     lines = lines,

@@ -328,4 +328,29 @@ T["a form's line: \\N is NULL, \\n a newline, \\\\ a backslash"] = function()
   eq(dialog.field_text(12), "12")
 end
 
+T["a preview: a handler's code, then the changes it gets; a source that cannot write: why"] = function()
+  local preview = require("dbdash.view.edits").preview
+  local op = { op = "update", table = "items", key = { id = 2 }, values = { name = "q" } }
+  local lines, ft = preview({
+    cfg = { edit = { handler = "for _, c in ipairs(changes) do\n  print(c.op)\nend\n" } },
+  }, { op })
+  eq(ft, "lua")
+  eq(lines, {
+    "-- edit.handler",
+    "for _, c in ipairs(changes) do",
+    "  print(c.op)",
+    "end",
+    "-- changes",
+    vim.inspect(op, { newline = " ", indent = "" }),
+  })
+  local none, why = preview({
+    cfg = { edit = {}, database = { url = "lua://", type = "lua" } },
+    query_opts = function()
+      return {}
+    end,
+  }, { op })
+  eq(none, nil)
+  eq(why:find("cannot write", 1, true) ~= nil, true)
+end
+
 return T

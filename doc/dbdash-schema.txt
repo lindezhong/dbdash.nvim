@@ -357,7 +357,9 @@ configs (|dbdash-examples|). Every field has a tag:
                                           *dbdash-schema-button.confirm* >yaml
         confirm:
           type: boolean
-          description: "The statement shown in a dialog first."
+          description: >-
+            Asked first: a dialog shows what it runs (the statement; with
+            edit.handler its code and the changes it gets).
 <
                                           *dbdash-schema-button.message* >yaml
         message: { type: string, description: "The status after it." }
@@ -532,7 +534,9 @@ configs (|dbdash-examples|). Every field has a tag:
                                        *dbdash-schema-form_item.confirm* >yaml
         confirm:
           type: boolean
-          description: "The statement shown in a dialog first."
+          description: >-
+            Asked first: a dialog shows what it runs (the statement; with
+            edit.handler its code and the changes it gets).
 <
                                        *dbdash-schema-form_item.message* >yaml
         message: { type: string, description: "The status after it." }

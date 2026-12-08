@@ -3331,7 +3331,9 @@ if it still has the values the query read: else a conflict), delete, exec
 fields bound to them), reset; or a link: `set`, `open`, `url`
 (|dbdash-links|, with `fields`); or `action`, a global action
 (|dbdash-buttons|: the title line's buttons are the same). `confirm: true`
-shows the statement in a dialog first, `message` the status after it,
+asks first in a dialog that shows what it runs (the statement and its
+values; with `edit.handler` the handler's code, then the changes it gets),
+`message` is the status after it,
 `returning: { id: args.id }` sets arguments from what an insert returns.
 
 Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` (or `e`)
