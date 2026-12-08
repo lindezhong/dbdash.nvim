@@ -394,6 +394,7 @@ dbdash-schema-show.group_by.collapsed	dbdash-schema.txt	/*dbdash-schema-show.gro
 dbdash-schema-show.group_by.column	dbdash-schema.txt	/*dbdash-schema-show.group_by.column*
 dbdash-schema-show.group_by.reduce	dbdash-schema.txt	/*dbdash-schema-show.group_by.reduce*
 dbdash-schema-show.group_column	dbdash-schema.txt	/*dbdash-schema-show.group_column*
+dbdash-schema-show.hidden_series	dbdash-schema.txt	/*dbdash-schema-show.hidden_series*
 dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
 dbdash-schema-show.highlight.class	dbdash-schema.txt	/*dbdash-schema-show.highlight.class*

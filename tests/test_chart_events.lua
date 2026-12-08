@@ -1,0 +1,154 @@
+-- Events on charts (ARCHITECTURE.md#events): the regions of a chart's data (a series'
+-- points, a bar's segments, a legend's items) with their datum: tooltips, copying a value,
+-- links over the datum, turning a series off and on from its legend.
+local sched = require("dbdash.dashboard")
+local eq = MiniTest.expect.equality
+
+local dir
+local T = MiniTest.new_set({
+  hooks = {
+    pre_case = function()
+      dir = vim.fs.normalize(vim.fn.tempname())
+      vim.fn.mkdir(dir, "p")
+      vim.cmd("runtime plugin/dbdash.lua")
+    end,
+    post_case = function()
+      for _, d in ipairs(sched.list()) do
+        sched.stop(d.path)
+      end
+      vim.cmd("silent! only")
+    end,
+  },
+})
+
+local function settled(d)
+  for _, p in ipairs(d.panels) do
+    vim.wait(5000, function()
+      return (p.state.result ~= nil or p.state.error ~= nil) and not p.running
+    end, 10)
+  end
+  require("dbdash.view.dashboard").redraw(d)
+end
+
+local function start(lines, name)
+  local path = dir .. "/" .. (name or "board") .. ".yaml"
+  vim.fn.writefile(vim.list_extend({ "database: { url: 'sqlite:///:memory:' }" }, lines), path)
+  require("dbdash.view.dashboard").start(path, {})
+  local d = assert(sched.get(sched.normalize(path)))
+  settled(d)
+  return d
+end
+
+---The first region whose node has `tag` (and, when given, whose datum `pred` accepts).
+local function region(d, tag, pred)
+  for _, h in ipairs(d.hits) do
+    if h.node.tag == tag and (not pred or (h.datum and pred(h.datum))) then
+      return h
+    end
+  end
+  error("no region of " .. tag)
+end
+
+---Put the cursor on a region (its first cell) and press keys.
+local function press(d, h, keys)
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
+  local col = 0 -- the byte of display column h.x
+  for i = 0, vim.fn.strchars(line) - 1 do
+    if vim.fn.strdisplaywidth(vim.fn.strcharpart(line, 0, i)) >= h.x then
+      col = vim.fn.byteidx(line, i)
+      break
+    end
+  end
+  vim.api.nvim_win_set_cursor(0, { h.row_s + 1, col })
+  vim.api.nvim_feedkeys(vim.keycode(keys), "xt", false)
+end
+
+local LINE = {
+  "args: [{ name: picked, default: none }]",
+  "query:",
+  "  sql: |",
+  "    SELECT 'mon' AS day, 3 AS visits, 1 AS signups UNION ALL",
+  "    SELECT 'tue', 7, 2 UNION ALL SELECT 'wed', 5, 4",
+  "show:",
+  "  type: line",
+  "  x_column: day",
+  "  y_columns: [visits, signups]",
+  "  legend: right",
+  "keys:",
+  "  series: { '<C-l>': { set: { picked: '{{ datum.series }}={{ datum.x }}={{ node.value }}' } } }",
+}
+
+T["a line's points: regions of its series with their datum, gh shows it"] = function()
+  local d = start(LINE)
+  local h = region(d, "series", function(x)
+    return x.series == "visits" and x.x == "tue"
+  end)
+  eq(h.datum.value, 7)
+  eq(h.datum.title, "visits\ntue: 7")
+  press(d, h, "gh")
+  local floats = vim.tbl_filter(function(w)
+    return vim.api.nvim_win_get_config(w).relative ~= ""
+  end, vim.api.nvim_list_wins())
+  eq(#floats, 1)
+  local text = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(floats[1]), 0, -1, false)
+  eq(vim.trim(table.concat(text, "|")):find("tue: 7", 1, true) ~= nil, true)
+end
+
+T["gy copies the value at the cursor; a link's template has the datum"] = function()
+  local d = start(LINE)
+  local h = region(d, "series", function(x)
+    return x.series == "signups" and x.x == "wed"
+  end)
+  press(d, h, "gy")
+  eq(vim.fn.getreg('"'), "4")
+  press(d, h, "<C-l>")
+  settled(d)
+  eq(require("dbdash.args").resolve(d.cfg.shared_args, d.arg_state).picked, "signups=wed=4")
+end
+
+T["<CR> on a legend's item turns its series off (muted in the legend), again on"] = function()
+  local d = start(LINE)
+  local p = d.panels[1]
+  local item = region(d, "legend-item")
+  local name = item.node.attrs.name
+  press(d, item, "<CR>")
+  eq(p.style.hidden_series, { name })
+  -- no point of it is drawn (no region), its legend's item stays, .off
+  for _, h in ipairs(d.hits) do
+    eq(h.datum ~= nil and h.datum.series == name, false)
+  end
+  item = region(d, "legend-item")
+  eq(item.node.attrs.name, name)
+  eq(item.node:has_class("off"), true)
+  press(d, item, "<CR>")
+  eq(p.style.hidden_series, {})
+  eq(region(d, "legend-item").node:has_class("off"), false)
+end
+
+T["bars: each segment a region of its bar, its datum category, series and value"] = function()
+  local d = start({
+    "query:",
+    "  sql: |",
+    "    SELECT 'a' AS k, 3 AS x, 1 AS y UNION ALL SELECT 'b', 5, 2",
+    "show: { type: bar, x_column: k, y_columns: [x, y] }",
+  })
+  local h = region(d, "bar", function(x)
+    return x.category == "b" and x.series == "x"
+  end)
+  eq(h.datum.value, 5)
+  eq(h.node.attrs.category, "b")
+  eq(h.datum.title, "b\nx: 5")
+  -- horizontal too
+  d = start({
+    "query: { sql: \"SELECT 'a' AS k, 3 AS v UNION ALL SELECT 'b', 5\" }",
+    "show: { type: bar, x_column: k, y_columns: [v], renderer: horizontal }",
+  }, "horizontal")
+  h = region(d, "bar", function(x)
+    return x.category == "a"
+  end)
+  eq(h.datum.value, 3)
+  eq(h.datum.title, "a: 3")
+end
+
+return T

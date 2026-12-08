@@ -9,6 +9,8 @@ local nn = require("dbdash.util.null").nn
 local M = {
   renderers = { "vertical" },
   -- series[name] (one per y_columns entry), legend > legend-item, mark
+  -- <CR> on a legend's item turns its series off or on (show.hidden_series)
+  keys = { ["chart.combo legend-item"] = { ["<CR>"] = "toggle_series" } },
   parts = content.parts(function(rs, show)
     local names = {}
     for i, s in ipairs(require("dbdash.render.charts.combo.vertical").series(rs, show)) do

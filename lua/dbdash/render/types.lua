@@ -65,6 +65,7 @@
 ---@field width integer?
 ---@field node table
 ---@field sticky { line: string, spans: table[] }?
+---@field datum dbdash.render.Datum?
 
 ---@class dbdash.render.Output
 ---@field lines string[]
@@ -72,11 +73,19 @@
 ---@field hits dbdash.render.Hit[]?
 ---  where elements inside are (hit testing): 0-based rows; x and width in display cells
 ---  of the output (default: from its start, its whole width); `sticky` a header that
----  stays in view while the region is (a table's: { line, spans }, view/sticky.lua)
+---  stays in view while the region is (a table's: { line, spans }, view/sticky.lua);
+---  `datum` the item of data drawn there, when its element is several (a series' points)
 ---@field full boolean? keeps its full width (a background or border)
 ---@field title_end integer? a box's border: the display column after its title (paint/box)
 ---@field title_start integer? its first display column
 ---@field status_slot dbdash.paint.StatusSlot? a painted panel: where its status goes
+
+---What a region of a chart shows (an `action` event's detail.datum; a link's `datum`, its
+---value the node's value; its title the tooltip).
+---@class dbdash.render.Datum
+---@field value any
+---@field title string?
+---@field [string] any what else it is (x, series, category)
 
 local M = {}
 

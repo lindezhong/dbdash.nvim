@@ -12,6 +12,8 @@ local borders = require("dbdash.render.borders")
 
 local M = { name = "unicodeplots" }
 
+local legend_item, legend_hits
+
 ---@class dbdash.render.FrameSpec
 ---@field xlabel string? x-axis title
 ---@field ylabel string? y-axis title
@@ -34,6 +36,7 @@ local M = { name = "unicodeplots" }
 
 ---@class dbdash.render.LegendEntry
 ---@field label string
+---@field node dbdash.dom.Node? its legend-item (default: the chart's of its label)
 ---@field group string?
 ---@field symbol string?
 ---@field label_group string?
@@ -44,6 +47,17 @@ local M = { name = "unicodeplots" }
 ---@field labels string[] every tick label (to size its margin)
 ---@field ticks { row: integer, label: string }[]? 0-based plot rows
 ---@field label string? its title
+
+---The chart's legend-item of a label (render/content/chart.lua: legend > legend-item[name]).
+---@return dbdash.dom.Node?
+legend_item = function(ctx, label)
+  local items = ctx.css.node and ctx.css.node.content_items
+  for _, n in ipairs(items and items.legend or {}) do
+    if n.attrs.name == tostring(label) then
+      return n
+    end
+  end
+end
 
 ---Line builder that tracks byte offsets for highlights.
 local function builder()
@@ -106,11 +120,24 @@ local function legend_block(ctx, spec, max)
   legend = sorted(legend, style)
   local g = ctx.css:hl("legend")
   local calcs = spec.legend_calcs
-  local lines, width = {}, 0
+  local lines, width, items = {}, 0, {}
   local function push(b)
     local text, spans = b.done()
     lines[#lines + 1] = { text = text, spans = spans }
     width = math.max(width, W.width(text))
+  end
+  -- where an entry starts in the line being built (its legend-item's region)
+  local function start(b, e)
+    local node = e.node or legend_item(ctx, e.label)
+    if node then
+      items[#items + 1] = { line = #lines, x = W.width((b.done())), node = node }
+    end
+    return items[#items]
+  end
+  local function finish(b, it)
+    if it then
+      it.width = W.width((b.done())) - it.x
+    end
   end
   if calcs and style["--display-mode"] == "table" then
     local lw, cw = 0, {}
@@ -133,6 +160,7 @@ local function legend_block(ctx, spec, max)
     for _, e in ipairs(legend) do
       local b = builder()
       local label = W.truncate(e.label, 24)
+      local it = start(b, e)
       b.put(e.symbol or "■", e.group)
       b.put(" ")
       b.put(label, e.label_group or g)
@@ -142,9 +170,10 @@ local function legend_block(ctx, spec, max)
         b.put("  " .. string.rep(" ", cw[k] - W.width(v)))
         b.put(v, g)
       end
+      finish(b, it)
       push(b)
     end
-    return { lines = lines, width = width }
+    return { lines = lines, width = width, items = items }
   end
   local beside = pos == "right" or pos == "left"
   local b = builder()
@@ -161,11 +190,13 @@ local function legend_block(ctx, spec, max)
         b.put("  ")
       end
     end
+    local it = start(b, e)
     b.put(e.symbol or "■", e.group)
     b.put(" " .. (beside and W.truncate(e.label, 24) or e.label), e.label_group or g)
     for k, name in ipairs(calcs or {}) do
       b.put(("  %s %s"):format(name, (e.calcs or {})[k] or ""), g)
     end
+    finish(b, it)
     if beside then
       push(b)
       b = builder()
@@ -174,7 +205,7 @@ local function legend_block(ctx, spec, max)
   if not beside then
     push(b)
   end
-  return { lines = lines, width = width }
+  return { lines = lines, width = width, items = items }
 end
 
 ---The columns the legend takes beside the plot (with a space between), and the lines it
@@ -310,9 +341,11 @@ local function plot_row(f, body, r, ylab, rlab)
   local ch = f.ch
   local b = builder()
   local e = f.beside and f.block.lines[r + 1] -- the legend's line beside this row
+  local row = #f.lines
   if f.ll > 0 then -- a legend on the left
     local base = b.pos
     if e then
+      legend_hits(f, r, row, 0)
       b.put(e.text)
       for _, sp in ipairs(e.spans) do
         b.spans[#b.spans + 1] = { base + sp[1], base + sp[2], sp[3] }
@@ -331,6 +364,18 @@ local function plot_row(f, body, r, ylab, rlab)
   end
   if f.border then
     b.put(ch.v, f.g_border)
+  end
+  for _, h in ipairs(body.hits or {}) do -- the body's elements (a point, a bar)
+    if h.row_s == r then
+      f.hits[#f.hits + 1] = {
+        row_s = row,
+        row_e = row + h.row_e - h.row_s,
+        x = W.width((b.done())) + (h.x or 0),
+        width = h.width,
+        node = h.node,
+        datum = h.datum,
+      }
+    end
   end
   local line = body.lines[r + 1] or ""
   local base = b.pos
@@ -367,12 +412,23 @@ local function plot_row(f, body, r, ylab, rlab)
   if e then
     b.put(" ")
     local at = b.pos
+    legend_hits(f, r, row, W.width((b.done())))
     b.put(e.text)
     for _, sp in ipairs(e.spans) do
       b.spans[#b.spans + 1] = { at + sp[1], at + sp[2], sp[3] }
     end
   end
   add(f, b.done())
+end
+
+---The regions of the legend's items on its line `k` (0-based), drawn at `row` from `x`.
+legend_hits = function(f, k, row, x)
+  for _, it in ipairs(f.block.items or {}) do
+    if it.line == k then
+      f.hits[#f.hits + 1] =
+        { row_s = row, row_e = row, x = x + it.x, width = it.width, node = it.node }
+    end
+  end
 end
 
 ---A border line (top or bottom) of the plot.
@@ -416,8 +472,9 @@ end
 
 ---The legend's lines above or below the plot, from its left edge.
 local function legend_lines(f)
-  for _, l in ipairs(f.block.lines) do
+  for k, l in ipairs(f.block.lines) do
     local pad = f.left - f.ll
+    legend_hits(f, k - 1, #f.lines, pad)
     local spans = {}
     for _, sp in ipairs(l.spans) do
       spans[#spans + 1] = { pad + sp[1], pad + sp[2], sp[3] }
@@ -460,6 +517,7 @@ function M.render(ctx, spec, body)
     plot_w = cols + (border and 2 or 0),
     lines = {},
     hl = {},
+    hits = {},
   }
   if pos == "top" then
     legend_lines(f)
@@ -519,7 +577,7 @@ function M.render(ctx, spec, body)
   if pos == "bottom" then
     legend_lines(f)
   end
-  return { lines = f.lines, hl = f.hl }
+  return { lines = f.lines, hl = f.hl, hits = #f.hits > 0 and f.hits or nil }
 end
 
 M.builder = builder

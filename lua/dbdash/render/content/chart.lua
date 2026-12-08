@@ -158,7 +158,13 @@ function M.parts(model, groups)
   return {
     key = M.key,
     build = function(chart, rs, show)
-      return M.build(chart, model(rs, show), groups)
+      local m = model(rs, show)
+      -- the series turned off (show.hidden_series: the legend's toggle, view state)
+      m.off = {}
+      for _, name in ipairs(nn(show.hidden_series) or {}) do
+        m.off[tostring(name)] = true
+      end
+      return M.build(chart, m, groups)
     end,
   }
 end

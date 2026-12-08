@@ -112,6 +112,7 @@ function M.render_view(d, width, height)
       width = h.width,
       node = h.node,
       sticky = h.sticky,
+      datum = h.datum,
     }
   end
   d.doc.updating = false

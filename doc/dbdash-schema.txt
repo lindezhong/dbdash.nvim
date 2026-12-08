@@ -2334,6 +2334,15 @@ configs (|dbdash-examples|). Every field has a tag:
             series' calculations in the legend (Grafana legend.calcs), e.g.
             [mean, max, lastNotNull]; in the values' number fields.
 <
+                                      *dbdash-schema-show.hidden_series* >yaml
+        hidden_series:
+          type: array
+          items: { type: [string, number] }
+          description: >-
+            line, area, scatter, bubble, bar, combo: the series turned off
+            (series[hidden], their legend items .off, muted); <CR> on a
+            legend's item turns its series off or on (view state).
+<
                                               *dbdash-schema-show.label* >yaml
         label:
           type: string

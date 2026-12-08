@@ -9,6 +9,8 @@ local M = {
   renderers = { "canvas", "asciichart" },
   canvas = "braille",
   -- series (> point, errorbar), legend > legend-item, mark (mark_lines)
+  -- <CR> on a legend's item turns its series off or on (show.hidden_series)
+  keys = { ["chart.line legend-item"] = { ["<CR>"] = "toggle_series" } },
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }

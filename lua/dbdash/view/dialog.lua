@@ -431,20 +431,26 @@ function M.open(o)
   return dlg
 end
 
----An element's tooltip (its `title` attribute, or its nearest ancestor's) in a dialog at
----the cursor; the cursor stays where it is, a move closes it. Nil when there is none.
+---An element's tooltip (the title of the datum at the cursor, a chart's point; else its
+---`title` attribute, or its nearest ancestor's) in a dialog at the cursor; the cursor stays
+---where it is, a move closes it. Nil when there is none.
 ---@param node dbdash.dom.Node
+---@param datum dbdash.render.Datum?
 ---@return dbdash.Dialog?
-function M.tooltip(node)
+function M.tooltip(node, datum)
+  local title = datum and datum.title
   local n = node
-  while n and not (type(n.attrs.title) == "string" and n.attrs.title ~= "") do
+  while not title and n do
+    if type(n.attrs.title) == "string" and n.attrs.title ~= "" then
+      title = n.attrs.title
+    end
     n = n.parent
   end
-  if not n then
+  if not title then
     return nil
   end
   local dlg = M.open({
-    lines = vim.split(n.attrs.title, "\n", { plain = true }),
+    lines = vim.split(title, "\n", { plain = true }),
     at = "cursor",
     enter = false,
   })

@@ -211,11 +211,13 @@ end
 
 function M.render(rs, show, ctx)
   local xi = C.col(rs, nn(show.x_column), "x_column")
-  local series = {} -- the shown ones (C.shown), each keeping its number n
+  local series, off = {}, {} -- the shown ones (C.shown), each keeping its number n
   for i, s in ipairs(M.series(rs, show)) do
     if C.shown(ctx, i, s.label) then
       s.n = i
       series[#series + 1] = s
+    elseif C.off(ctx, i) then
+      off[#off + 1] = C.off_entry(ctx, i, s.label)
     end
   end
   local stacked = nn(show.stacked) == true
@@ -225,6 +227,7 @@ function M.render(rs, show, ctx)
   local lims, rights, right_axes = right_axes_of(ctx, show, r)
   lims.y = { lo, hi }
   local legend, calcs = legend_of(ctx, show, rs, series, axes)
+  vim.list_extend(legend, off)
   local spec = {
     legend_calcs = calcs,
     xlabel = axes.xlabel,

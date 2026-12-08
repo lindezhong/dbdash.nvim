@@ -2,9 +2,12 @@
 #
 # Links and drilldowns (:help dbdash-links): actions of a key sheet that set arguments,
 # open a dashboard or a URL; their values are templates over the element under the cursor
-# (node: its attributes, value, text, tag; row: the cells of its row, by column; args).
+# (node: its attributes, value, text, tag; row: the cells of its row, by column; datum: a
+# chart's point or bar; args).
 # Try: <CR> on a region (the orders below show that region), gO on one (multi_panel.yaml
-# with 48 hours of history), gx (a search for the region), gh (the row whole).
+# with 48 hours of history), gx (a search for the region), gh (the row whole); on the
+# bars: <CR> picks a region too, gh shows a bar's value, gy copies it; <CR> on a legend's
+# item turns its series off.
 title: "Regions"
 description: |
   Regions and the orders of the one picked: `<CR>` on a region picks it, `gO` opens
@@ -32,6 +35,22 @@ panels:
         "<CR>": { set: { region: "{{ row.region }}" } }   # a drilldown: the panels query again
         gO: { open: multi_panel.yaml, args: { hours: 48 } }
         gx: { url: "https://duckduckgo.com/?q={{ row.region | urlencode }}+region" }
+
+  - id: customers
+    query:
+      sql: |
+        SELECT 'North' AS region, 120 AS customers, 30 AS new
+        UNION ALL SELECT 'South', 80, 12 UNION ALL SELECT 'East', 45, 20
+    show:
+      type: bar
+      title: "Customers"
+      description: "`<CR>` on a bar picks its region; on a legend's item: its series off."
+      x_column: region
+      y_columns: [customers, new]
+      hidden_series: [new] # off at first (its legend's item muted; <CR> turns it on)
+    keys:
+      bar:
+        "<CR>": { set: { region: "{{ datum.category }}" } } # what the bar shows
 
   - id: orders
     query:

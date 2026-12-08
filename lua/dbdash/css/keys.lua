@@ -40,6 +40,9 @@ M.GLOBAL = {
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },
   tooltip = { "gh", "Show the tooltip (the title) of the element" },
+  copy = { "gy", "Copy the value at the cursor (a cell's, a point's, a bar's)" },
+  -- (its key: the chart types' that hide series, <CR> on a legend's item)
+  toggle_series = { nil, "Turn the series of a legend's item off or on" },
   press = { "<CR>", "Press the button", "button" }, -- (on buttons: render/buttons.lua)
   toggle_section = { "<CR>", "Open or close the group", "summary" },
   -- links (no default key): their values are templates over the element (ARCHITECTURE.md#events)

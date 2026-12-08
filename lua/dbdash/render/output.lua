@@ -39,6 +39,7 @@ function M.stack(parts)
         width = h.width,
         node = h.node,
         sticky = h.sticky,
+        datum = h.datum,
       }
     end
   end
@@ -67,6 +68,7 @@ function M.beside(parts, width, gap)
           width = math.min(h.width or width, width - x),
           node = h.node,
           sticky = h.sticky,
+          datum = h.datum,
         }
       end
     end

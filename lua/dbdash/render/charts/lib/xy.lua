@@ -57,6 +57,7 @@ M.numeric_ticks = numeric_ticks
 ---@field size number?
 ---@field text string?
 ---@field brk boolean? a gap in the line before this point
+---@field label string? its x as the result has it (its datum's)
 
 ---@class dbdash.render.PlotSeries
 ---@field label string
@@ -94,6 +95,7 @@ local function collect(rs, show, ctx, kind)
         table.insert(by_cat[cat], {
           x = x,
           y = y,
+          label = C.text(row[xi]),
           size = si and C.num(row[si]) or nil,
           text = li and C.text(row[li]) or nil,
           cv = vi and C.num(row[vi]) or nil,
@@ -139,6 +141,7 @@ local function collect(rs, show, ctx, kind)
           x = x,
           y = sign * y,
           value = y,
+          label = xaxis.labels[r],
           brk = gap or nil,
           elo = below and sign * (y - below),
           ehi = above and sign * (y + above),
@@ -366,6 +369,9 @@ local function frame_spec(plot, axes)
       values[#values + 1] = v
       legend[#legend + 1] =
         { label = s.label, group = s.group, label_group = C.item_hl(ctx, "legend", i, "legend") }
+    elseif C.off(ctx, i) then
+      values[#values + 1] = {}
+      legend[#legend + 1] = C.off_entry(ctx, i, s.label)
     end
   end
   local spec = {
@@ -612,10 +618,46 @@ local function draw_labels(plot, si)
   end
 end
 
+---The regions of a series' points (its element, each point's datum); a cell is the last
+---drawn's (as its color).
+local function point_hits(plot, si)
+  local canvas, s = plot.canvas, plot.series[si]
+  local node = require("dbdash.render.content.find").item(plot.ctx.css.node, "series", si)
+  if not node then
+    return
+  end
+  local ynumber = C.axes(plot.show).ynumber
+  for _, p in ipairs(s.points) do
+    local row, col = canvas:cell_of(p.x, p.y)
+    local key = row * canvas.cols + col
+    local value = p.value or p.y
+    local text = N.text(value, ynumber)
+    plot.hit_cells[key] = plot.hit_cells[key] or #plot.hits + 1
+    plot.hits[plot.hit_cells[key]] = {
+      row_s = row,
+      row_e = row,
+      x = col,
+      width = 1,
+      node = node,
+      datum = {
+        series = s.label,
+        x = p.label,
+        y = value,
+        value = value,
+        size = p.size,
+        text = p.text,
+        title = ("%s\n%s: %s"):format(s.label, p.label or "", text)
+          .. (p.size and ("\nsize: %s"):format(N.text(p.size)) or ""),
+      },
+    }
+  end
+end
+
 local function draw_series(plot, si)
   local ctx, canvas, kind = plot.ctx, plot.canvas, plot.kind
   local s = plot.series[si]
   local pts = s.points
+  point_hits(plot, si)
   local sc = C.item_style(ctx, "series", si, "series")
   -- point markers, each series' own point element: content is the marker character; on
   -- lines and areas they show with display: block (hidden by the UA sheet), scatter and
@@ -945,6 +987,7 @@ function M.render(rs, show, ctx, kind)
   local xr = plot.xs.reverse and { plot.xhi, plot.xlo } or { plot.xlo, plot.xhi }
   local yr = plot.ys.reverse and { plot.yhi, plot.ylo } or { plot.ylo, plot.yhi }
   plot.canvas = ctx.canvas(cols, rows, xr, yr)
+  plot.hits, plot.hit_cells = {}, {}
   local sampling = nn(show.sampling) -- a point a pixel column at most (lib/sampling)
   if sampling and (kind == "line" or kind == "area") then
     local S = require("dbdash.render.charts.lib.sampling")
@@ -963,7 +1006,7 @@ function M.render(rs, show, ctx, kind)
   draw_mark_points(plot)
   local areas = draw_mark_areas(plot)
   local lines, hl = plot.canvas:render()
-  local body = { lines = lines, hl = hl }
+  local body = { lines = lines, hl = hl, hits = plot.hits }
   paint_threshold_areas(plot, body)
   local B = require("dbdash.render.charts.lib.bands")
   for _, a in ipairs(areas) do

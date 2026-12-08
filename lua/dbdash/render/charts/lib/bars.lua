@@ -62,6 +62,30 @@ local function bar_node(ctx, k)
   return k and require("dbdash.render.content.find").item(ctx.css.node, "bars", k) or nil
 end
 
+---A segment's region (its bar element, its datum: category, series, value), when it has an
+---element.
+local function seg_hit(ctx, hits, b, s, rows, x, width, number)
+  local node = bar_node(ctx, s.item)
+  if not node or width <= 0 or rows[2] < rows[1] then
+    return
+  end
+  local text = N.text(s.value, number)
+  hits[#hits + 1] = {
+    row_s = rows[1],
+    row_e = rows[2],
+    x = x,
+    width = width,
+    node = node,
+    datum = {
+      category = b.label,
+      series = s.series,
+      value = s.value,
+      title = s.series and ("%s\n%s: %s"):format(b.label, s.series, text)
+        or ("%s: %s"):format(b.label, text),
+    },
+  }
+end
+
 ---The color of a bar: its own element's (bar.<category>, bar[category=...]), else its
 ---series'.
 local function bar_group(ctx, k, series_group)
@@ -237,6 +261,7 @@ local function bar_line(ctx, g, r, i, text, o, hl)
       cursor_pos = start + bw
     end
     cells[#cells + 1] = { start, bar, s.group }
+    seg_hit(ctx, g.hits, r.bar, s, { i - 1, i - 1 }, start, bw, o.value_number)
   end
   -- the line cell by cell: the bars, then error bars over them (├──┤, series > errorbar)
   local chars, groups = {}, {}
@@ -492,7 +517,7 @@ function M.horizontal(ctx, bars, o)
     return g.span > 0 and math.floor((v - minv) / g.span * g.room + 0.5) or 0
   end
   g.zero = col_of(math.max(minv, math.min(0, maxv)))
-  g.col_of = col_of
+  g.col_of, g.hits = col_of, {}
   local lines, hl, yticks = {}, {}, {}
   for i, r in ipairs(rows) do
     lines[i] = r.segs and bar_line(ctx, g, r, i, texts[i], o, hl) or ""
@@ -512,7 +537,7 @@ function M.horizontal(ctx, bars, o)
     spec.min_rows = #lines
   end
   spec.yticks = yticks
-  return ctx.frame.render(ctx, spec, { lines = lines, hl = hl })
+  return ctx.frame.render(ctx, spec, { lines = lines, hl = hl, hits = g.hits })
 end
 
 ---Fill column c from `from` (rows of height, float) to `to`: full blocks, an eighth on top.
@@ -588,6 +613,8 @@ local function vertical_bar(ctx, g, v, i, b, o)
         fill(g, c, base, to, s.group)
       end
     end
+    local rows = { math.max(0, g.rows - math.ceil(to)), g.rows - 1 - math.floor(base + 0.5) }
+    seg_hit(ctx, v.hits, b, s, rows, start_c, math.min(bw, g.cols - start_c), o.value_number)
     total = total + s.value
     local e1, e2
     if not v.stacked then
@@ -756,6 +783,7 @@ function M.vertical(ctx, bars, o)
     height_of = function(x)
       return hi > lo and math.max(0, x - lo) / (hi - lo) * rows or 0
     end,
+    hits = {},
   }
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
   local centers = {}
@@ -779,6 +807,7 @@ function M.vertical(ctx, bars, o)
   end
   local areas = vertical_areas(ctx, o, g, bars, v, lo, hi)
   local out = g:output()
+  out.hits = v.hits
   vertical_threshold_areas(ctx, o, out, v, lo, hi)
   local B = require("dbdash.render.charts.lib.bands")
   for _, a in ipairs(areas) do
@@ -880,9 +909,12 @@ local function without_hidden(ctx, bars, legend)
       kept[#kept + 1] = e
     else
       hidden[e.label] = true
+      if C.off(ctx, i) then
+        kept[#kept + 1] = C.off_entry(ctx, i, e.label)
+      end
     end
   end
-  if #kept == #legend then
+  if not next(hidden) then
     return legend
   end
   for _, b in ipairs(bars) do

@@ -174,7 +174,7 @@ function M.long(rs, show)
       y = 0
     end
     if x and y then
-      s.points[#s.points + 1] = { x = x, y = y, brk = s.gap or nil }
+      s.points[#s.points + 1] = { x = x, y = y, brk = s.gap or nil, label = label }
       s.gap = nil
     elseif x and nulls == "gap" and #s.points > 0 then
       s.gap = true -- the next point starts a new line
@@ -302,6 +302,22 @@ function M.shown(ctx, i, name)
   local st = node and require("dbdash.css.style").get(node)
     or ctx.css:get("series", M.series_spec(i, name))
   return st.display ~= "none"
+end
+
+---Is series i turned off (its legend-item .off: show.hidden_series)? Its legend still has
+---it, muted, to turn it on again.
+function M.off(ctx, i)
+  local node = require("dbdash.render.content.find").item(ctx.css.node, "legend", i)
+  return node ~= nil and node:has_class("off")
+end
+
+---The legend entry of a series turned off (M.off): muted, without calcs.
+function M.off_entry(ctx, i, label)
+  return {
+    label = label,
+    group = "DbDashMuted",
+    label_group = M.item_hl(ctx, "legend", i, "legend"),
+  }
 end
 
 ---Highlight group of an item's element (render/content/chart.lua: "legend", "marks", ...),

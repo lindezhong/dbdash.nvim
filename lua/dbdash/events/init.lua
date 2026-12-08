@@ -19,8 +19,8 @@ M.api = nil
 ---@field current dbdash.dom.Node? the node whose listener runs
 ---@field phase "capture"|"target"|"bubble"
 ---@field detail table? an `action` event's: name, action (the rule's value), lhs, count,
----  register, panel (the dashboard's Panel of the target, if any), dashboard (the running
----  dashboard)
+---  register, datum (of the region at the cursor: a chart's point), panel (the
+---  dashboard's Panel of the target, if any), dashboard (the running dashboard)
 ---@field dashboard table? what an action may do (M.api)
 ---@field stopped boolean
 local Event = {}
@@ -31,22 +31,23 @@ function Event:stop_propagation()
 end
 
 ---The node at a buffer position of a dashboard (1-based line, 0-based display column):
----the innermost recorded region that contains it, else the document root.
----@return dbdash.dom.Node?
+---the innermost recorded region that contains it, else the document root; and the datum
+---of that region (a chart's point, bar: dbdash.render.Datum), if it has one.
+---@return dbdash.dom.Node?, dbdash.render.Datum?
 function M.hit_test(d, lnum, dcol)
   if not d.doc then
     return nil
   end
-  local row, best, best_area = lnum - 1, nil, math.huge
+  local row, best, best_area, datum = lnum - 1, nil, math.huge, nil
   for _, r in ipairs(d.hits or {}) do
     if row >= r.row_s and row <= r.row_e and (dcol or 0) >= r.x and (dcol or 0) < r.x + r.width then
       local area = (r.row_e - r.row_s + 1) * r.width
       if area <= best_area then
-        best, best_area = r.node, area
+        best, best_area, datum = r.node, area, r.datum
       end
     end
   end
-  return best or d.doc.root
+  return best or d.doc.root, best and datum or nil
 end
 
 ---Dispatch an event at `target`: capture listeners from the root down, the target's
@@ -87,8 +88,8 @@ function M.dispatch_event(ev)
   return ev
 end
 
----The node at the cursor of the current window (a dashboard's buffer).
----@return dbdash.dom.Node?
+---The node at the cursor of the current window (a dashboard's buffer), and its datum.
+---@return dbdash.dom.Node?, dbdash.render.Datum?
 function M.at_cursor(d)
   local cursor = vim.api.nvim_win_get_cursor(0)
   local line = vim.api.nvim_get_current_line()
@@ -111,11 +112,11 @@ end
 ---submitting: the key does nothing).
 ---@param d table the dashboard
 ---@param lhs string
----@param o { count: integer?, register: string?, lhs: string? }?
+---@param o { count: integer?, register: string?, lhs: string?, datum: table? }?
 ---@return dbdash.events.Event|false|nil
 function M.key(d, lhs, o)
   o = o or {}
-  local target = M.at_cursor(d)
+  local target, datum = M.at_cursor(d)
   if not target then
     return nil
   end
@@ -127,7 +128,7 @@ function M.key(d, lhs, o)
   if not action then
     return nil
   end
-  o.lhs = lhs
+  o.lhs, o.datum = lhs, datum
   return M.fire(d, target, action, o)
 end
 
@@ -152,6 +153,7 @@ function M.fire(d, target, action, o)
     lhs = o.lhs,
     count = o.count or 0,
     register = o.register,
+    datum = o.datum,
     panel = panel,
     dashboard = d,
   }

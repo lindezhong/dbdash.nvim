@@ -37,6 +37,7 @@ local M = {
   ["axis-title"] = { color = "DbDashLabel" },
   ["label"] = { color = "DbDashLabel" },
   ["legend"] = { color = "DbDashLegend" },
+  ["legend-item.off"] = { color = "DbDashMuted" }, -- its series turned off (series[hidden])
   ["grid"] = { color = "DbDashGrid" },
   ["grid.x, grid.y"] = { display = "none" }, -- grid lines of xy charts
   ["mark"] = { color = "DbDashMark" },

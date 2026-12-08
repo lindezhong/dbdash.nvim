@@ -1713,6 +1713,13 @@ definitions:
           line, area, scatter, bubble, bar, histogram, combo: each
           series' calculations in the legend (Grafana legend.calcs), e.g.
           [mean, max, lastNotNull]; in the values' number fields.
+      hidden_series:
+        type: array
+        items: { type: [string, number] }
+        description: >-
+          line, area, scatter, bubble, bar, combo: the series turned off
+          (series[hidden], their legend items .off, muted); <CR> on a
+          legend's item turns its series off or on (view state).
       label:
         type: string
         description: "stat and gauge: a muted line under the value."

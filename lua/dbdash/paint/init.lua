@@ -66,6 +66,7 @@ function M.fragment(frag)
         width = math.max(0, math.min(h.width or inner_w, inner_w - x)),
         node = h.node,
         sticky = h.sticky,
+        datum = h.datum,
       }
     end
     top = top + #part.lines
@@ -120,6 +121,7 @@ end
 ---@field width integer
 ---@field node dbdash.dom.Node
 ---@field sticky { line: string, spans: table[] }? a header kept in view (view/sticky.lua)
+---@field datum dbdash.render.Datum? what of its element is there (a chart's point)
 
 ---The display list of a view: layers with their position (cells), in painting order.
 ---@return dbdash.paint.DisplayList
@@ -149,6 +151,7 @@ function M.view(tree)
         width = h.width,
         node = h.node,
         sticky = h.sticky,
+        datum = h.datum,
       }
     end
   end

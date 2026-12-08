@@ -851,7 +851,7 @@ function M.link_vars(d, ev)
   end
   map.set(node, "tag", n.tag)
   map.set(node, "text", n.text)
-  map.set(node, "value", n.attrs.value or n.text)
+  map.set(node, "value", M.value_at(ev))
   map.set(node, "classes", vim.deepcopy(n.classes))
   map.set(node, "attrs", attrs)
   local row = map.new()
@@ -874,6 +874,13 @@ function M.link_vars(d, ev)
   local vars = map.new()
   map.set(vars, "node", node)
   map.set(vars, "row", row)
+  local datum = map.new() -- what the region at the cursor shows (a point: x, series, value)
+  local dnames = vim.tbl_keys(ev.detail.datum or {})
+  table.sort(dnames)
+  for _, k in ipairs(dnames) do
+    map.set(datum, k, ev.detail.datum[k])
+  end
+  map.set(vars, "datum", datum)
   local f = n
   while f and f.tag ~= "form" do
     f = f.parent
@@ -916,6 +923,43 @@ local function link_tokens(map, vars)
     tokens[#tokens + 1] = name .. "=" .. v
   end
   return tokens
+end
+
+---The value at an event's target: its datum's (a chart's point, bar), else the element's
+---(its value attribute, else its text).
+function M.value_at(ev)
+  local datum = ev.detail and ev.detail.datum
+  if datum and datum.value ~= nil then
+    return datum.value
+  end
+  local n = ev.target
+  return n.attrs.value or n.text or n.attrs.name
+end
+
+---Turn the series of a legend's item off or on (the panel's show.hidden_series: view
+---state; its series [hidden], its item .off).
+function M.toggle_series(d, ev)
+  local n, p = ev.target, ev.detail.panel
+  while n and n.tag ~= "legend-item" do
+    n = n.parent
+  end
+  if not (n and p) then
+    return notifier.warn("not on a legend's item")
+  end
+  local name = n.attrs.name
+  local list = {}
+  local was = false
+  for _, x in ipairs(p:show_config().hidden_series or {}) do
+    if tostring(x) == name then
+      was = true
+    else
+      list[#list + 1] = tostring(x)
+    end
+  end
+  if not was then
+    list[#list + 1] = name
+  end
+  M.set_style(d, p, "hidden_series", list)
 end
 
 ---A link (a key's action table): set arguments of this dashboard (the panels query again),
@@ -1036,9 +1080,18 @@ function M.action(d, action, ev)
   if action == "set" or action == "open" or action == "url" then
     M.link(d, ev)
   elseif action == "tooltip" then
-    if not require("dbdash.view.dialog").tooltip(ev.target) then
+    if not require("dbdash.view.dialog").tooltip(ev.target, ev.detail.datum) then
       notifier.warn("no tooltip here")
     end
+  elseif action == "copy" then -- the value at the cursor into a register
+    local v = M.value_at(ev)
+    if v == nil then
+      return notifier.warn("no value here")
+    end
+    vim.fn.setreg(ev.detail.register or '"', tostring(v))
+    notifier.info(("copied %s"):format(tostring(v)))
+  elseif action == "toggle_series" then -- <CR> on a legend's item
+    M.toggle_series(d, ev)
   elseif action == "focus_next" or action == "focus_prev" then
     local step = math.max(1, ev.detail.count or 0)
     require("dbdash.events").focus_move(d, action == "focus_next" and step or -step)

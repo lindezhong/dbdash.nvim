@@ -352,9 +352,13 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   s   show the rendered query     e   export the result
   K   show the description (|:DbDashDescribe|)
   gh  show the tooltip (the `title`) of the element under the cursor: a
-      table row's cells whole, a text line whole; moving closes it
+      table row's cells whole, a text line whole, a chart's point or bar
+      (its series, x or category, value); moving closes it
+  gy  copy the value under the cursor ("xgy: to register x): a cell's, a
+      chart's point's or bar's
   <CR>  on a button (|dbdash-buttons|, a form's): press it; on a group's
-        title line (|dbdash-groups|): open or close it
+        title line (|dbdash-groups|): open or close it; on a legend's item
+        (line, area, scatter, bubble, bar, combo): turn its series off or on
   <Tab>    the next panel         <S-Tab>  the previous one
 
 The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
@@ -377,7 +381,8 @@ panel only). >lua
   } })
 <
 An action is a name (the global ones above: modify, show_args, refresh,
-reset, show_sql, export, describe, tooltip, focus_next, focus_prev; a
+reset, show_sql, export, describe, tooltip, copy, toggle_series,
+focus_next, focus_prev; a
 dialog's: close, yank, press, submit (a form's, `<C-s>`); or one of a chart
 type's), a link (below) or `false`: there the key is Vim's own again, and
 a key that every sheet turns off is not mapped. A count and a register go
@@ -387,7 +392,9 @@ no keys.
                                                                *dbdash-links*
 A link is an action table; its values are templates (|dbdash-templates|) over
 the element under the cursor: `node` (its attributes, `value`, `text`, `tag`),
-`row` (the cells of the row it is in, by column) and `args`:
+`row` (the cells of the row it is in, by column), `datum` (on a chart's
+point or bar, what it shows: `series`, `x`, `y` or `category`, `value`;
+`node.value` is its value) and `args`:
   { set = { region = "{{ row.region }}" } }   set arguments of this
                        dashboard (they must be its own); the panels query
                        again: a drilldown
@@ -397,6 +404,7 @@ the element under the cursor: `node` (its attributes, `value`, `text`, `tag`),
 A template that fails is told and changes nothing. >yaml
   keys:
     row: { "<CR>": { set: { region: "{{ row.region }}" } } }
+    bar: { "<CR>": { set: { region: "{{ datum.category }}" } } }
 <
 See example/dashboards/links.yaml.
 
@@ -1393,7 +1401,10 @@ order of the rows. A series is the `series` element `series:nth-child(N)`
 (`series.<name>` when its name is an identifier): its color is its
 `color`, else the palette's Nth (`palette`: theme or tableau, |dbdash-css|);
 `display: none` hides it (line, area, scatter, bubble, bar, combo: not drawn,
-not in the legend, not in the range; Chart.js hidden).
+not in the legend, not in the range; Chart.js hidden). <CR> on a legend's
+item turns its series off or on (`hidden_series`: the names turned off,
+the panel's view state; such a series is `series[hidden]`, its legend item
+`legend-item.off`, muted, to turn it on again).
 The legend shows with two series or more (`legend { display: none }` hides
 it, `legend { --position: bottom | top | left }` moves it under, above or
 left of the chart). `legend_calcs` adds each series' calculations to it

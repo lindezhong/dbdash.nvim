@@ -6,7 +6,8 @@ local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----series[name] (.other: a pie's rest), each with one child of each of `tags`.
+---series[name] (.other: a pie's rest; [hidden]: turned off, show.hidden_series), each with
+---one child of each of `tags`.
 ---@param tags string[] the parts of a series (point; a box's value, outlier, mean)
 ---@return dbdash.render.ContentGroup
 function M.series(tags)
@@ -14,16 +15,23 @@ function M.series(tags)
     kind = "series",
     tag = "series",
     fields = function(name, i, model)
-      return chart.named(name, model.other and model.other[i] and { "other" } or nil)
+      local f = chart.named(name, model.other and model.other[i] and { "other" } or nil)
+      if model.off and model.off[tostring(name)] then
+        f.attrs.hidden = ""
+      end
+      return f
     end,
     parts = #tags > 0 and chart.with_parts(tags) or nil,
     sig = function(name, i, model)
-      return tostring(name) .. (model.other and model.other[i] and "\2o" or "")
+      return tostring(name)
+        .. (model.other and model.other[i] and "\2o" or "")
+        .. (model.off and model.off[tostring(name)] and "\2h" or "")
     end,
   }
 end
 
----legend > legend-item[name], each with one child of each of `tags`.
+---legend > legend-item[name] (.off: its series turned off), each with one child of each of
+---`tags`.
 ---@param tags string[]? the parts of an item (a pie's label, value, percent)
 ---@return dbdash.render.ContentGroup
 function M.legend(tags)
@@ -31,11 +39,13 @@ function M.legend(tags)
     kind = "legend",
     tag = "legend-item",
     legend = true,
-    fields = function(name)
-      return chart.named(name)
+    fields = function(name, _, model)
+      return chart.named(name, model.off and model.off[tostring(name)] and { "off" } or nil)
     end,
     parts = tags and chart.with_parts(tags) or nil,
-    sig = tostring,
+    sig = function(name, _, model)
+      return tostring(name) .. (model.off and model.off[tostring(name)] and "\2h" or "")
+    end,
   }
 end
 

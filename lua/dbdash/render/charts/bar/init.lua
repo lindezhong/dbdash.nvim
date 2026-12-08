@@ -8,6 +8,8 @@ local nn = require("dbdash.util.null").nn
 local M = {
   renderers = { "horizontal", "vertical", "lollipop", "pictorial" },
   -- series, bar[category][series] > value, legend > legend-item (several series), mark
+  -- <CR> on a legend's item turns its series off or on (show.hidden_series)
+  keys = { ["chart.bar legend-item"] = { ["<CR>"] = "toggle_series" } },
   parts = content.parts(function(rs, show)
     local names, cats = content.bar_model(rs, show)
     local bars = {}
