@@ -121,6 +121,10 @@ local function fill(ctx, canvas, items, sum, o)
       end
       if slice then
         canvas:pixel(x, y, items[slice].group)
+        -- its cell's (the last drawn's, as its color)
+        local row = canvas.rows - 1 - math.floor(y / canvas.px_y)
+        o.cells[row] = o.cells[row] or {}
+        o.cells[row][math.floor(x / canvas.px_x)] = slice
       end
     end
   end
@@ -156,6 +160,18 @@ end
 ---do not fit below.
 local function with_legend(out, body, body_hl, legend, rows, beside)
   local first = beside and math.max(0, math.floor((rows - #legend) / 2)) or rows
+  local function hit(l, x) -- a legend line's region: its item, its slice's datum
+    if l.node then
+      out.hits[#out.hits + 1] = {
+        row_s = #out.lines - 1,
+        row_e = #out.lines - 1,
+        x = x,
+        width = W.width(l.text),
+        node = l.node,
+        datum = l.datum,
+      }
+    end
+  end
   for i, line in ipairs(body) do
     local text = line
     local spans = {}
@@ -166,22 +182,26 @@ local function with_legend(out, body, body_hl, legend, rows, beside)
     end
     local l = legend[i - first]
     if l then
-      local shift = #text + 3
+      local shift, x = #text + 3, W.width(text) + 3
       text = text .. "   " .. l.text
       for _, sp in ipairs(l.spans) do
         spans[#spans + 1] = { sp[1] + shift, sp[2] + shift, sp[3] }
       end
+      out:add(text, spans)
+      hit(l, x)
+    else
+      out:add(text, spans)
     end
-    out:add(text, spans)
   end
   for i = rows - first + 1, #legend do
     out:add(legend[i].text, legend[i].spans)
+    hit(legend[i], 0)
   end
 end
 
 ---Lines with highlight spans ({ col_s, col_e, group }).
 local function new_out()
-  local out = { lines = {}, hl = {} }
+  local out = { lines = {}, hl = {}, hits = {} }
   function out.add(o, s, spans)
     o.lines[#o.lines + 1] = s
     for _, sp in ipairs(spans or {}) do
@@ -220,6 +240,7 @@ function M.render(rs, show, ctx)
   end
   local cols, rows, beside = size(ctx, legend, lw, pos, start and 360 or angle)
   local canvas = ctx.canvas(cols, rows, { 0, 1 }, { 0, 1 })
+  local cells = {} -- row -> col -> the slice drawn there
   fill(ctx, canvas, items, sum, {
     donut = donut,
     angle = angle,
@@ -228,6 +249,7 @@ function M.render(rs, show, ctx)
     ccw = ccw,
     pad_angle = chart["--pad-angle"] or 0,
     min_angle = chart["--min-angle"] or 0,
+    cells = cells,
   })
   local body, body_hl = canvas:render()
   if angle < 360 then -- keep the rows the sweep covers
@@ -241,8 +263,14 @@ function M.render(rs, show, ctx)
   if donut >= 0.5 and angle >= 360 then
     body_hl = total_in_hole(ctx, show, sum, body, body_hl, rows, donut)
   end
+  for row in pairs(cells) do -- (the rows the sweep covers)
+    if row >= rows then
+      cells[row] = nil
+    end
+  end
+  out.hits = P.slice_hits(ctx, items, sum, show, cells, 0, 0)
   with_legend(out, body, body_hl, legend, rows, beside)
-  return { lines = out.lines, hl = out.hl }
+  return { lines = out.lines, hl = out.hl, hits = out.hits }
 end
 
 return M

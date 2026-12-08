@@ -164,6 +164,7 @@ function M.parts(model, groups)
       for _, name in ipairs(nn(show.hidden_series) or {}) do
         m.off[tostring(name)] = true
       end
+      chart:set_attr("zoom", nn(show.zoom) ~= nil and "" or nil) -- (its keys: lib/zoom.lua)
       return M.build(chart, m, groups)
     end,
   }

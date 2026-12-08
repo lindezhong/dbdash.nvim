@@ -525,6 +525,10 @@ dbdash-schema-show.x_label	dbdash-schema.txt	/*dbdash-schema-show.x_label*
 dbdash-schema-show.y_column	dbdash-schema.txt	/*dbdash-schema-show.y_column*
 dbdash-schema-show.y_columns	dbdash-schema.txt	/*dbdash-schema-show.y_columns*
 dbdash-schema-show.y_label	dbdash-schema.txt	/*dbdash-schema-show.y_label*
+dbdash-schema-show.zoom	dbdash-schema.txt	/*dbdash-schema-show.zoom*
+dbdash-schema-show.zoom.format	dbdash-schema.txt	/*dbdash-schema-show.zoom.format*
+dbdash-schema-show.zoom.from	dbdash-schema.txt	/*dbdash-schema-show.zoom.from*
+dbdash-schema-show.zoom.to	dbdash-schema.txt	/*dbdash-schema-show.zoom.to*
 dbdash-schema-style	dbdash-schema.txt	/*dbdash-schema-style*
 dbdash-schema-style.align-self	dbdash-schema.txt	/*dbdash-schema-style.align-self*
 dbdash-schema-style.background-color	dbdash-schema.txt	/*dbdash-schema-style.background-color*

@@ -68,15 +68,66 @@ function M.items(rs, show, ctx)
   return items, sum
 end
 
+---A slice's datum (its regions': the slice's cells, its legend line): label, value,
+---percent.
+---@return dbdash.render.Datum
+function M.datum(it, sum, show)
+  local pct = sum > 0 and it.value / sum * 100 or 0
+  return {
+    label = it.label,
+    value = it.value,
+    percent = pct,
+    title = ("%s: %s (%.1f%%)"):format(it.label, N.text(it.value, N.spec(show)), pct),
+  }
+end
+
+---The regions of slices on lines: each run of cells of one slice (`cells[row][col]`: its
+---number) a region of its series element, its datum.
+---@return dbdash.render.Hit[]
+function M.slice_hits(ctx, items, sum, show, cells, x0, y0)
+  local find = require("dbdash.render.content.find")
+  local hits = {}
+  for row, cols in pairs(cells) do
+    local last = 0
+    for c in pairs(cols) do
+      last = math.max(last, c)
+    end
+    local c = 0
+    while c <= last do
+      local i = cols[c]
+      if i then
+        local s = c
+        while cols[c + 1] == i do
+          c = c + 1
+        end
+        local node = find.item(ctx.css.node, "series", i)
+        if node then
+          hits[#hits + 1] = {
+            row_s = y0 + row,
+            row_e = y0 + row,
+            x = x0 + s,
+            width = c - s + 1,
+            node = node,
+            datum = M.datum(items[i], sum, show),
+          }
+        end
+      end
+      c = c + 1
+    end
+  end
+  return hits
+end
+
 ---Where the legend goes: "right" (beside the circle, the default), "bottom" or "none".
 function M.legend_position(ctx)
   return C.legend_position(ctx, 2)
 end
 
 ---Legend lines "■ label  value  pct%"; label, value and percent { display: none } leave
----a column out. Spans are byte ranges within each line.
+---a column out. Spans are byte ranges within each line; each line's node its legend-item,
+---its datum the slice's.
 ---@param max_label integer? label width cap (default 30)
----@return { text: string, spans: { [1]: integer, [2]: integer, [3]: string }[] }[]
+---@return { text: string, spans: table[], node: table?, datum: table }[]
 function M.legend(items, sum, show, max_label, ctx)
   local lw, vw = 0, 0
   for _, it in ipairs(items) do
@@ -108,7 +159,12 @@ function M.legend(items, sum, show, max_label, ctx)
     if show_pct then
       put(("  %5.1f%%"):format(it.value / sum * 100), g_pct)
     end
-    out[#out + 1] = { text = table.concat(b), spans = sp }
+    out[#out + 1] = {
+      text = table.concat(b),
+      spans = sp,
+      node = require("dbdash.render.content.find").item(ctx.css.node, "legend", i),
+      datum = M.datum(it, sum, show),
+    }
   end
   return out
 end

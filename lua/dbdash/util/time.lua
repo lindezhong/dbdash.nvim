@@ -92,6 +92,23 @@ local function zone_of(zone)
     )
 end
 
+---`t` written with an os.date format on the wall clock of `zone` (as M.parse reads it:
+---"UTC", default, an offset, "local").
+---@param t number
+---@param fmt string
+---@param zone string?
+---@return string? text, string? err
+function M.format_in(t, fmt, zone)
+  local z, err = zone_of(zone)
+  if not z then
+    return nil, err
+  end
+  if z == "local" then
+    return tostring(os.date(fmt, math.floor(t)))
+  end
+  return tostring(os.date("!" .. fmt, math.floor(t) + z))
+end
+
 ---Seconds since the epoch of a wall-clock time (read as UTC) in `zone`.
 local function in_zone(wall, zone)
   if zone ~= "local" then

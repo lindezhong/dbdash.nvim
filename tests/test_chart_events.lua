@@ -151,4 +151,73 @@ T["bars: each segment a region of its bar, its datum category, series and value"
   eq(h.datum.title, "a: 3")
 end
 
+T["a pie's slices and its legend's lines: regions with the slice's datum"] = function()
+  local q = {
+    "query:",
+    "  sql: \"SELECT 'IT' AS dept, 30 AS n UNION ALL SELECT 'HR', 10\"",
+  }
+  for _, r in ipairs({ "circle", "bar" }) do
+    local d = start(
+      vim.list_extend(vim.deepcopy(q), {
+        ("show: { type: pie, label_column: dept, value_column: n, renderer: %s }"):format(r),
+      }),
+      r
+    )
+    local h = region(d, "series", function(x)
+      return x.label == "HR"
+    end)
+    eq(h.datum.value, 10)
+    eq(h.datum.title, "HR: 10 (25.0%)")
+    h = region(d, "legend-item", function(x)
+      return x.label == "IT"
+    end)
+    eq(h.node.attrs.name, "IT")
+    press(d, h, "gy")
+    eq(vim.fn.getreg('"'), "30")
+  end
+end
+
+T["zoom: + - < > = set the arguments of a time axis' range (show.zoom)"] = function()
+  local d = start({
+    "query:",
+    "  sql: |",
+    "    WITH t(ts, v) AS (VALUES ('2026-01-01 00:00:00', 1), ('2026-01-01 04:00:00', 5),",
+    "      ('2026-01-01 08:00:00', 2))",
+    "    SELECT ts, v FROM t WHERE 1 = 1",
+    "    {% if args.from %} AND ts >= '{{ args.from }}'{% endif %}",
+    "    {% if args.to %} AND ts <= '{{ args.to }}'{% endif %}",
+    "show:",
+    "  type: line",
+    "  x_column: ts",
+    "  y_columns: [v]",
+    "  time_format: '%Y-%m-%d %H:%M:%S'",
+    "  zoom: { from: args.from, to: args.to }",
+  }, "zoom")
+  local p = d.panels[1]
+  local function range()
+    local v = require("dbdash.args").resolve_panel(p.cfg, d.arg_state)
+    return { v.from, v.to }
+  end
+  eq(
+    p.node:find(function(n)
+      return n.tag == "chart"
+    end).attrs.zoom,
+    ""
+  )
+  -- at the middle point (04:00): half the range around it
+  local h = region(d, "series", function(x)
+    return x.value == 5
+  end)
+  eq(type(h.datum.time), "number")
+  press(d, h, "+")
+  settled(d)
+  eq(range(), { "2026-01-01 02:00:00", "2026-01-01 06:00:00" })
+  press(d, region(d, "series"), ">") -- half its length later
+  settled(d)
+  eq(range(), { "2026-01-01 04:00:00", "2026-01-01 08:00:00" })
+  press(d, region(d, "series"), "=")
+  settled(d)
+  eq(range(), { vim.NIL, vim.NIL })
+end
+
 return T

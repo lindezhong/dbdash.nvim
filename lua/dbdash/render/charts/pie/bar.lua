@@ -55,7 +55,13 @@ function M.render(rs, show, ctx)
     width
   )
   local parts, spans, pos = { " " }, {}, 1
+  local cells = { [0] = {}, [1] = {} } -- the bar's two rows: col -> its slice
+  local col = 1
   for i, it in ipairs(items) do
+    for c = col, col + sizes[i] - 1 do
+      cells[0][c], cells[1][c] = i, i
+    end
+    col = col + sizes[i]
     local s = string.rep("█", sizes[i])
     spans[#spans + 1] = { pos, pos + #s, it.group }
     parts[#parts + 1] = s
@@ -63,13 +69,24 @@ function M.render(rs, show, ctx)
   end
   add(table.concat(parts), spans)
   add(table.concat(parts), spans)
+  local hits = P.slice_hits(ctx, items, sum, show, cells, 0, 0)
   if P.legend_position(ctx) ~= "none" then
     add("")
     for _, l in ipairs(P.legend(items, sum, show, nil, ctx)) do
       add(" " .. l.text, l.spans, 1)
+      if l.node then -- its region: its item, its slice's datum
+        hits[#hits + 1] = {
+          row_s = #lines - 1,
+          row_e = #lines - 1,
+          x = 1,
+          width = require("dbdash.util.width").width(l.text),
+          node = l.node,
+          datum = l.datum,
+        }
+      end
     end
   end
-  return { lines = lines, hl = hl }
+  return { lines = lines, hl = hl, hits = hits }
 end
 
 return M

@@ -642,6 +642,7 @@ local function point_hits(plot, si)
       datum = {
         series = s.label,
         x = p.label,
+        time = plot.xaxis.time and p.x or nil, -- (zooming at it: lib/zoom.lua)
         y = value,
         value = value,
         size = p.size,

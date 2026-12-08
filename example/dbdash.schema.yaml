@@ -1583,6 +1583,28 @@ definitions:
           one): how strings of the time columns are read, a strftime
           format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default
           ISO 8601. Numbers are seconds since the epoch.
+      zoom:
+        type: object
+        additionalProperties: false
+        required: [from, to]
+        description: >-
+          line, area, scatter, bubble with a time x axis: the arguments of
+          its range, which + and - (at the point under the cursor), < and >
+          (half its length) and = (all) set; the query reads them. The
+          chart defines them (strings, empty: the data's range).
+        properties:
+          from:
+            type: string
+            pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+            description: "The argument of the range's start: args.<name>."
+          to:
+            type: string
+            pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+            description: "The argument of its end: args.<name>."
+          format:
+            type: string
+            default: "%Y-%m-%d %H:%M:%S"
+            description: "How the times are written (os.date), time_zone's."
       range:
         type: array
         minItems: 2

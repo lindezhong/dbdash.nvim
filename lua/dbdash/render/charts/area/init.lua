@@ -9,8 +9,15 @@ local M = {
   renderers = { "canvas" },
   canvas = "braille",
   -- series (> point), legend > legend-item, mark (mark_lines)
-  -- <CR> on a legend's item turns its series off or on (show.hidden_series)
-  keys = { ["chart.area legend-item"] = { ["<CR>"] = "toggle_series" } },
+  -- <CR> on a legend's item turns its series off or on (show.hidden_series); a time axis
+  -- zooms and pans (show.zoom: the arguments of its range, lib/zoom.lua)
+  keys = vim.tbl_extend(
+    "error",
+    { ["chart.area legend-item"] = { ["<CR>"] = "toggle_series" } },
+    require("dbdash.render.charts.lib.zoom").keys("area")
+  ),
+  args = require("dbdash.render.charts.lib.zoom").args,
+  actions = require("dbdash.render.charts.lib.zoom").actions,
   parts = content.parts(function(rs, show)
     local names = content.xy_series(rs, show)
     return { series = names, legend = names, marks = nn(show.mark_lines) or {} }

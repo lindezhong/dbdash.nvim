@@ -1383,6 +1383,25 @@ midnights, Mondays, firsts of months). On a time axis `min_value`,
 the current time), and `format` is an os.date format ("%H:%M", "%m-%d";
 default by the ticks' step).
 
+`zoom` (line, area, scatter, bubble) names the arguments of the range shown,
+`{ from: args.from, to: args.to }`; the chart defines them (strings, empty:
+the whole range) and its query reads them, as a table's pages
+(|dbdash-chart-table|). Its keys (`chart[zoom]`) set them:
+  +  -    half or twice the range, around the point under the cursor (else
+          its middle); a count does it that many times
+  <  >    half its length earlier or later
+  =       the whole range (the arguments empty)
+A range not set yet is the result's. The times are written with
+`zoom.format` (os.date, default "%Y-%m-%d %H:%M:%S") on `time_zone`'s
+clock: >yaml
+  query:
+    sql: |
+      SELECT ts, v FROM metrics WHERE 1 = 1
+      {% if args.from %} AND ts >= '{{ args.from }}'{% endif %}
+      {% if args.to %} AND ts <= '{{ args.to }}'{% endif %}
+  show: { type: line, x_column: ts, zoom: { from: args.from, to: args.to } }
+<
+
 Series                                                  *dbdash-chart-series*
 
 Line, area and bar charts take their series in one of two shapes:

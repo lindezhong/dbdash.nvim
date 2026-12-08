@@ -296,17 +296,23 @@ panels:
   - query:
       sql: |
         WITH RECURSIVE h(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM h WHERE i < 47)
-        SELECT strftime('%Y-%m-%d %H:%M', 'now', '-' || (47 - i) * 30 || ' minutes') AS ts,
-               100 + abs(random() % 80) AS p50, 300 + abs(random() % 200) AS p99
-        FROM h
+        SELECT * FROM (
+          SELECT strftime('%Y-%m-%d %H:%M', 'now', 'localtime', '-' || (47 - i) * 30 || ' minutes')
+                   AS ts, 100 + abs(random() % 80) AS p50, 300 + abs(random() % 200) AS p99
+          FROM h)
+        WHERE 1 = 1
+        {% if args.zoom_from %} AND ts >= '{{ args.zoom_from }}'{% endif %}
+        {% if args.zoom_to %} AND ts <= '{{ args.zoom_to }}'{% endif %}
     show:
       type: line
-      title: "a time x axis: axes.x_axis.scale: time, mark_lines at now"
+      title: "a time x axis: axes.x_axis.scale: time, mark_lines at now, zoom"
       description: |
         `axes.x_axis.scale: time` reads the x column as times (SQLite's are strings; a date
         or datetime column is a time axis without it; `time_format`, `time_zone`): the
         points are at their times, the ticks on round times of the machine's zone.
         `mark_lines` on the x axis take times or `now`. `:help dbdash-chart-time-axes`.
+        `zoom` names the arguments of its range: `+` / `-` zoom in and out at the point
+        under the cursor, `<` / `>` move, `=` shows it all (the query reads them).
       x_column: ts
       y_columns: [p50, p99]
       unit: ms
@@ -315,6 +321,7 @@ panels:
         x_axis: { scale: time }
       mark_lines:
         - { value: now, axis: x, label: now }
+      zoom: { from: args.zoom_from, to: args.zoom_to, format: "%Y-%m-%d %H:%M" }
   - query:
       sql: |
         SELECT 1 AS month, -800 AS profit UNION ALL SELECT 2, -20 UNION ALL SELECT 3, 0
