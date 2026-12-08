@@ -169,7 +169,7 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                                    *dbdash-schema-style* >yaml
     style:
-      $ref: "#/definitions/style"
+      $ref: "#/definitions/style_link"
       description: >-
         The dashboard's style sheet (author origin): above setup({ style }),
         below a panel's own style. The grid is dashboard {
@@ -177,10 +177,19 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                                     *dbdash-schema-keys* >yaml
     keys:
-      $ref: "#/definitions/keys"
+      $ref: "#/definitions/keys_link"
       description: >-
         The dashboard's key sheet: above setup({ keys }), below a panel's
         own keys; see :help dbdash-keys.
+<
+                                               *dbdash-schema-templates* >yaml
+    templates:
+      type: object
+      description: >-
+        Panels (or groups) other entries make with use: "#name" (or
+        "file.yaml#name" from another file); { slot: name, default } in one
+        is the value with: gives.
+      additionalProperties: { type: object }
 <
                                                   *dbdash-schema-panels* >yaml
     panels:
@@ -196,10 +205,88 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                                *dbdash-schema-def-entry* >yaml
     entry:
-      description: "A panel, or a group of them."
+      description: "A panel, a group, one made from a template, an embed."
       oneOf:
         - $ref: "#/definitions/panel"
         - $ref: "#/definitions/group"
+        - $ref: "#/definitions/use"
+        - $ref: "#/definitions/embed"
+<
+                                                 *dbdash-schema-def-use* >yaml
+    use:
+      type: object
+      required: [use]
+      description: "An entry made from a template; its other fields over it."
+      properties:
+<
+                                                 *dbdash-schema-use.use* >yaml
+        use:
+          type: string
+          pattern: "#"
+          description: 'A template: "file.yaml#name" or "#name" (this file).'
+<
+                                                *dbdash-schema-use.with* >yaml
+        with:
+          type: object
+          description: "The template's slots: name -> value."
+<
+                                               *dbdash-schema-def-embed* >yaml
+    embed:
+      type: object
+      required: [embed]
+      additionalProperties: false
+      description: "A group of another dashboard's panels."
+      properties:
+<
+                                             *dbdash-schema-embed.embed* >yaml
+        embed:
+          type: string
+          description: "Its config file (relative to this one)."
+<
+                                             *dbdash-schema-embed.group* >yaml
+        group:
+          type: string
+          pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+          description: "The group's id (default: the file's name)."
+<
+                                             *dbdash-schema-embed.title* >yaml
+        title: { type: string, description: "Default: its title." }
+<
+                                         *dbdash-schema-embed.collapsed* >yaml
+        collapsed: { type: boolean }
+<
+                                            *dbdash-schema-embed.hidden* >yaml
+        hidden: { type: [string, boolean] }
+<
+                                             *dbdash-schema-embed.style* >yaml
+        style: { $ref: "#/definitions/style_link" }
+<
+                                              *dbdash-schema-embed.keys* >yaml
+        keys: { $ref: "#/definitions/keys_link" }
+<
+                                          *dbdash-schema-def-style_link* >yaml
+    style_link:
+      description: "A style sheet, a file of one, or a list merged in order."
+      oneOf:
+        - $ref: "#/definitions/style"
+        - { type: string }
+        - type: array
+          items:
+            oneOf:
+              - $ref: "#/definitions/style"
+              - { type: string }
+<
+                                           *dbdash-schema-def-keys_link* >yaml
+    keys_link:
+      description: "A key sheet, a file of one, or a list merged in order."
+      oneOf:
+        - $ref: "#/definitions/keys"
+        - { type: string }
+        - type: array
+          items:
+            oneOf:
+              - $ref: "#/definitions/keys"
+              - { type: string }
 <
                                                *dbdash-schema-def-group* >yaml
     group:
@@ -225,6 +312,12 @@ configs (|dbdash-examples|). Every field has a tag:
         hidden:
           type: [string, boolean]
           description: "A template over args: true hides it (no queries)."
+<
+                                             *dbdash-schema-group.style* >yaml
+        style: { $ref: "#/definitions/style_link" }
+<
+                                              *dbdash-schema-group.keys* >yaml
+        keys: { $ref: "#/definitions/keys_link" }
 <
                                             *dbdash-schema-group.panels* >yaml
         panels:
@@ -1084,7 +1177,7 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                              *dbdash-schema-panel.style* >yaml
         style:
-          $ref: "#/definitions/style"
+          $ref: "#/definitions/style_link"
           description: >-
             This panel's style sheet (inline origin): its rules match only in
             this panel and win over the dashboard's (e.g. panel {
@@ -1092,7 +1185,7 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                               *dbdash-schema-panel.keys* >yaml
         keys:
-          $ref: "#/definitions/keys"
+          $ref: "#/definitions/keys_link"
           description: >-
             This panel's key sheet: its rules match only in this panel and
             win over the dashboard's.

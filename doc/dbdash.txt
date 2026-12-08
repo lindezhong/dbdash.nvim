@@ -674,6 +674,33 @@ Each copy sees its value as `args.<argument>`, is titled "<title> ·
 <value>" and has the id `<id>_1`, `<id>_2`, ... (`#cpu_2` in style
 sheets). When the argument changes, the copies follow.
 
+                                                         *dbdash-include*
+A dashboard takes from other files, relative to the file naming them:
+- `style` and `keys` (the dashboard's, a group's, a panel's): a sheet, a
+  file of one, or a list of those merged in order (HTML's <link>): >yaml
+    style: [shared/theme.yaml, { panel: { border: single } }]
+    keys: shared/keys.yaml
+<- `use`: an entry (a panel or a group) made from a template (HTML's
+  <template>): `use: file.yaml#name` names one of the file's `templates:`
+  ("#name": this file's). Each `{ slot: name, default: ... }` in it is the
+  value `with:` gives that name (HTML's <slot>); the entry's other fields
+  go over it: >yaml
+    templates:
+      kpi:
+        query: { sql: { slot: sql } }
+        show: { type: stat, title: { slot: title, default: KPI } }
+    panels:
+      - { use: "#kpi", with: { sql: "SELECT count(*) FROM t" }, id: n }
+<- `embed: other.yaml`: another dashboard's panels as a group (HTML's
+  <iframe>): with its defaults (database, query, show), its style and
+  keys (scoped to the group, under the entry's own `style` and `keys`),
+  its arguments where this dashboard has none of the name; its panels' and
+  groups' ids get the group's id before them (`group:`, default the file's
+  name: `other_x`); `title` (default its title), `collapsed`, `hidden`.
+  Paths in its queries (Lua, imported templates) are this dashboard's.
+A file that includes itself is an error. Trusting a dashboard covers the
+files it takes from (|dbdash-trust|): a change to one asks again.
+
                                                          *dbdash-buttons*
 `show.buttons` puts buttons on a panel's title line, after its title and
 `ⓘ` (any chart's): >yaml

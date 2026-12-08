@@ -4,7 +4,8 @@ local trust = require("dbdash.trust")
 
 local M = {}
 
-local KIND = { config = "config", lua = "Lua", template = "template with Lua" }
+local KIND =
+  { config = "config", include = "included", lua = "Lua", template = "template with Lua" }
 
 ---What a file is, for its line in the list and its separator: its kind, the runtimepath
 ---directory it is of, new or changed since the last decision.

@@ -1,0 +1,10 @@
+# Panel templates (:help dbdash-include): an entry `use: shared/panels.yaml#kpi` is made
+# from `kpi`, each { slot: name, default } in it the value `with:` gives that name.
+templates:
+  kpi:
+    query: { sql: { slot: sql } }
+    show:
+      type: stat
+      title: { slot: title }
+      unit: { slot: unit, default: none }
+      description: "A KPI made from the kpi template."

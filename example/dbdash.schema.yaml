@@ -135,16 +135,23 @@ properties:
       name nothing else has is plain name too).
     items: { $ref: "#/definitions/arg" }
   style:
-    $ref: "#/definitions/style"
+    $ref: "#/definitions/style_link"
     description: >-
       The dashboard's style sheet (author origin): above setup({ style }),
       below a panel's own style. The grid is dashboard {
       grid-template-columns, ... }; see :help dbdash-css.
   keys:
-    $ref: "#/definitions/keys"
+    $ref: "#/definitions/keys_link"
     description: >-
       The dashboard's key sheet: above setup({ keys }), below a panel's
       own keys; see :help dbdash-keys.
+  templates:
+    type: object
+    description: >-
+      Panels (or groups) other entries make with use: "#name" (or
+      "file.yaml#name" from another file); { slot: name, default } in one
+      is the value with: gives.
+    additionalProperties: { type: object }
   panels:
     type: array
     minItems: 1
@@ -156,10 +163,62 @@ additionalProperties: false
 
 definitions:
   entry:
-    description: "A panel, or a group of them."
+    description: "A panel, a group, one made from a template, an embed."
     oneOf:
       - $ref: "#/definitions/panel"
       - $ref: "#/definitions/group"
+      - $ref: "#/definitions/use"
+      - $ref: "#/definitions/embed"
+  use:
+    type: object
+    required: [use]
+    description: "An entry made from a template; its other fields over it."
+    properties:
+      use:
+        type: string
+        pattern: "#"
+        description: 'A template: "file.yaml#name" or "#name" (this file).'
+      with:
+        type: object
+        description: "The template's slots: name -> value."
+  embed:
+    type: object
+    required: [embed]
+    additionalProperties: false
+    description: "A group of another dashboard's panels."
+    properties:
+      embed:
+        type: string
+        description: "Its config file (relative to this one)."
+      group:
+        type: string
+        pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+        description: "The group's id (default: the file's name)."
+      title: { type: string, description: "Default: its title." }
+      collapsed: { type: boolean }
+      hidden: { type: [string, boolean] }
+      style: { $ref: "#/definitions/style_link" }
+      keys: { $ref: "#/definitions/keys_link" }
+  style_link:
+    description: "A style sheet, a file of one, or a list merged in order."
+    oneOf:
+      - $ref: "#/definitions/style"
+      - { type: string }
+      - type: array
+        items:
+          oneOf:
+            - $ref: "#/definitions/style"
+            - { type: string }
+  keys_link:
+    description: "A key sheet, a file of one, or a list merged in order."
+    oneOf:
+      - $ref: "#/definitions/keys"
+      - { type: string }
+      - type: array
+        items:
+          oneOf:
+            - $ref: "#/definitions/keys"
+            - { type: string }
   group:
     type: object
     description: "Panels under a title line that opens and closes."
@@ -175,6 +234,8 @@ definitions:
       hidden:
         type: [string, boolean]
         description: "A template over args: true hides it (no queries)."
+      style: { $ref: "#/definitions/style_link" }
+      keys: { $ref: "#/definitions/keys_link" }
       panels:
         type: array
         minItems: 1
@@ -822,13 +883,13 @@ definitions:
       query: { $ref: "#/definitions/query" }
       show: { $ref: "#/definitions/show" }
       style:
-        $ref: "#/definitions/style"
+        $ref: "#/definitions/style_link"
         description: >-
           This panel's style sheet (inline origin): its rules match only in
           this panel and win over the dashboard's (e.g. panel {
           grid-column: "span 2" }, chart { renderer: vertical }).
       keys:
-        $ref: "#/definitions/keys"
+        $ref: "#/definitions/keys_link"
         description: >-
           This panel's key sheet: its rules match only in this panel and
           win over the dashboard's.

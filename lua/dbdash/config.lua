@@ -6,6 +6,7 @@
 -- meaning and no validator.
 local yaml = require("dbdash.yaml")
 local map = require("dbdash.util.map")
+local include = require("dbdash.config.include")
 
 local M = {}
 
@@ -40,6 +41,8 @@ local nn = require("dbdash.util.null").nn
 ---@field sections table<string, dbdash.ConfigSection> its groups by id
 ---@field section_order string[] their ids in order
 ---@field runtimepath string[] its `runtimepath:` directories (absolute, each with a lua/)
+---@field included string[] the files it takes from (config/include.lua), absolute
+---@field reading string[] the files being read (config/include.lua: one including itself)
 ---@field realm dbdash.Realm where its drivers, chart types, validators, modules are found
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase? top-level database: the default of every panel
@@ -60,6 +63,9 @@ local nn = require("dbdash.util.null").nn
 ---@field parent string? the group it is in
 ---@field prefix string where it is written
 ---@field children { panel: integer?, section: string? }[]
+---@field raw { style: table?, keys: table? } its sheets as written
+---@field style_rules dbdash.css.Rule[]? its style sheet (inline, scoped to it)
+---@field key_rules dbdash.css.KeyRule[]? its key sheet
 
 ---@class dbdash.Edit a panel's edit (dashboard/validate.lua)
 ---@field table string? the table its rows are of
@@ -244,8 +250,8 @@ local function hidden(ctx, v, path)
 end
 
 ---One panel of the list (its prefix: where it is written), the top-level defaults merged
----under its own.
-local function panel(ctx, cfg, st, raw, prefix, section)
+---under its own; its sheets read (config/include.lua: files of them).
+local function panel(ctx, cfg, st, raw, prefix, section, src)
   local i = #cfg.panels + 1
   local listed = cfg.listed
   if listed then
@@ -273,8 +279,10 @@ local function panel(ctx, cfg, st, raw, prefix, section)
       database = nn(raw.database),
       query = M.merge(st.top_query, nn(raw.query)),
       show = M.merge(st.top_show, nn(raw.show)),
-      style = listed and nn(raw.style) or nil,
-      keys = listed and nn(raw.keys) or nil,
+      style = listed and include.sheet(ctx, cfg, raw.style, prefix .. "style", src.dir, M.merge)
+        or nil,
+      keys = listed and include.sheet(ctx, cfg, raw.keys, prefix .. "keys", src.dir, M.merge)
+        or nil,
       edit = nn(raw.edit),
     },
   }
@@ -282,9 +290,12 @@ local function panel(ctx, cfg, st, raw, prefix, section)
 end
 
 ---The entries of a list (`panels:`, a group's `panels`): panels and groups (sections, HTML's
----<details>: `group` its id, `title`, `collapsed`, `hidden`, its own `panels`), in order.
+---<details>: `group` its id, `title`, `collapsed`, `hidden`, `style`, `keys`, its own
+---`panels`), in order; an entry made from a template (`use`) or another dashboard's
+---(`embed`: a group) as it is made (config/include.lua). `src`: the file they are written
+---in ({ dir, templates }).
 ---@return table[] children { panel = index } | { section = id }
-local function entries(ctx, cfg, st, list, path, section)
+local function entries(ctx, cfg, st, list, path, section, src)
   if #list == 0 then
     ctx:fail(path, "%s must not be empty", path)
   end
@@ -292,6 +303,16 @@ local function entries(ctx, cfg, st, list, path, section)
   for i, raw in ipairs(list) do
     local at = ("%s[%d]"):format(path, i)
     ctx:expect(at, raw, "map")
+    local esrc = src
+    for _ = 1, 16 do -- (a template of a template ...)
+      if nn(raw.use) ~= nil then
+        raw, esrc = include.use(ctx, cfg, raw, at, esrc, M.merge)
+      elseif nn(raw.embed) ~= nil then
+        raw, esrc = include.embed(ctx, cfg, raw, at, esrc, M.merge)
+      else
+        break
+      end
+    end
     if nn(raw.group) ~= nil then
       local id = ctx:expect(at .. ".group", raw.group, "string")
       if not id:match("^[%a_][%w_]*$") then
@@ -307,14 +328,18 @@ local function entries(ctx, cfg, st, list, path, section)
         hidden = hidden(ctx, raw.hidden, at .. ".hidden"),
         parent = section,
         prefix = at .. ".",
+        raw = {
+          style = include.sheet(ctx, cfg, raw.style, at .. ".style", esrc.dir, M.merge),
+          keys = include.sheet(ctx, cfg, raw.keys, at .. ".keys", esrc.dir, M.merge),
+        },
       }
       cfg.sections[id] = sec
       cfg.section_order[#cfg.section_order + 1] = id
-      sec.children =
-        entries(ctx, cfg, st, ctx:expect(at .. ".panels", raw.panels, "list"), at .. ".panels", id)
+      local list_ = ctx:expect(at .. ".panels", raw.panels, "list")
+      sec.children = entries(ctx, cfg, st, list_, at .. ".panels", id, esrc)
       out[#out + 1] = { section = id }
     else
-      out[#out + 1] = { panel = panel(ctx, cfg, st, raw, at .. ".", section) }
+      out[#out + 1] = { panel = panel(ctx, cfg, st, raw, at .. ".", section, esrc) }
     end
   end
   return out
@@ -333,11 +358,12 @@ local function panels(ctx, cfg, data)
     top_show = cfg.listed and nn(data.show) or nil,
   }
   cfg.sections, cfg.section_order = {}, {}
+  local src = { dir = cfg.dir, templates = nn(data.templates) }
   if cfg.listed then
-    cfg.tree = entries(ctx, cfg, st, ctx:expect("panels", data.panels, "list"), "panels")
+    cfg.tree = entries(ctx, cfg, st, ctx:expect("panels", data.panels, "list"), "panels", nil, src)
   else
     local raw = { query = nn(data.query), show = nn(data.show), edit = nn(data.edit) }
-    cfg.tree = { { panel = panel(ctx, cfg, st, raw, "") } }
+    cfg.tree = { { panel = panel(ctx, cfg, st, raw, "", nil, src) } }
   end
 end
 
@@ -400,8 +426,13 @@ function M.structure(data, file, positions)
     listed = nn(data.panels) ~= nil,
     raw = data,
     panels = {},
+    included = {},
+    reading = { file },
   }
   cfg.runtimepath = runtimepath(ctx, cfg, data.runtimepath)
+  -- the dashboard's sheets (files of them: config/include.lua)
+  map.set(data, "style", include.sheet(ctx, cfg, data.style, "style", cfg.dir, M.merge))
+  map.set(data, "keys", include.sheet(ctx, cfg, data.keys, "keys", cfg.dir, M.merge))
   panels(ctx, cfg, data)
   return cfg
 end

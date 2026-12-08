@@ -157,6 +157,10 @@ end
 function M.collect(path, cfg)
   local cfg_text = read(path) or ""
   local files = { { path = real(path), kind = "config", text = cfg_text } }
+  -- the files it takes from (sheets, templates, embedded dashboards: config/include.lua)
+  for _, f in ipairs(cfg.included or {}) do
+    files[#files + 1] = { path = real(f), kind = "include", text = read(f) or "" }
+  end
   local has_lua = false
   local seen = {}
   local function visit(text)

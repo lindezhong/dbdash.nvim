@@ -43,6 +43,12 @@ function M.dashboard(d)
       if c.section then
         local s = d.cfg.sections[c.section]
         local node = parent:append(dom.new("section", { id = s.id, attrs = { open = "" } }))
+        if s.style_rules then -- its own sheets (an embedded dashboard's), scoped to it
+          doc:set_sheet("inline", s.style_rules, node)
+        end
+        if s.key_rules then
+          doc:set_keys("inline", s.key_rules, node)
+        end
         -- its title line: focusable, <CR> opens or closes it (toggle_section)
         node:append(dom.new("summary", { text = s.title, attrs = { tabindex = "0" } }))
         d.section_nodes[s.id] = node

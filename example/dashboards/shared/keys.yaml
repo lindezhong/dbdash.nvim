@@ -1,0 +1,2 @@
+# A key sheet several dashboards share (keys: shared/keys.yaml; :help dbdash-include).
+dashboard: { gr: refresh }

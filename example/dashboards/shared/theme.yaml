@@ -1,0 +1,4 @@
+# A style sheet several dashboards share (style: shared/theme.yaml; :help dbdash-include).
+panel: { border: rounded, padding: [0, 1] }
+panel-title: { color: DiagnosticInfo }
+summary: { color: DbDashLabel }

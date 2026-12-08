@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# What a dashboard takes from other files (:help dbdash-include), relative to the file
+# that names them:
+# - style and keys: a sheet, a file of one, or a list merged in order (HTML's <link>);
+#   here the shared theme, then this dashboard's own rules over it.
+# - use: an entry made from a template (HTML's <template>): `use: file#name` (or "#name"
+#   for this file's `templates:`); its { slot: ... } values come from `with:` (HTML's
+#   <slot>), the entry's own fields go over it.
+# - embed: another dashboard's panels as a group (HTML's <iframe>): groups.yaml here,
+#   its defaults, style and keys with it, its arguments added (detail, regions).
+# Trusting this file covers the files it takes from: a change to one asks again.
+
+title: "Include"
+description: |
+  A shared theme and keys, panels made from templates, and the Groups dashboard embedded
+  as a group of its own. `gr` (from the shared keys) refreshes.
+
+database: { url: "sqlite:///:memory:" }
+
+style:
+  - shared/theme.yaml
+  - dashboard: { grid-template-columns: 3 }
+keys: shared/keys.yaml
+
+templates:
+  note:
+    query: { sql: "SELECT 'made from this file''s template' AS note" }
+    show: { type: text, title: { slot: title, default: Note }, description: "A note." }
+
+panels:
+  - use: shared/panels.yaml#kpi
+    with: { sql: "SELECT 1234 AS visits", title: Visits }
+  - use: shared/panels.yaml#kpi
+    with: { sql: "SELECT 2.5 AS seconds", title: Load time, unit: s }
+  - use: "#note"
+    id: note
+  - embed: groups.yaml
+    title: "Embedded: Groups"
+    collapsed: false
+    style: { summary: { color: DiagnosticOk } }
