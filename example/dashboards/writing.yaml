@@ -51,6 +51,7 @@ panels:
       key: id
       insert: true
       delete: true
+      autocommit: false # staged: e / o / dd are marked, u undoes one, <C-s> writes them all
       handler: |
         for _, c in ipairs(changes) do
           if c.op == "insert" then
@@ -72,4 +73,8 @@ panels:
         end
     show:
       title: "To do"
-      description: "Kept by Lua; `edit.handler` writes its changes."
+      description: |
+        Kept by Lua; `edit.handler` writes its changes. `autocommit: false`: `e` on a cell
+        changes its value, `o` adds a task, `dd` deletes one: each is only marked
+        (changed, new, deleted) until `<C-s>` hands them all to the handler at once; `u`
+        undoes the change under the cursor before that.

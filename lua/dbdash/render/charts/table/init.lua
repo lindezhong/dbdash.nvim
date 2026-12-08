@@ -44,10 +44,11 @@ local M = {
     ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
     -- editing (where its rows change: edit.key and edit.table or edit.handler)
     ["table[edit] cell"] = { e = "edit" },
-    ["table[edit] row"] = { u = "undo_edit" },
     ["table[edit][delete] row"] = { dd = "delete_row" },
     ["table[edit][insert]"] = { o = "insert_row" },
-    ["table[edit]"] = { ["<C-s>"] = "write_edits" },
+    -- (edit.autocommit: false: changes are staged until <C-s>; u undoes one)
+    ["table[edit][staging] row"] = { u = "undo_edit" },
+    ["table[edit][staging]"] = { ["<C-s>"] = "write_edits" },
   },
   actions = require("dbdash.render.charts.table.actions"),
   -- table > header[column], row > cell[column] (charts/table/content.lua)

@@ -3247,21 +3247,28 @@ Example: `example/charts/table_groups.yaml`.
 A table whose panel has `edit` with a `key` and a `table` or a `handler`
 (|dbdash-write|) is edited where it is. `e` on a cell opens its value in a
 form, `o` a form with a field per column (a row added; `edit.insert`),
-`dd` deletes the row under the cursor (again: not; `edit.delete`), `u`
-undoes what is staged for the cell (on a row: the row). A form is a line
+`dd` deletes the row under the cursor (`edit.delete`). A form is a line
 per field, `column: value`, edited as text; `<C-s>` (Normal or Insert
 mode) keeps it, `q` drops it. In a value `\N` alone is NULL (in a new
 row: not given, the column's default), `\n` a newline, `\\` a backslash;
-a number or boolean column reads its type from the text. Changes are
-staged, not written: `cell.dirty` (DbDashDirty), `row.new` (DbDashNew),
-`row.deleted` (DbDashDeleted); a refresh keeps them. `<C-s>` in the table
-shows what they write (the statements and their values; with a handler,
-the operations it gets): `Write` writes them in one transaction and the
-panel queries again. When one fails nothing is written and its row is
+a number or boolean column reads its type from the text.
+
+Each change is written at once (`edit.autocommit`, the default) and the
+panel queries again. With `autocommit: false` changes are staged (the
+chart's show.edits), not written: `cell.dirty` (DbDashDirty), `row.new`
+(DbDashNew), `row.deleted` (DbDashDeleted; `dd` again: not), kept across
+refreshes;
+`u` undoes what is staged for the cell (on a row: the row), and `<C-s>`
+in the table writes them all in one transaction. A row is written by
+what was read of it when its change was staged (its key, its changed
+cells' values): if it changed since, or is gone, that is a conflict and
+nothing is overwritten (a note names the staged rows no longer in the
+result). When a write fails nothing is written and its row is
 `row.error` (DbDashError), its changed cells `cell.error`, the error
-their tooltip (`gh`). On an editable
-table's cells `e` edits; the dashboard's export is `e` elsewhere.
-Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`.
+their tooltip (`gh`); staged changes stay staged (written at once: they
+are dropped, the row keeps the error).
+Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`,
+`table[edit][staging]` (autocommit false).
 Example: the to-do list of `example/dashboards/writing.yaml`.
 
 ------------------------------------------------------------------------------

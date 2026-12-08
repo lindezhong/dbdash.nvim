@@ -493,7 +493,8 @@ local function added(rs, rows, ids, edits)
 end
 
 ---The table's attributes: [paging], [filters], [groups] (its keys for them apply),
----[edit] (its rows change: a key, and a table or a handler), [insert], [delete].
+---[edit] (its rows change: a key, and a table or a handler), [insert], [delete],
+---[staging] (edit.autocommit: false: changes wait for <C-s>).
 local function table_attrs(show, g)
   local attrs = {} ---@type table<string, string>
   if nn(show.paging) ~= nil then
@@ -514,6 +515,9 @@ local function table_attrs(show, g)
     end
     if edit.delete ~= false then
       attrs.delete = ""
+    end
+    if edit.autocommit == false then
+      attrs.staging = ""
     end
   end
   return attrs

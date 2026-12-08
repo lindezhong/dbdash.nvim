@@ -1,6 +1,7 @@
 -- Editing a table (show: edit): e changes a cell's value in a form, o adds a row, dd deletes
--- one, u undoes; they are staged (cell.dirty, row.new, row.deleted) until <C-s> shows what
--- they write and Write writes them in one transaction; an error stays on its row.
+-- one. Each is written at once (edit.autocommit); with autocommit: false they are staged
+-- (cell.dirty, row.new, row.deleted; u undoes one) until <C-s> writes them in one
+-- transaction. An error stays on its row; a row is found by what was read when staged.
 local sched = require("dbdash.dashboard")
 local eq = MiniTest.expect.equality
 
@@ -48,7 +49,7 @@ local function settled(d)
   require("dbdash.view.dashboard").redraw(d)
 end
 
-local function start(extra)
+local function start(extra, autocommit)
   exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)")
   exec("INSERT INTO items VALUES (1, 'apple', 3), (2, 'pear', 5), (3, 'plum', NULL)")
   local path = dir .. "/board.yaml"
@@ -56,7 +57,7 @@ local function start(extra)
     "title: Items",
     ("database: { url: 'sqlite:///%s' }"):format(db),
     "query: { sql: 'SELECT id, name, qty FROM items ORDER BY id' }",
-    "edit: { table: items, key: id }",
+    ("edit: { table: items, key: id, autocommit: %s }"):format(tostring(autocommit ~= false)),
     "show: { title: Items }",
     extra or "",
   }, path)
@@ -144,13 +145,57 @@ local function classes(d, tag)
   return out
 end
 
-T["e, o, dd are staged; <C-s> shows the SQL and Write writes it in one transaction"] = function()
+---Wait for the panel's write and the query after it.
+local function written(d, before)
+  local p = d.panels[1]
+  vim.wait(5000, function()
+    return p.state.run ~= before and not p.running and not p.state.writing
+  end, 10)
+  settled(d)
+end
+
+T["each change is written at once (autocommit); a failed one shows on its row"] = function()
   local d = start()
+  local p = d.panels[1]
+  goto_node(d, "cell", "pear")
+  keys("e")
+  eq(form()[1], "name: pear")
+  local before = p.state.run
+  submit({ name = "quince" })
+  written(d, before)
+  eq(rows_in_db(), { "1 apple 3", "2 quince 5", "3 plum vim.NIL" })
+  eq(p.edits, nil)
+  -- o: a row added at once; dd: deleted at once
+  keys("o")
+  before = p.state.run
+  submit({ name = "fig", qty = "7" })
+  written(d, before)
+  goto_node(d, "cell", "plum")
+  before = p.state.run
+  keys("dd")
+  written(d, before)
+  eq(rows_in_db(), { "1 apple 3", "2 quince 5", "4 fig 7" })
+  -- no staging keys: u and <C-s> are Vim's
+  local ev = require("dbdash.events")
+  eq({ ev.key(d, "u"), ev.key(d, "<C-s>") }, { nil, nil })
+  -- a NULL name breaks NOT NULL: nothing written, the error on its row
+  goto_node(d, "cell", "apple")
+  keys("e")
+  before = p.state.run
+  submit({ name = "\\N" })
+  written(d, before)
+  eq(rows_in_db()[1], "1 apple 3")
+  eq(p.edits.errors["1"] ~= nil, true)
+  eq(next(p.edits.cells), nil)
+  eq(classes(d, "row").error, 1)
+end
+
+T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one transaction"] = function()
+  local d = start(nil, false)
   local p = d.panels[1]
   -- e on a cell: a form with its value; staged, .dirty
   goto_node(d, "cell", "pear")
   keys("e")
-  eq(form()[1], "name: pear")
   submit({ name = "quince" })
   settled(d)
   eq(p.edits.cells["2"], { name = "quince" })
@@ -168,36 +213,26 @@ T["e, o, dd are staged; <C-s> shows the SQL and Write writes it in one transacti
   eq(p.edits.new[1].values, { id = vim.NIL, name = "fig", qty = 7 })
   eq(classes(d, "row").new, 1)
   eq(classes(d, "row").deleted, 1)
-  -- <C-s>: what is written, then Write
-  goto_node(d, "cell", "apple")
-  keys("<C-s>")
-  local shown = table.concat(form(), "\n")
-  eq(shown:find('UPDATE "items" SET "name" = ?', 1, true) ~= nil, true)
-  eq(shown:find("-- values: 'quince', 2, 'pear'", 1, true) ~= nil, true)
-  eq(shown:find('DELETE FROM "items"', 1, true) ~= nil, true)
-  eq(shown:find('INSERT INTO "items"', 1, true) ~= nil, true)
-  local before = p.state.run
-  keys("<CR>") -- (the first button: Write)
-  vim.wait(5000, function()
-    return p.state.run ~= before and not p.running and not p.state.writing
-  end, 10)
+  -- u on a staged cell, then again e: staged again
+  goto_node(d, "cell", "quince")
+  keys("u")
   settled(d)
+  eq(p.edits.cells["2"], nil)
+  goto_node(d, "cell", "pear")
+  keys("e")
+  submit({ name = "quince" })
+  settled(d)
+  -- <C-s>: written at once, no preview
+  local before = p.state.run
+  keys("<C-s>")
+  written(d, before)
   eq(rows_in_db(), { "1 apple 3", "2 quince 5", "3 fig 7" }) -- (the deleted id taken again)
   eq(p.edits, nil)
 end
 
-T["u undoes a cell; an error stays on its row and nothing is written"] = function()
-  local d = start()
+T["autocommit: false: an error stays on its row and nothing is written"] = function()
+  local d = start(nil, false)
   local p = d.panels[1]
-  goto_node(d, "cell", "apple")
-  keys("e")
-  submit({ name = "apricot" })
-  settled(d)
-  goto_node(d, "cell", "apricot")
-  keys("u")
-  settled(d)
-  eq(p.edits, nil)
-  -- a NULL name breaks NOT NULL: the whole transaction is rolled back
   goto_node(d, "cell", "apple")
   keys("e")
   submit({ name = "avocado" })
@@ -206,22 +241,52 @@ T["u undoes a cell; an error stays on its row and nothing is written"] = functio
   keys("e")
   submit({ name = "\\N" })
   settled(d)
-  goto_node(d, "cell", "avocado")
-  keys("<C-s>")
   local before = p.state.run
-  keys("<CR>")
-  vim.wait(5000, function()
-    return p.state.run ~= before and not p.running and not p.state.writing
-  end, 10)
-  settled(d)
+  keys("<C-s>")
+  written(d, before)
   eq(rows_in_db(), { "1 apple 3", "2 pear 5", "3 plum vim.NIL" })
   eq(p.edits.errors["2"] ~= nil, true)
   eq(p.edits.errors["1"], nil)
+  eq(p.edits.cells["1"], { name = "avocado" }) -- (still staged)
   eq(classes(d, "row").error, 1)
   eq(classes(d, "cell").error, 1) -- its changed cell
 end
 
-T["a table without edit.key: dd, u, <C-s> are Vim's (e: the dashboard's export)"] = function()
+T["staged rows are found by what was read: a change made since is a conflict, a row gone too"] = function()
+  local d = start(nil, false)
+  local p = d.panels[1]
+  goto_node(d, "cell", "pear")
+  keys("e")
+  submit({ name = "quince" })
+  settled(d)
+  goto_node(d, "cell", "plum")
+  keys("e")
+  submit({ name = "prune" })
+  settled(d)
+  -- elsewhere: pear is changed, plum's row deleted; a refresh shows that
+  exec("UPDATE items SET name = 'nashi' WHERE id = 2")
+  exec("DELETE FROM items WHERE id = 3")
+  local before = p.state.run
+  p:restart("test")
+  written(d, before)
+  eq(p.edits.cells["2"], { name = "quince" }) -- (still staged over the new value)
+  local notes = {}
+  local orig = vim.notify
+  vim.notify = function(msg)
+    notes[#notes + 1] = msg
+  end
+  before = p.state.run
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("<C-s>")
+  written(d, before)
+  vim.notify = orig
+  -- nothing overwritten: the change made elsewhere stays
+  eq(rows_in_db(), { "1 apple 3", "2 nashi 5" })
+  eq(table.concat(notes, "\n"):find("no longer in the result", 1, true) ~= nil, true)
+  eq(p.edits.errors["2"] ~= nil or p.edits.errors["3"] ~= nil, true)
+end
+
+T["a table without edit.key: dd, u, <C-s> are Vim's (e: a note)"] = function()
   local d = start()
   d.panels[1].cfg.edit = nil
   d.panels[1].cfg.show.edit = nil
@@ -243,9 +308,10 @@ T["record: a row down the panel, its values cells (e edits one), its names heade
   eq(require("dbdash.events").at_cursor(d).text, "pear")
   keys("e")
   eq(form()[1], "name: pear")
+  local before = d.panels[1].state.run
   submit({ name = "quince" })
-  settled(d)
-  eq(d.panels[1].edits.cells["2"], { name = "quince" })
+  written(d, before)
+  eq(rows_in_db()[2], "2 quince 5")
   text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
   eq(text:find("name │ quince", 1, true) ~= nil, true)
   local h = goto_node(d, "header", "qty")

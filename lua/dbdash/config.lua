@@ -72,6 +72,7 @@ local nn = require("dbdash.util.null").nn
 ---@field key string[]? the columns that are a unique key
 ---@field insert boolean rows may be added
 ---@field delete boolean rows may be deleted
+---@field autocommit boolean each change written at once (false: staged until <C-s>)
 ---@field handler string? Lua that writes the changes
 ---@field handler_line integer
 

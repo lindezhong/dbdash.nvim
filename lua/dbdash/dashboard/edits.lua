@@ -1,8 +1,11 @@
 -- A panel's staged edits (ARCHITECTURE.md#events): a table's cells changed, rows added and
--- deleted, kept until a commit writes them (Panel:write) as operations (db/write.lua).
--- Rows are known by their key's values (edit.key: charts/table/content.lua row_id); a new
--- row by "+<n>". The chart shows them (show.edits: cell.dirty, row.new, row.deleted,
--- row.error), the commit's errors on the rows they came from.
+-- deleted, kept until a commit writes them (Panel:write) as operations (db/write.lua):
+-- at once (edit.autocommit) or at <C-s>. Rows are known by their key's values (edit.key:
+-- charts/table/content.lua row_id); a new row by "+<n>". What a row had when it was
+-- staged (its key, its changed cells' values) is kept with it: a commit finds the row by
+-- them, so a refresh in between neither hides a change made elsewhere (a conflict) nor
+-- drops a row that is gone. The chart shows them (show.edits: cell.dirty, row.new,
+-- row.deleted, row.error), the commit's errors on the rows they came from.
 local content = require("dbdash.render.charts.table.content")
 
 local M = {}
@@ -12,6 +15,8 @@ local M = {}
 ---@field deleted table<string, true> row ids
 ---@field new { id: string, values: table<string, any> }[] rows added
 ---@field errors table<string, string> row id -> the error of the last commit
+---@field read table<string, { key: table<string, any>, original: table<string, any> }> row id
+---  -> its key's values and its changed cells' values when they were staged
 ---@field n integer new rows so far
 
 ---The panel's edit when its rows can change: a key, and a table or a handler.
@@ -26,14 +31,22 @@ end
 
 ---@return dbdash.Edits
 local function of(p)
-  p.edits = p.edits or { cells = {}, deleted = {}, new = {}, errors = {}, n = 0 }
+  p.edits = p.edits or { cells = {}, deleted = {}, new = {}, errors = {}, read = {}, n = 0 }
   return p.edits
 end
 
----Nothing staged: no edits at all.
+---Nothing staged: no edits at all (what was read of a row goes with its last change).
 local function tidy(p)
   local e = p.edits
-  if e and next(e.cells) == nil and next(e.deleted) == nil and #e.new == 0 then
+  if not e then
+    return
+  end
+  for id in pairs(e.read) do
+    if not (e.cells[id] or e.deleted[id]) then
+      e.read[id] = nil
+    end
+  end
+  if next(e.cells) == nil and next(e.deleted) == nil and #e.new == 0 then
     if next(e.errors) == nil then
       p.edits = nil
     end
@@ -52,6 +65,21 @@ local function rows_by_id(p)
     end
   end
   return out, rs, idx
+end
+
+---What was read of a row when its first change was staged: its key's values (kept once).
+local function read_of(p, e, id, row, rs)
+  local r = e.read[id]
+  if not r then
+    local edit = assert(M.editable(p))
+    r = { key = {}, original = {} }
+    for _, k in ipairs(edit.key) do
+      local v = row[rs:col_index(k)]
+      r.key[k] = v == nil and vim.NIL or v
+    end
+    e.read[id] = r
+  end
+  return r
 end
 
 ---A new row of the edits by id.
@@ -92,12 +120,18 @@ function M.set_cell(p, id, column, v)
     nr.values[column] = v
     return
   end
-  local rows, rs = rows_by_id(p)
-  local row = rows[id]
-  if not (row and rs) then
-    return
+  local r = e.read[id]
+  if not (r and r.original[column] ~= nil) then -- (the value it had when first changed)
+    local rows, rs = rows_by_id(p)
+    local row = rows[id]
+    if not (row and rs) then
+      return
+    end
+    r = read_of(p, e, id, row, rs)
+    local had = row[rs:col_index(column)]
+    r.original[column] = had == nil and vim.NIL or had
   end
-  local read = row[rs:col_index(column)]
+  local read = r.original[column]
   local cells = e.cells[id] or {}
   if content.value_text(read) == content.value_text(v) then
     cells[column] = nil
@@ -142,6 +176,13 @@ function M.delete_row(p, id)
   elseif e.deleted[id] then
     e.deleted[id] = nil
   else
+    local rows, rs = rows_by_id(p)
+    if not e.read[id] then
+      if not (rows[id] and rs) then
+        return
+      end
+      read_of(p, e, id, rows[id], rs)
+    end
     e.deleted[id] = true
   end
   tidy(p)
@@ -173,18 +214,29 @@ function M.clear(p)
   p.edits = nil
 end
 
+---Drop what is staged but the errors of the last commit (a change written at once that
+---failed: its row shows the error, the data stays as read).
+function M.unstage(p)
+  local e = p.edits
+  if e then
+    e.cells, e.deleted, e.new, e.read = {}, {}, {}, {}
+    tidy(p)
+  end
+end
+
 ---The operations of the edits, and the row id of each: updates and deletes in the rows'
----order, then inserts. An update finds its row by its key and the values its changed
----cells had when read; values keep the type their column had (types: MongoDB's).
----@return dbdash.db.WriteOp[] ops, string[] ids
+---order (the rows no longer in the result after them, by id), then inserts. A row is found
+---by its key's values and its changed cells' values as they were read when staged (a
+---change since then, or a row gone, is a conflict); values keep the type their column had
+---(types: MongoDB's). `gone`: the ids of the rows no longer in the result.
+---@return dbdash.db.WriteOp[] ops, string[] ids, string[] gone
 function M.ops(p)
   local e, edit = p.edits, M.editable(p)
   if not (e and edit) then
-    return {}, {}
+    return {}, {}, {}
   end
   local rs = p.state.result
-  local idx = rs and content.key_index(rs, edit.key)
-  local ops, ids = {}, {}
+  local ops, ids, gone = {}, {}, {}
   local tbl = edit.table or p.cfg.id
   local types = {}
   for _, c in ipairs(rs and rs.columns or {}) do
@@ -195,23 +247,40 @@ function M.ops(p)
     local n = #ops + 1
     ops[n], ids[n] = op, id
   end
+  local order, seen = {}, {}
+  local rows = rows_by_id(p)
+  local idx = rs and content.key_index(rs, edit.key)
   for i, row in ipairs((idx and rs) and rs.rows or {}) do
     ---@cast idx -nil
-    ---@cast rs -nil
     local id = content.row_id(row, idx, i)
-    local key = {}
-    for j, k in ipairs(edit.key) do
-      key[k] = row[idx[j]]
+    if e.read[id] and not seen[id] then
+      order[#order + 1], seen[id] = id, true
     end
+  end
+  local rest = {}
+  for id in pairs(e.read) do
+    if not seen[id] then
+      rest[#rest + 1] = id
+    end
+  end
+  table.sort(rest)
+  for _, id in ipairs(rest) do
+    order[#order + 1] = id
+    if not rows[id] then
+      gone[#gone + 1] = id
+    end
+  end
+  for _, id in ipairs(order) do
+    local r = e.read[id]
     if e.deleted[id] then
-      add({ op = "delete", key = key }, id)
+      add({ op = "delete", key = vim.deepcopy(r.key) }, id)
     elseif e.cells[id] then
       local values, original = {}, {}
       for col, v in pairs(e.cells[id]) do
         values[col] = v
-        original[col] = row[rs:col_index(col)]
+        original[col] = r.original[col]
       end
-      add({ op = "update", key = key, values = values, original = original }, id)
+      add({ op = "update", key = vim.deepcopy(r.key), values = values, original = original }, id)
     end
   end
   for _, r in ipairs(e.new) do
@@ -225,7 +294,7 @@ function M.ops(p)
       add({ op = "insert", row = row }, r.id)
     end
   end
-  return ops, ids
+  return ops, ids, gone
 end
 
 ---The commit's error on the row of the operation that failed (err.op), or on every row.

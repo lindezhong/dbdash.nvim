@@ -41,7 +41,48 @@ local function editable(p)
   return e
 end
 
----e on a cell: its value in a form (staged until a commit).
+---Write what is staged (one transaction), then the panel queries again. An error stays
+---on its row (row.error: gh tells it); a change written at once (edit.autocommit) that
+---failed is unstaged, its row showing the error. Rows no longer in the result are written
+---by what was read of them (a conflict if they changed): a note says which.
+local function commit(d, p)
+  local ops, ids, gone = edits.ops(p)
+  if #ops == 0 then
+    return notifier.warn("nothing to write")
+  end
+  if #gone > 0 then
+    notifier.warn(
+      ("%d staged row%s no longer in the result (changed or deleted since read): %s"):format(
+        #gone,
+        #gone == 1 and " is" or "s are",
+        table.concat(gone, ", ")
+      )
+    )
+  end
+  local auto = p.cfg.edit.autocommit ~= false
+  p:write(ops, function(err)
+    if err then
+      edits.fail(p, err, ids)
+      if auto then
+        edits.unstage(p)
+      end
+      notifier.error(err)
+    else
+      edits.clear(p)
+    end
+    redraw(d)
+  end)
+end
+
+---A change staged: written at once (edit.autocommit), else drawn until <C-s>.
+local function changed(d, p)
+  if p.cfg.edit.autocommit ~= false then
+    return commit(d, p)
+  end
+  redraw(d)
+end
+
+---e on a cell: its value in a form (written at once, or staged: edit.autocommit).
 function M.edit_cell(d, p, node)
   if not editable(p) then
     return
@@ -61,7 +102,7 @@ function M.edit_cell(d, p, node)
     buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
     on_submit = function(values)
       edits.set_cell(p, id, name, edits.typed(values[name], ltype_of(row, name)))
-      redraw(d)
+      changed(d, p)
     end,
   })
 end
@@ -92,7 +133,7 @@ function M.insert_row(d, p)
         values[k] = edits.typed(v, ltypes[k])
       end
       edits.insert_row(p, values)
-      redraw(d)
+      changed(d, p)
     end,
   })
 end
@@ -110,7 +151,7 @@ function M.delete_row(d, p, node)
     return notifier.warn("not on a row")
   end
   edits.delete_row(p, id)
-  redraw(d)
+  changed(d, p)
 end
 
 ---u: undo what is staged for the cell (or the row) under the cursor.
@@ -163,36 +204,11 @@ function M.preview(p, ops)
   return lines, "sql"
 end
 
----<C-s>: what the staged edits write, in a dialog; Write writes them (one transaction),
----then the panel queries again. An error stays on its row (row.error: gh tells it).
+---<C-s>: write the staged edits (edit.autocommit: false).
 function M.write(d, p)
-  if not editable(p) then
-    return
+  if editable(p) then
+    commit(d, p)
   end
-  local ops, ids = edits.ops(p)
-  if #ops == 0 then
-    return notifier.warn("nothing to write")
-  end
-  local lines, ft = M.preview(p, ops)
-  require("dbdash.view.dialog").open({
-    title = ("Write %d change%s"):format(#ops, #ops == 1 and "" or "s"),
-    lines = lines,
-    filetype = ft,
-    buttons = { { name = "write", label = "Write" }, { name = "close", label = "Cancel" } },
-    actions = {
-      write = function()
-        p:write(ops, function(err)
-          if err then
-            edits.fail(p, err, ids)
-            notifier.error(err)
-          else
-            edits.clear(p)
-          end
-          redraw(d)
-        end)
-      end,
-    },
-  })
 end
 
 return M

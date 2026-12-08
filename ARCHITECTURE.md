@@ -812,17 +812,22 @@ them; `paging.count`, a query of the same arguments, runs when the others change
 a page turn).
 
 A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
-cells changed, rows added and deleted, kept across its results; its show gets them
-(`show.edits`), so its content marks them like any other class. `e` and `o` open a dialog
-form (a line per field), `<C-s>` a dialog of the statements the edits make
-(`db/write.lua`, as the driver writes them); `Write` is `Panel:write`, and an error comes
-back to the rows it came from. What only the view chooses (a sort by a header, the groups
+cells changed, rows added and deleted; its show gets them (`show.edits`), so its content
+marks them like any other class. `e` and `o` open a dialog form (a line per field), `dd`
+marks a row; each change is staged, then written at once (`edit.autocommit`, the default)
+or when `<C-s>` commits what is staged (autocommit false: the table is `[staging]`, its
+keys `u` and `<C-s>` apply). A staged row keeps what was read of it (its key, its
+changed cells' values): the operations (`db/write.lua`) find it by them, so a refresh in
+between is no lost update (a change made since, or the row gone, is a conflict). Writing
+is `Panel:write` (one transaction), and an error comes back to the rows it came from. What only the view chooses (a sort by a header, the groups
 closed) is the panel's view state (`p.style`, as `:DbDashStyle` sets it): the show its
 chart is built from, not its config.
 
 ```
- e / o ──► dialog form ──► dashboard/edits (staged) ──► show.edits ──► .dirty .new .deleted
- <C-s> ──► dialog: the statements ──Write──► Panel:write ──► db/write (one transaction)
+ e / o ──► dialog form ─┐
+ dd ────────────────────┴► dashboard/edits (staged, what was read) ──► show.edits ──► .dirty
+      autocommit: at once ─┐                                                     .new .deleted
+      else <C-s> ──────────┴► Panel:write ──► db/write (one transaction)
                                               │ error: its row, its cells (.error)
                                               └► the panel queries again
 ```

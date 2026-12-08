@@ -132,6 +132,7 @@ local function edit(ctx, p)
   end
   local insert = ctx:expect(path .. ".insert", e.insert, "boolean", true)
   local delete = ctx:expect(path .. ".delete", e.delete, "boolean", true)
+  local autocommit = ctx:expect(path .. ".autocommit", e.autocommit, "boolean", true)
   local handler = ctx:expect(path .. ".handler", e.handler, "string", true)
   local hp = ctx.pos[path .. ".handler"]
   return {
@@ -139,6 +140,7 @@ local function edit(ctx, p)
     key = key and vim.deepcopy(key),
     insert = insert ~= false,
     delete = delete ~= false,
+    autocommit = autocommit ~= false,
     handler = handler,
     handler_line = hp and hp.line or 1,
   }
