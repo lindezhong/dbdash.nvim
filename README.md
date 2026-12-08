@@ -172,8 +172,11 @@ call the GitHub API).
 
 In a dashboard: `r` refresh, `a` modify an argument, `A` show arguments, `R` reset
 arguments, `s` show the query, `e` export the result, `K` show the description (`ⓘ` marks
-titles that have one), `gh` the tooltip of the element under the cursor, `<Tab>` the next
-panel. Global mappings: `<leader>ds` start, `<leader>dr` refresh,
+titles that have one), `gh` the tooltip of the element under the cursor (a cell, a point, a
+bar, a slice, a frame), `gy` copies its value, `<Tab>` the next panel. Charts have keys of
+their own: `<CR>` on a legend's item turns its series off, on a tree's node drills into it
+(`<BS>` back), on a graph's node focuses it; `+ - < >` zoom and pan a time axis; `]e [e`
+jump between a log's errors. Global mappings: `<leader>ds` start, `<leader>dr` refresh,
 `<leader>dt` stop, `<leader>dl` list, `<leader>dd` sidebar.
 
 Every key, the sidebar (width, position, directory, file globs, cursor line), where
