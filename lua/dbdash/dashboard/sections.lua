@@ -17,9 +17,7 @@ local function is_hidden(d, v, specs, values)
   if type(v) ~= "string" then
     return v == true
   end
-  local R = require("dbdash.template.runtime")
-  local vars = { args = R.freeze(require("dbdash.args").template_map(specs, values), "args") }
-  local out, err = require("dbdash.template").render(v, vars)
+  local out, err = require("dbdash.args").render(v, specs, values)
   if not out then -- (shown: a template that fails hides nothing)
     d.events:emit("dashboard:warning", d, "hidden: " .. (err and err.message or "?"))
     return false
@@ -47,6 +45,9 @@ function M.update(d)
     if node then
       node:set_attr("open", d.open[id] and "" or nil)
       node:set_attr("hidden", hidden and "" or nil)
+      if s.title and node.children[1] then -- its title: a template over the arguments
+        node.children[1]:set_text(args.render(s.title, cfg.shared_args or {}, shared) or s.title)
+      end
     end
     out[id] = hidden or not d.open[id] or (s.parent ~= nil and out[s.parent]) or false
   end

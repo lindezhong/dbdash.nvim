@@ -303,7 +303,10 @@ configs (|dbdash-examples|). Every field has a tag:
           description: "Its id (the section element's #id)."
 <
                                              *dbdash-schema-group.title* >yaml
-        title: { type: string, description: "Its title (default: its id)." }
+        title:
+          type: string
+          description: >-
+            Its title (default: its id): a template over the arguments.
 <
                                          *dbdash-schema-group.collapsed* >yaml
         collapsed: { type: boolean, description: "Closed at first." }
@@ -1366,9 +1369,10 @@ configs (|dbdash-examples|). Every field has a tag:
         title:
           type: string
           description: >-
-            The panel's title, on its title line with its ⓘ and its status.
-            Without one: "Panel N" when the dashboard has several panels,
-            no title when it has one.
+            The panel's title, on its title line with its ⓘ and its status:
+            a template over the panel's arguments ("Orders of {{ args.region
+            }}"), drawn again when they change. Without one: "Panel N" when
+            the dashboard has several panels, no title when it has one.
 <
                                            *dbdash-schema-show.subtitle* >yaml
         subtitle:

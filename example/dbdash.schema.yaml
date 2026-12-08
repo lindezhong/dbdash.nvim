@@ -229,7 +229,10 @@ definitions:
         type: string
         pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
         description: "Its id (the section element's #id)."
-      title: { type: string, description: "Its title (default: its id)." }
+      title:
+        type: string
+        description: >-
+          Its title (default: its id): a template over the arguments.
       collapsed: { type: boolean, description: "Closed at first." }
       hidden:
         type: [string, boolean]
@@ -1030,9 +1033,10 @@ definitions:
       title:
         type: string
         description: >-
-          The panel's title, on its title line with its ⓘ and its status.
-          Without one: "Panel N" when the dashboard has several panels,
-          no title when it has one.
+          The panel's title, on its title line with its ⓘ and its status:
+          a template over the panel's arguments ("Orders of {{ args.region
+          }}"), drawn again when they change. Without one: "Panel N" when
+          the dashboard has several panels, no title when it has one.
       subtitle:
         type: string
         description: "A muted line under the title (Chart.js subtitle)."

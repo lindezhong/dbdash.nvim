@@ -601,8 +601,9 @@ Lua guard) are tables of their own and never reach the user as such.
 The model commits (`dashboard/commit.lua`), the one writer of what is shown: it writes it
 into the document (built by `dashboard/document.lua` with the dashboard's realm,
 `doc.realm`: its chart types' style and properties, [Styles](#styles)): each panel's title
-(`show.title`; without one, "Panel N" when the dashboard has more than one panel, none
-when it has one), errors, argument lines, each chart's content (built here only, through
+(`show.title`, a template over its arguments rendered at each commit, `args.render`: no
+Lua, so a draw never waits; without one, "Panel N" when the dashboard has more than one
+panel, none when it has one; a group's title the same, in `dashboard/sections`), errors, argument lines, each chart's content (built here only, through
 `render/content` with the type `doc.realm` finds; renderers read it with `content.root`),
 and the status as element data (`Node:set_data`: running, a source's state, the next
 tick). A panel's results are committed at most once per period: the first of a period at

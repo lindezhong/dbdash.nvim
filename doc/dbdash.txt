@@ -649,6 +649,8 @@ widens a panel over several columns (|dbdash-layout| for sizes, rows, areas
 and placement). A config without `panels` is a dashboard of one panel, drawn
 the same way. Each panel's title line shows `show.title` (without one:
 "Panel N" when the dashboard has several panels, nothing when it has one),
+a template over the panel's arguments drawn again when they change
+(`"Orders of {{ args.region }}"`; no Lua; one that fails shows as written),
 its `ⓘ` and its status (a source's state, its countdown; setup
 `countdown_position`); an error is a line of its own under it. `id` names
 a panel for its arguments (|dbdash-arguments|) and for style sheets
@@ -662,6 +664,7 @@ opens and closes, as HTML's <details>: >yaml
     - query: { sql: "SELECT ..." }
     - group: details          # its id (section#details)
       title: Details          # its title line: ▾ Details, ▸ when closed
+                              # (a template over the arguments, as a panel's)
       collapsed: true         # closed at first
       hidden: "{{ not args.debug }}"
       panels:
@@ -715,7 +718,8 @@ A dashboard takes from other files, relative to the file naming them:
   keys (scoped to the group, under the entry's own `style` and `keys`),
   its arguments where this dashboard has none of the name; its panels' and
   groups' ids get the group's id before them (`group:`, default the file's
-  name: `other_x`); `title` (default its title), `collapsed`, `hidden`.
+  name: `other_x`); `title` (default its title; a template over the
+  arguments, as a panel's), `collapsed`, `hidden`.
   Paths in its queries (Lua, imported templates) are this dashboard's.
 A file that includes itself is an error. Trusting a dashboard covers the
 files it takes from (|dbdash-trust|): a change to one asks again.

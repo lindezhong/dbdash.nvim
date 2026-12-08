@@ -235,24 +235,28 @@ function Panel:remaining()
   return math.max(0, math.ceil((self.next_at - now()) / 1000))
 end
 
+---show.title as the arguments make it (a template over the panel's arguments; one that
+---fails is shown as written); nil without one.
+---@return string?
+function Panel:rendered_title()
+  local t = self.cfg.show.title
+  if not t or t == "" then
+    return nil
+  end
+  local A = require("dbdash.args")
+  return A.render(t, self.cfg.visible_args or {}, A.resolve_panel(self.cfg, self.d.arg_state)) or t
+end
+
 ---Title used in headers, status and pickers.
 function Panel:title()
-  local t = self.cfg.show.title
-  if t and t ~= "" then
-    return t
-  end
-  return ("Panel %d"):format(self.index)
+  return self:rendered_title() or ("Panel %d"):format(self.index)
 end
 
 ---The title shown on the panel's title line: show.title, else "Panel N" among several
 ---panels; nil for the only panel without a title (nothing to tell it apart from).
 ---@return string?
 function Panel:shown_title()
-  local t = self.cfg.show.title
-  if t and t ~= "" then
-    return t
-  end
-  return #self.d.panels > 1 and self:title() or nil
+  return self:rendered_title() or (#self.d.panels > 1 and self:title() or nil)
 end
 
 ---The effective show config (config file + :DbDashStyle overrides).

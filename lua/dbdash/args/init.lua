@@ -463,4 +463,19 @@ function M.template_map(specs, values)
   return out
 end
 
+---A short template over the arguments only (`args`: a title, a `hidden` condition), drawn
+---as it is: no Lua, no meta. Text without template syntax is itself.
+---@param text string
+---@param specs dbdash.ArgSpec[]
+---@param values table<string, any>
+---@return string? out, dbdash.template.Error? err
+function M.render(text, specs, values)
+  if not text:find("{[{%%#]") then
+    return text
+  end
+  local R = require("dbdash.template.runtime")
+  local vars = { args = R.freeze(M.template_map(specs, values), "args") }
+  return require("dbdash.template").render(text, vars)
+end
+
 return M

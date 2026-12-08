@@ -128,6 +128,31 @@ T["hidden: a template over the arguments, again when they change"] = function()
   eq(panel(d, "two").node.attrs.hidden, nil)
 end
 
+T["titles: templates over the arguments, again when they change; one that fails as written"] = function()
+  local d = start({
+    "args: [{ name: region, default: North }]",
+    "panels:",
+    "  - id: a",
+    "    query: { sql: SELECT 1 AS x }",
+    "    show: { title: 'Orders of {{ args.region }}' }",
+    "  - id: b",
+    "    query: { sql: SELECT 1 AS x }",
+    "    show: { title: 'Broken {{ args.region | nope }}' }",
+    "  - group: g",
+    "    title: 'Detail of {{ args.region }}'",
+    "    panels:",
+    "      - query: { sql: SELECT 1 AS x }",
+  })
+  eq(buffer(d):find("Orders of North", 1, true) ~= nil, true)
+  eq(buffer(d):find("Detail of North", 1, true) ~= nil, true)
+  eq(buffer(d):find("Broken {{ args.region | nope }}", 1, true) ~= nil, true)
+  eq(panel(d, "a"):title(), "Orders of North")
+  d:apply_args({ region = "South" })
+  settled(d)
+  eq(buffer(d):find("Orders of South", 1, true) ~= nil, true)
+  eq(buffer(d):find("Detail of South", 1, true) ~= nil, true)
+end
+
 T["groups: ids are unique among panels and groups, hidden templates compile"] = function()
   local path = dir .. "/bad.yaml"
   local function err(lines)
