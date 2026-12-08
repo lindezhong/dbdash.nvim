@@ -2,14 +2,15 @@
 #
 # Row groups and merged cells (:help dbdash-table-groups). group_by puts the rows of a
 # region together under a head row: its count and each number column's sum (reduce);
-# za on a head closes or opens its group, zM closes them all, zR opens them. merge shows
-# a city once while the rows under it are of it too.
-# Try: :DbDashStart table_groups.yaml, then za on "▾ north (4)".
+# <CR> on a head (or za on any of its rows) closes or opens its group, zM closes them all,
+# zR opens them. merge shows a city once while the rows under it are of it too.
+# Try: :DbDashStart table_groups.yaml, then <CR> on "▾ north (4)".
 
 title: "Sales by region"
 description: |
-  Sales grouped by region (`za` opens and closes a group, `zM` / `zR` all of them), a
-  city shown once for its rows.
+  Sales grouped by region: `<CR>` on a head row ("▾ north (4)") closes its group to that
+  row ("▸"), again opens it (`za` on any of its rows too); `zM` closes all, `zR` opens all.
+  A city is shown once for its rows.
 
 database:
   url: "sqlite:///:memory:"

@@ -173,7 +173,7 @@ T["without paging and filters the table's keys are Vim's"] = function()
   error("no cell")
 end
 
-T["za opens and closes a group, zM and zR all of them"] = function()
+T["<CR> on a head or za opens and closes a group, zM and zR all of them"] = function()
   local lines = vim.list_slice(CONFIG, 1, 6)
   lines[4] = '  sql: "' .. ROWS:match("^(.-){%%") .. ' ORDER BY i LIMIT 6"'
   lines[#lines + 1] = "  group_by: { column: kind, reduce: max }"
@@ -192,6 +192,10 @@ T["za opens and closes a group, zM and zR all of them"] = function()
   eq(heads(), { "▸ odd (3)|5", "▾ even (3)|6" })
   eq(buffer_has(d, "│ 3 "), false)
   press(d, "cell", "▸ odd (3)", "za", true)
+  eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
+  press(d, "cell", "▾ even (3)", "<CR>", true)
+  eq(heads(), { "▾ odd (3)|5", "▸ even (3)|6" })
+  press(d, "cell", "▸ even (3)", "<CR>", true)
   eq(heads(), { "▾ odd (3)|5", "▾ even (3)|6" })
   press(d, "cell", "2", "zM", true)
   eq(heads(), { "▸ odd (3)|5", "▸ even (3)|6" })

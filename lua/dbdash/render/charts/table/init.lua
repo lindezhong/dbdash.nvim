@@ -41,6 +41,7 @@ local M = {
     ["table[filters] header"] = { ["/"] = "filter" },
     ["table header"] = { s = "sort" },
     ["table[groups] row"] = { za = "toggle_group" },
+    ["table[groups] row.group"] = { ["<CR>"] = "toggle_group" }, -- (its head, as a summary)
     ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
     -- editing (where its rows change: edit.key and edit.table or edit.handler)
     ["table[edit] cell"] = { e = "edit" },

@@ -3251,7 +3251,8 @@ With `group_by` the rows of a value of its column are together, the groups
 in the order of their first rows, each under a head row (`row.group`): the
 value and the rows' count in that column's cell ("▾ north (3)"), the
 group's `reduce` (a reducer of |dbdash-chart-numbers|, default sum) of
-each number column in the others. `za` on a group opens or closes it
+each number column in the others. <CR> on a group's head row (as on a
+group of panels' title line) or `za` on any of its rows opens or closes it
 (`row.group.collapsed`, "▸": its head only), `zM` closes every group, `zR`
 opens them; `collapsed: true` starts them closed. Merged cells
 (`cell.merged`) keep their values: `f` filters by them, `gh` shows them.
