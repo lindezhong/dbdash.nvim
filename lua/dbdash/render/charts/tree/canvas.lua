@@ -234,12 +234,20 @@ function M.draw(rs, show, ctx, orient)
   for i, line in ipairs(body) do
     body[i] = line:gsub("⠀+$", "")
   end
-  local hits = {} -- each node's marker and label
+  -- each node's marker and label: one region (the cells between too) when the label is
+  -- on the marker's line, before or after it
+  local hits = {}
   for _, n in ipairs(nodes) do
     local pl = places[n]
-    hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.row, pl.col, 1)
-    if width[n] > 0 then
-      hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.lrow, pl.lcol, width[n])
+    if width[n] > 0 and pl.lrow == pl.row then
+      local from = math.min(pl.col, pl.lcol)
+      local to = math.max(pl.col + 1, pl.lcol + width[n])
+      hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.row, from, to - from)
+    else
+      hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.row, pl.col, 1)
+      if width[n] > 0 then
+        hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.lrow, pl.lcol, width[n])
+      end
     end
   end
   return { lines = body, hl = body_hl, hits = hits }

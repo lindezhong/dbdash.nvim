@@ -342,6 +342,30 @@ T["tree: <CR> on a node closes it (its hidden count), again opens it"] = functio
   eq(text():find("parse", 1, true) ~= nil, true)
 end
 
+T["tree on a canvas: a node's marker, its label and the cells between are one region"] = function()
+  local d = start(
+    vim.list_extend(vim.deepcopy(STACKS), {
+      "show: { type: tree, path_column: stack, value_column: n }",
+      "style: { chart: { renderer: horizontal } }",
+    }),
+    "marker"
+  )
+  local h = region(d, "chart", function(x)
+    return x.path == "main/query"
+  end)
+  -- one region: the label "query", the cell after it, the marker
+  local all = {}
+  for _, x in ipairs(d.hits) do
+    if x.datum and x.datum.path == "main/query" then
+      all[#all + 1] = x
+    end
+  end
+  eq(#all, 1)
+  eq(h.width > #"query" + 1, true)
+  press(d, { row_s = h.row_s, x = h.x + #"query" }, "<CR>") -- the cell between
+  eq(d.panels[1].style.collapsed, { ["main/query"] = true })
+end
+
 T["traces: a span's line is its region; <CR> shows its details (tags, events)"] = function()
   local d = start({
     "query:",
