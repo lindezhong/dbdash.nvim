@@ -244,32 +244,44 @@ local function fg_of(v)
   return attrs and attrs.fg or nil, attrs
 end
 
+local GLYPHS = { "bold", "italic", "underline", "undercurl", "strikethrough", "reverse" }
+
+---A group's glyph attributes into `attrs` (both its GUI ones and its cterm ones), and
+---`also` (more keys of it).
+local function keep(attrs, src, also)
+  for _, k in ipairs(GLYPHS) do
+    if src[k] ~= nil then
+      attrs[k] = src[k]
+    end
+  end
+  for _, k in ipairs(also or {}) do
+    if src[k] ~= nil then
+      attrs[k] = src[k]
+    end
+  end
+  if src.cterm then
+    attrs.cterm = vim.tbl_extend("force", attrs.cterm or {}, src.cterm)
+  end
+end
+
 local function build(parts)
   local attrs = {}
   if parts.color then
     local fg, src = fg_of(parts.color)
     attrs.fg = fg
     if is_group(parts.color) and src then
-      -- keep the group's own attributes (bold titles stay bold)
-      for _, k in ipairs({
-        "bold",
-        "italic",
-        "underline",
-        "undercurl",
-        "strikethrough",
-        "reverse",
-        "bg",
-      }) do
-        if src[k] ~= nil then
-          attrs[k] = src[k]
-        end
-      end
+      -- keep the group's own attributes (bold titles stay bold), its terminal colors too
+      -- (without 'termguicolors' they are what shows)
+      attrs.ctermfg = src.ctermfg
+      keep(attrs, src, { "bg", "ctermbg" })
     end
   end
   if parts.bg then
     if is_group(parts.bg) then
       local h = vim.api.nvim_get_hl(0, { name = parts.bg, link = false })
       attrs.bg = h.bg or h.fg
+      attrs.ctermbg = h.ctermbg or h.ctermfg
+      keep(attrs, h) -- (a deleted row's background is struck through too)
     else
       local a = M.parse(parts.bg)
       attrs.bg = a and (a.bg or a.fg) or nil

@@ -180,6 +180,13 @@ T["staged edits' colors: their own backgrounds by 'background'; one set by the u
   hl.setup()
   eq({ bg("DbDashDirty"), bg("DbDashNew"), bg("DbDashDeleted") }, { 0x5a4510, 0x1e4d23, 0x5c1f24 })
   eq(vim.api.nvim_get_hl(0, { name = "DbDashDeleted" }).strikethrough, true)
+  -- a style's group (cell.dirty { background-color: DbDashDirty }) has their terminal
+  -- colors too: without 'termguicolors' they are what shows
+  local g = assert(hl.make({ ["background-color"] = "DbDashDirty" }))
+  eq(vim.api.nvim_get_hl(0, { name = g }).ctermbg, 58)
+  local del =
+    vim.api.nvim_get_hl(0, { name = assert(hl.make({ ["background-color"] = "DbDashDeleted" })) })
+  eq({ del.ctermbg, del.strikethrough, del.cterm and del.cterm.strikethrough }, { 52, true, true })
   vim.o.background = "light" -- (OptionSet: hl.setup)
   hl.setup()
   eq({ bg("DbDashDirty"), bg("DbDashNew"), bg("DbDashDeleted") }, { 0xfbe3a1, 0xcdeccd, 0xf6c6c6 })

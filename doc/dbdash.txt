@@ -4848,7 +4848,9 @@ underlined CursorLine the green ● leaves a green piece in the line.
 imported file in the View float of the trust question (|dbdash-lua|).
 
 Colors in configs may be hex ("#3498db"), names ("blue", "bold blue"),
-or existing highlight groups ("DiagnosticOk").
+or existing highlight groups ("DiagnosticOk"). A group brings its terminal
+colors and its attributes (struck through, bold) too, so it shows without
+'termguicolors'; hex and names are GUI colors only.
 
 ==============================================================================
 11. LUA API                                                       *dbdash-api*
