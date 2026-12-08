@@ -74,7 +74,8 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
 - **Arguments**: typed variables set from the command line, prompts or in the dashboard;
   shared by all panels or a panel's own.
 - **Sidebar**: browse config files and subdirectories as a tree, start and stop dashboards.
-- **Sessions**: dashboards come back with `:mksession`; changed arguments can be kept too.
+- **Sessions**: dashboards come back with `:mksession`; changed arguments and the view
+  state can be kept too.
 - **TLS**: `require`, certificate pinning, `verify-ca` / `verify-full` against the system
   CA store or a CA bundle.
 
@@ -190,8 +191,9 @@ e.g. `DbDashSidebarDir` for sidebar directories.
 
 Dashboard buffers are named `dbdash://<config path>`, so a session written by `:mksession`
 (or any session manager) reopens and restarts them, also when `'sessionoptions'` lacks
-`blank`. They restart with default arguments; to keep the changed ones, save and load them
-next to the session file from your session setup:
+`blank`. They restart with default arguments and view; to keep the changed arguments and
+the view state (groups opened, sorts, series turned off, trees drilled into, a form's
+history), save and load them next to the session file from your session setup:
 
 ```lua
 require("dbdash").mksession(session_file .. ".dbdash")   -- after :mksession

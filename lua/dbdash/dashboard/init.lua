@@ -100,13 +100,15 @@ function M.prepare(path, tokens, on_viewed)
 end
 
 ---Create, register and start the dashboard of a prepared config (dashboard:started).
----@param restored table<string, string>? argument values (text) restored from a session
+---@param restored { args: table<string, string>?, view: table? }? restored from a session:
+---  argument values (text), the view state (Dashboard:view_state)
 ---@return dbdash.Dashboard
 function M.create(path, cfg, state, restored)
   local d = require("dbdash.dashboard.dashboard").new(path, cfg, state)
   if restored then
-    d:apply_args(restored, true)
+    d:apply_args(restored.args or {}, true)
     d:sync_panels() -- (a repeated panel's copies: the restored values')
+    d:restore_view(restored.view)
   end
   M.dashboards[path] = d
   events:emit("dashboard:started", d)

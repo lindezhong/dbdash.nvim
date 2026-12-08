@@ -111,6 +111,73 @@ function M.new(path, cfg, state)
   return d
 end
 
+-- What of a panel's view state (p.style) is the moment's, not saved in sessions: a form's
+-- values being entered and what checking them said, the rows of its lookup queries.
+local TRANSIENT = {
+  values = true,
+  touched = true,
+  checked = true,
+  errors = true,
+  status = true,
+  lookups = true,
+}
+
+---The dashboard's view state as sessions save it (:DbDashMksession): the groups open or
+---closed (d.open), each panel's view state by id (p.style: sorts, series off, trees drilled
+---into, a form's history, ...); nil when there is none.
+---@return { open: table<string, boolean>?, panels: table<string, table>? }?
+function Dashboard:view_state()
+  local out = {}
+  for id, v in pairs(self.open or {}) do
+    local s = self.cfg.sections and self.cfg.sections[id]
+    if s and v == s.collapsed then -- (as the config has it: not saved)
+      out.open = out.open or {}
+      out.open[id] = v
+    end
+  end
+  for _, p in ipairs(self.panels) do
+    local st = {}
+    for k, v in pairs(p.style) do
+      if not TRANSIENT[k] then
+        st[k] = v
+      end
+    end
+    -- (what JSON cannot write is left out)
+    if next(st) and pcall(vim.json.encode, st) then
+      out.panels = out.panels or {}
+      out.panels[p.cfg.id] = st
+    end
+  end
+  return next(out) and out or nil
+end
+
+---Apply a view state from a session (Dashboard:view_state): groups of the config and
+---panels of its ids take theirs; the others' is left out.
+function Dashboard:restore_view(v)
+  if type(v) ~= "table" then
+    return
+  end
+  self.open = self.open or {}
+  for id, open in pairs(type(v.open) == "table" and v.open or {}) do
+    if self.cfg.sections and self.cfg.sections[id] and type(open) == "boolean" then
+      self.open[id] = open
+    end
+  end
+  local panels = type(v.panels) == "table" and v.panels or {}
+  for _, p in ipairs(self.panels) do
+    local st = panels[p.cfg.id]
+    if type(st) == "table" then
+      for k, x in pairs(st) do
+        if type(k) == "string" and not TRANSIENT[k] then
+          p.style[k] = x
+        end
+      end
+    end
+  end
+  require("dbdash.dashboard.sections").update(self)
+  self:commit()
+end
+
 ---The panels as the arguments make them (dashboard/repeat.lua: a repeated panel's copies):
 ---when they differ from those it has, its panels are made again (each keeping its view
 ---state by id), and so is its document (dashboard:rebuilt: the view takes it). True when

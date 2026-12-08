@@ -488,12 +488,15 @@ the dashboard: the sum
                                                         └─ :DbDashList    d.state
 ```
 
-What a viewer changed without changing the data is the dashboard's view state, kept in its
-document (`d.view_state`): the tables' sorting, collapsed groups and tree nodes, the
-series switched off, the node a tree is drilled into or a graph focuses, the lowest log
-level shown, the forms' past values. Sessions save it with the
-arguments (`session.state` / `restore`, `:DbDashMksession`); filters and pages are
-arguments already.
+What a viewer changed without changing the data is the dashboard's view state: the groups
+open (`d.open`) and each panel's `p.style` (the show its chart is built from: the tables'
+sorting and collapsed groups, the series switched off, the node a tree is drilled into
+and its nodes closed, the node a graph focuses, the lowest log level shown, the forms'
+past values). `Dashboard:view_state` is what sessions keep of it (by group and panel id;
+what is the moment's, a form's values being entered and its lookups' rows, is left out),
+`Dashboard:restore_view` applies it (what the config has no more is skipped), with the
+arguments (`session.state` / `restore`, `:DbDashMksession`, a version 2 file: `{ args,
+view }` per dashboard); filters, pages and zoom are arguments already.
 
 ## Scheduling
 

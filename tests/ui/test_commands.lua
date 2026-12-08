@@ -523,7 +523,7 @@ T["mksession(file) and load_session(file) keep changed arguments"] = function()
   local path = child.lua_get("require('dbdash.dashboard').list()[1].path")
   eq(
     vim.json.decode(table.concat(vim.fn.readfile(file), "\n")),
-    { version = 1, dashboards = { [path] = { n = "9", ids = "3,4" } } }
+    { version = 2, dashboards = { [path] = { args = { n = "9", ids = "3,4" } } } }
   ) -- label is its default
   -- load into a running dashboard
   child.cmd("DbDashResetVariables")
@@ -538,8 +538,8 @@ T["mksession(file) and load_session(file) keep changed arguments"] = function()
   child.cmd("DbDashStop")
   vim.fn.writefile({
     vim.json.encode({
-      version = 1,
-      dashboards = { [path] = { n = "nine", ids = "5", gone = "x" } },
+      version = 2,
+      dashboards = { [path] = { args = { n = "nine", ids = "5", gone = "x" } } },
     }),
   }, file)
   child.lua("require('dbdash').load_session(...)", { file })
@@ -566,7 +566,7 @@ T["on exit dashboards stop refreshing but mksession() still sees them"] = functi
   local file = dir .. "/exit.dbdash"
   child.lua("require('dbdash').mksession(...)", { file })
   local data = vim.json.decode(table.concat(vim.fn.readfile(file), "\n"))
-  eq(vim.tbl_values(data.dashboards), { { n = "4" } })
+  eq(vim.tbl_values(data.dashboards), { { args = { n = "4" } } })
 end
 
 T[":edit dbdash://<path> starts the dashboard"] = function()
