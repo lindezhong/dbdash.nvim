@@ -6,7 +6,7 @@
 # (table, header, row, cell, rule) set borders, padding, stripes, wrapping and colors.
 # The style rules every chart takes are in css.yaml. Two panels edit a table of people
 # (in .table-example.db next to this file): one writes each change at once, one stages.
-# Try: e on a value of the record panel; e / o / dd on the "autocommit: false" one, <C-s>.
+# Try: i on a value of the record panel; i / o / dd on the "autocommit: false" one, <C-s>.
 
 title: "Table"
 description: |
@@ -287,10 +287,11 @@ panels:
         Each row down the panel, a line per column: its name, then its value (psql's
         expanded display; HTML's `<dl>`). A query of one row shows it without its
         `─[ n ]─` line: a record a link of another panel picks.
-        Only a way to draw the table: it edits as a table does. `e` on a value opens it
-        (`<CR>` or `<C-s>` writes it to the `people` table at once; `q` drops it), `o` adds
-        a person, `dd` deletes the one under the cursor; the panel then queries again, and
-        the panel beside it shows the same rows.
+        Only a way to draw the table: it edits as a table does. `i` on a value opens it in
+        Insert mode (type as in any buffer, `<CR>` a newline; empty is NULL: a muted "NULL"
+        shows); `<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q`
+        drops it. `o` adds a person, `dd` deletes the one under the cursor; the panel then
+        queries again, and the panel beside it shows the same rows.
     style:
       chart: { renderer: record }
 
@@ -309,7 +310,7 @@ panels:
       type: table
       title: "edit.autocommit: false"
       description: |
-        The same people, edited in steps: `e` on a cell, `o` (a new row) and `dd` (a row to
+        The same people, edited in steps: `i` on a cell, `o` (a new row) and `dd` (a row to
         delete) only mark the table (a changed cell amber, a new row green, a deleted one
         red and struck through) and write nothing; `u` on a row undoes its change. While
         something is marked the panel does not refresh (its status: "held: staged"); `r`

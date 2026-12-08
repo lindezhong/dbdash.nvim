@@ -68,11 +68,15 @@ local function start(extra, autocommit, show)
   return d
 end
 
----The cursor on the first hit of `tag` (and `text`).
+---The cursor on the first hit of `tag` (and `text`, or a function of the node).
 local function goto_node(d, tag, text)
   local h
   for _, x in ipairs(d.hits) do
-    if x.node.tag == tag and (text == nil or x.node.text == text) then
+    local hit = text == nil or x.node.text == text
+    if type(text) == "function" then
+      hit = text(x.node)
+    end
+    if x.node.tag == tag and hit then
       h = x
       break
     end
@@ -101,12 +105,13 @@ local function form()
   return vim.api.nvim_buf_get_lines(0, 0, -1, false)
 end
 
----Set a form's field (its line) and submit it.
+---Set a form's fields (as typed) and submit it.
 local function submit(fields)
+  local dialog = require("dbdash.view.dialog")
   local buf = vim.api.nvim_get_current_buf()
-  for i, f in ipairs(assert(require("dbdash.view.dialog").form_fields(buf))) do
+  for _, f in ipairs(assert(dialog.form_fields(buf))) do
     if fields[f.name] then
-      vim.api.nvim_buf_set_lines(buf, i - 1, i, false, { fields[f.name] })
+      dialog.set_field(buf, f.name, fields[f.name])
     end
   end
   keys("<C-s>")
@@ -158,7 +163,7 @@ T["each change is written at once (autocommit); a failed one shows on its row"] 
   local d = start()
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   eq(form()[1], "pear")
   local before = p.state.run
   submit({ name = "quince" })
@@ -180,9 +185,9 @@ T["each change is written at once (autocommit); a failed one shows on its row"] 
   eq({ ev.key(d, "u"), ev.key(d, "<C-s>") }, { nil, nil })
   -- a NULL name breaks NOT NULL: nothing written, the error on its row
   goto_node(d, "cell", "apple")
-  keys("e")
+  keys("i")
   before = p.state.run
-  submit({ name = "\\N" })
+  submit({ name = "" }) -- (empty: NULL)
   written(d, before)
   eq(rows_in_db()[1], "1 apple 3")
   eq(p.edits.errors["1"] ~= nil, true)
@@ -193,9 +198,9 @@ end
 T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one transaction"] = function()
   local d = start(nil, false)
   local p = d.panels[1]
-  -- e on a cell: a form with its value; staged, .dirty
+  -- i on a cell: a form with its value; staged, .dirty
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   eq(p.edits.cells["2"], { name = "quince" })
@@ -205,9 +210,9 @@ T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one tr
   keys("dd")
   settled(d)
   eq(p.edits.deleted["3"], true)
-  -- o: a form, a field per column; \N not given
+  -- o: a form, a field per column; empty: not given
   keys("o")
-  eq(vim.list_slice(form(), 1, 3), { "\\N", "\\N", "\\N" })
+  eq(vim.list_slice(form(), 1, 3), { "", "", "" })
   submit({ name = "fig", qty = "7" })
   settled(d)
   eq(p.edits.new[1].values, { id = vim.NIL, name = "fig", qty = 7 })
@@ -219,7 +224,7 @@ T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one tr
   settled(d)
   eq(p.edits.cells["2"], nil)
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   -- <C-s>: written at once, no preview
@@ -234,12 +239,12 @@ T["autocommit: false: an error stays on its row and nothing is written"] = funct
   local d = start(nil, false)
   local p = d.panels[1]
   goto_node(d, "cell", "apple")
-  keys("e")
+  keys("i")
   submit({ name = "avocado" })
   settled(d)
   goto_node(d, "cell", "pear")
-  keys("e")
-  submit({ name = "\\N" })
+  keys("i")
+  submit({ name = "" }) -- (empty: NULL)
   settled(d)
   local before = p.state.run
   keys("<C-s>")
@@ -256,7 +261,7 @@ T["staged rows are found by what was read: a change made since elsewhere is a co
   local d = start(nil, false)
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   exec("UPDATE items SET name = 'nashi' WHERE id = 2") -- (elsewhere)
@@ -289,7 +294,7 @@ T["staging holds the panel's refreshes (table:staged -> panel:hold); undone, it 
   local p = d.panels[1]
   local seen = record(d, { "table:staged", "panel:hold", "panel:release" })
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   table.sort(seen) -- (panel:hold is emitted in table:staged's listener: before it is seen)
@@ -341,7 +346,7 @@ T["r while changes are staged asks: Keep holds them (<C-s> then refreshes), Disc
   local d = start(nil, false)
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   local before = p.state.run
@@ -362,7 +367,7 @@ T["r while changes are staged asks: Keep holds them (<C-s> then refreshes), Disc
   eq(p.edits, nil)
   -- staged again, r, Discard: dropped, refreshed
   goto_node(d, "cell", "apple")
-  keys("e")
+  keys("i")
   submit({ name = "kiwi" })
   settled(d)
   before = p.state.run
@@ -381,7 +386,7 @@ T["an argument changed while changes are staged asks too"] = function()
   local d = start(nil, false)
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
-  keys("e")
+  keys("i")
   submit({ name = "quince" })
   settled(d)
   local asked = 0
@@ -418,14 +423,14 @@ T["a table without edit.key: dd, u, <C-s> are Vim's (e: a note)"] = function()
   end
 end
 
-T["record: a row down the panel, its values cells (e edits one), its names headers"] = function()
+T["record: a row down the panel, its values cells (i edits one), its names headers"] = function()
   local d = start("style: { chart: { renderer: record } }")
   local text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
   eq(text:find("─[ 2 ]─", 1, true) ~= nil, true)
   eq(text:find("name │ pear", 1, true) ~= nil, true)
   goto_node(d, "cell", "pear")
   eq(require("dbdash.events").at_cursor(d).text, "pear")
-  keys("e")
+  keys("i")
   eq(form()[1], "pear")
   local before = d.panels[1].state.run
   submit({ name = "quince" })
@@ -437,14 +442,44 @@ T["record: a row down the panel, its values cells (e edits one), its names heade
   eq(require("dbdash.events").at_cursor(d), h)
 end
 
-T["a form's line: \\N is NULL, \\n a newline, \\\\ a backslash"] = function()
+T["a form is typed as any buffer: in Insert mode, <CR> a newline, empty is NULL"] = function()
+  local d = start(nil, false)
+  local p = d.panels[1]
   local dialog = require("dbdash.view.dialog")
-  for _, v in ipairs({ "a\nb", "c:\\d", "\\N", "", "x" }) do
-    eq(dialog.field_value(dialog.field_text(v)), v)
+  goto_node(d, "cell", function(n) -- plum's qty: NULL
+    return n.data and n.data.name == "qty" and n.data.value == vim.NIL
+  end)
+  keys("i")
+  local buf = vim.api.nvim_get_current_buf()
+  eq(form(), { "" }) -- NULL: an empty line, its placeholder virtual text
+  local marks = vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })
+  local texts = {}
+  for _, m in ipairs(marks) do
+    for _, c in ipairs(m[4].virt_text or {}) do
+      texts[#texts + 1] = c[1]
+    end
   end
-  eq(dialog.field_text(vim.NIL), "\\N")
-  eq(dialog.field_value("\\N"), vim.NIL)
-  eq(dialog.field_text(12), "12")
+  eq(vim.tbl_contains(texts, "NULL"), true)
+  keys("<C-s>") -- unchanged: stays NULL (nothing staged)
+  settled(d)
+  eq(p.edits, nil)
+  -- a newline typed in Insert mode is the value's
+  -- it opens in Insert mode at the end of the value: what is typed is the value's, <CR> a
+  -- newline in it
+  goto_node(d, "cell", "pear")
+  keys("i<CR>more")
+  eq(form(), { "pear", "more" })
+  eq(dialog.form_values(vim.api.nvim_get_current_buf()), { name = "pear\nmore" })
+  keys("<CR>") -- Normal mode's <CR>: saved
+  settled(d)
+  eq(p.edits.cells["2"], { name = "pear\nmore" })
+  -- emptied: NULL
+  goto_node(d, "cell", "apple")
+  keys("i")
+  dialog.set_field(vim.api.nvim_get_current_buf(), "name", "")
+  keys("<C-s>")
+  settled(d)
+  eq(p.edits.cells["1"], { name = vim.NIL })
 end
 
 T["a preview: a handler's code, then the changes it gets; a source that cannot write: why"] = function()

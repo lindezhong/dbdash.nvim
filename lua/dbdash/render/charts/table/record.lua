@@ -9,7 +9,7 @@
 -- One row (a query of one row, a panel whose argument another panel's link sets) is shown
 -- without its "─[ n ]─" line. It draws the same elements as box (charts/table/content.lua):
 -- a column's name is its header (header { color }; s sorts, / filters), a value its cell
--- (every cell's style, its keys: e edits it), a group's head is a "─[ ▾ north (3) ]─" line.
+-- (every cell's style, its keys: i edits it), a group's head is a "─[ ▾ north (3) ]─" line.
 -- Values wrap within the panel; newlines start a line.
 local W = require("dbdash.util.width")
 

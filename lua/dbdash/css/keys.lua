@@ -5,7 +5,7 @@
 -- from the target up: the first node a rule of the key matches; among the rules there,
 -- the most specific, then the latest origin, then the latest written.
 --   keys:
---     "table cell": { e: edit }
+--     "table cell": { i: edit }
 --     "chart.bar bar": { "<CR>": { set: { region: "{{ node.category }}" } } }
 --     dashboard: { r: refresh, K: false }
 -- An action is a name, a table of one name and its value ({ set = {...} }) or false (the
@@ -36,8 +36,8 @@ M.GLOBAL = {
   reset = { "R", "Reset arguments to defaults" },
   show_sql = { "s", "Show the rendered query" },
   export = { "ge", "Export the result" },
-  -- (e edits: a table's cell, a form's field; their charts take it first, elsewhere a note)
-  edit = { "e", "Edit the value under the cursor" },
+  -- (i edits: a table's cell, a form's field; their charts take it first, elsewhere a note)
+  edit = { "i", "Edit the value under the cursor" },
   describe = { "K", "Show the description" },
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },

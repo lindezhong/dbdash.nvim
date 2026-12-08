@@ -15,7 +15,7 @@ description: |
   **Keys**
 
   - `r`: the Notes panel writes a note on every refresh (its values bound, its id returned).
-  - On To do: `e` on a cell, `o` (a new task) and `dd` (delete) mark the list without
+  - On To do: `i` on a cell, `o` (a new task) and `dd` (delete) mark the list without
     writing (amber, green, red); `u` undoes the change under the cursor; `<C-s>` hands
     them all to `edit.handler`, which changes the list. While something is marked the
     panel does not refresh; `r` asks whether to discard the marks.
@@ -59,7 +59,7 @@ panels:
       key: id
       insert: true
       delete: true
-      autocommit: false # staged: e / o / dd are marked, u undoes one, <C-s> writes them all
+      autocommit: false # staged: i / o / dd are marked, u undoes one, <C-s> writes them all
       handler: |
         for _, c in ipairs(changes) do
           if c.op == "insert" then
@@ -82,7 +82,7 @@ panels:
     show:
       title: "To do"
       description: |
-        Kept by Lua; `edit.handler` writes its changes. `autocommit: false`: `e` on a cell
+        Kept by Lua; `edit.handler` writes its changes. `autocommit: false`: `i` on a cell
         changes its value, `o` adds a task, `dd` deletes one: each is only marked
         (changed, new, deleted) until `<C-s>` hands them all to the handler at once; `u`
         undoes the change under the cursor before that. Meanwhile the panel does not

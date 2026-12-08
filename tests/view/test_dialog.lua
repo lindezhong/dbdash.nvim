@@ -172,65 +172,108 @@ T["gh: a text line's tooltip is the whole line; none where no element has a titl
   eq(#floats(), 0)
 end
 
-T["a form: its values are its lines, labels and buttons virtual text; <CR> next, then submit"] = function()
-  local got
-  local dlg = dialog.open({
-    title = "Edit",
-    fields = { { name = "name", value = "pear" }, { name = "qty", label = "Quantity", value = 5 } },
-    buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
-    on_submit = function(v)
-      got = v
-    end,
-  })
-  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "pear", "5" })
-  local marks = vim.api.nvim_buf_get_extmarks(dlg.buf, dialog.ns, 0, -1, { details = true })
-  local texts = {}
-  for _, m in ipairs(marks) do
+---The virtual texts of a buffer (every namespace), in order: inline and end-of-line
+---chunks' text, a virtual line's chunks joined.
+local function virtual(buf)
+  local out = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
     if m[4].virt_text then
-      texts[#texts + 1] = m[4].virt_text[1][1]
+      out[#out + 1] = m[2] .. ":" .. m[4].virt_text[1][1]
     elseif m[4].virt_lines then
       local line = {}
       for _, c in ipairs(m[4].virt_lines[2]) do
         line[#line + 1] = c[1]
       end
-      texts[#texts + 1] = table.concat(line)
+      out[#out + 1] = m[2] .. ":" .. table.concat(line)
     end
   end
-  eq(texts, { "name:     ", "Quantity: ", "[ Save <C-s> ]  [ Cancel q ]" })
+  return out
+end
+
+---Open a dialog from a key, as the dashboard's keys do (its Insert mode then starts), then
+---type `keys`.
+local function open_typed(opts, keys)
+  local dlg
+  vim.keymap.set("n", "<F12>", function()
+    dlg = dialog.open(opts)
+  end)
+  vim.api.nvim_feedkeys(vim.keycode("<F12>" .. (keys or "")), "xt", false)
+  vim.keymap.del("n", "<F12>")
+  return dlg
+end
+
+T["a form: its buffer is its values; labels, placeholders and buttons virtual text"] = function()
+  local got
+  local opts = {
+    title = "Edit",
+    fields = {
+      { name = "name", value = "pear" },
+      { name = "qty", label = "Quantity", value = vim.NIL, placeholder = "NULL" },
+    },
+    buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
+    on_submit = function(v)
+      got = v
+    end,
+  }
+  local dlg = dialog.open(opts)
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "pear", "" })
+  eq(virtual(dlg.buf), {
+    "0:name:     ",
+    "1:Quantity: ",
+    "1:NULL",
+    "1:[ Save <C-s> ]  [ Cancel q ]",
+  })
   eq(vim.api.nvim_win_get_height(dlg.win), 4) -- (the fields, a blank, the buttons)
-  -- <CR> on the first field: the next one; on the last: submitted
-  vim.api.nvim_win_set_cursor(dlg.win, { 1, 0 })
+  dialog.close(dlg)
+  -- it opens in Insert mode at the end of the first value; <Tab> goes to the next field
+  dlg = open_typed(opts, "s<Tab>7<Esc>")
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "pears", "7" })
+  vim.wait(200, function() -- (redrawn after the change)
+    return virtual(dlg.buf)[3] ~= "1:NULL"
+  end, 10)
+  eq(virtual(dlg.buf)[3], "1:[ Save <C-s> ]  [ Cancel q ]") -- (typed: no placeholder)
+  -- Normal mode's <CR> submits
   vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
-  eq(vim.api.nvim_win_get_cursor(dlg.win)[1], 2)
-  vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
-  eq(got, { name = "pear", qty = "5" })
+  eq(got, { name = "pears", qty = "7" })
   eq(dlg.closed, true)
 end
 
-T["a form: a change of its number of lines is taken back; one field: <CR> submits"] = function()
+T["a form: a value of many lines; a field that loses its line is taken back"] = function()
   local got
-  local dlg = dialog.open({
-    fields = { { name = "due", value = "2026-12-10" } },
+  local opts = {
+    fields = {
+      { name = "note", value = "one\ntwo" },
+      { name = "due", value = "2026-12-10" },
+    },
     buttons = { { name = "submit", label = "OK" }, { name = "close", label = "Cancel" } },
     on_submit = function(v)
       got = v
     end,
-  })
+  }
+  local dlg = dialog.open(opts)
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "one", "two", "2026-12-10" })
+  eq(vim.list_slice(virtual(dlg.buf), 1, 3), { "0:note: ", "1:      ", "2:due:  " })
+  dialog.close(dlg)
+  -- Insert mode's <CR> (it opens at the end of the first field): a newline of that field
+  dlg = open_typed(opts, "<CR>three<Esc>")
+  eq(dialog.form_values(dlg.buf), { note = "one\ntwo\nthree", due = "2026-12-10" })
+  -- dd on due's only line: taken back, a note
   local notes = {}
   local orig = vim.notify
   vim.notify = function(m)
     notes[#notes + 1] = m
   end
-  vim.api.nvim_feedkeys("oextra" .. vim.keycode("<Esc>"), "xt", false)
+  vim.api.nvim_feedkeys("Gdd", "xt", false)
   vim.wait(200, function()
-    return #vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false) == 1
+    return #notes > 0
   end, 10)
   vim.notify = orig
-  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "2026-12-10" })
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "one", "two", "three", "2026-12-10" })
   eq(#notes, 1)
-  -- Insert mode's <CR> on the only field submits what is typed
-  vim.api.nvim_feedkeys("A-01" .. vim.keycode("<CR>"), "xt", false)
-  eq(got, { due = "2026-12-10-01" })
+  -- emptied: NULL; <C-s> submits in Insert mode too
+  dialog.set_field(dlg.buf, "due", "")
+  vim.api.nvim_feedkeys(vim.keycode("ggA!<C-s>"), "xt", false)
+  eq(got, { note = "one!\ntwo\nthree", due = vim.NIL })
 end
 
 return T

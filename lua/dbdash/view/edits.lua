@@ -102,7 +102,7 @@ function M.edit_cell(d, p, node)
   end
   require("dbdash.view.dialog").open({
     title = "Edit " .. name,
-    fields = { { name = name, value = v } },
+    fields = { { name = name, value = v, placeholder = "NULL" } }, -- (empty: NULL)
     buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
     on_submit = function(values)
       edits.set_cell(p, id, name, edits.typed(values[name], ltype_of(row, name)))
@@ -111,7 +111,7 @@ function M.edit_cell(d, p, node)
   })
 end
 
----o: a new row in a form, a field per column (\N: not given, its default).
+---o: a new row in a form, a field per column (empty: not given, its default).
 function M.insert_row(d, p)
   local e = editable(p)
   if not e then
@@ -125,7 +125,7 @@ function M.insert_row(d, p)
   end
   local fields, ltypes = {}, {}
   for i, c in ipairs(rs.columns) do
-    fields[i] = { name = c.name, value = vim.NIL }
+    fields[i] = { name = c.name, value = vim.NIL, placeholder = "default" }
     ltypes[c.name] = c.type
   end
   require("dbdash.view.dialog").open({

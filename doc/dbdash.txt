@@ -351,7 +351,7 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   r   refresh now                 R   reset arguments
   s   show the rendered query     ge  export the result
   K   show the description (|:DbDashDescribe|)
-  e   edit the value under the cursor: a table's cell (|dbdash-table-edit|),
+  i   edit the value under the cursor: a table's cell (|dbdash-table-edit|),
       a form's field (|dbdash-chart-form|); elsewhere a note says so
   gh  show the tooltip (the `title`) of the element under the cursor: a
       table row's cells whole, a text line whole, a chart's point or bar
@@ -425,13 +425,19 @@ size and border are `dialog` in |dbdash-setup|. >lua
 <
 
 A dialog that asks for values (editing a cell, a row added, a form's
-field) has a line per field, and its lines are the values only: each
-field's label is drawn before its line and the buttons under
-the last one ("[ Save <C-s> ]  [ Cancel q ]"), neither of them text, so
-editing changes nothing but values. <CR> (Normal or Insert mode) goes to
-the next field and on the last one submits (one field: at once), as does
-<C-s>; `q` closes. A change that adds or deletes lines is taken back.
-<C-x><C-o> in Insert mode completes a value from its suggestions.
+field) holds the values only, typed as in any buffer: it opens in Insert
+mode at the end of the first value, <CR> there is a newline (a value may
+have many lines), <Tab> and <S-Tab> go to the next and previous field.
+Each field's label is drawn before its first line (its other lines line
+up under it) and the buttons under the last one ("[ Save <C-s> ]
+[ Cancel q ]"), none of them text. An empty field is NULL: its
+placeholder shows, muted ("NULL"; "default" in a row added: not given,
+the column's default); nothing is escaped (the values are bound to the
+statement as they are), so '' cannot be typed. <C-s> (Normal or Insert
+mode) or <CR> in Normal mode submits; <Esc> leaves Insert mode, `q`
+closes. A change that loses a field (its only line deleted, joined into
+another) is taken back. <C-x><C-o> in Insert mode completes a value from
+its suggestions.
 
 Sidebar (`sidebar.keys`: select, stop, refresh, close):
 
@@ -3237,7 +3243,7 @@ height, padding, white-space, word-break, vertical-align, text-overflow }`
 by default), `row-number` (a first column of the rows' numbers, hidden by
 default), `footer` (its lines). Renderers: `box`, and `record`: each row
 down the panel, a line per column, its name (its header: `s`, `/`) then its
-value (its cell: `e`, `f`), "─[ n ]─" between rows (one row: none; psql's
+value (its cell: `i`, `f`), "─[ n ]─" between rows (one row: none; psql's
 expanded display, HTML's <dl>). Example:
 `example/charts/table.yaml`.
 
@@ -3264,13 +3270,13 @@ Example: `example/charts/table_groups.yaml`.
 
                                                           *dbdash-table-edit*
 A table whose panel has `edit` with a `key` and a `table` or a `handler`
-(|dbdash-write|) is edited where it is. `e` on a cell opens its value in a
+(|dbdash-write|) is edited where it is. `i` on a cell opens its value in a
 form, `o` a form with a field per column (a row added; `edit.insert`),
-`dd` deletes the row under the cursor (`edit.delete`). A form is a line
-per field, its value (|dbdash-dialog|); `<C-s>` (Normal or Insert mode)
-keeps it, `q` drops it. In a value `\N` alone is NULL (in a new
-row: not given, the column's default), `\n` a newline, `\\` a backslash;
-a number or boolean column reads its type from the text.
+`dd` deletes the row under the cursor (`edit.delete`). A form holds the
+values as typed (|dbdash-dialog|: Insert mode, <CR> a newline); `<C-s>`,
+or <CR> in Normal mode, keeps it, `q` drops it. An empty value is NULL
+(in a new row: not given, the column's default); a number or boolean
+column reads its type from the text.
 
 Each change is written at once (`edit.autocommit`, the default) and the
 panel queries again. With `autocommit: false` changes are staged (the
@@ -3360,16 +3366,16 @@ values; with `edit.handler` the handler's code, then the changes it gets),
 `message` is the status after it,
 `returning: { id: args.id }` sets arguments from what an insert returns.
 
-Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` (or `e`)
-on a field edits it (a dialog: the value a line, `\n` a newline; an option
+Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` (or `i`)
+on a field edits it (a dialog, |dbdash-dialog|: the value as typed; an option
 picked; a checkbox toggled), `<Space>` toggles a checkbox or takes the next
-option, `<CR>` on a button presses it, `<C-s>` submits (its first button
-that writes), `<C-r>` resets. A write needs the fields it writes valid (a
-delete its key, a statement its params): else nothing is written and their
-messages show (a field shows its message once it changed: touched). An
-error the database gives is the field's it names (`NOT NULL constraint
-failed: items.task`; its errors), else the status line's. What one typed
-is the panel's view state, kept across its queries.
+option, `<CR>` on a button presses it, `<C-s>` submits (its first button that
+writes), `<C-r>` resets. A write needs the fields it writes valid (a delete
+its key, a statement its params): else nothing is written and their messages
+show (a field shows its message once it changed: touched). An error the
+database gives is the field's it names (`NOT NULL constraint failed:
+items.task`; its errors), else the status line's. What one typed is the
+panel's view state, kept across its queries.
 
 Elements: `form > fieldset > legend`, `field[name][type]` (`:valid`,
 `:invalid`, `:user-invalid`: invalid once changed or submitted, `:required`,

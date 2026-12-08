@@ -5,7 +5,7 @@
 # "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
 # query reads it and fills its fields.
 # Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
-# the table, <CR> to edit it on the right, or e / o / dd to edit the table itself (at once).
+# the table, <CR> to edit it on the right, or i / o / dd to edit the table itself (at once).
 
 title: "Tasks"
 description: |
@@ -14,13 +14,14 @@ description: |
 
   **Keys**
 
-  - `<Tab>` / `<S-Tab>` move between fields and buttons. `<CR>` (or `e`) on a field opens
-    its value in a float: type, then `<CR>` (or `<C-s>`) keeps it, `q` drops it. `<Space>`
-    toggles a checkbox or takes the next option.
+  - `<Tab>` / `<S-Tab>` move between fields and buttons. `<CR>` (or `i`) on a field opens
+    its value in a float, in Insert mode: type it (`<CR>` a newline), then `<C-s>` keeps it
+    (or `<Esc>` then `<CR>`), `q` drops it. `<Space>` toggles a checkbox or takes the next
+    option.
   - `<C-s>` (or the Add button) writes the task into the `tasks` table; the Tasks table
     queries again. `<C-r>` (Clear) empties the form.
   - On the Tasks table: `<CR>` on a task shows it in "Edit task N" on the right: Save writes
-    its fields, Delete asks first, then deletes it. `e` on a cell, `o` (a new task) and `dd`
+    its fields, Delete asks first, then deletes it. `i` on a cell, `o` (a new task) and `dd`
     (delete) write to the table at once.
   - On the Tasks title line: Clear done (or `gx` anywhere) asks, then deletes the done
     tasks; Export (or `ge`) exports the rows.
@@ -51,7 +52,7 @@ panels:
     show:
       title: "Tasks"
       description: |
-        Every task; `<CR>` on one edits it in the form beside it. Or edit it here: `e` a
+        Every task; `<CR>` on one edits it in the form beside it. Or edit it here: `i` a
         cell, `o` a new task, `dd` deletes; each is written at once, then the table queries
         again (a failed write: the row marked, `gh` on it tells why).
       buttons: # on the title line: <CR> on one, or its accesskey

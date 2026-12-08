@@ -172,7 +172,7 @@ call the GitHub API).
 | `:DbDashMksession[!] [{file}]` | Write a session (any `:mksession` restores dashboards) |
 
 In a dashboard: `r` refresh, `a` modify an argument, `A` show arguments, `R` reset
-arguments, `s` show the query, `ge` export the result, `e` edit a table's cell or a form's
+arguments, `s` show the query, `ge` export the result, `i` edit a table's cell or a form's
 field, `K` show the description (`ⓘ` marks titles that have one), `gh` the tooltip of the
 element under the cursor (a cell, a point, a bar, a slice, a frame), `gy` copies its value,
 `<Tab>` the next panel. Charts have keys of their own: `<CR>` on a legend's item turns its

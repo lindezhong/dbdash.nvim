@@ -47,7 +47,7 @@ local M = {
     ["table[groups] row.group"] = { ["<CR>"] = "toggle_group" }, -- (its head, as a summary)
     ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
     -- editing (where its rows change: edit.key and edit.table or edit.handler)
-    ["table[edit] cell"] = { e = "edit" },
+    ["table[edit] cell"] = { i = "edit" },
     ["table[edit][delete] row"] = { dd = "delete_row" },
     ["table[edit][insert]"] = { o = "insert_row" },
     -- (edit.autocommit: false: changes are staged until <C-s>; u undoes one)

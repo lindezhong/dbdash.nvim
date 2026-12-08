@@ -3171,7 +3171,7 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           default: true
           description: >-
-            Each change (e, o, dd) is written at once. false: changes are
+            Each change (i, o, dd) is written at once. false: changes are
             staged (marked, u undoes) until <C-s> writes them in one
             transaction.
 <

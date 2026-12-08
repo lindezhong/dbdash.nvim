@@ -6,7 +6,7 @@
 # lists and sets one value per row, ...). For your own server: redis://[user]:pass@host:6379/0,
 # rediss:// for TLS.
 # The last panel writes a hash: HSET and HDEL, the values more arguments of the command.
-# Try: the last panel: e, o, dd write at once.
+# Try: the last panel: i, o, dd write at once.
 
 title: "Redis"
 description: |
@@ -15,7 +15,7 @@ description: |
 
   **Keys**
 
-  - The last panel writes: `e` on a value changes it, `o` adds a row, `dd` deletes one; each
+  - The last panel writes: `i` on a value changes it, `o` adds a row, `dd` deletes one; each
     is written at once and the panel queries again. An emptied table gets its first row
     again.
 
@@ -88,9 +88,9 @@ panels:
     edit: { table: dbdash_demo, key: field, insert: true, delete: true }
     show:
       type: table
-      title: "Writing a hash (edit: e, o, dd, written at once)"
+      title: "Writing a hash (edit: i, o, dd, written at once)"
       description: |
-        The hash `dbdash_demo`, edited in place: `e` a value, `o` a new field, `dd` deletes;
+        The hash `dbdash_demo`, edited in place: `i` a value, `o` a new field, `dd` deletes;
         each is written at once (a script checks the value read, then writes), then the
         panel queries again.
       interval: 1h

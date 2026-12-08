@@ -43,7 +43,7 @@ local function options(p, it)
 end
 
 ---<CR> on a field: a checkbox toggles, an option is picked, else its value is asked for
----in a dialog (a line; \N, \n as a table's cells have them).
+---in a dialog (its text as typed, its lines too; empty: its placeholder shows).
 function M.edit(d, p, field)
   local it, v = field.data.item, field.data.value
   if nn(it.raw.readonly) == true or nn(it.raw.disabled) == true then
@@ -72,7 +72,14 @@ end
 function M.ask(d, p, it, v)
   require("dbdash.view.dialog").open({
     title = it.label,
-    fields = { { name = it.name, label = it.label, value = V.text(v) } },
+    fields = {
+      {
+        name = it.name,
+        label = it.label,
+        value = V.text(v),
+        placeholder = nn(it.raw.placeholder) ~= nil and tostring(nn(it.raw.placeholder)) or nil,
+      },
+    },
     -- its suggestions: <C-x><C-o> (its datalist, the values written before)
     complete = vim.tbl_map(function(o)
       return V.text(o.value)

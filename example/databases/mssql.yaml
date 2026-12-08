@@ -5,7 +5,7 @@
 # text with non-ASCII characters, [ident], 1/0 for booleans). For your own server:
 #   mssql://user:pass@host:1433/db  (sqlserver:// too; TLS is negotiated inside TDS,
 #   &encrypt=strict for TDS 8)
-# Try: the last panel: e, o, dd write at once.
+# Try: the last panel: i, o, dd write at once.
 
 title: "SQL Server"
 description: |
@@ -14,7 +14,7 @@ description: |
 
   **Keys**
 
-  - The last panel writes: `e` on a value changes it, `o` adds a row, `dd` deletes one; each
+  - The last panel writes: `i` on a value changes it, `o` adds a row, `dd` deletes one; each
     is written at once and the panel queries again. An emptied table gets its first row
     again.
 
@@ -81,9 +81,9 @@ panels:
     edit: { table: dbo.dbdash_notes, key: id, insert: true, delete: true }
     show:
       type: table
-      title: "Writing (edit: e, o, dd, written at once)"
+      title: "Writing (edit: i, o, dd, written at once)"
       description: |
-        A table made on first use, edited in place: `e` a cell, `o` a new row, `dd` deletes;
+        A table made on first use, edited in place: `i` a cell, `o` a new row, `dd` deletes;
         each is written at once in a transaction (values bound by `sp_executesql`), then the
         panel queries again. An empty table gets its first note again.
       interval: 1h

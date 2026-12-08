@@ -28,7 +28,7 @@ local M = {
   },
   -- filling it in, submitting it (charts/form/actions.lua)
   keys = {
-    ["form field"] = { ["<CR>"] = "edit_field", e = "edit_field", ["<Space>"] = "toggle_field" },
+    ["form field"] = { ["<CR>"] = "edit_field", i = "edit_field", ["<Space>"] = "toggle_field" },
     ["form"] = { ["<C-s>"] = "submit", ["<C-r>"] = "reset_form" },
   },
   actions = require("dbdash.render.charts.form.actions"),

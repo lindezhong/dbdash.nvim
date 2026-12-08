@@ -761,7 +761,7 @@ to it, its own, then bubble listeners back up to the root): the listeners of the
 run it, and may stop it. An action is a name: a chart type's (`actions` in its init.lua:
 table edit, delete_row, next_page; form submit; ...) or a global one (`css/keys.lua`
 GLOBAL: refresh, describe, export, tooltip, focus_next, focus_prev, press: `<CR>` on any
-`button`, edit: `e`, a note where no chart that edits takes it first, ...); or a table: `{
+`button`, edit: `i`, a note where no chart that edits takes it first, ...); or a table: `{
 set = {...} }` sets arguments (a drilldown), `{ open = file, args = {...} }` opens a
 dashboard, `{ url = ... }` opens a URL; their values are templates over the node
 (`node.value`, `node.attrs`, `row`). The event carries the target, the action, the count,
@@ -822,8 +822,10 @@ a page turn).
 A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
 cells changed, rows added and deleted; its show gets them (`show.edits`), so its content
 marks them like any other class (`.dirty`, `.new`, `.deleted`: backgrounds of their own,
-by 'background'). `e` and `o` open a dialog form (a line per field: its value; labels and
-buttons are virtual text, so only values change), `dd` marks a row; each change is staged,
+by 'background'). `i` and `o` open a dialog form (`view/dialog_form.lua`: the buffer is the
+values, typed in Insert mode; a field is the lines from its extmark to the next field's, so
+a value may have many; labels, placeholders and buttons are virtual text, and a change that
+loses a field's mark is taken back), `dd` marks a row; each change is staged,
 then written at once (`edit.autocommit`, the default) or when `<C-s>` commits what is
 staged (autocommit false: the table is `[staging]`, its keys `u` and `<C-s>` apply). A
 staged row keeps what was read of it (its key, its changed cells' values): the operations
@@ -843,7 +845,7 @@ What only the view chooses (a sort by a header, the groups closed) is the panel'
 (`p.style`, as `:DbDashStyle` sets it): the show its chart is built from, not its config.
 
 ```
- e / o ──► dialog form ─┐
+ i / o ──► dialog form ─┐
  dd ────────────────────┴► dashboard/edits (staged, what was read) ──► show.edits ──► .dirty
       autocommit: at once ─┐               │                                     .new .deleted
       else <C-s> ──────────┴► Panel:write  └► table:staged n ──► view/edits
