@@ -1075,6 +1075,52 @@ function M.form_reset(d, p)
   require("dbdash.view.form").reset(d, p)
 end
 
+---A message (through view/notifier).
+function M.info(msg)
+  notifier.info(msg)
+end
+
+---Put the cursor on the next of `nodes` below it (`step` 1; -1: above it; a count: that
+---many on), by where they are drawn; false (and told) when there is none.
+function M.move_next(d, nodes, step, count)
+  local E = require("dbdash.events")
+  local win = d.buf and vim.fn.bufwinid(d.buf) or -1
+  if win == -1 then
+    return false
+  end
+  local row = vim.api.nvim_win_get_cursor(win)[1] - 1
+  local rows = {}
+  for _, h in ipairs(d.hits or {}) do
+    for _, n in ipairs(nodes) do
+      if h.node == n and not rows[n] then
+        rows[n] = h.row_s
+      end
+    end
+  end
+  local list = vim.tbl_keys(rows)
+  table.sort(list, function(a, b)
+    return rows[a] < rows[b]
+  end)
+  if step < 0 then
+    local rev = {}
+    for k = #list, 1, -1 do
+      rev[#rev + 1] = list[k]
+    end
+    list = rev
+  end
+  local left = math.max(1, count or 0)
+  for _, n in ipairs(list) do
+    if (step > 0 and rows[n] > row) or (step < 0 and rows[n] < row) then
+      left = left - 1
+      if left == 0 then
+        return E.move_to(d, n)
+      end
+    end
+  end
+  notifier.warn(step > 0 and "no more below" or "no more above")
+  return false
+end
+
 ---Text in a dialog (a chart type's details: a span's).
 function M.show_text(title, lines)
   require("dbdash.view.dialog").open({ lines = lines, title = title })

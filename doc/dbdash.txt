@@ -3124,7 +3124,13 @@ nowrap` cuts them). The result must still be rows (|dbdash-result|): turn a
 string from `lua://` or HTTP into `{ { text = rs } }` with
 `query.transform` (|dbdash-transform|). Style: `line` (`.<class>`),
 `line-number` (hidden by default), `cell.null`, `chart { line-clamp }`
-(the most lines shown). Renderer: `plain`. Example:
+(the most lines shown). Renderer: `plain`.
+
+Keys (the panel's view state): ]e and [e put the cursor on the next and
+the previous line of an error (`line.error`, `line.critical`; a count goes
+that many on); gl steps `min_level`, the lowest level shown (info, warning,
+error, then all: the lines of a lower one left out, a line of no level
+kept); gd turns `dedup` off and on (on: the config's, else exact). Example:
 `example/charts/text.yaml`.
 
 ------------------------------------------------------------------------------

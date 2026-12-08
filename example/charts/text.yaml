@@ -3,6 +3,7 @@
 # Text: every option, one panel each (press K on a panel). The rows as plain text, like a
 # log viewer: separators, wrapping, alignment, line numbers, colored matches, newest
 # first, and a line limit.
+# Try (on a log panel): ]e / [e the next and previous error, gl the lowest level, gd dedup.
 
 title: "Text"
 description: |
@@ -118,8 +119,11 @@ panels:
         `level_column: auto` finds each line's level word (Grafana's), its class colors it
         (`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses
         the repeated retries, the count after them (×3). `pretty_json` indents a JSON line.
+        `min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump
+        between the errors, `gd` turns dedup off and on.
       level_column: auto
       dedup: numbers
+      min_level: debug
       pretty_json: true
   - query:
       sql: |

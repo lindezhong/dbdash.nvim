@@ -27,10 +27,12 @@ function M.key(show)
     show.pretty_json,
     show.mode,
     show.code_language,
+    show.min_level,
   }
 end
 
--- Grafana's log levels (getLogLevel), the words of each, in order of severity
+-- Grafana's log levels (getLogLevel), the words of each, in order of severity (M.RANK:
+-- show.min_level leaves out the lines of a lower one)
 local LEVELS = {
   { "critical", { "critical", "crit", "fatal", "emerg", "alert" } },
   { "error", { "error", "err", "eror" } },
@@ -39,6 +41,11 @@ local LEVELS = {
   { "debug", { "debug", "dbug" } },
   { "trace", { "trace" } },
 }
+
+M.RANK = {}
+for i, l in ipairs(LEVELS) do
+  M.RANK[l[1]] = #LEVELS - i + 1 -- trace 1 .. critical 6
+end
 
 ---The level of `text`: of its own (a level_column value), or of the first word of a level
 ---in it (auto); nil when it has none.
@@ -176,6 +183,7 @@ function M.build(chart, rs, show)
     and require("dbdash.render.charts.lib.common").col(rs, lc, "level_column")
   local lines = {} -- { text, level, count }: consecutive repeats collapsed (show.dedup)
   local mode, last_key = nn(show.dedup), nil
+  local min = M.RANK[tostring(nn(show.min_level))]
   for _, row in ipairs(rows) do
     local parts = {}
     for k, i in ipairs(cols) do
@@ -188,13 +196,16 @@ function M.build(chart, rs, show)
     local level = li and M.level(tostring(row[li] ~= vim.NIL and row[li] or ""))
       or (lc == "auto" and M.level(text:gsub(M.NULL, "")))
       or nil
-    local key = M.dedup_key(text, mode)
-    if key and key == last_key then
-      lines[#lines].count = lines[#lines].count + 1
-    else
-      lines[#lines + 1] = { text = text, level = level, count = 1 }
+    -- below show.min_level: left out (a line of no level stays)
+    if not (min and level and M.RANK[level] < min) then
+      local key = M.dedup_key(text, mode)
+      if key and key == last_key then
+        lines[#lines].count = lines[#lines].count + 1
+      else
+        lines[#lines + 1] = { text = text, level = level, count = 1 }
+      end
+      last_key = key
     end
-    last_key = key
   end
   content.set(root, { data = { total = #rs.rows, truncated = rs.truncated or false } })
   content.children(root, "line", lines, function(l)

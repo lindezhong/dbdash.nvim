@@ -376,4 +376,46 @@ T["graph, sankey, chord: <CR> on a node focuses it (the others muted), again: no
   end
 end
 
+T["text: ]e [e jump between errors, gl the lowest level, gd repeated lines"] = function()
+  local d = start({
+    "query:",
+    "  sql: |",
+    "    SELECT 'INFO start' AS l UNION ALL SELECT 'ERROR one' UNION ALL SELECT 'DEBUG x'",
+    "    UNION ALL SELECT 'DEBUG x' UNION ALL SELECT 'WARN w' UNION ALL SELECT 'ERROR two'",
+    "show: { type: text, level_column: auto, dedup: exact }",
+  }, "text")
+  local p = d.panels[1]
+  local function text()
+    return table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+  end
+  local function at()
+    return vim.api.nvim_get_current_line()
+  end
+  eq(text():find("DEBUG x  ×2", 1, true) ~= nil, true)
+  press(d, region(d, "line"), "]e")
+  eq(at():find("ERROR one", 1, true) ~= nil, true)
+  vim.api.nvim_feedkeys("]e", "xt", false)
+  eq(at():find("ERROR two", 1, true) ~= nil, true)
+  vim.api.nvim_feedkeys("[e", "xt", false)
+  eq(at():find("ERROR one", 1, true) ~= nil, true)
+  -- gl: from info up (debug left out), then warning, error, all again
+  vim.api.nvim_feedkeys("gl", "xt", false)
+  eq(p.style.min_level, "info")
+  eq(text():find("DEBUG", 1, true), nil)
+  eq(text():find("INFO start", 1, true) ~= nil, true)
+  press(d, region(d, "line"), "gl")
+  press(d, region(d, "line"), "gl")
+  eq(p.style.min_level, "error")
+  eq(text():find("WARN", 1, true), nil)
+  press(d, region(d, "line"), "gl")
+  eq(p.style.min_level, nil)
+  -- gd: every line, then collapsed again
+  press(d, region(d, "line"), "gd")
+  eq(p.style.dedup, false)
+  eq(text():find("×2", 1, true), nil)
+  press(d, region(d, "line"), "gd")
+  eq(p.style.dedup, "exact")
+  eq(text():find("DEBUG x  ×2", 1, true) ~= nil, true)
+end
+
 return T

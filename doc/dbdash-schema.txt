@@ -1696,10 +1696,18 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                               *dbdash-schema-show.dedup* >yaml
         dedup:
-          enum: [exact, numbers, signature]
+          enum: [exact, numbers, signature, false]
           description: >-
             text: consecutive repeated lines (exactly, numbers aside, or
-            only their shape) in one, ×N (Grafana's dedup).
+            only their shape) in one, ×N (Grafana's dedup); false: none.
+            gd turns it off and on (view state).
+<
+                                          *dbdash-schema-show.min_level* >yaml
+        min_level:
+          enum: [trace, debug, info, warning, error, critical]
+          description: >-
+            text: the lines of a lower level (level_column) left out; gl
+            steps it: info, warning, error, all (view state).
 <
                                         *dbdash-schema-show.pretty_json* >yaml
         pretty_json:
