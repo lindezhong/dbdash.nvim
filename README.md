@@ -41,6 +41,8 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
 - **Several panels** per dashboard in a grid, each with its own database (mix SQLite,
   PostgreSQL, an HTTP API, ...) and interval, plus an optional refresh of all of them; the
   top-level `database`, `query` and `show` are defaults every panel can override.
+  Groups of panels open and close under a title line (a closed group's panels do not
+  query); a group or panel can be hidden by a template over the arguments.
   Dashboards that are not on screen pause: no queries, no drawing (sources that send data
   keep receiving), and catch up when shown again (or keep querying with
   `show.refresh_hidden`); closing a dashboard's last window stops it.

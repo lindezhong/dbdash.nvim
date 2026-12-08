@@ -34,7 +34,11 @@ local nn = require("dbdash.util.null").nn
 ---@field positions table<string, {line: integer, col: integer}>
 ---@field listed boolean the config lists its panels (`panels:`): where its fields are
 ---@field raw table the config as written (its top level)
----@field panels dbdash.PanelConfig[] the panels (one when the config has no `panels:`)
+---@field panels dbdash.PanelConfig[] the panels (one when the config has no `panels:`), in
+---  order (those of groups too)
+---@field tree { panel: integer?, section: string? }[] the top level's entries
+---@field sections table<string, dbdash.ConfigSection> its groups by id
+---@field section_order string[] their ids in order
 ---@field runtimepath string[] its `runtimepath:` directories (absolute, each with a lua/)
 ---@field realm dbdash.Realm where its drivers, chart types, validators, modules are found
 ---The validators' (each fills in its own part):
@@ -47,6 +51,15 @@ local nn = require("dbdash.util.null").nn
 ---@field args dbdash.ArgSpec[] shared and local arguments, each with its `key`
 ---@field style_rules dbdash.css.Rule[]? the dashboard's style sheet
 ---@field key_rules dbdash.css.KeyRule[]? the dashboard's key sheet
+
+---@class dbdash.ConfigSection a group of panels (`group:`; HTML's <details>)
+---@field id string
+---@field title string
+---@field collapsed boolean closed at first
+---@field hidden (string|boolean)? a template over the arguments: true hides it
+---@field parent string? the group it is in
+---@field prefix string where it is written
+---@field children { panel: integer?, section: string? }[]
 
 ---@class dbdash.Edit a panel's edit (dashboard/validate.lua)
 ---@field table string? the table its rows are of
@@ -79,6 +92,8 @@ local nn = require("dbdash.util.null").nn
 ---@field tabindex integer? its place in the <Tab> order (default 0: the document's order;
 ---  negative: not in it)
 ---@field accesskey string? a key that focuses it
+---@field hidden (string|boolean)? a template over its arguments: true hides it
+---@field section string? the group it is in
 
 ---Parse a duration such as 30, "30s", "5m", "1h", "500ms" into milliseconds.
 M.parse_duration = require("dbdash.util.duration").parse
@@ -215,50 +230,109 @@ local function accesskey(ctx, v, prefix, keys)
   return k
 end
 
----The panels of `data`: `panels:` lists them, else the top level is the only one (the
----same dashboard, written shorter: only where things are written differs). Each gets the
----top-level query and show merged under its own; its database is its own (validators give
----it the top-level one when it has none).
-local function panels(ctx, cfg, data)
-  local listed = cfg.listed
-  local list
-  if listed then
-    list = ctx:expect("panels", data.panels, "list")
-    if #list == 0 then
-      ctx:fail("panels", "panels must not be empty")
-    end
-  else
-    list = { { query = nn(data.query), show = nn(data.show), edit = nn(data.edit) } }
+---A group's or panel's `hidden`: a template over the arguments (true hides it), or a boolean.
+local function hidden(ctx, v, path)
+  v = nn(v)
+  if v ~= nil and type(v) ~= "string" and type(v) ~= "boolean" then
+    ctx:fail(path, "hidden is a template (true hides it) or a boolean")
   end
-  local top_query = listed and nn(data.query) or nil
-  local top_show = listed and nn(data.show) or nil
-  local ids, keys = {}, {}
-  for i, raw in ipairs(list) do
-    local prefix = listed and ("panels[%d]."):format(i) or ""
-    if listed then
-      ctx:expect(("panels[%d]"):format(i), raw, "map")
-      -- Inherited fields report the line of the top-level default.
-      for path, p in pairs(ctx.pos) do
-        if (path:match("^query%.") or path:match("^show%.")) and ctx.pos[prefix .. path] == nil then
-          ctx.pos[prefix .. path] = p
-        end
+  return v
+end
+
+---One panel of the list (its prefix: where it is written), the top-level defaults merged
+---under its own.
+local function panel(ctx, cfg, st, raw, prefix, section)
+  local i = #cfg.panels + 1
+  local listed = cfg.listed
+  if listed then
+    -- Inherited fields report the line of the top-level default.
+    for path, p in pairs(ctx.pos) do
+      if (path:match("^query%.") or path:match("^show%.")) and ctx.pos[prefix .. path] == nil then
+        ctx.pos[prefix .. path] = p
       end
     end
-    cfg.panels[i] = {
-      index = i,
-      id = panel_id(ctx, listed, raw, i, prefix, ids),
-      tabindex = listed and ctx:expect(prefix .. "tabindex", raw.tabindex, "integer", true) or nil,
-      accesskey = listed and accesskey(ctx, raw.accesskey, prefix, keys) or nil,
-      prefix = prefix,
-      raw = {
-        database = nn(raw.database),
-        query = M.merge(top_query, nn(raw.query)),
-        show = M.merge(top_show, nn(raw.show)),
-        style = listed and nn(raw.style) or nil,
-        keys = listed and nn(raw.keys) or nil,
-        edit = nn(raw.edit),
-      },
-    }
+  end
+  local id = panel_id(ctx, listed, raw, i, prefix, st.ids)
+  if cfg.sections[id] then
+    ctx:fail(prefix .. "id", "'%s' is the id of a group", id)
+  end
+  cfg.panels[i] = {
+    index = i,
+    id = id,
+    tabindex = listed and ctx:expect(prefix .. "tabindex", raw.tabindex, "integer", true) or nil,
+    accesskey = listed and accesskey(ctx, raw.accesskey, prefix, st.keys) or nil,
+    hidden = listed and hidden(ctx, raw.hidden, prefix .. "hidden") or nil,
+    section = section,
+    prefix = prefix,
+    raw = {
+      database = nn(raw.database),
+      query = M.merge(st.top_query, nn(raw.query)),
+      show = M.merge(st.top_show, nn(raw.show)),
+      style = listed and nn(raw.style) or nil,
+      keys = listed and nn(raw.keys) or nil,
+      edit = nn(raw.edit),
+    },
+  }
+  return i
+end
+
+---The entries of a list (`panels:`, a group's `panels`): panels and groups (sections, HTML's
+---<details>: `group` its id, `title`, `collapsed`, `hidden`, its own `panels`), in order.
+---@return table[] children { panel = index } | { section = id }
+local function entries(ctx, cfg, st, list, path, section)
+  if #list == 0 then
+    ctx:fail(path, "%s must not be empty", path)
+  end
+  local out = {}
+  for i, raw in ipairs(list) do
+    local at = ("%s[%d]"):format(path, i)
+    ctx:expect(at, raw, "map")
+    if nn(raw.group) ~= nil then
+      local id = ctx:expect(at .. ".group", raw.group, "string")
+      if not id:match("^[%a_][%w_]*$") then
+        ctx:fail(at .. ".group", "group id '%s' must be an identifier", id)
+      end
+      if st.ids[id] or cfg.sections[id] then
+        ctx:fail(at .. ".group", "'%s' is the id of another panel or group", id)
+      end
+      local sec = {
+        id = id,
+        title = ctx:expect(at .. ".title", raw.title, "string", true) or id,
+        collapsed = ctx:expect(at .. ".collapsed", raw.collapsed, "boolean", true) == true,
+        hidden = hidden(ctx, raw.hidden, at .. ".hidden"),
+        parent = section,
+        prefix = at .. ".",
+      }
+      cfg.sections[id] = sec
+      cfg.section_order[#cfg.section_order + 1] = id
+      sec.children =
+        entries(ctx, cfg, st, ctx:expect(at .. ".panels", raw.panels, "list"), at .. ".panels", id)
+      out[#out + 1] = { section = id }
+    else
+      out[#out + 1] = { panel = panel(ctx, cfg, st, raw, at .. ".", section) }
+    end
+  end
+  return out
+end
+
+---The panels of `data`: `panels:` lists them (and groups of them), else the top level is
+---the only one (the same dashboard, written shorter: only where things are written
+---differs). Each gets the top-level query and show merged under its own; its database is
+---its own (validators give it the top-level one when it has none). cfg.panels: every
+---panel in order; cfg.tree: the top level's entries (panels, groups: cfg.sections).
+local function panels(ctx, cfg, data)
+  local st = {
+    ids = {},
+    keys = {},
+    top_query = cfg.listed and nn(data.query) or nil,
+    top_show = cfg.listed and nn(data.show) or nil,
+  }
+  cfg.sections, cfg.section_order = {}, {}
+  if cfg.listed then
+    cfg.tree = entries(ctx, cfg, st, ctx:expect("panels", data.panels, "list"), "panels")
+  else
+    local raw = { query = nn(data.query), show = nn(data.show), edit = nn(data.edit) }
+    cfg.tree = { { panel = panel(ctx, cfg, st, raw, "") } }
   end
 end
 

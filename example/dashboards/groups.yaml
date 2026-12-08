@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Groups of panels and hidden panels (:help dbdash-groups):
+# - `group:` in panels holds panels (and groups) under a title line, HTML's <details>:
+#   `<CR>` on it opens or closes it (▾ / ▸); `collapsed: true` closes it at first. The
+#   panels of a closed group do not query (a group opened: they query then).
+# - A group is a row of the dashboard's grid and lays its panels out in a grid of its own,
+#   with the dashboard's columns (UA: section { grid-template-columns: inherit }).
+# - `hidden:` (a group's or a panel's) is a template over the arguments: true hides it,
+#   and what is hidden does not query. Change `detail` (a) to see one come and go.
+
+title: "Groups"
+description: |
+  A summary, then groups of panels that open and close (`<CR>` on a group's line), and
+  a panel shown only when the `detail` argument is on.
+
+database: { url: "sqlite:///:memory:" }
+args:
+  - { name: detail, type: boolean, default: false }
+
+style:
+  dashboard: { grid-template-columns: 2 }
+  panel: { border: single }
+  summary: { color: DbDashLabel }
+
+panels:
+  - query: { sql: "SELECT 42 AS orders" }
+    show: { type: stat, title: Orders today, description: "Always shown." }
+  - query: { sql: "SELECT 7 AS refunds" }
+    show: { type: stat, title: Refunds today, description: "Always shown." }
+  - group: regions
+    title: By region
+    panels:
+      - query:
+          sql: |
+            SELECT 'EU' AS region, 20 AS orders UNION ALL SELECT 'US', 15
+            UNION ALL SELECT 'APAC', 7
+        show:
+          type: bar
+          title: Orders by region
+          x_column: region
+          y_column: orders
+          description: "In the open group By region."
+      - query: { sql: "SELECT 'EU' AS region, 3 AS refunds UNION ALL SELECT 'US', 4" }
+        show:
+          type: pie
+          title: Refunds by region
+          label_column: region
+          value_column: refunds
+          description: "Beside it."
+  - group: details
+    title: Details (closed at first; its panels query when it opens)
+    collapsed: true
+    panels:
+      - query:
+          sql: |
+            SELECT 1 AS id, 'Widget' AS item, 3 AS qty UNION ALL SELECT 2, 'Gadget', 1
+        show: { type: table, title: Latest orders, description: "Queried once opened." }
+      - hidden: "{{ not args.detail }}" # shown when detail is on
+        query: { sql: "SELECT 'every line' AS log UNION ALL SELECT 'of the detail'" }
+        show: { type: text, title: Detail log, description: "Hidden unless detail." }
+  - group: debug
+    title: Debug
+    hidden: "{{ not args.detail }}"
+    panels:
+      - query: { sql: "SELECT sqlite_version() AS version" }
+        show: { type: stat, title: SQLite, description: "In a hidden group." }

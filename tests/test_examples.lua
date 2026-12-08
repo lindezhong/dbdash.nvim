@@ -48,8 +48,16 @@ local function run_example(f)
   end
   require("dbdash.view.dashboard").start(f, { no_show = true })
   local d = assert(sched.get(sched.normalize(f)), "dashboard did not start")
+  -- every group open (its panels query then); a hidden panel stays out of view
+  for id in pairs(d.cfg.sections) do
+    d.open[id] = true
+  end
+  require("dbdash.dashboard.sections").update(d)
   ---A webhook panel waits for requests: listening is enough.
   local function waiting(p)
+    if p.deferred then
+      return true -- (hidden: dbdash-groups)
+    end
     return p.cfg.database.type == "webhook"
       and not p.state.error
       and (p.state.source or ""):match("^listening") ~= nil

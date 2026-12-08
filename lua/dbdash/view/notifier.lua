@@ -68,6 +68,9 @@ end
 events:on("dashboard:started", function(d)
   d.events:on("panel:state", on_state)
   d.events:on("panel:threshold", on_threshold)
+  d.events:on("dashboard:warning", function(x, msg) -- (a group's hidden template failed)
+    M.warn(M.where(x.path) .. ": " .. msg)
+  end)
 end)
 
 -- A config that could not start: its file, unless the error says where it is already.

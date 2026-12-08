@@ -117,14 +117,16 @@ local function grid_line(v)
     local a = v:match("^(%d+)$")
     local span = v:match("^span%s+(%d+)$")
     local b, c = v:match("^(%d+)%s*/%s*span%s+(%d+)$")
+    local e = v:match("^(%d+)%s*/%s*%-1$") -- to the last line
     local ok = (a and tonumber(a) >= 1)
       or (span and tonumber(span) >= 1)
       or (b and tonumber(b) >= 1 and tonumber(c) >= 1)
+      or (e and tonumber(e) >= 1)
     if ok then
       return v
     end
   end
-  return nil, 'expected N, "span N" or "N / span M" (N, M at least 1)'
+  return nil, 'expected N, "span N", "N / span M" or "N / -1" (N, M at least 1)'
 end
 
 local function list_of_strings(v)
@@ -360,9 +362,12 @@ function M.is_var(v)
   return getmetatable(v) == Var
 end
 
+-- CSS-wide keywords: any property may be `inherit` (its parent's value) or `initial`
+M.KEYWORDS = { inherit = true, initial = true }
+
 ---Parse a declared value of `name`: a base property's by its parse; a custom property's as
 ---written (a registered one's is parsed with the computed style, and checked by M.check);
----either may be a var().
+---either may be a var() or a CSS-wide keyword (kept as written: css/style.lua computes it).
 ---@return any value, string? err
 function M.parse(name, v)
   local p = M.list[name]
@@ -372,6 +377,9 @@ function M.parse(name, v)
   v = nn(v)
   if v == nil then
     return nil, ("'%s' needs a value"):format(name)
+  end
+  if M.KEYWORDS[v] then
+    return v
   end
   local ref, err = parse_var(v)
   if err then
@@ -398,7 +406,7 @@ end
 local parsed = setmetatable({}, { __mode = "k" })
 function M.value(name, v, props)
   local def = M.get(name, props)
-  if not def then
+  if not def or M.KEYWORDS[v] then
     return v
   end
   if type(v) == "table" then

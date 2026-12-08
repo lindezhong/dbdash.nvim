@@ -445,4 +445,18 @@ function M.arg_refs(text)
   return names, all
 end
 
+---The arguments as templates see them (`args`): the values of `specs` by name, as a
+---mapping (lists and mappings converted), not frozen.
+---@param specs dbdash.ArgSpec[]
+---@param values table<string, any>
+function M.template_map(specs, values)
+  local R = require("dbdash.template.runtime")
+  local out = map.new()
+  for _, spec in ipairs(specs) do
+    local v = values[spec.name]
+    map.set(out, spec.name, type(v) == "table" and R.from_lua(v) or v)
+  end
+  return out
+end
+
 return M

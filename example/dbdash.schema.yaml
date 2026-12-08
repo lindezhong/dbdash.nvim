@@ -151,10 +151,34 @@ properties:
     description: >-
       Charts in a CSS grid (style dashboard { grid-template-* }, panel {
       grid-* }).
-    items: { $ref: "#/definitions/panel" }
+    items: { $ref: "#/definitions/entry" }
 additionalProperties: false
 
 definitions:
+  entry:
+    description: "A panel, or a group of them."
+    oneOf:
+      - $ref: "#/definitions/panel"
+      - $ref: "#/definitions/group"
+  group:
+    type: object
+    description: "Panels under a title line that opens and closes."
+    required: [group, panels]
+    additionalProperties: false
+    properties:
+      group:
+        type: string
+        pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+        description: "Its id (the section element's #id)."
+      title: { type: string, description: "Its title (default: its id)." }
+      collapsed: { type: boolean, description: "Closed at first." }
+      hidden:
+        type: [string, boolean]
+        description: "A template over args: true hides it (no queries)."
+      panels:
+        type: array
+        minItems: 1
+        items: { $ref: "#/definitions/entry" }
   button:
     type: object
     description: "A button (a form's, a title line's) and what it does."
@@ -770,6 +794,9 @@ definitions:
         description: >-
           Name of the panel for its local arguments on the command line
           (<id>.name=value); default its number (1, 2, ...).
+      hidden:
+        type: [string, boolean]
+        description: "A template over args: true hides it (no queries)."
       tabindex:
         type: integer
         default: 0
@@ -2418,11 +2445,11 @@ definitions:
             - type: string
               pattern: "^(\\d+|span \\d+|\\d+ */ *span \\d+)$"
         grid-column:
-          description: 'panel: N, "span M" or "N / span M".'
+          description: 'panel: N, "span M", "N / span M" or "N / -1".'
           oneOf:
             - { type: integer, minimum: 1 }
             - type: string
-              pattern: "^(\\d+|span \\d+|\\d+ */ *span \\d+)$"
+              pattern: "^(\\d+|span \\d+|\\d+ */ *span \\d+|\\d+ */ *-1)$"
         justify-self:
           enum: [start, center, end, stretch]
           description: "panel: where the chart sits across its cell."

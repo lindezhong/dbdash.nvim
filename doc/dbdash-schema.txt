@@ -189,10 +189,48 @@ configs (|dbdash-examples|). Every field has a tag:
       description: >-
         Charts in a CSS grid (style dashboard { grid-template-* }, panel {
         grid-* }).
-      items: { $ref: "#/definitions/panel" }
+      items: { $ref: "#/definitions/entry" }
   additionalProperties: false
 
   definitions:
+<
+                                               *dbdash-schema-def-entry* >yaml
+    entry:
+      description: "A panel, or a group of them."
+      oneOf:
+        - $ref: "#/definitions/panel"
+        - $ref: "#/definitions/group"
+<
+                                               *dbdash-schema-def-group* >yaml
+    group:
+      type: object
+      description: "Panels under a title line that opens and closes."
+      required: [group, panels]
+      additionalProperties: false
+      properties:
+<
+                                             *dbdash-schema-group.group* >yaml
+        group:
+          type: string
+          pattern: "^[A-Za-z_][A-Za-z0-9_]*$"
+          description: "Its id (the section element's #id)."
+<
+                                             *dbdash-schema-group.title* >yaml
+        title: { type: string, description: "Its title (default: its id)." }
+<
+                                         *dbdash-schema-group.collapsed* >yaml
+        collapsed: { type: boolean, description: "Closed at first." }
+<
+                                            *dbdash-schema-group.hidden* >yaml
+        hidden:
+          type: [string, boolean]
+          description: "A template over args: true hides it (no queries)."
+<
+                                            *dbdash-schema-group.panels* >yaml
+        panels:
+          type: array
+          minItems: 1
+          items: { $ref: "#/definitions/entry" }
 <
                                               *dbdash-schema-def-button* >yaml
     button:
@@ -1002,6 +1040,11 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             Name of the panel for its local arguments on the command line
             (<id>.name=value); default its number (1, 2, ...).
+<
+                                            *dbdash-schema-panel.hidden* >yaml
+        hidden:
+          type: [string, boolean]
+          description: "A template over args: true hides it (no queries)."
 <
                                           *dbdash-schema-panel.tabindex* >yaml
         tabindex:
@@ -3278,11 +3321,11 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                        *dbdash-schema-style.grid-column* >yaml
           grid-column:
-            description: 'panel: N, "span M" or "N / span M".'
+            description: 'panel: N, "span M", "N / span M" or "N / -1".'
             oneOf:
               - { type: integer, minimum: 1 }
               - type: string
-                pattern: "^(\\d+|span \\d+|\\d+ */ *span \\d+)$"
+                pattern: "^(\\d+|span \\d+|\\d+ */ *span \\d+|\\d+ */ *-1)$"
 <
                                       *dbdash-schema-style.justify-self* >yaml
           justify-self:

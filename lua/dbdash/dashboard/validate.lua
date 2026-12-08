@@ -239,6 +239,16 @@ local function shown_args(ctx, cfg, p)
   end
 end
 
+---A `hidden` template compiles.
+local function hidden(ctx, v, path)
+  if type(v) == "string" then
+    local ok, e = pcall(require("dbdash.template").compile, v)
+    if not ok then
+      ctx:fail(path, "hidden: %s", type(e) == "table" and rawget(e, "message") or tostring(e))
+    end
+  end
+end
+
 local M = {
   name = "dashboard",
   checks = "the top-level fields, each panel's query and show's common fields, intervals",
@@ -273,6 +283,11 @@ local M = {
         )
       end
       shown_args(ctx, cfg, p)
+      hidden(ctx, p.hidden, p.prefix .. "hidden")
+    end
+    for _, id in ipairs(cfg.section_order) do
+      local s = cfg.sections[id]
+      hidden(ctx, s.hidden, s.prefix .. "hidden")
     end
   end,
 }

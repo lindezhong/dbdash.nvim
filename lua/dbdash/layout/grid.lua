@@ -569,14 +569,20 @@ function M.rows(tracks, items, avail, gap)
   return distribute(bases, limits, frs, avail), fill
 end
 
----A grid-row / grid-column value: N, "span M" or "N / span M" -> start, span.
+---A grid-row / grid-column value: N, "span M", "N / span M" or "N / -1" (to the last of
+---`ncols` columns) -> start, span.
 ---@return integer? start, integer span
-local function grid_line(v)
+local function grid_line(v, ncols)
   if type(v) == "number" then
     return v, 1
   end
   if type(v) ~= "string" then
     return nil, 1
+  end
+  local e = v:match("^(%d+)%s*/%s*%-1$")
+  if e then
+    local start = tonumber(e) --[[@as integer]]
+    return start, math.max(1, (ncols or start) - start + 1)
   end
   local a, b = v:match("^(%d+)%s*/%s*span%s+(%d+)$")
   if a then
@@ -647,7 +653,7 @@ function M.from_styles(container, items)
   local list = {}
   for i, c in ipairs(items) do
     local row, row_span = grid_line(c["grid-row"])
-    local column, span = grid_line(c["grid-column"])
+    local column, span = grid_line(c["grid-column"], #columns)
     list[i] =
       { area = c["grid-area"], row = row, row_span = row_span, column = column, span = span }
     if list[i].area and (row or column) then

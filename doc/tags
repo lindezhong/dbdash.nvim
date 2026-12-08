@@ -87,6 +87,7 @@ dbdash-exec	dbdash.txt	/*dbdash-exec*
 dbdash-extend	dbdash.txt	/*dbdash-extend*
 dbdash-extend-chart	dbdash.txt	/*dbdash-extend-chart*
 dbdash-extend-driver	dbdash.txt	/*dbdash-extend-driver*
+dbdash-groups	dbdash.txt	/*dbdash-groups*
 dbdash-header	dbdash.txt	/*dbdash-header*
 dbdash-health	dbdash.txt	/*dbdash-health*
 dbdash-highlights	dbdash.txt	/*dbdash-highlights*
@@ -185,8 +186,10 @@ dbdash-schema-def-color	dbdash-schema.txt	/*dbdash-schema-def-color*
 dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
 dbdash-schema-def-edit	dbdash-schema.txt	/*dbdash-schema-def-edit*
+dbdash-schema-def-entry	dbdash-schema.txt	/*dbdash-schema-def-entry*
 dbdash-schema-def-form_item	dbdash-schema.txt	/*dbdash-schema-def-form_item*
 dbdash-schema-def-form_query	dbdash-schema.txt	/*dbdash-schema-def-form_query*
+dbdash-schema-def-group	dbdash-schema.txt	/*dbdash-schema-def-group*
 dbdash-schema-def-keys	dbdash-schema.txt	/*dbdash-schema-def-keys*
 dbdash-schema-def-mappings	dbdash-schema.txt	/*dbdash-schema-def-mappings*
 dbdash-schema-def-panel	dbdash-schema.txt	/*dbdash-schema-def-panel*
@@ -245,6 +248,11 @@ dbdash-schema-form_item.url	dbdash-schema.txt	/*dbdash-schema-form_item.url*
 dbdash-schema-form_item.value	dbdash-schema.txt	/*dbdash-schema-form_item.value*
 dbdash-schema-form_query.params	dbdash-schema.txt	/*dbdash-schema-form_query.params*
 dbdash-schema-form_query.query	dbdash-schema.txt	/*dbdash-schema-form_query.query*
+dbdash-schema-group.collapsed	dbdash-schema.txt	/*dbdash-schema-group.collapsed*
+dbdash-schema-group.group	dbdash-schema.txt	/*dbdash-schema-group.group*
+dbdash-schema-group.hidden	dbdash-schema.txt	/*dbdash-schema-group.hidden*
+dbdash-schema-group.panels	dbdash-schema.txt	/*dbdash-schema-group.panels*
+dbdash-schema-group.title	dbdash-schema.txt	/*dbdash-schema-group.title*
 dbdash-schema-interval	dbdash-schema.txt	/*dbdash-schema-interval*
 dbdash-schema-keys	dbdash-schema.txt	/*dbdash-schema-keys*
 dbdash-schema-mappings.class	dbdash-schema.txt	/*dbdash-schema-mappings.class*
@@ -256,6 +264,7 @@ dbdash-schema-mappings.value	dbdash-schema.txt	/*dbdash-schema-mappings.value*
 dbdash-schema-panel.accesskey	dbdash-schema.txt	/*dbdash-schema-panel.accesskey*
 dbdash-schema-panel.database	dbdash-schema.txt	/*dbdash-schema-panel.database*
 dbdash-schema-panel.edit	dbdash-schema.txt	/*dbdash-schema-panel.edit*
+dbdash-schema-panel.hidden	dbdash-schema.txt	/*dbdash-schema-panel.hidden*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
 dbdash-schema-panel.keys	dbdash-schema.txt	/*dbdash-schema-panel.keys*
 dbdash-schema-panel.query	dbdash-schema.txt	/*dbdash-schema-panel.query*

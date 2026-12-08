@@ -76,6 +76,8 @@ local M = {}
 ---@field history dbdash.HistoryEntry[] (dashboard/history.lua)
 ---@field style table overrides from :DbDashStyle
 ---@field edits dbdash.Edits? a table's staged edits (dashboard/edits.lua)
+---@field out_of_view boolean? in a closed or hidden group, or hidden (dashboard/sections)
+---@field deferred boolean? it waits to come into view to start
 ---@field lookup_keys table<string, string>? the lookups asked last (view/lookups.lua)
 ---@field lookup_result dbdash.db.ResultSet? the result they were asked for
 ---@field runtime_style table? :DbDashStyle rules of the panel
@@ -127,7 +129,7 @@ function M.new(d, index, cfg)
     index = index,
     title = p:title(),
     fetching = false,
-    drawing = not d.paused,
+    drawing = not d.paused, -- (and in view: Panel:status)
     activity = "idle",
     writing = false,
     next_at = p.next_at,
@@ -194,10 +196,11 @@ function Panel:status()
   local d, feed = self.d, self.feed
   local alive = feed ~= nil and not feed.stopped and not feed.finished
   local fetching = alive
+  local shown = not d.paused and not self.out_of_view -- (a closed group's: dashboard/sections)
   if not self.sends then
-    fetching = alive and (not d.paused or self.cfg.show.refresh_hidden == true)
+    fetching = alive and (shown or self.cfg.show.refresh_hidden == true)
   end
-  return { fetching = fetching, drawing = not d.paused }
+  return { fetching = fetching, drawing = shown }
 end
 
 ---Its next tick at loop time `at` (the clock's deadline; the countdown).
@@ -430,9 +433,16 @@ function Panel:on_tick()
   end
 end
 
----(Re)start the panel's source: a new run (the old one, if any, stops first).
+---(Re)start the panel's source: a new run (the old one, if any, stops first). Out of view
+---(a closed or hidden group's, hidden itself: dashboard/sections.lua) it waits until it
+---comes into view.
 function Panel:start()
   self:stop_run("restarted")
+  if self.out_of_view and not self.cfg.show.refresh_hidden then
+    self.deferred = true
+    return
+  end
+  self.deferred = nil
   if self.cfg.query.none then -- no query (a form's): its result is empty, nothing runs
     local run = self:new_run(nil, nil, "refresh")
     self:settle(run, nil, require("dbdash.db.resultset").new({}, {}))

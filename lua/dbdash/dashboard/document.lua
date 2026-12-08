@@ -5,6 +5,9 @@
 --     panel#<id>.<type> one per panel (id: the panel's id), with its title, ⓘ, the
 --                       buttons of its title line (panel-buttons > button), args line,
 --       chart.<type>    error and the chart; the chart's parts hang below it
+--     section#<id>      a group of panels (HTML's <details>; [open] unless collapsed,
+--       summary         [hidden]): its title line, then its panels and groups
+--       panel, section
 -- Parts of the view and of charts are created when they are first styled (css.scope).
 local css = require("dbdash.css")
 local dom = require("dbdash.dom.node")
@@ -33,10 +36,28 @@ function M.dashboard(d)
   if d.cfg.key_rules then
     doc:set_keys("author", d.cfg.key_rules)
   end
+  -- the groups (sections) where the config has them, each panel's parent its group
+  local parent_of = {}
+  local function build(parent, children)
+    for _, c in ipairs(children) do
+      if c.section then
+        local s = d.cfg.sections[c.section]
+        local node = parent:append(dom.new("section", { id = s.id, attrs = { open = "" } }))
+        -- its title line: focusable, <CR> opens or closes it (toggle_section)
+        node:append(dom.new("summary", { text = s.title, attrs = { tabindex = "0" } }))
+        d.section_nodes[s.id] = node
+        build(node, s.children)
+      else
+        parent_of[c.panel] = parent
+      end
+    end
+  end
+  d.section_nodes = {}
+  build(doc.root, d.cfg.tree or {})
   for _, p in ipairs(d.panels) do
     local t = p.cfg.show.type
     -- a panel is focusable: in the <Tab> order by default (ARCHITECTURE.md#events)
-    p.node = doc.root:append(dom.new("panel", {
+    p.node = (parent_of[p.cfg.index] or doc.root):append(dom.new("panel", {
       id = p.cfg.id,
       classes = { t },
       attrs = { tabindex = tostring(p.cfg.tabindex or 0), accesskey = p.cfg.accesskey },

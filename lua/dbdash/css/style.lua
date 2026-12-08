@@ -110,6 +110,12 @@ end
 ---as written); what does not parse is unset (CSS: the parent's value for an inherited
 ---property, else the initial one).
 local function value(name, def, v, custom, parent, props)
+  if def and properties.KEYWORDS[v] then -- inherit: the parent's; initial
+    if v == "inherit" and parent and parent[name] ~= nil then
+      return parent[name]
+    end
+    return def.initial
+  end
   if properties.is_var(v) then
     v = resolve(v, custom, {})
     if v ~= nil and def then

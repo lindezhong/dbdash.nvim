@@ -334,26 +334,45 @@ function M.measure(p, width)
   return m.hmin, m.hmax
 end
 
----The grid formatting context: tracks, placement, row sizing (layout/grid.lua), then each
----panel laid out in its cell.
----@return { fragments: dbdash.layout.Fragment[] }
-function M.grid(d, width, avail)
+---The items of a grid container (the dashboard, a group): its panels and groups that are
+---displayed (not [hidden]), in order.
+---@return { node: dbdash.dom.Node, panel: dbdash.Panel? }[]
+local function items_of(d, node)
+  local style = require("dbdash.css.style")
+  local panel_of = {}
+  for _, p in ipairs(d.panels) do
+    panel_of[p.node] = p
+  end
+  local out = {}
+  for _, c in ipairs(node.children) do
+    if (c.tag == "panel" or c.tag == "section") and style.get(c).display ~= "none" then
+      out[#out + 1] = { node = c, panel = panel_of[c] }
+    end
+  end
+  return out
+end
+
+local measure_section
+
+---A grid container's tracks and placement (layout/grid.lua) and its items' sizes at
+---their cells: { lay, items, cells, wanted, tracks, nrows } or nil and the error.
+local function plan(d, node, width)
   local L = require("dbdash.layout.grid")
   local style = require("dbdash.css.style")
-  local items = {}
-  for i, p in ipairs(d.panels) do
-    items[i] = style.get(p.node)
+  local items = items_of(d, node)
+  local styles = {}
+  for i, it in ipairs(items) do
+    styles[i] = style.get(it.node)
   end
-  local lay, err = L.from_styles(style.get(d.doc.root), items)
+  local lay, err = L.from_styles(style.get(node), styles)
   if not lay then
     ---@cast err -nil
-    -- a runtime rule broke the grid: say so instead of drawing (config rules were checked)
     local msg = ("style: %s%s: %s"):format(
       err.index and ("panel %d "):format(err.index) or "",
       err.field,
       err.message
     )
-    return { fragments = {}, error = msg }
+    return nil, msg
   end
   local cols = L.columns(lay.columns, width, lay.gap)
   local nrows = 0
@@ -364,33 +383,121 @@ function M.grid(d, width, avail)
   for r = 1, nrows do
     tracks[r] = lay.rows[r] or lay.auto_row
   end
-  local cells, rows_wanted = {}, {}
-  for i, p in ipairs(d.panels) do
+  local cells, wanted = {}, {}
+  for i, it in ipairs(items) do
     local pl = lay.places[i]
     local first, last = cols[pl.col], cols[pl.col + pl.span - 1]
     local w = last.x + last.width - first.x
-    local hmin, hmax = M.measure(p, w)
+    local hmin, hmax
+    if it.panel then
+      hmin, hmax = M.measure(it.panel, w)
+    else
+      hmin, hmax = measure_section(d, it.node, w)
+    end
     cells[i] = { x = first.x, width = w }
-    rows_wanted[i] = { row = pl.row, row_span = pl.row_span, hmin = hmin, hmax = hmax }
+    wanted[i] = { row = pl.row, row_span = pl.row_span, hmin = hmin, hmax = hmax }
   end
-  local heights, fill =
-    L.rows(tracks, rows_wanted, avail - lay.row_gap * math.max(nrows - 1, 0), lay.row_gap)
+  return { lay = lay, items = items, cells = cells, wanted = wanted, tracks = tracks, nrows = nrows }
+end
+
+---Row heights of a plan in `avail` lines: heights, which fill, the rows' tops.
+local function rows_of(g, avail)
+  local L = require("dbdash.layout.grid")
+  local gap = g.lay.row_gap
+  local heights, fill = L.rows(g.tracks, g.wanted, avail - gap * math.max(g.nrows - 1, 0), gap)
   local top, y = {}, 0
-  for r = 1, nrows do
+  for r = 1, g.nrows do
     top[r] = y
-    y = y + heights[r] + lay.row_gap
+    y = y + heights[r] + gap
   end
-  local frags = {}
-  for i, p in ipairs(d.panels) do
-    local pl, c = lay.places[i], cells[i]
-    local h, f = lay.row_gap * (pl.row_span - 1), false
+  return heights, fill, top, math.max(0, y - gap)
+end
+
+---A group's heights at `width` (min-content, max-content): its summary line, and its grid
+---when it is open.
+measure_section = function(d, node, width)
+  if node.attrs.open == nil then
+    return 1, 1
+  end
+  local g = plan(d, node, width)
+  if not g then
+    return 2, 2 -- (its error: a line)
+  end
+  local most = 0
+  for _, w in ipairs(g.wanted) do
+    most = most + w.hmax + g.lay.row_gap
+  end
+  local _, _, _, hmin = rows_of(g, 0)
+  local _, _, _, hmax = rows_of(g, most)
+  return 1 + hmin, 1 + math.max(hmin, hmax)
+end
+
+---A group's summary line as a fragment: ▾ / ▸ and its title.
+local function summary_fragment(node, width)
+  local summary = child(node, "summary")
+  local line = W.truncate((node.attrs.open and "▾ " or "▸ ") .. (summary.text or ""), width)
+  return {
+    node = summary,
+    width = width,
+    height = 1,
+    box = { pad = { 0, 0, 0, 0 } },
+    rows = {
+      {
+        node = summary,
+        out = {
+          lines = { line },
+          hl = { { row = 0, col_s = 0, col_e = #line, group = css.hl_of(summary) } },
+        },
+      },
+    },
+  }
+end
+
+---Lay out a grid container's items in `width` x `avail` at (ox, oy): panels in their
+---cells, a group's summary line then its own grid (when open); fragments into `frags`.
+---@return string? err
+local function grid_at(d, node, width, avail, ox, oy, frags)
+  local g, err = plan(d, node, width)
+  if not g then
+    return err
+  end
+  local heights, fill, top = rows_of(g, avail)
+  for i, it in ipairs(g.items) do
+    local pl, c = g.lay.places[i], g.cells[i]
+    local h, f = g.lay.row_gap * (pl.row_span - 1), false
     for r = pl.row, pl.row + pl.row_span - 1 do
       h = h + heights[r]
       f = f or fill[r]
     end
-    local frag = M.panel(p, c.width, h, f, true)
-    frag.x, frag.y, frag.height = c.x, top[pl.row], h
-    frags[i] = frag
+    local x, y = ox + c.x, oy + top[pl.row]
+    if it.panel then
+      local frag = M.panel(it.panel, c.width, h, f, true)
+      frag.x, frag.y, frag.height = x, y, h
+      frags[#frags + 1] = frag
+    else
+      local frag = summary_fragment(it.node, c.width)
+      frag.x, frag.y = x, y
+      frags[#frags + 1] = frag
+      if it.node.attrs.open ~= nil then
+        local e = grid_at(d, it.node, c.width, h - 1, x, y + 1, frags)
+        if e then
+          return e
+        end
+      end
+    end
+  end
+end
+
+---The grid formatting context: tracks, placement, row sizing (layout/grid.lua), then each
+---panel laid out in its cell; a group (section) is an item of its own (a row: section {
+---grid-column: 1 / -1 }) with its summary line over its own grid (its tracks the
+---dashboard's: inherit).
+---@return { fragments: dbdash.layout.Fragment[], error: string? }
+function M.grid(d, width, avail)
+  local frags = {}
+  local err = grid_at(d, d.doc.root, width, avail, 0, 0, frags)
+  if err then
+    return { fragments = {}, error = err }
   end
   return { fragments = frags }
 end

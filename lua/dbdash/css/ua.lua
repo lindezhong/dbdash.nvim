@@ -11,6 +11,16 @@ local M = {
   ["countdown"] = { color = "DbDashCountdown", display = "none", content = "Next update: {time}s" },
   ["panel"] = { ["border-color"] = "DbDashBorder" },
   ["panel-title"] = { color = "DbDashTitle" },
+  -- groups (sections): a row of the grid each, their panels in a grid as the dashboard's
+  ["section"] = {
+    ["grid-column"] = "1 / -1",
+    ["grid-template-columns"] = "inherit",
+    ["grid-auto-rows"] = "inherit",
+    ["column-gap"] = "inherit",
+    ["row-gap"] = "inherit",
+  },
+  ["summary"] = { color = "DbDashTitle" },
+  ["[hidden]"] = { display = "none" },
   -- the buttons of a panel's title line (show.buttons)
   ["panel-buttons button"] = { color = "DbDashMuted" },
   ["panel-buttons button:focus"] = { color = "DbDashTitle" },

@@ -67,9 +67,18 @@ function M.render_view(d, width, height)
     outs[i] = l.out
   end
   local body = require("dbdash.compositor").compose(cells, outs)
+  -- the layers of panels by panel index (a group's summary is a layer too; a panel out of
+  -- view has none)
+  local index_of = {}
+  for _, p in ipairs(d.panels) do
+    index_of[p.node] = p.index
+  end
   local regions = {}
   for i, r in ipairs(body.regions) do
-    regions[i] = { row_s = r.row_s + offset, row_e = r.row_e + offset, x = r.x, width = r.width }
+    local k = index_of[list.layers[i].node]
+    if k then
+      regions[k] = { row_s = r.row_s + offset, row_e = r.row_e + offset, x = r.x, width = r.width }
+    end
   end
   -- where the statuses go (update_status): the header's line, each panel's title line
   local head = list.header.lines[1]
@@ -81,15 +90,17 @@ function M.render_view(d, width, height)
       to = width,
     }
   d.status_slots = {}
-  for i, l in ipairs(list.layers) do
+  for _, l in ipairs(list.layers) do
     local sl = l.out.status_slot
-    d.status_slots[i] = sl
-      and {
+    local k = index_of[l.node]
+    if k and sl then
+      d.status_slots[k] = {
         row = l.y + sl.row + offset,
         start = l.x + sl.start,
         from = l.x + sl.from,
         to = l.x + sl.to,
       }
+    end
   end
   -- hit-test regions in buffer rows (events/)
   d.hits = {}

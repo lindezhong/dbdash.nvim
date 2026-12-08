@@ -41,6 +41,7 @@ M.GLOBAL = {
   focus_prev = { "<S-Tab>", "Focus the previous element" },
   tooltip = { "gh", "Show the tooltip (the title) of the element" },
   press = { "<CR>", "Press the button", "button" }, -- (on buttons: render/buttons.lua)
+  toggle_section = { "<CR>", "Open or close the group", "summary" },
   -- links (no default key): their values are templates over the element (ARCHITECTURE.md#events)
   set = { nil, "Set arguments, then refresh" },
   open = { nil, "Open a dashboard" },

@@ -870,11 +870,7 @@ function M.link_vars(d, ev)
   local values = p and args.resolve_panel(p.cfg, d.arg_state)
     or args.resolve(d.cfg.shared_args, d.arg_state)
   local R = require("dbdash.template.runtime")
-  local amap = map.new()
-  for _, spec in ipairs(specs) do
-    local v = values[spec.name]
-    map.set(amap, spec.name, type(v) == "table" and R.from_lua(v) or v)
-  end
+  local amap = args.template_map(specs, values)
   local vars = map.new()
   map.set(vars, "node", node)
   map.set(vars, "row", row)
@@ -1046,6 +1042,16 @@ function M.action(d, action, ev)
   elseif action == "focus_next" or action == "focus_prev" then
     local step = math.max(1, ev.detail.count or 0)
     require("dbdash.events").focus_move(d, action == "focus_next" and step or -step)
+  elseif action == "toggle_section" then -- <CR> on a group's summary
+    local s = ev.target
+    while s and s.tag ~= "section" do
+      s = s.parent
+    end
+    if not s then
+      return notifier.warn("not on a group")
+    end
+    require("dbdash.dashboard.sections").toggle(d, s.id)
+    require("dbdash.view.dashboard").redraw(d)
   elseif action == "press" then -- a button (a form's, a title line's: render/buttons.lua)
     local b = ev.target
     while b and b.tag ~= "button" do

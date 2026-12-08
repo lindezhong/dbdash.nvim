@@ -356,13 +356,8 @@ end
 ---  run: the run whose `args` mapping this is; set_arg: {% set args.x = v %}
 function M.render_text(d, text, line, o)
   local metadata = require("dbdash.metadata")
-  local map = require("dbdash.util.map")
   local R = require("dbdash.template.runtime")
-  local args_map = map.new()
-  for _, spec in ipairs(o.specs) do
-    local v = o.values[spec.name]
-    map.set(args_map, spec.name, type(v) == "table" and R.from_lua(v) or v)
-  end
+  local args_map = require("dbdash.args").template_map(o.specs, o.values)
   if o.run then
     table.insert(o.run.maps, args_map)
   end

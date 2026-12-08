@@ -353,7 +353,8 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   K   show the description (|:DbDashDescribe|)
   gh  show the tooltip (the `title`) of the element under the cursor: a
       table row's cells whole, a text line whole; moving closes it
-  <CR>  on a button (|dbdash-buttons|, a form's): press it
+  <CR>  on a button (|dbdash-buttons|, a form's): press it; on a group's
+        title line (|dbdash-groups|): open or close it
   <Tab>    the next panel         <S-Tab>  the previous one
 
 The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
@@ -635,6 +636,30 @@ a panel for its arguments (|dbdash-arguments|) and for style sheets
 (`#orders`). In the dashboard, `s` and |:DbDashStyle| act on the panel under
 the cursor (or ask which one); `r` refreshes all panels.
 
+                                                          *dbdash-groups*
+A group in `panels` holds panels (and groups) under a title line that
+opens and closes, as HTML's <details>: >yaml
+  panels:
+    - query: { sql: "SELECT ..." }
+    - group: details          # its id (section#details)
+      title: Details          # its title line: ▾ Details, ▸ when closed
+      collapsed: true         # closed at first
+      hidden: "{{ not args.debug }}"
+      panels:
+        - query: { sql: "SELECT ..." }
+        - query: { sql: "SELECT ..." }
+          hidden: "{{ args.region == 'EU' }}"
+<
+`<CR>` on a group's title line opens or closes it. A group is a row of the
+dashboard's grid (`section { grid-column: "1 / -1" }`) with its panels in
+a grid of its own, the dashboard's columns by default
+(`section { grid-template-columns: inherit }`). `hidden` (a group's or a
+panel's) is a template over the arguments, evaluated again when they
+change: true hides it. A panel in a closed or hidden group, or hidden
+itself, does not query and is not drawn; one that never ran queries when
+it comes into view. Elements: `section#<id>` (`[open]`, `[hidden]`) >
+`summary`, its panels and groups; `[hidden] { display: none }`.
+
                                                          *dbdash-buttons*
 `show.buttons` puts buttons on a panel's title line, after its title and
 `ⓘ` (any chart's): >yaml
@@ -695,8 +720,9 @@ row and column, or in order into the next free cells. >yaml
 <
 Container (`dashboard`): `grid-template-columns`, `grid-template-rows`,
 `grid-auto-rows`, `column-gap`, `row-gap`, `grid-template-areas`. Items
-(`panel`): `grid-area`, `grid-row` and `grid-column` (N, "span M" or
-"N / span M"), `justify-self`, `align-self`. A chart's smallest plot is
+(`panel`, `section`): `grid-area`, `grid-row` and `grid-column` (N,
+"span M", "N / span M" or, for columns, "N / -1": to the last),
+`justify-self`, `align-self`. A chart's smallest plot is
 `plot { min-height }` (default 8) and its full plot `plot { height }`
 (default 15).
 
@@ -841,6 +867,8 @@ Elements                                                 *dbdash-css-elements*
     panel            a grid item; classes: its chart type; id: its `id`
       panel-title    the panel's title line (|dbdash-panels|); subtitle
       panel-buttons  > button[op][action]: its buttons (|dbdash-buttons|)
+    section          a group (|dbdash-groups|); [open], [hidden]
+      summary        its title line; then its panels and groups
       description-icon, error, countdown
       args           the argument line: arg-name (.local for a panel's
                      own), arg-value
@@ -971,7 +999,10 @@ properties). A sheet may set one and read it in any property with
     chart: { --accent: DiagnosticWarn }       # inherited by its parts
     legend: { color: var(--accent) }
     series: { color: "var(--series-color, DbDashSeries2)" }
-<A custom property nobody registers is inherited and kept as written. A chart
+<Any property may be `inherit` (its parent element's value) or `initial`
+(its initial value), as CSS's keywords.
+
+A custom property nobody registers is inherited and kept as written. A chart
 type registers its own (CSS's @property): how its value is written, whether
 it inherits, its initial value; a value that does not parse is an error with
 its line, and a var() that gives one is as if unset. The built-in types':

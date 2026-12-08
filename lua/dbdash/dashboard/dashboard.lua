@@ -29,6 +29,8 @@ local M = {}
 ---@field events dbdash.Emitter what the dashboard and its panels tell
 ---@field doc dbdash.dom.Document its document (dashboard/document.lua)
 ---@field header_node dbdash.dom.Node
+---@field section_nodes table<string, dbdash.dom.Node> its groups' elements by id
+---@field open table<string, boolean> which groups are open (view state: dashboard/sections)
 ---@field clock dbdash.Clock the panels' ticks and the top-level interval's (dashboard/timer.lua)
 ---@field paused boolean? hidden
 ---@field gnext_at integer? loop time (ms) of the next top-level tick
@@ -73,6 +75,8 @@ function M.new(path, cfg, state)
   d.clock = require("dbdash.dashboard.timer").new(d)
   d.events:on("dashboard:args", function()
     d.clock:start()
+    -- what is hidden, before the panels restart (dashboard/sections.lua)
+    require("dbdash.dashboard.sections").update(d)
   end)
   for i, pc in ipairs(cfg.panels) do
     d.panels[i] = Panel.new(d, i, pc)
@@ -95,6 +99,7 @@ function M.new(path, cfg, state)
     end
   end)
   require("dbdash.dashboard.document").dashboard(d) -- d.doc
+  require("dbdash.dashboard.sections").update(d) -- groups open, panels hidden
   -- a result is recorded, kept and checked before it is committed
   require("dbdash.dashboard.history").attach(d)
   require("dbdash.dashboard.track").attach(d)
