@@ -64,6 +64,24 @@ panels:
       interval: 10s
 
   - query:
+      sql: |
+        IF OBJECT_ID('dbo.dbdash_notes') IS NULL
+          CREATE TABLE dbo.dbdash_notes (id INT PRIMARY KEY, body NVARCHAR(200), done BIT);
+        IF NOT EXISTS (SELECT 1 FROM dbo.dbdash_notes)
+          INSERT INTO dbo.dbdash_notes VALUES (1, N'first note', 0);
+        SELECT id, body, done FROM dbo.dbdash_notes ORDER BY id
+    # writes: sp_executesql with @P1, @P2 ... bound, the changes in one transaction
+    edit: { table: dbo.dbdash_notes, key: id, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing (edit: e, o, dd, then <C-s>)"
+      description: |
+        A table made on first use, edited in place: `e` a cell, `o` a new row, `dd` deletes;
+        `<C-s>` shows the statements and writes them in one transaction (values bound by
+        `sp_executesql`). An empty table gets its first note again.
+      interval: 1h
+
+  - query:
       sql: SELECT @@VERSION AS version
     show:
       type: text

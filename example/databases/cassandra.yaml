@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # Cassandra (:help dbdash-databases). Runs against `make it-up` (port 19042, user and
-# password cassandra; it takes a minute to start). The query is CQL; these read the
-# system keyspaces, so nothing has to be created. For your own cluster:
+# password cassandra; it takes a minute to start). The query is CQL; most read the
+# system keyspaces, the last makes a keyspace of its own to write to. For your own cluster:
 #   cassandra://user:pass@host:9042/keyspace?consistency=LOCAL_QUORUM  (cql:// too)
 
 title: "Cassandra"
@@ -57,5 +57,30 @@ panels:
       x_column: keyspace
       y_column: tables
       interval: 1m
+    style:
+      panel: { grid-column: span 2 }
+
+  - query:
+      sql: |
+        {% lua %}
+          -- made on first use (Lua: the config asks for trust); one note when it is empty
+          dbdash.exec("CREATE KEYSPACE IF NOT EXISTS dbdash_demo WITH replication = "
+            .. "{'class': 'SimpleStrategy', 'replication_factor': 1}")
+          dbdash.exec("CREATE TABLE IF NOT EXISTS dbdash_demo.notes (id int PRIMARY KEY, body text)")
+          if #dbdash.exec("SELECT id FROM dbdash_demo.notes LIMIT 1").rows == 0 then
+            dbdash.insert("dbdash_demo.notes", { id = 1, body = "first note" })
+          end
+        {% endlua %}
+        SELECT id, body FROM dbdash_demo.notes
+    edit: { table: dbdash_demo.notes, key: id, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing (edit: e, o, dd, then <C-s>)"
+      description: |
+        A keyspace and table made on first use, edited in place: `e` a cell, `o` a new row,
+        `dd` deletes; `<C-s>` writes. Values are bound to the prepared statement's markers;
+        each write is a lightweight transaction (`IF NOT EXISTS`, `IF` the values read), so
+        a row changed since it was read is a conflict. No transactions: each stands alone.
+      interval: 1h
     style:
       panel: { grid-column: span 2 }

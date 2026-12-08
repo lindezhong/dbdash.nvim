@@ -5,6 +5,7 @@
 # redis-cli; replies become rows (INFO as section / key / value, HGETALL as field / value,
 # lists and sets one value per row, ...). For your own server: redis://[user]:pass@host:6379/0,
 # rediss:// for TLS.
+# The last panel writes a hash: HSET and HDEL, the values more arguments of the command.
 
 title: "Redis"
 description: |
@@ -66,3 +67,23 @@ panels:
       description: |
         `CONFIG GET maxmemory*` over TLS (`rediss://`, port 16380).
       interval: 1m
+
+  - query:
+      sql: |
+        {% lua %}
+          -- one field when the hash is empty (Lua: the config asks for trust)
+          if (dbdash.exec("EXISTS dbdash_demo").rows[1] or {})[1] == 0 then
+            dbdash.exec("HSET dbdash_demo", { "greeting", "hello" })
+          end
+        {% endlua %}
+        HGETALL dbdash_demo
+    # a table named as a key is that hash (columns field and value); "*" would be the string keys
+    edit: { table: dbdash_demo, key: field, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing a hash (edit: e, o, dd, then <C-s>)"
+      description: |
+        The hash `dbdash_demo`, edited in place: `e` a value, `o` a new field, `dd` deletes;
+        `<C-s>` writes them (a script checks the value read and writes at once; Redis has no
+        transactions across the changes).
+      interval: 1h

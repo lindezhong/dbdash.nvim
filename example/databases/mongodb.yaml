@@ -6,7 +6,8 @@
 #   {"collection": ..., "operation": "find" | "aggregate" | "count" | "distinct" | "command",
 #    "filter", "projection", "sort", "limit", "pipeline", "field", "command", "flatten"}
 # "aggregate" without a collection runs on the database ($documents, $currentOp). Nested
-# documents become columns with "flatten": n levels (a.b).
+# documents become columns with "flatten": n levels (a.b). The last panel writes: insertOne,
+# updateOne ($set), deleteOne, in a transaction on the replica set.
 
 title: "MongoDB"
 description: |
@@ -94,3 +95,25 @@ panels:
       description: |
         `$currentOp` lists what the server is running now (this query included).
       interval: 10s
+
+  - database:
+      url: "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/dbdash_demo?authSource=admin&readPreference=nearest"
+    query:
+      sql: |
+        {% lua %}
+          -- one note when the collection is empty (Lua: the config asks for trust)
+          local one = dbdash.exec('{"collection": "notes", "operation": "find", "limit": 1}')
+          if not one or #one.rows == 0 then -- (no documents: no columns, no result set)
+            dbdash.insert("notes", { id = 1, body = "first note" })
+          end
+        {% endlua %}
+        {"collection": "notes", "operation": "find", "projection": {"_id": 0}, "sort": {"id": 1}}
+    edit: { table: notes, key: id, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing (edit: e, o, dd, then <C-s>)"
+      description: |
+        The `notes` collection of `dbdash_demo`, edited in place: `e` a field, `o` a new
+        document, `dd` deletes; `<C-s>` writes them (`insertOne`, `updateOne` with `$set`,
+        `deleteOne`, found by `id` and the values read) in one transaction.
+      interval: 1h
