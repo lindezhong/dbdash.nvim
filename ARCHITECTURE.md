@@ -754,7 +754,7 @@ to it, its own, then bubble listeners back up to the root): the listeners of the
 run it, and may stop it. An action is a name: a chart type's (`actions` in its init.lua:
 table edit, delete_row, next_page; form submit; ...) or a global one (`css/keys.lua`
 GLOBAL: refresh, describe, export, tooltip, focus_next, focus_prev, press: `<CR>` on any
-`button`, ...); or a table: `{
+`button`, edit: `e`, a note where no chart that edits takes it first, ...); or a table: `{
 set = {...} }` sets arguments (a drilldown), `{ open = file, args = {...} }` opens a
 dashboard, `{ url = ... }` opens a URL; their values are templates over the node
 (`node.value`, `node.attrs`, `row`). The event carries the target, the action, the count,

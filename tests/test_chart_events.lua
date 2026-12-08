@@ -418,4 +418,32 @@ T["text: ]e [e jump between errors, gl the lowest level, gd repeated lines"] = f
   eq(text():find("DEBUG x  ×2", 1, true) ~= nil, true)
 end
 
+T["e edits where something edits (a table's cell, a form's field), elsewhere a note"] = function()
+  local d = start({
+    "panels:",
+    "  - query: { sql: \"SELECT 'a' AS k, 1 AS v\" }",
+    "  - query: { sql: \"SELECT 'a' AS k, 1 AS v\" }",
+    "    show: { type: bar, x_column: k, y_column: v }",
+  }, "edit_note")
+  local notes = {}
+  local orig = vim.notify
+  vim.notify = function(msg)
+    notes[#notes + 1] = msg
+  end
+  local exported = false
+  local ui = vim.ui
+  vim.ui = setmetatable({
+    select = function()
+      exported = true
+    end,
+  }, { __index = ui })
+  press(d, region(d, "cell"), "e") -- a table without edit: its own note
+  press(d, region(d, "bar"), "e") -- a chart that does not edit: the dashboard's
+  vim.notify, vim.ui = orig, ui
+  eq(exported, false)
+  eq(#notes, 2)
+  eq(notes[1]:find("cannot change", 1, true) ~= nil, true)
+  eq(notes[2]:find("nothing to edit here", 1, true) ~= nil, true)
+end
+
 return T

@@ -35,7 +35,9 @@ M.GLOBAL = {
   refresh = { "r", "Refresh now" },
   reset = { "R", "Reset arguments to defaults" },
   show_sql = { "s", "Show the rendered query" },
-  export = { "e", "Export the result" },
+  export = { "ge", "Export the result" },
+  -- (e edits: a table's cell, a form's field; their charts take it first, elsewhere a note)
+  edit = { "e", "Edit the value under the cursor" },
   describe = { "K", "Show the description" },
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },

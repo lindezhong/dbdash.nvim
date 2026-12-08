@@ -288,7 +288,7 @@ Example: `example/dashboards/hidden.yaml`.
     Export the result of the current dashboard (with panels: the one under the
     cursor, or pick one) as `csv`, `tsv`, `json` or `markdown`; without
     {format} pick one. Without {file} the text goes into the unnamed register,
-    or the one given before the command (`"x:DbDashExport csv`, `"xe`). An
+    or the one given before the command (`"x:DbDashExport csv`, `"xge`). An
     existing {file} is only overwritten with [!]. The whole result (after
     `query.transform`) is exported (not the truncated cells): NULL is empty in
     csv, tsv and markdown and `null` in json; binary values are `\x` hex.
@@ -349,8 +349,10 @@ Dashboard buffer (the global actions, on the `dashboard` element):
 
   a   modify an argument          A   show arguments
   r   refresh now                 R   reset arguments
-  s   show the rendered query     e   export the result
+  s   show the rendered query     ge  export the result
   K   show the description (|:DbDashDescribe|)
+  e   edit the value under the cursor: a table's cell (|dbdash-table-edit|),
+      a form's field (|dbdash-chart-form|); elsewhere a note says so
   gh  show the tooltip (the `title`) of the element under the cursor: a
       table row's cells whole, a text line whole, a chart's point or bar
       (its series, x or category, value); moving closes it
@@ -381,12 +383,12 @@ panel only). >lua
   } })
 <
 An action is a name (the global ones above: modify, show_args, refresh,
-reset, show_sql, export, describe, tooltip, copy, toggle_series,
+reset, show_sql, export, edit, describe, tooltip, copy, toggle_series,
 focus_next, focus_prev; a
 dialog's: close, yank, press, submit (a form's, `<C-s>`); or one of a chart
 type's), a link (below) or `false`: there the key is Vim's own again, and
 a key that every sheet turns off is not mapped. A count and a register go
-to the action ("xe exports to register x). A panel that is writing takes
+to the action ("xge exports to register x). A panel that is writing takes
 no keys.
 
                                                                *dbdash-links*
@@ -3325,8 +3327,8 @@ fields bound to them), reset; or a link: `set`, `open`, `url`
 shows the statement in a dialog first, `message` the status after it,
 `returning: { id: args.id }` sets arguments from what an insert returns.
 
-Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` on a
-field edits it (a dialog: the value on a line, `\n` a newline; an option
+Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` (or `e`)
+on a field edits it (a dialog: the value on a line, `\n` a newline; an option
 picked; a checkbox toggled), `<Space>` toggles a checkbox or takes the next
 option, `<CR>` on a button presses it, `<C-s>` submits (its first button
 that writes), `<C-r>` resets. A write needs the fields it writes valid (a

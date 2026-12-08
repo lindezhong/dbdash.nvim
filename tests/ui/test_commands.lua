@@ -966,7 +966,7 @@ T["export key picks a format; with panels the one under the cursor"] = function(
   child.lua([[vim.ui.select = function(items, _, cb) cb("csv") end]])
   local r = child.lua_get("require('dbdash.dashboard').list()[1].regions[2]")
   child.api.nvim_win_set_cursor(0, { r.row_s + 2, r.x + 1 })
-  child.type_keys("e")
+  child.type_keys("ge")
   local second = child.lua_get(
     "require('dbdash.export').format(require('dbdash.dashboard').list()[1].panels[2].state.result, 'csv')"
   )
