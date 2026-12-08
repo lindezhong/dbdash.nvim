@@ -4,9 +4,12 @@
 --     body          the text: lines and highlights given, or Markdown
 --     buttons       a row of them under the text
 --       button[name] focusable (tabindex 0); <CR> presses it: its action, then it closes
--- A form (`fields`) is a line per field, "label: value", in a buffer one edits; <C-s> (in
--- Normal or Insert mode, or its button "submit") gives the values to `on_submit`. A value
--- is a line: \n a newline, \\ a backslash, \N alone NULL (as COPY writes them).
+-- A form (`fields`) is a line per field in a buffer one edits: only its values are text,
+-- its labels inline virtual text before them and its buttons virtual lines under them
+-- (their keys: <C-s> submits, q closes), so nothing but a value can be changed; a change
+-- of the number of lines is taken back. <C-s> (Normal or Insert mode) or <CR> on the last
+-- field gives the values to `on_submit` (<CR> on another: the next field). A value is a
+-- line: \n a newline, \\ a backslash, \N alone NULL (as COPY writes them).
 -- Keys are key sheets (css/keys.lua): the dialog's defaults, setup's, the caller's. A key is
 -- an `action` event at the element under the cursor (events.key), as in a dashboard; the
 -- dialog's actions listen on its root, the caller's (`actions`) too. The query, argument,
@@ -113,21 +116,26 @@ function M.field_value(text)
   end))
 end
 
----The prefix of a field's line.
-local function prefix(f)
-  return (f.label or f.name) .. ": "
+---The labels of a form's fields, "label: " each, as wide as the widest.
+local function labels(fields)
+  local w = 0
+  for _, f in ipairs(fields) do
+    w = math.max(w, W.width(f.label or f.name))
+  end
+  local out = {}
+  for i, f in ipairs(fields) do
+    local l = f.label or f.name
+    out[i] = l .. ":" .. string.rep(" ", w - W.width(l) + 1)
+  end
+  return out
 end
 
----A form's values as its buffer has them (a line whose prefix was deleted: all of it).
+---A form's values as its buffer has them: a line each.
 function M.form_values(dlg)
   local lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, #dlg.fields, false)
   local out = {}
   for i, f in ipairs(dlg.fields) do
-    local line, pre = lines[i] or "", prefix(f)
-    if vim.startswith(line, pre) then
-      line = line:sub(#pre + 1)
-    end
-    out[f.name] = M.field_value(line)
+    out[f.name] = M.field_value(lines[i] or "")
   end
   return out
 end
@@ -185,13 +193,48 @@ local function buttons_line(dlg, row)
   return table.concat(parts), hl
 end
 
+-- the keys a form's buttons are pressed with (their virtual line tells them)
+local FORM_KEYS = { submit = "<C-s>", close = "q" }
+
+---A form's button as its virtual line shows it: "[ Save <C-s> ]".
+local function form_button(b)
+  local key = FORM_KEYS[b.attrs.name]
+  return "[ " .. b.attrs.label .. (key and (" " .. key) or "") .. " ]"
+end
+
+---A form's labels and buttons: virtual text (its lines are its values only).
+local function draw_form(dlg)
+  vim.api.nvim_buf_clear_namespace(dlg.buf, M.ns, 0, -1)
+  for i, l in ipairs(labels(dlg.fields)) do
+    vim.api.nvim_buf_set_extmark(dlg.buf, M.ns, i - 1, 0, {
+      virt_text = { { l, "DbDashArgName" } },
+      virt_text_pos = "inline",
+      right_gravity = false,
+    })
+  end
+  local chunks = {}
+  for i, b in ipairs(dlg.doc.root.children[2].children) do
+    chunks[#chunks + 1] = { (i > 1 and "  " or ""), "Normal" }
+    chunks[#chunks + 1] = { form_button(b), css.hl_of(b) or "DbDashMuted" }
+  end
+  if #chunks > 0 then
+    vim.api.nvim_buf_set_extmark(dlg.buf, M.ns, #dlg.fields - 1, 0, {
+      virt_lines = { { { "", "Normal" } }, chunks },
+    })
+  end
+end
+
 ---Write the dialog's lines (the text, then its buttons) and highlights.
 function M.draw(dlg)
   if dlg.closed or not vim.api.nvim_buf_is_valid(dlg.buf) then
     return
   end
-  if dlg.fields and dlg.drawn then -- a form keeps what was typed
-    dlg.lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, #dlg.fields, false)
+  if dlg.fields then -- a form: its values are the buffer's, as typed
+    if not dlg.drawn then
+      vim.api.nvim_buf_set_lines(dlg.buf, 0, -1, false, dlg.lines)
+      dlg.drawn = true
+    end
+    return draw_form(dlg)
   end
   dlg.drawn = true
   local lines = vim.list_extend({}, dlg.lines)
@@ -238,12 +281,40 @@ local function size(lines, o)
   return width, math.max(1, math.min(rows, max_h))
 end
 
+-- the open forms by buffer (M.form_fields)
+local forms = {}
+
+---The lines a dialog shows: its buffer's; a form's with its labels before its values and
+---its buttons' line under them (virtual text).
+local function shown_lines(dlg)
+  local lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false)
+  if dlg.fields then
+    local ls = labels(dlg.fields)
+    for i, l in ipairs(lines) do
+      lines[i] = (ls[i] or "") .. l
+    end
+    local shown = vim.tbl_map(form_button, dlg.doc.root.children[2].children)
+    if #shown > 0 then
+      vim.list_extend(lines, { "", table.concat(shown, "  ") })
+    end
+  end
+  return lines
+end
+
+---The fields of the form in `buf` (its lines are their values, in this order), or nil.
+---@return { name: string, label: string? }[]?
+function M.form_fields(buf)
+  local dlg = forms[buf]
+  return dlg and dlg.fields
+end
+
 ---Close a dialog.
 function M.close(dlg)
   if dlg.closed then
     return
   end
   dlg.closed = true
+  forms[dlg.buf] = nil
   if vim.api.nvim_win_is_valid(dlg.win) then
     vim.api.nvim_win_close(dlg.win, true)
   end
@@ -255,13 +326,11 @@ end
 -- each form buffer's suggestions (M.omnifunc)
 local completions = {}
 
----'omnifunc' of a form: the suggestions that start with what is typed after its label.
+---'omnifunc' of a form: the suggestions that start with what is typed (the line's value).
 function M.omnifunc(findstart, base)
   local buf = vim.api.nvim_get_current_buf()
   if findstart == 1 then
-    local line = vim.api.nvim_get_current_line()
-    local colon = line:find(": ", 1, true)
-    return colon and colon + 1 or 0
+    return 0
   end
   local out = {}
   for _, s in ipairs(completions[buf] or {}) do
@@ -279,6 +348,56 @@ local function submit(dlg)
   if dlg.on_submit then
     dlg.on_submit(values)
   end
+end
+
+---A form's keys and guards: the cursor at the end of its first value; <C-s> submits in
+---Insert mode too, <CR> goes to the next field or (on the last) submits; a change that
+---adds or deletes lines is taken back (a line per field, only values change).
+local function form_keys(dlg)
+  vim.api.nvim_win_set_cursor(dlg.win, { 1, math.max(0, #dlg.lines[1] - 1) })
+  local opts = { buffer = dlg.buf, silent = true }
+  vim.keymap.set("i", "<C-s>", function()
+    vim.cmd("stopinsert")
+    submit(dlg)
+  end, opts)
+  local function enter(insert)
+    local row = vim.api.nvim_win_get_cursor(dlg.win)[1]
+    if row >= #dlg.fields then
+      if insert then
+        vim.cmd("stopinsert")
+      end
+      return submit(dlg)
+    end
+    local next_line = vim.api.nvim_buf_get_lines(dlg.buf, row, row + 1, false)[1] or ""
+    vim.api.nvim_win_set_cursor(dlg.win, { row + 1, #next_line })
+  end
+  vim.keymap.set("n", "<CR>", function()
+    enter(false)
+  end, opts)
+  vim.keymap.set("i", "<CR>", function()
+    enter(true)
+  end, opts)
+  local good, restoring = vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), false
+  vim.api.nvim_buf_attach(dlg.buf, false, {
+    on_lines = function(_, buf)
+      if restoring or dlg.closed then
+        return dlg.closed
+      end
+      if vim.api.nvim_buf_line_count(buf) == #dlg.fields then
+        good = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
+        return
+      end
+      restoring = true
+      vim.schedule(function()
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.api.nvim_buf_set_lines(buf, 0, -1, false, good)
+          draw_form(dlg)
+          require("dbdash.view.notifier").warn("a form has a line per field: only values change")
+        end
+        restoring = false
+      end)
+    end,
+  })
 end
 
 ---The dialog's own actions, on its root: close, yank, press, submit; then the caller's.
@@ -345,11 +464,10 @@ function M.open(o)
     fields = o.fields,
     on_submit = o.on_submit,
   }
-  if o.fields then -- a form: a line per field, its label highlighted
+  if o.fields then -- a form: a line per field, its value
     dlg.lines, dlg.hl = {}, {}
     for i, f in ipairs(o.fields) do
-      dlg.lines[i] = prefix(f) .. M.field_text(f.value)
-      dlg.hl[i] = { row = i - 1, col_s = 0, col_e = #prefix(f) - 1, group = "DbDashArgName" }
+      dlg.lines[i] = M.field_text(f.value)
     end
   end
   dlg.buf = vim.api.nvim_create_buf(false, true)
@@ -358,8 +476,10 @@ function M.open(o)
     M.set_filetype(dlg.buf, o.markdown and "markdown" or o.filetype)
   end
   M.draw(dlg)
-  local lines = vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false)
-  local width, height = size(lines, o)
+  local width, height = size(shown_lines(dlg), o)
+  if dlg.fields then
+    forms[dlg.buf] = dlg
+  end
   local opt = require("dbdash.options").current.dialog
   local cursor = o.at == "cursor"
   local enter = o.enter ~= false
@@ -398,12 +518,8 @@ function M.open(o)
       end,
     })
   end
-  if o.fields and enter then -- a form: the cursor at the end of its first value
-    vim.api.nvim_win_set_cursor(dlg.win, { 1, math.max(0, #dlg.lines[1] - 1) })
-    vim.keymap.set("i", "<C-s>", function()
-      vim.cmd("stopinsert")
-      submit(dlg)
-    end, { buffer = dlg.buf, silent = true })
+  if o.fields and enter then
+    form_keys(dlg)
   end
   -- the first button is focused, the cursor on it (not in a form: on its first field)
   local first = not o.fields and dlg.doc.root.children[2].children[1]

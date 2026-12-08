@@ -423,6 +423,15 @@ size and border are `dialog` in |dbdash-setup|. >lua
   })
 <
 
+A dialog that asks for values (editing a cell, a row added, a form's
+field) has a line per field, and its lines are the values
+only: each field's label is drawn before its line and the buttons under
+the last one ("[ Save <C-s> ]  [ Cancel q ]"), neither of them text, so
+editing changes nothing but values. <CR> (Normal or Insert mode) goes to
+the next field and on the last one submits (one field: at once), as does
+<C-s>; `q` closes. A change that adds or deletes lines is taken back.
+<C-x><C-o> in Insert mode completes a value from its suggestions.
+
 Sidebar (`sidebar.keys`: select, stop, refresh, close):
 
   <CR>  on a file: open or start its dashboard beside the sidebar;
@@ -3248,8 +3257,8 @@ A table whose panel has `edit` with a `key` and a `table` or a `handler`
 (|dbdash-write|) is edited where it is. `e` on a cell opens its value in a
 form, `o` a form with a field per column (a row added; `edit.insert`),
 `dd` deletes the row under the cursor (`edit.delete`). A form is a line
-per field, `column: value`, edited as text; `<C-s>` (Normal or Insert
-mode) keeps it, `q` drops it. In a value `\N` alone is NULL (in a new
+per field, its value (|dbdash-dialog|); `<C-s>` (Normal or Insert mode)
+keeps it, `q` drops it. In a value `\N` alone is NULL (in a new
 row: not given, the column's default), `\n` a newline, `\\` a backslash;
 a number or boolean column reads its type from the text.
 
@@ -3337,7 +3346,7 @@ values; with `edit.handler` the handler's code, then the changes it gets),
 `returning: { id: args.id }` sets arguments from what an insert returns.
 
 Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` (or `e`)
-on a field edits it (a dialog: the value on a line, `\n` a newline; an option
+on a field edits it (a dialog: the value a line, `\n` a newline; an option
 picked; a checkbox toggled), `<Space>` toggles a checkbox or takes the next
 option, `<CR>` on a button presses it, `<C-s>` submits (its first button
 that writes), `<C-r>` resets. A write needs the fields it writes valid (a

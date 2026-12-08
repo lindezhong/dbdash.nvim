@@ -814,7 +814,8 @@ a page turn).
 
 A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
 cells changed, rows added and deleted; its show gets them (`show.edits`), so its content
-marks them like any other class. `e` and `o` open a dialog form (a line per field), `dd`
+marks them like any other class. `e` and `o` open a dialog form (a line per field: its value; labels and buttons are
+virtual text, so only values change), `dd`
 marks a row; each change is staged, then written at once (`edit.autocommit`, the default)
 or when `<C-s>` commits what is staged (autocommit false: the table is `[staging]`, its
 keys `u` and `<C-s>` apply). A staged row keeps what was read of it (its key, its

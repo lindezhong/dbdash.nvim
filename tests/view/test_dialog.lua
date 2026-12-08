@@ -172,4 +172,65 @@ T["gh: a text line's tooltip is the whole line; none where no element has a titl
   eq(#floats(), 0)
 end
 
+T["a form: its values are its lines, labels and buttons virtual text; <CR> next, then submit"] = function()
+  local got
+  local dlg = dialog.open({
+    title = "Edit",
+    fields = { { name = "name", value = "pear" }, { name = "qty", label = "Quantity", value = 5 } },
+    buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
+    on_submit = function(v)
+      got = v
+    end,
+  })
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "pear", "5" })
+  local marks = vim.api.nvim_buf_get_extmarks(dlg.buf, dialog.ns, 0, -1, { details = true })
+  local texts = {}
+  for _, m in ipairs(marks) do
+    if m[4].virt_text then
+      texts[#texts + 1] = m[4].virt_text[1][1]
+    elseif m[4].virt_lines then
+      local line = {}
+      for _, c in ipairs(m[4].virt_lines[2]) do
+        line[#line + 1] = c[1]
+      end
+      texts[#texts + 1] = table.concat(line)
+    end
+  end
+  eq(texts, { "name:     ", "Quantity: ", "[ Save <C-s> ]  [ Cancel q ]" })
+  eq(vim.api.nvim_win_get_height(dlg.win), 4) -- (the fields, a blank, the buttons)
+  -- <CR> on the first field: the next one; on the last: submitted
+  vim.api.nvim_win_set_cursor(dlg.win, { 1, 0 })
+  vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
+  eq(vim.api.nvim_win_get_cursor(dlg.win)[1], 2)
+  vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
+  eq(got, { name = "pear", qty = "5" })
+  eq(dlg.closed, true)
+end
+
+T["a form: a change of its number of lines is taken back; one field: <CR> submits"] = function()
+  local got
+  local dlg = dialog.open({
+    fields = { { name = "due", value = "2026-12-10" } },
+    buttons = { { name = "submit", label = "OK" }, { name = "close", label = "Cancel" } },
+    on_submit = function(v)
+      got = v
+    end,
+  })
+  local notes = {}
+  local orig = vim.notify
+  vim.notify = function(m)
+    notes[#notes + 1] = m
+  end
+  vim.api.nvim_feedkeys("oextra" .. vim.keycode("<Esc>"), "xt", false)
+  vim.wait(200, function()
+    return #vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false) == 1
+  end, 10)
+  vim.notify = orig
+  eq(vim.api.nvim_buf_get_lines(dlg.buf, 0, -1, false), { "2026-12-10" })
+  eq(#notes, 1)
+  -- Insert mode's <CR> on the only field submits what is typed
+  vim.api.nvim_feedkeys("A-01" .. vim.keycode("<CR>"), "xt", false)
+  eq(got, { due = "2026-12-10-01" })
+end
+
 return T

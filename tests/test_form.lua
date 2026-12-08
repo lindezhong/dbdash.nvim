@@ -113,9 +113,7 @@ end
 local function fill(d, name, text)
   goto_node(d, "field", named(name))
   keys("<CR>")
-  local line = vim.api.nvim_buf_get_lines(0, 0, 1, false)[1]
-  local label = line:match("^([^:]+): ")
-  vim.api.nvim_buf_set_lines(0, 0, 1, false, { label .. ": " .. text })
+  vim.api.nvim_buf_set_lines(0, 0, 1, false, { text }) -- (its value: the line)
   keys("<C-s>")
   settled(d)
 end

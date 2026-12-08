@@ -102,11 +102,10 @@ end
 
 ---Set a form's field (its line) and submit it.
 local function submit(fields)
-  local lines = form()
-  for i, l in ipairs(lines) do
-    local label = l:match("^([^:]+): ")
-    if label and fields[label] then
-      vim.api.nvim_buf_set_lines(0, i - 1, i, false, { label .. ": " .. fields[label] })
+  local buf = vim.api.nvim_get_current_buf()
+  for i, f in ipairs(assert(require("dbdash.view.dialog").form_fields(buf))) do
+    if fields[f.name] then
+      vim.api.nvim_buf_set_lines(buf, i - 1, i, false, { fields[f.name] })
     end
   end
   keys("<C-s>")
@@ -159,7 +158,7 @@ T["each change is written at once (autocommit); a failed one shows on its row"] 
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
   keys("e")
-  eq(form()[1], "name: pear")
+  eq(form()[1], "pear")
   local before = p.state.run
   submit({ name = "quince" })
   written(d, before)
@@ -207,7 +206,7 @@ T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one tr
   eq(p.edits.deleted["3"], true)
   -- o: a form, a field per column; \N not given
   keys("o")
-  eq(vim.list_slice(form(), 1, 3), { "id: \\N", "name: \\N", "qty: \\N" })
+  eq(vim.list_slice(form(), 1, 3), { "\\N", "\\N", "\\N" })
   submit({ name = "fig", qty = "7" })
   settled(d)
   eq(p.edits.new[1].values, { id = vim.NIL, name = "fig", qty = 7 })
@@ -307,7 +306,7 @@ T["record: a row down the panel, its values cells (e edits one), its names heade
   goto_node(d, "cell", "pear")
   eq(require("dbdash.events").at_cursor(d).text, "pear")
   keys("e")
-  eq(form()[1], "name: pear")
+  eq(form()[1], "pear")
   local before = d.panels[1].state.run
   submit({ name = "quince" })
   written(d, before)
