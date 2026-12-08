@@ -5,13 +5,17 @@
 # cell filters its column by its value, / on a header asks for a column's filter, F empties
 # them; s on a header sorts the rows shown. The count runs with the query when a filter
 # changes, not on a page turn. Rows changed since the last refresh are .changed (gh: the
-# value they had).
-# Try: :DbDashStart table_paging.yaml, ]p, f on "paid", F, s on "total".
+# value they had). A page is longer than a window: scrolled down, the header stays on the
+# winbar (the sticky header).
+# Try: :DbDashStart table_paging.yaml, ]p, f on "paid", F, s on "total"; scroll down.
 
 title: "Orders"
 description: |
-  237 orders, 10 a page: `]p` / `[p` turn pages, `f` on a status shows only that status,
-  `/` on the status header asks for one, `F` shows all again, `s` on a header sorts.
+  237 orders, 40 a page: `]p` / `[p` turn pages (the line under the table: "page 1 of
+  6 (237 rows)"), `f` on a status shows only that status (the count and pages follow),
+  `/` on the status header asks for one, `F` shows all again, `s` on a header sorts the
+  page. Scroll down: the header stays on the window's top line (the winbar) while the
+  cursor is in it.
 
 database:
   url: "sqlite:///:memory:"
@@ -33,15 +37,17 @@ panels:
         {% if args.status %} AND status = '{{ args.status }}'{% endif %}
         {% if args.region %} AND region = '{{ args.region }}'{% endif %}
         ORDER BY id
-        LIMIT 10 OFFSET {{ (args.page - 1) * 10 }}
+        LIMIT 40 OFFSET {{ (args.page - 1) * 40 }}
     edit:
       key: id # rows are the same row by their id (.changed)
     show:
       title: "Orders"
-      description: "Ten a page; filter by status or region."
+      description: |
+        Forty a page: `]p` / `[p` turn pages; `f` on a status or a region filters by it, `F`
+        shows all; scroll down and the header stays on the winbar.
       paging:
         page: args.page
-        size: 10
+        size: 40
         count: |
           WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237)
           SELECT count(*) FROM n
