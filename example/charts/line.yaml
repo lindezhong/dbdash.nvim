@@ -297,7 +297,7 @@ panels:
       sql: |
         WITH RECURSIVE h(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM h WHERE i < 47)
         SELECT * FROM (
-          SELECT strftime('%Y-%m-%d %H:%M', 'now', 'localtime', '-' || (47 - i) * 30 || ' minutes')
+          SELECT strftime('%Y-%m-%d %H:%M', 'now', 'localtime', '-' || ((47 - i) * 30) || ' minutes')
                    AS ts, 100 + abs(random() % 80) AS p50, 300 + abs(random() % 200) AS p99
           FROM h)
         WHERE 1 = 1

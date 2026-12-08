@@ -86,6 +86,12 @@ local function run_example(f)
         error(f .. ": " .. out.lines[hl.row + 1])
       end
     end
+    -- a chart that draws nothing is an example's mistake (a query giving NULLs: the
+    -- precedence of SQLite's || over *, a time column that does not parse)
+    local text = table.concat(out.lines, "\n")
+    if text:find("(no data to plot)", 1, true) then
+      error(("%s: panel %s draws nothing:\n%s"):format(f, p.cfg.id or p.index, text))
+    end
     ::continue::
   end
 end
