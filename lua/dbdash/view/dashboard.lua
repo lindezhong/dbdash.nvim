@@ -308,17 +308,9 @@ local function stop_countdowns(d)
   end
 end
 
----Show a created dashboard: its buffer, the frames of its document, its key actions.
-local function attach(d, o)
-  d.buf = buffer.create(d.path, o.buf)
-  -- Deleting the buffer (:bdelete, :bwipeout) stops the dashboard.
-  vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
-    buffer = d.buf,
-    once = true,
-    callback = function()
-      require("dbdash.dashboard").stop(d.path, { keep_buffer = true })
-    end,
-  })
+---The view of a dashboard's document: its frames, its global actions, its keys (again
+---when its panels are made again: dashboard:rebuilt).
+local function attach_doc(d)
   -- a change of the document asks for a frame
   d.doc.on_update = function()
     M.request_render(d)
@@ -333,6 +325,26 @@ local function attach(d, o)
     end
   end)
   buffer.apply_keys(d.buf, d)
+end
+
+---Show a created dashboard: its buffer, the frames of its document, its key actions.
+local function attach(d, o)
+  d.buf = buffer.create(d.path, o.buf)
+  -- Deleting the buffer (:bdelete, :bwipeout) stops the dashboard.
+  vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
+    buffer = d.buf,
+    once = true,
+    callback = function()
+      require("dbdash.dashboard").stop(d.path, { keep_buffer = true })
+    end,
+  })
+  attach_doc(d)
+  d.events:on("dashboard:rebuilt", function()
+    if vim.api.nvim_buf_is_valid(d.buf) then
+      attach_doc(d)
+      M.redraw(d)
+    end
+  end)
   require("dbdash.view.sticky").attach(d) -- a table's header in the winbar when scrolled
   if not o.no_show then
     show_in(d.buf, o.win, o.open)

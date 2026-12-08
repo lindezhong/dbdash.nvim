@@ -94,6 +94,10 @@ local nn = require("dbdash.util.null").nn
 ---@field accesskey string? a key that focuses it
 ---@field hidden (string|boolean)? a template over its arguments: true hides it
 ---@field section string? the group it is in
+---@field repeat string? an argument: a copy of the panel per value (dashboard/repeat.lua)
+---@field template dbdash.PanelConfig? a copy's: the panel it copies
+---@field config_index integer? a dashboard's panel: the index of the config's it is of
+---@field repeat_value any a copy's value of the argument
 
 ---Parse a duration such as 30, "30s", "5m", "1h", "500ms" into milliseconds.
 M.parse_duration = require("dbdash.util.duration").parse
@@ -262,6 +266,7 @@ local function panel(ctx, cfg, st, raw, prefix, section)
     tabindex = listed and ctx:expect(prefix .. "tabindex", raw.tabindex, "integer", true) or nil,
     accesskey = listed and accesskey(ctx, raw.accesskey, prefix, st.keys) or nil,
     hidden = listed and hidden(ctx, raw.hidden, prefix .. "hidden") or nil,
+    ["repeat"] = listed and ctx:expect(prefix .. "repeat", raw["repeat"], "string", true) or nil,
     section = section,
     prefix = prefix,
     raw = {

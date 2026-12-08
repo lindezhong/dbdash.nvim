@@ -30,6 +30,7 @@ local M = {}
 ---@field doc dbdash.dom.Document its document (dashboard/document.lua)
 ---@field header_node dbdash.dom.Node
 ---@field section_nodes table<string, dbdash.dom.Node> its groups' elements by id
+---@field panels_key string? what its panels were made for (Dashboard:sync_panels)
 ---@field open table<string, boolean> which groups are open (view state: dashboard/sections)
 ---@field clock dbdash.Clock the panels' ticks and the top-level interval's (dashboard/timer.lua)
 ---@field paused boolean? hidden
@@ -74,13 +75,17 @@ function M.new(path, cfg, state)
   -- the listeners in order: the clock restarts first when the arguments change
   d.clock = require("dbdash.dashboard.timer").new(d)
   d.events:on("dashboard:args", function()
-    d.clock:start()
+    -- repeated panels: their copies follow the values (dashboard/repeat.lua)
+    local rebuilt = d:sync_panels()
     -- what is hidden, before the panels restart (dashboard/sections.lua)
     require("dbdash.dashboard.sections").update(d)
+    d.clock:start()
+    if rebuilt and d.state.running then -- (new panels: not listening to this change yet)
+      for _, p in ipairs(d.panels) do
+        p:start()
+      end
+    end
   end)
-  for i, pc in ipairs(cfg.panels) do
-    d.panels[i] = Panel.new(d, i, pc)
-  end
   d.state = {
     path = path,
     title = cfg.title,
@@ -89,9 +94,7 @@ function M.new(path, cfg, state)
     fetching = "none",
     panels = {},
   }
-  for _, p in ipairs(d.panels) do
-    d.state.panels[p.state.id] = p.state
-  end
+  d:sync_panels()
   -- the sum follows its panels
   d.events:on("panel:state", function(_, _, changed)
     if changed.fetching then
@@ -106,6 +109,43 @@ function M.new(path, cfg, state)
   require("dbdash.dashboard.thresholds").attach(d)
   require("dbdash.dashboard.commit").attach(d)
   return d
+end
+
+---The panels as the arguments make them (dashboard/repeat.lua: a repeated panel's copies):
+---when they differ from those it has, its panels are made again (each keeping its view
+---state by id), and so is its document (dashboard:rebuilt: the view takes it). True when
+---they were made again.
+---@return boolean
+function Dashboard:sync_panels()
+  local R = require("dbdash.dashboard.repeat")
+  local list = R.expand(self.cfg, self.arg_state)
+  local key = R.key(list)
+  if key == self.panels_key then
+    return false
+  end
+  self.panels_key = key
+  local old = {}
+  for _, p in ipairs(self.panels) do
+    old[p.cfg.id] = p
+    p:dispose()
+  end
+  self.panels, self.state.panels = {}, {}
+  for i, pc in ipairs(list) do
+    local p = Panel.new(self, i, pc)
+    local was = old[pc.id]
+    if was then -- (its sort, its form's values, its staged edits)
+      p.style, p.edits = was.style, was.edits
+    end
+    self.panels[i] = p
+    self.state.panels[p.state.id] = p.state
+  end
+  if self.doc then -- (not the first time)
+    require("dbdash.dashboard.document").dashboard(self)
+    require("dbdash.dashboard.sections").update(self)
+    self:commit()
+    self.events:emit("dashboard:rebuilt", self)
+  end
+  return true
 end
 
 ---Commit everything into the document (a changed style: :DbDashStyle).

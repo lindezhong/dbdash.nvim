@@ -1046,6 +1046,13 @@ configs (|dbdash-examples|). Every field has a tag:
           type: [string, boolean]
           description: "A template over args: true hides it (no queries)."
 <
+                                            *dbdash-schema-panel.repeat* >yaml
+        repeat:
+          type: string
+          description: >-
+            An argument: a copy of the panel per value (a list's items), each
+            seeing its value as args.<name>, ids <id>_1, <id>_2, ...
+<
                                           *dbdash-schema-panel.tabindex* >yaml
         tabindex:
           type: integer

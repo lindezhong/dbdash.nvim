@@ -106,6 +106,7 @@ function M.create(path, cfg, state, restored)
   local d = require("dbdash.dashboard.dashboard").new(path, cfg, state)
   if restored then
     d:apply_args(restored, true)
+    d:sync_panels() -- (a repeated panel's copies: the restored values')
   end
   M.dashboards[path] = d
   events:emit("dashboard:started", d)

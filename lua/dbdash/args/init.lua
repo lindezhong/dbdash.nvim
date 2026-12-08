@@ -374,7 +374,11 @@ end
 ---@param panel dbdash.PanelConfig
 ---@param state dbdash.ArgState
 function M.resolve_panel(panel, state)
-  return M.resolve(panel.visible_args, state)
+  local values = M.resolve(panel.visible_args, state)
+  if panel.template then -- a copy of a repeated panel: its own value (dashboard/repeat.lua)
+    values[panel["repeat"]] = panel.repeat_value
+  end
+  return values
 end
 
 ---Required arguments that still have no value.

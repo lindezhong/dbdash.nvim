@@ -8,6 +8,9 @@
 #   with the dashboard's columns (UA: section { grid-template-columns: inherit }).
 # - `hidden:` (a group's or a panel's) is a template over the arguments: true hides it,
 #   and what is hidden does not query. Change `detail` (a) to see one come and go.
+# - `repeat: regions` makes a copy of a panel per value of the list argument `regions`,
+#   each seeing its value as args.regions (:help dbdash-repeat); set regions to EU,US,APAC
+#   and a third copy appears.
 
 title: "Groups"
 description: |
@@ -17,6 +20,7 @@ description: |
 database: { url: "sqlite:///:memory:" }
 args:
   - { name: detail, type: boolean, default: false }
+  - { name: regions, type: list, default: [EU, US] }
 
 style:
   dashboard: { grid-template-columns: 2 }
@@ -48,6 +52,13 @@ panels:
           label_column: region
           value_column: refunds
           description: "Beside it."
+  - group: per_region
+    title: Per region (a copy per value of regions)
+    panels:
+      - id: region
+        repeat: regions
+        query: { sql: "SELECT '{{ args.regions }}' AS region, 10 AS orders" }
+        show: { type: stat, title: Orders, description: "One per region." }
   - group: details
     title: Details (closed at first; its panels query when it opens)
     collapsed: true

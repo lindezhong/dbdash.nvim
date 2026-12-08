@@ -797,6 +797,11 @@ definitions:
       hidden:
         type: [string, boolean]
         description: "A template over args: true hides it (no queries)."
+      repeat:
+        type: string
+        description: >-
+          An argument: a copy of the panel per value (a list's items), each
+          seeing its value as args.<name>, ids <id>_1, <id>_2, ...
       tabindex:
         type: integer
         default: 0

@@ -57,7 +57,7 @@ function M.dashboard(d)
   for _, p in ipairs(d.panels) do
     local t = p.cfg.show.type
     -- a panel is focusable: in the <Tab> order by default (ARCHITECTURE.md#events)
-    p.node = (parent_of[p.cfg.index] or doc.root):append(dom.new("panel", {
+    p.node = (parent_of[p.cfg.config_index or p.cfg.index] or doc.root):append(dom.new("panel", {
       id = p.cfg.id,
       classes = { t },
       attrs = { tabindex = tostring(p.cfg.tabindex or 0), accesskey = p.cfg.accesskey },

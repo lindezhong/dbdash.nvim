@@ -77,6 +77,8 @@ local M = {}
 ---@field style table overrides from :DbDashStyle
 ---@field edits dbdash.Edits? a table's staged edits (dashboard/edits.lua)
 ---@field out_of_view boolean? in a closed or hidden group, or hidden (dashboard/sections)
+---@field disposed boolean? removed from its dashboard (Panel:dispose)
+---@field listeners table<string, function> what it listens to on its dashboard's events
 ---@field deferred boolean? it waits to come into view to start
 ---@field lookup_keys table<string, string>? the lookups asked last (view/lookups.lua)
 ---@field lookup_result dbdash.db.ResultSet? the result they were asked for
@@ -134,22 +136,37 @@ function M.new(d, index, cfg)
     writing = false,
     next_at = p.next_at,
   }
-  d.events:on("panel:tick", function(q)
-    if q == p then
-      p:on_tick()
-    end
-  end)
-  d.events:on("dashboard:args", function()
-    p:restart()
-  end)
-  -- hidden / shown: whether it fetches (a database) and draws
-  d.events:on("dashboard:hidden", function()
+  local function status()
     p:set(p:status())
-  end)
-  d.events:on("dashboard:shown", function()
-    p:set(p:status())
-  end)
+  end
+  p.listeners = {
+    ["panel:tick"] = function(q)
+      if q == p then
+        p:on_tick()
+      end
+    end,
+    ["dashboard:args"] = function()
+      if not p.disposed then -- (one made again by this change: dashboard/repeat.lua)
+        p:restart()
+      end
+    end,
+    -- hidden / shown: whether it fetches (a database) and draws
+    ["dashboard:hidden"] = status,
+    ["dashboard:shown"] = status,
+  }
+  for type, fn in pairs(p.listeners) do
+    d.events:on(type, fn)
+  end
   return p
+end
+
+---Removed from its dashboard (its panels made again): what runs stops, it listens no more.
+function Panel:dispose()
+  self.disposed = true
+  self:cancel("removed")
+  for type, fn in pairs(self.listeners or {}) do
+    self.d.events:off(type, fn)
+  end
 end
 
 ---Tell something on the dashboard's events (the panel first).

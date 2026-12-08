@@ -284,6 +284,19 @@ local M = {
       end
       shown_args(ctx, cfg, p)
       hidden(ctx, p.hidden, p.prefix .. "hidden")
+      if p["repeat"] then -- an argument of the panel (dashboard/repeat.lua)
+        local known = vim.tbl_map(function(s)
+          return s.name
+        end, p.visible_args)
+        if not vim.tbl_contains(known, p["repeat"]) then
+          ctx:fail(
+            p.prefix .. "repeat",
+            "unknown argument '%s' (known: %s)",
+            p["repeat"],
+            table.concat(known, ", ")
+          )
+        end
+      end
     end
     for _, id in ipairs(cfg.section_order) do
       local s = cfg.sections[id]

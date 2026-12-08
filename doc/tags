@@ -111,6 +111,7 @@ dbdash-postgres	dbdash.txt	/*dbdash-postgres*
 dbdash-push	dbdash.txt	/*dbdash-push*
 dbdash-redis	dbdash.txt	/*dbdash-redis*
 dbdash-rendering	dbdash.txt	/*dbdash-rendering*
+dbdash-repeat	dbdash.txt	/*dbdash-repeat*
 dbdash-result	dbdash.txt	/*dbdash-result*
 dbdash-runs	dbdash.txt	/*dbdash-runs*
 dbdash-schema	dbdash-schema.txt	/*dbdash-schema*
@@ -268,6 +269,7 @@ dbdash-schema-panel.hidden	dbdash-schema.txt	/*dbdash-schema-panel.hidden*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
 dbdash-schema-panel.keys	dbdash-schema.txt	/*dbdash-schema-panel.keys*
 dbdash-schema-panel.query	dbdash-schema.txt	/*dbdash-schema-panel.query*
+dbdash-schema-panel.repeat	dbdash-schema.txt	/*dbdash-schema-panel.repeat*
 dbdash-schema-panel.show	dbdash-schema.txt	/*dbdash-schema-panel.show*
 dbdash-schema-panel.style	dbdash-schema.txt	/*dbdash-schema-panel.style*
 dbdash-schema-panel.tabindex	dbdash-schema.txt	/*dbdash-schema-panel.tabindex*

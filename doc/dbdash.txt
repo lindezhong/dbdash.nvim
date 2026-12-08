@@ -660,6 +660,20 @@ itself, does not query and is not drawn; one that never ran queries when
 it comes into view. Elements: `section#<id>` (`[open]`, `[hidden]`) >
 `summary`, its panels and groups; `[hidden] { display: none }`.
 
+                                                          *dbdash-repeat*
+`repeat: <argument>` makes a copy of a panel per value of the argument (a
+list's items; one value: one copy; none: no copy), as Grafana's repeat: >yaml
+  args: [{ name: hosts, type: list, default: [web1, web2] }]
+  panels:
+    - id: cpu
+      repeat: hosts
+      query: { sql: "SELECT ... WHERE host = {{ args.hosts }}" }
+      show: { title: CPU }      # CPU · web1, CPU · web2
+<
+Each copy sees its value as `args.<argument>`, is titled "<title> ·
+<value>" and has the id `<id>_1`, `<id>_2`, ... (`#cpu_2` in style
+sheets). When the argument changes, the copies follow.
+
                                                          *dbdash-buttons*
 `show.buttons` puts buttons on a panel's title line, after its title and
 `ⓘ` (any chart's): >yaml

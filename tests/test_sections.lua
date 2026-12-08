@@ -148,6 +148,48 @@ T["groups: ids are unique among panels and groups, hidden templates compile"] = 
   )
 end
 
+T["repeat: a copy of the panel per value of the argument, made again when they change"] = function()
+  local d = start({
+    "args: [{ name: hosts, type: list, default: [alpha, beta] }]",
+    "panels:",
+    "  - id: host",
+    "    repeat: hosts",
+    "    query: { sql: \"SELECT 'at {{ args.hosts }}' AS v\" }",
+    "    show: { type: table, title: Host }",
+    "  - id: total",
+    "    query: { sql: \"SELECT 'total' AS v\" }",
+  })
+  eq(
+    vim.tbl_map(function(p)
+      return p.cfg.id
+    end, d.panels),
+    { "host_1", "host_2", "total" }
+  )
+  local text = buffer(d)
+  eq(text:find("Host · alpha", 1, true) ~= nil, true)
+  eq(text:find("at alpha", 1, true) ~= nil, true)
+  eq(text:find("at beta", 1, true) ~= nil, true)
+  d:set_args({ hosts = { "alpha", "beta", "gamma" } })
+  settled(d)
+  eq(#d.panels, 4)
+  text = buffer(d)
+  eq(text:find("Host · gamma", 1, true) ~= nil, true)
+  eq(text:find("at gamma", 1, true) ~= nil, true)
+  -- the keys still work on the new document (<CR> mapped again)
+  eq(require("dbdash.events").at_cursor(d) ~= nil, true)
+end
+
+T["repeat: an argument of the panel"] = function()
+  local path = dir .. "/bad.yaml"
+  vim.fn.writefile({
+    "database: { url: 'sqlite:///:memory:' }",
+    "panels:",
+    "  - { repeat: nope, query: { sql: SELECT 1 } }",
+  }, path)
+  local _, e = require("dbdash.config").load(path)
+  eq(tostring(e):find("unknown argument 'nope'") ~= nil, true)
+end
+
 T["CSS-wide keywords: inherit takes the parent's value, initial the initial one"] = function()
   local css = require("dbdash.css")
   local doc = css.document("t")
