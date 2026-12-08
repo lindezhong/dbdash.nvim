@@ -131,6 +131,40 @@ T["<CR> on a legend's item turns its series off (muted in the legend), again on"
   eq(region(d, "legend-item").node:has_class("off"), false)
 end
 
+T["every series turned off: the axes and the legend stay, <CR> on an item turns it on"] = function()
+  local charts = {
+    { "line", "" },
+    { "area", "" },
+    { "bar", "" },
+    { "bar", "chart: { renderer: vertical }" },
+    { "combo", "" },
+  }
+  for i, c in ipairs(charts) do
+    local lines = {
+      "query:",
+      "  sql: \"SELECT 'mon' AS day, 3 AS a, 1 AS b UNION ALL SELECT 'tue', 7, 2\"",
+      "show:",
+      "  type: " .. c[1],
+      "  x_column: day",
+      "  y_columns: [a, b]",
+      "  legend: right",
+      "  hidden_series: [a, b]",
+    }
+    if c[2] ~= "" then
+      vim.list_extend(lines, { "style: { " .. c[2] .. " }" })
+    end
+    local d = start(lines, "all_off_" .. i)
+    local text = table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+    eq({ c, text:find("no data", 1, true) }, { c, nil })
+    local ok, item = pcall(region, d, "legend-item", nil)
+    eq({ c, ok }, { c, true }) -- (which chart: the region's error does not tell)
+    eq({ c, item.node:has_class("off") }, { c, true })
+    press(d, item, "<CR>")
+    eq({ c, #d.panels[1].style.hidden_series }, { c, 1 })
+    require("dbdash.dashboard").stop(d.path)
+  end
+end
+
 T["bars: each segment a region of its bar, its datum category, series and value"] = function()
   local d = start({
     "query:",

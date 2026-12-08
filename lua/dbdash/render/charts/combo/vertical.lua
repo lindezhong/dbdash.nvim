@@ -212,7 +212,8 @@ end
 function M.render(rs, show, ctx)
   local xi = C.col(rs, nn(show.x_column), "x_column")
   local series, off = {}, {} -- the shown ones (C.shown), each keeping its number n
-  for i, s in ipairs(M.series(rs, show)) do
+  local all = M.series(rs, show)
+  for i, s in ipairs(all) do
     if C.shown(ctx, i, s.label) then
       s.n = i
       series[#series + 1] = s
@@ -222,7 +223,8 @@ function M.render(rs, show, ctx)
   end
   local stacked = nn(show.stacked) == true
   local axes = C.axes(show)
-  local r = ranges(rs, series, stacked)
+  -- (every series turned off: the axes of their values, empty; the legend turns one on)
+  local r = ranges(rs, #series > 0 and series or all, stacked)
   local lo, hi = C.limits(ctx, r.y[1], r.y[2], axes.ymin, axes.ymax, axes.ysoft)
   local lims, rights, right_axes = right_axes_of(ctx, show, r)
   lims.y = { lo, hi }
@@ -236,7 +238,7 @@ function M.render(rs, show, ctx)
     placement = axes.placement,
     height = ctx.plot_height,
     legend = legend,
-    legend_position = C.legend_position(ctx, #series),
+    legend_position = C.legend_position(ctx, #legend),
   }
   local cols, rows = sized(ctx, spec, { lo, hi, axes.ynumber }, rights)
   local n = math.max(1, #rs.rows)

@@ -68,6 +68,7 @@ M.numeric_ticks = numeric_ticks
 ---@field below integer? the series it is stacked on
 ---@field floor { x: number, y: number }[]? stacked: stream: the first's bottom edge
 ---@field hidden boolean? series { display: none }: no points, not in the legend
+---@field kept table[]? its points when hidden (the axes when no series shows)
 
 ---Collect the series to plot.
 ---@return dbdash.render.PlotSeries[] series
@@ -304,8 +305,14 @@ end
 ---when there is nothing to plot.
 local function ranges(plot, axes)
   local xlo, xhi, ylo, yhi
+  local any = false
   for _, s in ipairs(plot.series) do
-    for _, p in ipairs(s.points) do
+    any = any or #s.points > 0
+  end
+  for _, s in ipairs(plot.series) do
+    -- every series turned off: the axes of their data, empty (ECharts), the legend to turn
+    -- one on again
+    for _, p in ipairs(any and s.points or s.kept or s.points) do
       xlo = math.min(xlo or p.x, p.x)
       xhi = math.max(xhi or p.x, p.x)
       -- an error bar's ends too; a stream's bottom edge
@@ -946,7 +953,8 @@ function M.render(rs, show, ctx, kind)
   local series, xaxis = collect(rs, show, ctx, kind)
   for i, s in ipairs(series) do -- series { display: none }: kept for their numbers, empty
     if not C.shown(ctx, i, s.label) then
-      s.hidden, s.points = true, {}
+      -- (its points kept for the axes when no series shows: ranges)
+      s.hidden, s.points, s.kept = true, {}, s.points
     end
   end
   local plot = {

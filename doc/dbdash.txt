@@ -1438,7 +1438,8 @@ order of the rows. A series is the `series` element `series:nth-child(N)`
 not in the legend, not in the range; Chart.js hidden). <CR> on a legend's
 item turns its series off or on (`hidden_series`: the names turned off,
 the panel's view state; such a series is `series[hidden]`, its legend item
-`legend-item.off`, muted, to turn it on again).
+`legend-item.off`, muted, to turn it on again; with every series off the
+axes stay, empty, as their values make them, and so does the legend).
 The legend shows with two series or more (`legend { display: none }` hides
 it, `legend { --position: bottom | top | left }` moves it under, above or
 left of the chart). `legend_calcs` adds each series' calculations to it

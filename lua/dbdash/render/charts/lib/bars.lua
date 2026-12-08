@@ -112,9 +112,14 @@ end
 ---The values shown along the value axis, and their range.
 local function value_range(bars, stacked, axes)
   local lo, hi, all = 0, 0, {}
+  local any = false
+  for _, b in ipairs(bars) do
+    any = any or #segments(b) > 0
+  end
   for _, b in ipairs(bars) do
     local pos, neg, from = 0, 0, b.from or 0
-    for _, s in ipairs(segments(b)) do
+    -- every series turned off: the axis of their values, no bars (the legend turns one on)
+    for _, s in ipairs(any and segments(b) or b.kept or {}) do
       all[#all + 1] = s.value
       if stacked then
         if s.value >= 0 then
@@ -219,6 +224,9 @@ local function bar_rows(bars, stacked, thick, gap)
     local groups = stacked and { segs } or vim.tbl_map(function(s)
       return { s }
     end, segs)
+    if #groups == 0 then -- (its series all turned off: its label, no bar)
+      groups = { {} }
+    end
     for gi, g in ipairs(groups) do
       for k = 1, thick do
         rows[#rows + 1] =
@@ -483,7 +491,7 @@ function M.horizontal(ctx, bars, o)
   local labels, vw, texts = {}, 0, {}
   for i, r in ipairs(rows) do
     labels[i] = r.label or ""
-    if r.segs and r.first then
+    if r.segs and #r.segs > 0 and r.first then
       local total = 0
       for _, s in ipairs(r.segs) do
         total = total + s.value
@@ -525,8 +533,13 @@ function M.horizontal(ctx, bars, o)
       yticks[#yticks + 1] = { row = i - 1, label = spec.ylabels[i] }
     end
   end
-  -- The plot spans the whole value axis (max_value may be past the longest bar).
-  if o.axes and (o.axes.ymax or o.axes.ymin) then
+  -- The plot spans the whole value axis (max_value may be past the longest bar; no bar:
+  -- every series turned off).
+  local drawn = false
+  for _, r in ipairs(rows) do
+    drawn = drawn or (r.segs ~= nil and #r.segs > 0)
+  end
+  if (o.axes and (o.axes.ymax or o.axes.ymin)) or not drawn then
     for i, l in ipairs(lines) do
       lines[i] = l .. string.rep(" ", math.max(0, cols - W.width(l)))
     end
@@ -919,6 +932,8 @@ local function without_hidden(ctx, bars, legend)
   end
   for _, b in ipairs(bars) do
     if b.segments then
+      -- (its segments kept for the value axis when no series shows: value_range)
+      b.kept = b.segments
       b.segments = vim.tbl_filter(function(sg)
         return not hidden[sg.series]
       end, b.segments)
