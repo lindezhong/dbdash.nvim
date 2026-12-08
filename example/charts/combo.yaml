@@ -3,12 +3,20 @@
 # Combo: every option, one panel each (press K on a panel). After Chart.js mixed charts and
 # ECharts' series of several types: bars and lines over the same x axis, each series on
 # the left or the right y axis.
+# Try: gh on a bar or point, gy copies its value, <CR> on a legend's item turns its series
+#   off.
 
 title: "Combo"
 description: |
   A combo chart draws each `y_columns` entry as bars (`mark: bar`, the default) or a line
   (`mark: line`), on the left axis (`axis: y`) or the right one (`axis: y2`,
   `axes.y2_axis`). See `:help dbdash-chart-combo`.
+
+  **Keys**
+
+  - `gh` on a bar or a point: its category, series and value; `gy` copies the value.
+  - `<CR>` on a legend's item turns its series (bars or line) off, muted in the legend;
+    again: on.
 
 database:
   url: "sqlite:///:memory:"

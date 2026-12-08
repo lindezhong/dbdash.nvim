@@ -10,6 +10,12 @@ description: |
   by `label_column`, laid out near square (the squarified algorithm). With `group_column`
   the groups' rectangles come first, their rows inside. See `:help dbdash-chart-treemap`.
 
+  **Keys**
+
+  - `<CR>` on a box shows the group it is in alone (one level under the root at a time);
+    `<BS>` goes back up.
+  - `gh` on a box: its path and value; `gy` copies the value.
+
 database:
   url: "sqlite:///:memory:"
 

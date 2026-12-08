@@ -8,11 +8,18 @@
 # "aggregate" without a collection runs on the database ($documents, $currentOp). Nested
 # documents become columns with "flatten": n levels (a.b). The last panel writes: insertOne,
 # updateOne ($set), deleteOne, in a transaction on the replica set.
+# Try: the last panel: e, o, dd write at once.
 
 title: "MongoDB"
 description: |
   MongoDB: aggregation pipelines, commands and the current operations. Needs
   `make it-up` (port 17017). See `:help dbdash-databases`.
+
+  **Keys**
+
+  - The last panel writes: `e` on a value changes it, `o` adds a row, `dd` deletes one; each
+    is written at once and the panel queries again. An emptied table gets its first row
+    again.
 
 database:
   url: "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/admin?authSource=admin&readPreference=nearest"
@@ -111,9 +118,10 @@ panels:
     edit: { table: notes, key: id, insert: true, delete: true }
     show:
       type: table
-      title: "Writing (edit: e, o, dd, then <C-s>)"
+      title: "Writing (edit: e, o, dd, written at once)"
       description: |
         The `notes` collection of `dbdash_demo`, edited in place: `e` a field, `o` a new
-        document, `dd` deletes; `<C-s>` writes them (`insertOne`, `updateOne` with `$set`,
-        `deleteOne`, found by `id` and the values read) in one transaction.
+        document, `dd` deletes; each is written at once (`insertOne`, `updateOne` with
+        `$set`, `deleteOne`, found by `id` and the values read) in a transaction, then the
+        panel queries again.
       interval: 1h

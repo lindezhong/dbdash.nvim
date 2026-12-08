@@ -12,6 +12,12 @@ description: |
   paths (`path_column`, `separator`) or an adjacency list (`id_column`, `parent_column`).
   See `:help dbdash-chart-sunburst`.
 
+  **Keys**
+
+  - `<CR>` on an arc drills into it: it becomes the center, its descendants the rings;
+    `<BS>` goes back up a level.
+  - `gh` on an arc: its path, value and share; `gy` copies the value.
+
 database:
   url: "sqlite:///:memory:"
 

@@ -11,11 +11,21 @@
 # - `repeat: regions` makes a copy of a panel per value of the list argument `regions`,
 #   each seeing its value as args.regions (:help dbdash-repeat); set regions to EU,US,APAC
 #   and a third copy appears.
+# Try: <CR> on a group's line; a, detail = true; a, regions = EU,US,APAC.
 
 title: "Groups"
 description: |
   A summary, then groups of panels that open and close (`<CR>` on a group's line), and
   a panel shown only when the `detail` argument is on.
+
+  **Keys**
+
+  - `<CR>` on a group's line (▾ / ▸) closes or opens it; a closed group's panels do not
+    query until it opens.
+  - `a` on the argument line, `detail` set to true: the "Detail log" panel and the Debug
+    group come into view (false: they go).
+  - `regions` set to `EU,US,APAC`: the "Per region" panel gets a third copy, "Orders ·
+    APAC".
 
 database: { url: "sqlite:///:memory:" }
 args:

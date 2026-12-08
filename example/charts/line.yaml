@@ -8,6 +8,8 @@
 # The data is made with arithmetic only: SQLite's math functions (sin, power) are a build
 # option some builds lack (Windows' winsqlite3.dll), so the waves rotate (w, c) by a fixed
 # angle each row instead: w is the sine of n / 3.
+# Try: gh on a point, gy copies it, <CR> on a legend's item; +, -, <, >, = on the time
+#   panel.
 
 title: "Line chart"
 description: |
@@ -16,6 +18,16 @@ description: |
   style rule `chart { canvas }` picks another pixel grid and `chart { renderer: asciichart }`
   draws box lines.
   See `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the
+    value.
+  - `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);
+    `<CR>` on it again turns it on. With every series off the axes and the legend stay.
+  - On the time-axis panel ("a time x axis ..."): `+` / `-` on a point zoom in / out around
+    it, `<` / `>` move the range, `=` shows all again. The range is two arguments
+    (`zoom_from`, `zoom_to`, on the argument line); the panel queries again with them.
 
 database:
   url: "sqlite:///:memory:"

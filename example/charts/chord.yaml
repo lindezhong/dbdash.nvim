@@ -10,6 +10,12 @@ description: |
   and each flow as a chord between its ends. The rows are a sankey's: a source, a target
   and a value. See `:help dbdash-chart-chord`.
 
+  **Keys**
+
+  - `<CR>` on a node's arc or name focuses it: its chords keep their colors, the rest is
+    muted; `<CR>` again shows all.
+  - `gh` on a node: its flows in and out; `gy` copies its value.
+
 database:
   url: "sqlite:///:memory:"
 

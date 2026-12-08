@@ -3,6 +3,7 @@
 # Area chart: every canvas and option, one panel each (press K on a panel). An area is a
 # line filled down to zero; several series stack (show.stacked) or overlap. The line
 # options (axes, mark_lines, the legend, ...) work here too, see line.yaml.
+# Try: gh on a point, gy copies its value, <CR> on a legend's item turns its series off.
 
 title: "Area chart"
 description: |
@@ -10,6 +11,13 @@ description: |
   `series_column`). `stacked: true` piles the series up, `stacked: percent` scales every
   x to 100%. Colors are style rules: `series.<label> { color }` here, for every panel.
   See `:help dbdash-charts` and `:help dbdash-css`.
+
+  **Keys**
+
+  - `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the
+    value.
+  - `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);
+    `<CR>` on it again turns it on. With every series off the axes and the legend stay.
 
 database:
   url: "sqlite:///:memory:"

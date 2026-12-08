@@ -11,6 +11,12 @@ description: |
   columns by their longest path from a source, each as tall as its flow. See
   `:help dbdash-chart-sankey`.
 
+  **Keys**
+
+  - `<CR>` on a node focuses it: its flows and the nodes they join keep their colors, the
+    rest is muted; `<CR>` on it again shows all.
+  - `gh` on a node: its flows in and out; `gy` copies its value.
+
 database:
   url: "sqlite:///:memory:"
 

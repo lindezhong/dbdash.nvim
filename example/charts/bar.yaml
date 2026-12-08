@@ -4,12 +4,19 @@
 # follow Chart.js / ECharts bars: horizontal or vertical, several series grouped or
 # stacked, widths and gaps, sorting, the first N, value labels, the baseline and
 # reference lines. Data options are in show, appearance in style (:help dbdash-css).
+# Try: gh on a bar, gy copies its value, <CR> on a legend's item turns its series off.
 
 title: "Bar chart"
 description: |
   A bar chart shows one value per category: `x_column` names the bars, `y_column` (or
   `y_columns`, or `series_column` for long data) gives their lengths. Horizontal by
   default; `chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a bar: its category, series and value in a float; `gy` copies the value.
+  - `<CR>` on a legend's item: its series is turned off (its segments gone, its item muted);
+    again: on. With every series off the axis and the legend stay.
 
 database:
   url: "sqlite:///:memory:"

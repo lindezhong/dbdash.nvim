@@ -12,6 +12,12 @@ description: |
   `separator`) or an adjacency list (`id_column`, `parent_column`). See
   `:help dbdash-chart-flame`.
 
+  **Keys**
+
+  - `<CR>` on a frame drills into it: it becomes the root, its frames fill the width; `<BS>`
+    goes back up a level (`<C-]>` drills too).
+  - `gh` on a frame: its path and value; `gy` copies the value.
+
 database:
   url: "sqlite:///:memory:"
 

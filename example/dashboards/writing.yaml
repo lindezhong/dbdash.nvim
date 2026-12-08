@@ -12,6 +12,13 @@ description: |
   Notes written by a transform (bound values, `RETURNING`), and a to-do list kept by
   Lua whose changes go through `edit.handler`.
 
+  **Keys**
+
+  - `r`: the Notes panel writes a note on every refresh (its values bound, its id returned).
+  - On To do: `e` on a cell, `o` (a new task) and `dd` (delete) mark the list without
+    writing; `u` undoes the change under the cursor; `<C-s>` hands them all to
+    `edit.handler`, which changes the list.
+
 panels:
   - id: notes
     database:

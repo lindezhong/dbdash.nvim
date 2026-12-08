@@ -10,11 +10,17 @@
 # - embed: another dashboard's panels as a group (HTML's <iframe>): groups.yaml here,
 #   its defaults, style and keys with it, its arguments added (detail, regions).
 # Trusting this file covers the files it takes from: a change to one asks again.
+# Try: gr refreshes (a shared key); <CR> on the embedded group's line.
 
 title: "Include"
 description: |
   A shared theme and keys, panels made from templates, and the Groups dashboard embedded
   as a group of its own. `gr` (from the shared keys) refreshes.
+
+  **Keys**
+
+  - `gr` (a key of the shared key sheet) refreshes; `<CR>` on the embedded Groups' line
+    closes or opens it, as in groups.yaml.
 
 database: { url: "sqlite:///:memory:" }
 

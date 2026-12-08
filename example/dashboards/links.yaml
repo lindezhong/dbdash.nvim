@@ -12,6 +12,14 @@ title: "Regions"
 description: |
   Regions and the orders of the one picked: `<CR>` on a region picks it, `gO` opens
   the overview, `gx` searches for it.
+
+  **Keys**
+
+  - On the Regions table: `<CR>` on a region sets the `region` argument: the Orders panel
+    ("Orders of ...") shows that region's orders; `gO` opens multi_panel.yaml with 48 hours;
+    `gx` opens a web search for it; `gh` shows the row whole.
+  - On the Customers bars: `<CR>` on a bar picks its region too; `gh` shows its value, `gy`
+    copies it. `<CR>` on a legend's item turns its series off or on (`new` starts off).
 database:
   url: "sqlite:///:memory:"
 

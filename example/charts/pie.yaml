@@ -3,12 +3,18 @@
 # Pie chart: every renderer and option, one panel each (press K on a panel). After
 # Chart.js pie / doughnut and ECharts pie: a bar or a circle, a hole, a half circle,
 # sorting, the first N and "Other", colors, and what the legend shows.
+# Try: gh on a slice or a legend line, gy copies its value.
 
 title: "Pie chart"
 description: |
   A pie chart shows each row's share: `label_column` names the slices, `value_column`
   sizes them (positive values only). The default renderer is one proportional bar with a
   legend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a slice (or its legend's line): its label, value and share; `gy` copies the
+    value.
 
 database:
   url: "sqlite:///:memory:"

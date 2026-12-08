@@ -11,6 +11,13 @@ description: |
   `separator`; newlines in a cell start new lines and long lines wrap. Good for
   logs, messages and `lua://` output. See `:help dbdash-charts`.
 
+  **Keys**
+
+  - On the "level_column: auto" panel: `]e` / `[e` move the cursor to the next / previous
+    error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a
+    message says which; lines under it are left out); `gd` turns the collapsing of repeated
+    lines off and on.
+
 database:
   url: "sqlite3:///:memory:"        # sqlite3:// is the same as sqlite://
 

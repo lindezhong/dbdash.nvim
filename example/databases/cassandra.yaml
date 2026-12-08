@@ -4,11 +4,18 @@
 # password cassandra; it takes a minute to start). The query is CQL; most read the
 # system keyspaces, the last makes a keyspace of its own to write to. For your own cluster:
 #   cassandra://user:pass@host:9042/keyspace?consistency=LOCAL_QUORUM  (cql:// too)
+# Try: the last panel: e, o, dd write at once.
 
 title: "Cassandra"
 description: |
   Cassandra: CQL against the system keyspaces, with `consistency=ONE` in the URL. Needs
   `make it-up` (port 19042, cassandra / cassandra). See `:help dbdash-databases`.
+
+  **Keys**
+
+  - The last panel writes: `e` on a value changes it, `o` adds a row, `dd` deletes one; each
+    is written at once and the panel queries again. An emptied table gets its first row
+    again.
 
 database:
   url: "cql://cassandra:cassandra@127.0.0.1:19042/system?consistency=ONE"
@@ -75,10 +82,10 @@ panels:
     edit: { table: dbdash_demo.notes, key: id, insert: true, delete: true }
     show:
       type: table
-      title: "Writing (edit: e, o, dd, then <C-s>)"
+      title: "Writing (edit: e, o, dd, written at once)"
       description: |
         A keyspace and table made on first use, edited in place: `e` a cell, `o` a new row,
-        `dd` deletes; `<C-s>` writes. Values are bound to the prepared statement's markers;
+        `dd` deletes; each is written at once. Values are bound to the prepared statement's markers;
         each write is a lightweight transaction (`IF NOT EXISTS`, `IF` the values read), so
         a row changed since it was read is a conflict. No transactions: each stands alone.
       interval: 1h

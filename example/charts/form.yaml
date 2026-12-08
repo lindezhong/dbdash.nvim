@@ -5,12 +5,25 @@
 # "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
 # query reads it and fills its fields.
 # Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
-# the table, <CR> to edit it on the right, or e / o / dd and <C-s> to edit the table itself.
+# the table, <CR> to edit it on the right, or e / o / dd to edit the table itself (at once).
 
 title: "Tasks"
 description: |
   A form adds tasks (`<CR>` edits a field, `<Space>` toggles, `<C-s>` writes); `<CR>` on a
   task in the table opens it in the form beside it, to save or delete.
+
+  **Keys**
+
+  - `<Tab>` / `<S-Tab>` move between fields and buttons. `<CR>` (or `e`) on a field opens
+    its value in a float: type, then `<CR>` (or `<C-s>`) keeps it, `q` drops it. `<Space>`
+    toggles a checkbox or takes the next option.
+  - `<C-s>` (or the Add button) writes the task into the `tasks` table; the Tasks table
+    queries again. `<C-r>` (Clear) empties the form.
+  - On the Tasks table: `<CR>` on a task shows it in "Edit task N" on the right: Save writes
+    its fields, Delete asks first, then deletes it. `e` on a cell, `o` (a new task) and `dd`
+    (delete) write to the table at once.
+  - On the Tasks title line: Clear done (or `gx` anywhere) asks, then deletes the done
+    tasks; Export (or `ge`) exports the rows.
 
 database:
   url: "sqlite://.form-example.db" # next to this file (a file: the writes stay)
@@ -32,14 +45,15 @@ panels:
         INSERT OR IGNORE INTO tasks VALUES
           (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL, 'office');
         SELECT id, task, kind, qty, due, done FROM tasks ORDER BY id
-    # edited in place too: e a cell, o a new row, dd deletes, u undoes; <C-s> shows the SQL
-    # and writes it in one transaction
+    # edited in place too: e a cell, o a new row, dd deletes; each written at once
+    # (edit.autocommit, the default)
     edit: { table: tasks, key: id, insert: true, delete: true }
     show:
       title: "Tasks"
       description: |
         Every task; `<CR>` on one edits it in the form beside it. Or edit it here: `e` a
-        cell, `o` a new task, `dd` deletes, `u` undoes; `<C-s>` shows the SQL, then writes.
+        cell, `o` a new task, `dd` deletes; each is written at once, then the table queries
+        again (a failed write: the row marked, `gh` on it tells why).
       buttons: # on the title line: <CR> on one, or its accesskey
         - label: Clear done
           op: exec

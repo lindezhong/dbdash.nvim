@@ -11,6 +11,12 @@ description: |
   dots with their names. The force layout pulls linked nodes together and pushes all apart,
   the same rows giving the same picture. See `:help dbdash-chart-graph`.
 
+  **Keys**
+
+  - `<CR>` on a node focuses it: its links and its neighbours keep their colors, the rest is
+    muted; `<CR>` on it again shows all.
+  - `gh` on a node: its links in and out and their weights; `gy` copies its value.
+
 database:
   url: "sqlite:///:memory:"
 

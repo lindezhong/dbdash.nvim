@@ -11,6 +11,13 @@ description: |
   (`path_column`, `separator`) or an adjacency list (`id_column`, `parent_column`).
   See `:help dbdash-chart-tree`.
 
+  **Keys**
+
+  - `<CR>` on a node (its marker or its name) closes it: its children are hidden, "▸ N"
+    tells how many; `<CR>` again opens it.
+  - `<C-]>` on a node drills into it (it becomes the root), `<BS>` goes back up a level.
+  - `gh` on a node: its path and value; `gy` copies the value.
+
 database:
   url: "sqlite:///:memory:"
 

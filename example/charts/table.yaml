@@ -4,7 +4,9 @@
 # follow Bootstrap tables and DataTables / AG Grid columns: column_list picks, renames,
 # sizes and formats columns, sort and row_thresholds order and classify rows; style rules
 # (table, header, row, cell, rule) set borders, padding, stripes, wrapping and colors.
-# The style rules every chart takes are in css.yaml.
+# The style rules every chart takes are in css.yaml. Two panels edit a table of people
+# (in .table-example.db next to this file): one writes each change at once, one stages.
+# Try: e on a value of the record panel; e / o / dd on the "autocommit: false" one, <C-s>.
 
 title: "Table"
 description: |
@@ -266,16 +268,49 @@ panels:
         - { column: cpu, alias: load, display: color-background,
             thresholds: [{ value: 0, class: success }, { value: 90, class: danger }] }
 
-  - query:
+  - id: people
+    database:
+      url: "sqlite://.table-example.db" # next to this file (a file: the writes stay)
+      options: { create: true }
+    query:
       sql: |
-        SELECT 1 AS id, 'Alice' AS name, 'alice@example.com' AS email, 'admin' AS role
-        UNION ALL SELECT 2, 'Bob', 'bob@example.com', 'viewer'
+        CREATE TABLE IF NOT EXISTS people (
+          id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);
+        INSERT OR IGNORE INTO people VALUES
+          (1, 'Alice', 'alice@example.com', 'admin'), (2, 'Bob', 'bob@example.com', 'viewer');
+        SELECT id, name, email, role FROM people ORDER BY id
+    edit: { table: people, key: id } # each change written at once (autocommit)
     show:
       type: table
-      title: "chart { renderer: record }"
+      title: "chart { renderer: record }, edit"
       description: |
         Each row down the panel, a line per column: its name, then its value (psql's
         expanded display; HTML's `<dl>`). A query of one row shows it without its
         `─[ n ]─` line: a record a link of another panel picks.
+        Only a way to draw the table: it edits as a table does. `e` on a value opens it
+        (`<CR>` or `<C-s>` writes it to the `people` table at once; `q` drops it), `o` adds
+        a person, `dd` deletes the one under the cursor; the panel then queries again, and
+        the panel beside it shows the same rows.
     style:
       chart: { renderer: record }
+
+  - id: staged
+    database:
+      url: "sqlite://.table-example.db"
+      options: { create: true }
+    query:
+      sql: |
+        CREATE TABLE IF NOT EXISTS people (
+          id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);
+        SELECT id, name, email, role FROM people ORDER BY id
+    # changes wait: marked until <C-s> writes them all in one transaction
+    edit: { table: people, key: id, autocommit: false }
+    show:
+      type: table
+      title: "edit.autocommit: false"
+      description: |
+        The same people, edited in steps: `e` on a cell, `o` (a new row) and `dd` (a row to
+        delete) only mark the table (a changed cell, a new or a deleted row) and write
+        nothing; `u` on a row undoes its change. `<C-s>` writes them all in one transaction,
+        then both panels query again. A row changed elsewhere meanwhile is a conflict: it
+        stays marked, `gh` on it tells why.

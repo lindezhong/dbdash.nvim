@@ -10,6 +10,12 @@ description: |
   its start to its end, its duration; ▌ marks the critical path. See
   `:help dbdash-chart-traces`.
 
+  **Keys**
+
+  - `<CR>` on a span's line opens its details in a float: its kind, start, duration, tags
+    and events; `q` closes it.
+  - `gh` on a span: its name and duration.
+
 database:
   url: "sqlite:///:memory:"
 

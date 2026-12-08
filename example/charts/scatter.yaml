@@ -3,12 +3,20 @@
 # Scatter plot: every canvas and option, one panel each (press K on a panel). Points by
 # x_column / y_column, colored by color_column, with markers, a trend line, a log axis,
 # grid lines and reference lines (Chart.js / ECharts options).
+# Try: gh on a point, gy copies its value, <CR> on a legend's item turns its group off.
 
 title: "Scatter plot"
 description: |
   A scatter plot puts one point per row at (`x_column`, `y_column`); `color_column`
   splits the points into groups, colored by `series.<group>` rules. See
   `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the
+    value.
+  - `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);
+    `<CR>` on it again turns it on. With every series off the axes and the legend stay.
 
 database:
   url: "sqlite:///:memory:"
