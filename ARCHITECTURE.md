@@ -711,9 +711,10 @@ keys:
 ```
 
 `view/buffer.lua` maps every key the sheets have once in the dashboard's buffer, after the
-elements' `accesskey`s (each focuses its element). A key hit-tests the node at the cursor
-(`events.hit_test`: the innermost element region painting recorded: a cell, a bar, a
-legend item, a form field; renderers give theirs as `hits`, rows and columns) and finds
+elements' `accesskey`s (each focuses its element; a button's presses it, as HTML's
+activates it: `events.fire`, the `press` action at it). A key hit-tests the node at the
+cursor (`events.hit_test`: the innermost element region painting recorded: a cell, a bar,
+a legend item, a form field; renderers give theirs as `hits`, rows and columns) and finds
 the rule (`css/keys.lua`, which parses the sheets too: the config's validators and setup
 check them below events): from the target up, the first node a rule of that key matches
 (`css/match.lua`; the most specific, then the latest origin). An action `false` leaves the
@@ -722,7 +723,8 @@ an `action` event at the target (`events.dispatch`: capture listeners from the r
 to it, its own, then bubble listeners back up to the root): the listeners of the action
 run it, and may stop it. An action is a name: a chart type's (`actions` in its init.lua:
 table edit, delete_row, next_page; form submit; ...) or a global one (`css/keys.lua`
-GLOBAL: refresh, describe, export, tooltip, focus_next, focus_prev, ...); or a table: `{
+GLOBAL: refresh, describe, export, tooltip, focus_next, focus_prev, press: `<CR>` on any
+`button`, ...); or a table: `{
 set = {...} }` sets arguments (a drilldown), `{ open = file, args = {...} }` opens a
 dashboard, `{ url = ... }` opens a URL; their values are templates over the node
 (`node.value`, `node.attrs`, `row`). The event carries the target, the action, the count,
@@ -749,6 +751,14 @@ as `cell.dirty`, `row.new`, `row.deleted` until a commit, which a dialog shows a
 first), the `form` chart type (fields, `output`s, buttons; `insert`, `update`, `delete`,
 `exec`, or setting arguments) and the buttons of a panel's title line (`show.buttons`).
 They write through [Writing](#writing).
+
+A button is one thing wherever it is (`render/buttons.lua` parses and checks it): an `op`
+(a write; insert, update, delete and reset need a form's fields), a link, or a global
+`action`. A form's are its content's; a panel's title line's are elements the commit
+writes (`panel > panel-buttons > button`), which layout puts after the title and ⓘ (in a
+border's title too) with their hit regions, so the status goes after them. Pressing either
+is the global `press` (`view/form.press`): a form's fields when the panel is a form's,
+else none.
 
 A table's pages and filters are arguments: `paging` and `filters` name them (`args.page`,
 `args.status`), its keys set them and the panel queries again, its query's template reads
