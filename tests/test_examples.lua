@@ -319,6 +319,9 @@ T["files the examples write are hidden"] = function()
   if vim.fn.isdirectory(".git") == 0 then
     MiniTest.skip("not a git checkout")
   end
+  if vim.fn.executable("git") == 0 then
+    MiniTest.skip("no git")
+  end
   local r = vim
     .system(
       { "git", "ls-files", "--others", "--ignored", "--exclude-standard", "example" },

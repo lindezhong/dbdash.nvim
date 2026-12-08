@@ -137,7 +137,9 @@ T["a file that includes itself is an error; trust covers what is included"] = fu
   local paths = vim.tbl_map(function(f)
     return f.path
   end, files)
-  eq(vim.tbl_contains(paths, vim.uv.fs_realpath(dir .. "/lua.yaml")), true)
+  -- (trust's paths are normalized: forward slashes on Windows too)
+  local real = assert(vim.uv.fs_realpath(dir .. "/lua.yaml"))
+  eq(vim.tbl_contains(paths, vim.fs.normalize(real)), true)
 end
 
 return T
