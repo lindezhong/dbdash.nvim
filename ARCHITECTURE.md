@@ -490,7 +490,8 @@ the dashboard: the sum
 
 What a viewer changed without changing the data is the dashboard's view state, kept in its
 document (`d.view_state`): the tables' sorting, collapsed groups and tree nodes, the
-series switched off, a tree's zoom, the forms' past values. Sessions save it with the
+series switched off, the node a tree is drilled into or a graph focuses, the lowest log
+level shown, the forms' past values. Sessions save it with the
 arguments (`session.state` / `restore`, `:DbDashMksession`); filters and pages are
 arguments already.
 
@@ -759,6 +760,22 @@ do what they do through `commands.lua`, which the `:DbDash*` commands call too: 
 arguments, opening a dashboard or a dialog, a panel's write (`Panel:write`, then the panel
 queries again). In an `inert` element (a panel writing, submitting) a key does nothing.
 
+A chart's data is not an element per item: a line's points, a pie's cells, a flame
+graph's frames would be thousands. A region may carry a datum instead
+(`dbdash.render.Datum`, as an ECharts event's params): what is drawn there (a point's
+series, x and value; a slice's share; a node's path; a span's tags), its title the
+tooltip. Its node is the element it belongs to (the series, the bar, the legend item, the
+chart), so selectors and key sheets work as for any element; the event carries the
+datum (`ev.detail.datum`), links have it (`datum`, `node.value` its value), `gh` shows
+its title and `gy` copies its value. What a chart's keys change is either an argument
+(a time axis' zoom: `show.zoom` names the arguments of its range, the chart defines them,
+the query reads them, as a table's pages) or its panel's view state (`p.style`: the
+series turned off, the node drilled into or focused, the tree nodes closed, the lowest
+log level shown), which the chart's content and renderers read as show fields. The
+shared parts are in `render/charts/lib/`: `zoom.lua` (time axes), `tree.lua` (drilling,
+a tree's nodes: flame, treemap, sunburst, tree), `links.lua` (focus: graph, sankey,
+chord), `common.cell_hits` (the regions of things drawn on a canvas's cells).
+
 The node at the cursor is focused (`doc.focus`; `view/dashboard.on_cursor` on
 `CursorMoved`): `:focus` matches it, `:focus-within` its ancestors. When the sheets use
 them, the elements whose state changes are marked dirty (below the nearest ancestor the
@@ -873,7 +890,7 @@ render/charts/gauge/
 | File | Needed | What it is |
 |---|---|---|
 | `init.lua` | yes | the type, a table of the fields below |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target; `sticky`: a header kept in view) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target; `datum`: what of its data is there; `sticky`: a header kept in view) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
 | other files | no | its own code (shared by its renderers) |
 
