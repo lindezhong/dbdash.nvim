@@ -220,9 +220,11 @@ Rules that keep it so:
       ├ dashboard.prepare(path, tokens)          dashboard/init.lua
       │   ├ config.read                          the only reader of config files; runs no code
       │   │   ├ yaml.parse_file                  every value knows its line
-      │   │   ├ the structure                    config.lua: the panels (a config without
-      │   │   │                                  `panels:` is its only one), the top-level
-      │   │   │                                  defaults merged into each
+      │   │   ├ the structure                    config.lua: the panels and their groups (a
+      │   │   │                                  config without `panels:` is its only one),
+      │   │   │                                  the top-level defaults merged into each;
+      │   │   │                                  sheets, templates and embedded dashboards
+      │   │   │                                  read in (config/include.lua)
       │   │   └ runtimepath                      its directories (relative to the file,
       │   │                                      ~, dir/* one level; each with a lua/)
       │   ├ trust.check                          one question for all the code it would run
@@ -260,9 +262,10 @@ Rules that keep it so:
       │   └ the command line's arguments
       ├ view/args_ui.ask_all                     missing required arguments
       ├ dashboard.create(path, cfg, state, restored)
-      │   Dashboard.new: its realm (d.realm), events, clock, panels, document
-      │   (dashboard/document.lua, doc.realm) and subscribers (history, track, thresholds,
-      │   commit); the session's argument values; event `dashboard:started`;
+      │   Dashboard.new: its realm (d.realm), events, clock, panels (a repeated one's
+      │   copies: dashboard/repeat.lua), document (dashboard/document.lua, doc.realm),
+      │   what is in view (dashboard/sections.lua) and subscribers (history, track,
+      │   thresholds, commit); the session's argument values; event `dashboard:started`;
       │   Dashboard:start: commit, the clock, every source
       └ attach: the buffer, Document.on_update → a frame, the key actions, countdowns
 ```
@@ -273,7 +276,11 @@ its structure (a panel's URL scheme, its query, its descriptions, the templates 
 import), so the question needs no validated config.
 
 A config without `panels:` is a dashboard of one panel: once loaded, a config is always
-its list of panels (`cfg.panels`), and nothing after loading asks how it was written.
+its list of panels (`cfg.panels`, in order, those of groups too), and nothing after
+loading asks how it was written. Groups are the tree around them (`cfg.tree`: entries,
+`cfg.sections`: a group's id, title, `collapsed`, `hidden`, sheets, children): the
+document is built from it (`dashboard > section > summary, panel, section`) and so is the
+layout, nothing else reads it.
 
 config.lua knows the structure only (where the panels are, the defaults they take): it
 knows no field's meaning and no validator. A validator is a module's own: it has a name
@@ -285,11 +292,26 @@ complete, its own part. Fields no validator reads are left alone.
 Only what depends on templates is checked when it runs: the rendered curl command,
 OpenAPI document or SQL.
 
-A config may take parts from files: `style` and `keys` name sheets several dashboards
-share (as HTML's `<link rel=stylesheet>`), and a panel may be `use: file#name, with:
-{...}`, a panel template of that file with its slots filled (as HTML's `<template>` and
-`<slot>`). config.lua reads them in at loading, before the validators: after loading a
-config holds its sheets and its panels whole.
+A config may take parts from files (`config/include.lua`): `style` and `keys` name sheets
+several dashboards share, or a list merged in order (as HTML's `<link rel=stylesheet>`);
+an entry may be `use: file#name, with: {...}`, a template of that file with its slots
+filled (as HTML's `<template>` and `<slot>`), or `embed: other.yaml`, another dashboard's
+panels as a group with its defaults, sheets and arguments, its ids prefixed (as HTML's
+`<iframe>`, but one document). They are read in while the structure is, before the trust
+question and the validators: after loading a config holds its sheets and its panels
+whole, and `cfg.included` lists the files, which trust hashes with the config. A file
+that includes itself (through any chain) is an error.
+
+Which panels a dashboard has can depend on its arguments: a panel with `repeat:
+<argument>` is a copy per value (`dashboard/repeat.lua`: ids `<id>_N`, each seeing its
+value as `args.<argument>`). The copies are made when the dashboard is, and again when
+the arguments change and the copies differ (`Dashboard:sync_panels`, before the panels
+restart): its panels and document are made again, each panel keeping its view state by
+id, and `dashboard:rebuilt` tells the view to take the new document (its frames, keys).
+What is shown depends on them too: `hidden` templates and closed groups put panels out
+of view (`dashboard/sections.lua`: `[hidden]`, `section[open]`), and a panel out of view
+neither fetches nor draws, as one of a hidden dashboard; one that never ran starts when
+it comes into view.
 
 ## Realms
 
@@ -617,12 +639,16 @@ view/dashboard.request_render  one frame for every request within 20 ms; none wh
                                     overlay at the line's start
 ```
 
-A dashboard's panels may be grouped: a `section` (a title over its panels, as HTML's
-`<details>`: collapsed, its panels neither query nor draw), repeated (`repeat: args.x`: a
-copy of the panel for each of the argument's values, each with its value), hidden
-(`hidden`: a template; a hidden panel neither queries nor draws) or another dashboard's
-(`embed`: its panels as a group). document.lua builds them as elements, the grid lays
-them out like the others. A table's header that scrolled off the window's top is shown in
+A dashboard's panels may be grouped: a `section` (its `summary` line over its panels, as
+HTML's `<details>`: closed, its panels neither query nor draw), repeated (`repeat: <arg>`:
+a copy of the panel per value), hidden (`[hidden]`, from a template; `display: none`) or
+another dashboard's (`embed`: its panels as a group). The grid is a tree of grid
+containers: a section is an item of its parent's grid, a whole row by default (`section {
+grid-column: "1 / -1" }`), and the container of its own items, with its parent's tracks
+and gaps unless it sets its own (`inherit`, CSS's keyword); laid out, it is its summary
+line's fragment then its items' (layout/view.lua: one layer each), and a closed one is
+its summary only. Layers are matched to panels by their element (a panel out of view has
+none). A table's header that scrolled off the window's top is shown in
 its winbar (the table the cursor is in).
 
 ## Styles
