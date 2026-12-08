@@ -3,6 +3,7 @@
 # Graph: every renderer and option, one panel each (press K on a panel). After ECharts'
 # graph and Grafana's node graph: nodes and the links between them, laid out by forces or
 # on a circle.
+# Try: <CR> on a node focuses it (its links bright, the rest muted), gh its weights.
 
 title: "Graph"
 description: |

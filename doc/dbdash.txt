@@ -2786,7 +2786,11 @@ last before that point is on it, then the one before its start, and so on
 down. Style: `span` (`.error` DiagnosticError, `.critical`, `.match` on
 `Search`), `series:nth-child(N)` / `series.<service>` (its bars' color),
 `critical` (▌), `event` (◆), `duration`, `trace` (a header), `axis` (the
-offsets), `legend`. Renderer: `spans`. Example: `example/charts/traces.yaml`.
+offsets), `legend`. Renderer: `spans`. A span's line is a region: `gh`
+shows its name, service and duration, <CR> its details in a dialog (its id
+and parent, kind, start, duration, tags, events from its start); a link's
+`datum` has `name`, `service`, `id`, `value` (milliseconds). Example:
+`example/charts/traces.yaml`.
 
 ------------------------------------------------------------------------------
 Contour                                                *dbdash-chart-contour*
@@ -2937,7 +2941,8 @@ inner edge, a share of its radius (radius), `--link-color: source | target`
 a chord's color (lineStyle.color); `label` (the names; `--position:
 outside | inside` the ring, `display: none` hides them), `link-value`
 (`display: block`: each chord's value at its middle; edgeLabel). Renderer:
-`canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
+`canvas` (braille by default; quadrant, block, halfblock, ascii). <CR> on
+an arc or a name focuses its node (|dbdash-links-keys|). Example:
 `example/charts/chord.yaml`.
 
 ------------------------------------------------------------------------------
@@ -3018,8 +3023,8 @@ target's); `label` (the names: right of a node, left of the last column's),
 `link-value` (`display: block`: each band's value at its middle).
 Renderers: `canvas` (default; braille, also quadrant, block, halfblock,
 ascii) and `vertical` (the flow down: the nodes in rows, a line thick, each
-name on its node; ECharts orient: vertical). Example:
-`example/charts/sankey.yaml`.
+name on its node; ECharts orient: vertical). <CR> on a node focuses it
+(|dbdash-links-keys|). Example: `example/charts/sankey.yaml`.
 
 ------------------------------------------------------------------------------
 Graph                                                    *dbdash-chart-graph*
@@ -3065,6 +3070,14 @@ drawing, as dagre's: a node in the layer of its longest path from a node
 without links in, left to right, the links back round a cycle left out of
 it; a layer's nodes ordered to cross less), on a canvas. Example:
 `example/charts/graph.yaml`.
+
+                                                       *dbdash-links-keys*
+A node of a graph, a sankey or a chord diagram is a region: `gh` shows its
+weights in and out, `gy` copies the larger, a link's `datum` has `name`,
+`into`, `out`, `value`. <CR> on a node focuses it: its links and its
+neighbours keep their colors, the rest is muted (DbDashMuted; ECharts
+emphasis focus: adjacency); <CR> on it again, or on another node, moves or
+ends the focus (the panel's view state).
 
 ------------------------------------------------------------------------------
 Text                                                      *dbdash-chart-text*

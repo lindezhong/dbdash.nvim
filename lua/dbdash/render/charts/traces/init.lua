@@ -5,6 +5,17 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "spans" },
+  -- <CR> on a span: its details (tags, events) in a dialog
+  keys = { ["chart.traces span"] = { ["<CR>"] = "span_details" } },
+  actions = {
+    span_details = function(ev)
+      local datum = ev.detail.datum
+      if not (datum and datum.details) then
+        return ev.dashboard.warn("not on a span")
+      end
+      ev.dashboard.show_text(datum.name, datum.details)
+    end,
+  },
   -- series[service] (its bars' color), legend; span (one per span shown: .error,
   -- .critical, .match); trace, critical, event, duration, axis (parts of the chart)
   parts = content.parts(function(rs, show)

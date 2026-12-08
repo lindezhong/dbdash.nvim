@@ -208,30 +208,12 @@ function M.hit(ctx, show, n, row, x, width, collapsed)
   }
 end
 
----The regions of nodes drawn on cells (`cells[row][col]`: the node there): a run of
----cells of one node on a row each.
+---The regions of nodes drawn on cells (`cells[row][col]`: the node there).
 ---@return dbdash.render.Hit[]
 function M.cell_hits(ctx, show, cells)
-  local hits = {}
-  for row, cols in pairs(cells) do
-    local last = 0
-    for c in pairs(cols) do
-      last = math.max(last, c)
-    end
-    local c = 0
-    while c <= last do
-      local n = cols[c]
-      if n then
-        local s = c
-        while cols[c + 1] == n do
-          c = c + 1
-        end
-        hits[#hits + 1] = M.hit(ctx, show, n, row, s, c - s + 1)
-      end
-      c = c + 1
-    end
-  end
-  return hits
+  return C.cell_hits(cells, function(n, row, x, width)
+    return M.hit(ctx, show, n, row, x, width)
+  end)
 end
 
 ---The node of a region's datum (an event's), or a warning.

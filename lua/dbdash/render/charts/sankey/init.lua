@@ -5,6 +5,9 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "canvas", "vertical" },
+  -- <CR> on a node focuses it: its links and neighbours bright (show.focus: view state)
+  keys = require("dbdash.render.charts.lib.links").keys("sankey"),
+  actions = require("dbdash.render.charts.lib.links").actions,
   -- series[name] (one per node: its color, its links'), label (the nodes' names),
   -- link-value (each band's value)
   parts = content.parts(function(rs, show)

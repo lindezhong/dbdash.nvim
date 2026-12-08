@@ -2,6 +2,7 @@
 #
 # Sankey: every option, one panel each (press K on a panel). After ECharts' and Plotly's
 # sankey: flows between nodes, a band as wide as each flow, the nodes in columns.
+# Try: <CR> on a node focuses it (its links bright, the rest muted), gh its weights.
 
 title: "Sankey"
 description: |

@@ -246,4 +246,49 @@ function M.services(rs, show)
   return out
 end
 
+---A span's datum (its line's region): name, service, id, duration (milliseconds, its
+---value); its title the line's, `details` the lines of its details (<CR>: a dialog).
+---@param s dbdash.render.charts.traces.Span
+---@param t table its trace
+---@param dur string its duration's text
+---@return dbdash.render.Datum
+function M.datum(s, t, dur)
+  local ms = (s.finish - s.start) * 1000
+  local details = {
+    ("%s (%s)"):format(s.name, s.service),
+    ("span     %s%s"):format(s.id, s.parent and ("  parent " .. s.parent) or ""),
+  }
+  if s.kind then
+    details[#details + 1] = "kind     " .. s.kind
+  end
+  details[#details + 1] = ("start    +%s  %s"):format(
+    ("%.3f ms"):format((s.start - t.start) * 1000),
+    os.date("!%Y-%m-%d %H:%M:%S", math.floor(s.start)) .. " UTC"
+  )
+  details[#details + 1] = "duration " .. dur .. (s.error and "  error" or "")
+  local keys = vim.tbl_keys(s.tags)
+  table.sort(keys)
+  if #keys > 0 then
+    details[#details + 1] = "tags"
+    for _, k in ipairs(keys) do
+      details[#details + 1] = ("  %s: %s"):format(k, s.tags[k])
+    end
+  end
+  if #s.events > 0 then
+    details[#details + 1] = "events"
+    for _, e in ipairs(s.events) do
+      details[#details + 1] = ("  +%.3f ms"):format((e - s.start) * 1000)
+    end
+  end
+  return {
+    name = s.name,
+    service = s.service,
+    id = s.id,
+    value = ms,
+    error = s.error,
+    title = ("%s (%s)\n%s"):format(s.name, s.service, dur),
+    details = details,
+  }
+end
+
 return M

@@ -308,4 +308,72 @@ T["tree: <CR> on a node closes it (its hidden count), again opens it"] = functio
   eq(text():find("parse", 1, true) ~= nil, true)
 end
 
+T["traces: a span's line is its region; <CR> shows its details (tags, events)"] = function()
+  local d = start({
+    "query:",
+    "  sql: |",
+    "    SELECT 'a' AS id, NULL AS parent, 'GET /x' AS op, 'web' AS svc,",
+    "      '2026-11-30 10:00:00.000' AS start, 240 AS ms, NULL AS events, '{}' AS tags",
+    "    UNION ALL SELECT 'b', 'a', 'db query', 'db', '2026-11-30 10:00:00.050', 70,",
+    '      \'["2026-11-30 10:00:00.100"]\', \'{"db.system":"postgresql"}\'',
+    "show:",
+    "  type: traces",
+    "  span_id_column: id",
+    "  parent_column: parent",
+    "  name_column: op",
+    "  service_column: svc",
+    "  start_column: start",
+    "  duration_column: ms",
+    "  events_column: events",
+    "  tags_column: tags",
+  }, "traces")
+  local h = region(d, "span", function(x)
+    return x.name == "db query"
+  end)
+  eq(h.datum.service, "db")
+  eq(math.floor(h.datum.value + 0.5), 70)
+  press(d, h, "<CR>")
+  local float = vim.tbl_filter(function(w)
+    return vim.api.nvim_win_get_config(w).relative ~= ""
+  end, vim.api.nvim_list_wins())[1]
+  local text =
+    table.concat(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(float), 0, -1, false), "\n")
+  eq(text:find("db.system: postgresql", 1, true) ~= nil, true)
+  eq(text:find("+50.000 ms", 1, true) ~= nil, true) -- the event, from the span's start
+end
+
+T["graph, sankey, chord: <CR> on a node focuses it (the others muted), again: no more"] = function()
+  for _, t in ipairs({ "graph", "sankey", "chord" }) do
+    local d = start({
+      "query:",
+      "  sql: |",
+      "    SELECT 'a' AS s, 'b' AS t, 3 AS v UNION ALL SELECT 'b', 'c', 2",
+      "    UNION ALL SELECT 'x', 'y', 4",
+      ("show: { type: %s, source_column: s, target_column: t, value_column: v }"):format(t),
+    }, "focus_" .. t)
+    local p = d.panels[1]
+    local h = region(d, "chart", function(x)
+      return x.name == "b"
+    end)
+    eq(h.datum.into, 3)
+    eq(h.datum.out, 2)
+    eq(d.buf ~= nil, true)
+    press(d, h, "<CR>")
+    eq(p.style.focus, "b")
+    local muted = false
+    for _, m in ipairs(vim.api.nvim_buf_get_extmarks(d.buf, -1, 0, -1, { details = true })) do
+      muted = muted or m[4].hl_group == "DbDashMuted"
+    end
+    eq(muted, true)
+    press(
+      d,
+      region(d, "chart", function(x)
+        return x.name == "b"
+      end),
+      "<CR>"
+    )
+    eq(p.style.focus, nil)
+  end
+end
+
 return T

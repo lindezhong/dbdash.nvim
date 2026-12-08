@@ -200,6 +200,7 @@ local SHARED = {
   edits = true, -- its staged edits (Panel:show_config: dashboard/edits.lua)
   collapsed = true, -- a table's groups, a tree's nodes closed, the view's (p.style)
   root = true, -- a tree's node drilled into, the view's (lib/tree.lua: p.style)
+  focus = true, -- a graph's node focused, the view's (lib/links.lua: p.style)
   -- a form's view state (view/form.lua: p.style)
   values = true,
   touched = true,

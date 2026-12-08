@@ -27,7 +27,7 @@ end
 
 ---Lines with highlight spans ({ col_s, col_e, group }).
 local function new_out()
-  local out = { lines = {}, hl = {} }
+  local out = { lines = {}, hl = {}, hits = {} }
   function out.add(text, spans)
     out.lines[#out.lines + 1] = text
     for _, sp in ipairs(spans or {}) do
@@ -106,6 +106,17 @@ local function draw_trace(ctx, show, out, t, index, i0)
     line = line .. " " .. (" "):rep(dw - W.width(texts[k].dur))
     spans[#spans + 1] = { #line, #line + #texts[k].dur, ctx.css:hl("duration") }
     out.add(line .. texts[k].dur, spans)
+    local node = require("dbdash.render.content.find").item(ctx.css.node, "spans", i)
+    if node then -- its line: its element, its datum (<CR>: its details)
+      out.hits[#out.hits + 1] = {
+        row_s = #out.lines - 1,
+        row_e = #out.lines - 1,
+        x = 0,
+        width = W.width(out.lines[#out.lines]),
+        node = node,
+        datum = Tr.datum(s, t, texts[k].dur),
+      }
+    end
   end
   return i0 + #t.spans
 end

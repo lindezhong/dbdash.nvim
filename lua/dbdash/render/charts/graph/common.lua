@@ -79,6 +79,23 @@ function M.size(ctx, nodes)
   return cols, rows, lw
 end
 
+---Each link's value at its middle (edge-label { display: block }).
+local function link_values(ctx, show, canvas, links, at, focus)
+  local lst = ctx.css:get("edge-label")
+  if lst.display ~= "none" then -- each link's value at its middle
+    local N = require("dbdash.render.charts.lib.numbers")
+    local lg = ctx.css:hl("edge-label")
+    for _, l in ipairs(links) do
+      local x1, y1 = at(l.source)
+      local x2, y2 = at(l.target)
+      local row, col = canvas:cell_of((x1 + x2) / 2, (y1 + y2) / 2)
+      local text = N.text(l.value, N.spec(show))
+      local g = L.group(focus, lg, nil, l)
+      canvas:text(row, math.max(0, col - math.floor(W.width(text) / 2)), text, g)
+    end
+  end
+end
+
 ---Draw the links (edge, dotted when the links have no weights of their own... all alike)
 ---and the nodes (a dot and the name in its series' color) of `nodes` at n.x, n.y (0..1).
 function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
@@ -98,11 +115,12 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
     end
   end
   local arrows = {}
+  local focus = L.focus(show, nodes)
   if est.display ~= "none" then
     for _, l in ipairs(links) do
       local x1, y1 = at(l.source)
       local x2, y2 = at(l.target)
-      canvas:line(x1, y1, x2, y2, eg)
+      canvas:line(x1, y1, x2, y2, L.group(focus, eg, nil, l))
       if est["--arrow"] == true then -- by the target (ECharts edgeSymbol arrow)
         local r1, c1 = canvas:cell_of(x1, y1)
         local r2, c2 = canvas:cell_of(x2, y2)
@@ -123,18 +141,7 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
   for _, a in ipairs(arrows) do
     canvas:text(a[1], a[2], a[3], eg)
   end
-  local lst = ctx.css:get("edge-label")
-  if lst.display ~= "none" then -- each link's value at its middle
-    local N = require("dbdash.render.charts.lib.numbers")
-    local lg = ctx.css:hl("edge-label")
-    for _, l in ipairs(links) do
-      local x1, y1 = at(l.source)
-      local x2, y2 = at(l.target)
-      local row, col = canvas:cell_of((x1 + x2) / 2, (y1 + y2) / 2)
-      local text = N.text(l.value, N.spec(show))
-      canvas:text(row, math.max(0, col - math.floor(W.width(text) / 2)), text, lg)
-    end
-  end
+  link_values(ctx, show, canvas, links, at, focus)
   local group_of, groups = M.groups(rs, show, nodes)
   local index = {}
   for k, g in ipairs(groups or {}) do
@@ -145,11 +152,14 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
     biggest = math.max(biggest, math.abs(v))
   end
   local rmax = math.max(2, canvas.px_y * 1.5)
+  local hits = {} -- each node's dot and name
   for _, n in ipairs(nodes) do
     local x, y = at(n)
     local row, col = canvas:cell_of(x, y)
     local group = group_of and C.color(ctx, show, index[group_of[n.name]], nil, group_of[n.name])
       or C.color(ctx, show, n.index, nil, n.name)
+    group = L.group(focus, group, n)
+    hits[#hits + 1] = L.hit(ctx, show, n, row, col, 1 + W.width(W.truncate(n.name, lw)))
     local v = sizes and sizes[n.name]
     if v and biggest > 0 then -- a circle by its value's square root
       canvas:circle(x, y, math.max(1, math.sqrt(math.abs(v) / biggest) * rmax), group)
@@ -161,7 +171,7 @@ function M.draw(ctx, show, nodes, links, cols, rows, lw, rs)
   for i, l in ipairs(body) do
     body[i] = l:gsub("⠀+$", "")
   end
-  local out = { lines = body, hl = body_hl }
+  local out = { lines = body, hl = body_hl, hits = hits }
   if groups and C.legend_position(ctx, #groups) ~= "none" then -- the groups under it
     local line = ""
     for k, g in ipairs(groups) do

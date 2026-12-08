@@ -304,6 +304,32 @@ function M.shown(ctx, i, name)
   return st.display ~= "none"
 end
 
+---The regions of things drawn on cells (`cells[row][col]`: the thing there, a slice, a
+---node): `hit(thing, row, col, width)` of each run of cells of one thing on a row.
+---@return dbdash.render.Hit[]
+function M.cell_hits(cells, hit)
+  local hits = {}
+  for row, cols in pairs(cells) do
+    local last = 0
+    for c in pairs(cols) do
+      last = math.max(last, c)
+    end
+    local c = 0
+    while c <= last do
+      local x = cols[c]
+      if x then
+        local s = c
+        while cols[c + 1] == x do
+          c = c + 1
+        end
+        hits[#hits + 1] = hit(x, row, s, c - s + 1)
+      end
+      c = c + 1
+    end
+  end
+  return hits
+end
+
 ---Is series i turned off (its legend-item .off: show.hidden_series)? Its legend still has
 ---it, muted, to turn it on again.
 function M.off(ctx, i)

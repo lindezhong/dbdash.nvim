@@ -109,23 +109,34 @@ local function draw(ctx, show, nodes, links, scale, thick, put, cell, text)
   local by_target = ctx.css:get()["--link-color"] == "target"
   local vst, vg = ctx.css:get("link-value"), ctx.css:hl("link-value")
   local values = {}
+  local focus = L.focus(show, nodes) -- (show.focus: the others muted)
   for _, l in ipairs(links) do
     local s, t = l.source, l.target
     local h = l.value * scale
     local x0, x1 = s.out_at, t.in_at
     s.out_at, t.in_at = x0 + h, x1 + h
     local a0, a1 = s.a + thick, t.a
-    F.band(put, a0, a1, x0, x1, h, by_target and t.group or s.group, "curve")
+    F.band(
+      put,
+      a0,
+      a1,
+      x0,
+      x1,
+      h,
+      L.group(focus, by_target and t.group or s.group, nil, l),
+      "curve"
+    )
     if vst.display ~= "none" then
       local row, c = cell((a0 + a1) / 2, F.ease(x0, x1, 0.5) + h / 2)
-      values[#values + 1] = { row = row, col = c, text = N.text(l.value, N.spec(show)) }
+      values[#values + 1] =
+        { row = row, col = c, text = N.text(l.value, N.spec(show)), g = L.group(focus, vg, nil, l) }
     end
   end
   for _, v in ipairs(values) do
-    text(v.row, v.col - math.floor(W.width(v.text) / 2), v.text, vg)
+    text(v.row, v.col - math.floor(W.width(v.text) / 2), v.text, v.g)
   end
   for _, n in ipairs(nodes) do
-    F.node(put, n.a, thick, n.lo, n.hi, n.group)
+    F.node(put, n.a, thick, n.lo, n.hi, L.group(focus, n.group, n))
   end
 end
 
@@ -155,27 +166,35 @@ function M.draw(rs, show, ctx, vertical)
   local scale = place(ctx, show, nodes, col, last, along, across, thick, gap, unit)
   local function text(row, c, s, g)
     c = math.max(0, math.min(cols - W.width(s), c))
-    canvas:text(math.max(0, math.min(rows - 1, row)), c, s, g)
+    row = math.max(0, math.min(rows - 1, row))
+    canvas:text(row, c, s, g)
+    return row, c
   end
   draw(ctx, show, nodes, links, scale, thick, put, cell, text)
   -- the names: right of a node on its middle line (the last column's left of it); vertical:
   -- on it, centered
   local lg = ctx.css:hl("label")
+  local focus, hits = L.focus(show, nodes), {}
   for _, n in ipairs(nodes) do
     local row, c = cell(n.a, (n.lo + n.hi) / 2)
+    local name, r, at
     if vertical then
-      local name = W.truncate(n.name, math.max(4, math.floor((n.hi - n.lo) / canvas.px_x) + 4))
-      text(row, c - math.floor(W.width(name) / 2), name, lg)
+      name = W.truncate(n.name, math.max(4, math.floor((n.hi - n.lo) / canvas.px_x) + 4))
+      r, at = text(row, c - math.floor(W.width(name) / 2), name, L.group(focus, lg, n))
     else
-      local name = W.truncate(n.name, math.max(4, math.floor(cols / (last + 2))))
-      text(row, col[n] == last and c - W.width(name) - 1 or c + 3, name, lg)
+      name = W.truncate(n.name, math.max(4, math.floor(cols / (last + 2))))
+      r, at =
+        text(row, col[n] == last and c - W.width(name) - 1 or c + 3, name, L.group(focus, lg, n))
     end
+    -- its regions: its bar's middle cell, its name
+    hits[#hits + 1] = L.hit(ctx, show, n, math.max(0, math.min(rows - 1, row)), math.max(0, c), 2)
+    hits[#hits + 1] = L.hit(ctx, show, n, r, at, W.width(name))
   end
   local body, body_hl = canvas:render()
   for i, l in ipairs(body) do
     body[i] = l:gsub("⠀+$", "")
   end
-  return { lines = body, hl = body_hl }
+  return { lines = body, hl = body_hl, hits = hits }
 end
 
 function M.render(rs, show, ctx)

@@ -2,6 +2,7 @@
 #
 # Traces: every option, one panel each (press K on a panel). After Grafana's traces panel:
 # a trace's spans along its time, in tree order, its critical path marked.
+# Try: <CR> on a span shows its details (tags, events), gh its duration.
 
 title: "Traces"
 description: |

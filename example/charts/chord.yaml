@@ -2,6 +2,7 @@
 #
 # Chord: every option, one panel each (press K on a panel). After ECharts' chord: flows
 # between nodes round a ring.
+# Try: <CR> on a node focuses it (its links bright, the rest muted), gh its weights.
 
 title: "Chord"
 description: |

@@ -1075,6 +1075,11 @@ function M.form_reset(d, p)
   require("dbdash.view.form").reset(d, p)
 end
 
+---Text in a dialog (a chart type's details: a span's).
+function M.show_text(title, lines)
+  require("dbdash.view.dialog").open({ lines = lines, title = title })
+end
+
 ---A global action (an `action` event that reached the document's root): its command.
 function M.action(d, action, ev)
   if action == "set" or action == "open" or action == "url" then

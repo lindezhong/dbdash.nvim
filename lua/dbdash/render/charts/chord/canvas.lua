@@ -52,7 +52,7 @@ local function draw_chords(ctx, show, canvas, links, spans, groups, point, o)
   local values, cx, cy, r = {}, o.cx, o.cy, o.r
   for _, l in ipairs(links) do -- a chord: Bézier curves through the middle, side by side
     local s = spans[l]
-    local group = groups[(by_target and l.target or l.source).index]
+    local group = L.group(o.focus, groups[(by_target and l.target or l.source).index], nil, l)
     local wide = math.max(1, math.floor((s[2] - s[1]) * 2 * math.pi * r / 2))
     for k = 0, wide do
       local t = wide > 0 and k / wide or 0.5
@@ -71,10 +71,62 @@ local function draw_chords(ctx, show, canvas, links, spans, groups, point, o)
       local p0 = { point((s[1] + s[2]) / 2, r) }
       local p1 = { point((s[3] + s[4]) / 2, r) }
       local x, y = bezier(p0, { cx, cy }, p1, 0.5)
-      values[#values + 1] = { x = x, y = y, text = N.text(l.value, N.spec(show)) }
+      values[#values + 1] =
+        { x = x, y = y, text = N.text(l.value, N.spec(show)), g = L.group(o.focus, nil, nil, l) }
     end
   end
   return values
+end
+
+---Each link's share of its ends' arcs (a node's links out, then in, in order): link ->
+---{ from, to at its source, from, to at its target }.
+local function link_spans(nodes, links, arcs)
+  local at = {}
+  for i = 1, #nodes do
+    at[i] = arcs[i].from
+  end
+  local function take(n, v)
+    local a = arcs[n.index]
+    local span = (a.to - a.from) * v / math.max(n.into + n.out, 1e-9)
+    local from = at[n.index]
+    at[n.index] = from + span
+    return from, from + span
+  end
+  local spans = {}
+  for _, l in ipairs(links) do
+    spans[l] = { take(l.source, l.value) }
+  end
+  for _, l in ipairs(links) do
+    spans[l][3], spans[l][4] = take(l.target, l.value)
+  end
+  return spans
+end
+
+---The nodes' arcs on the ring; the cells each takes (row -> col -> its node: regions).
+local function draw_arcs(canvas, nodes, arcs, groups, focus, o)
+  local cells = {}
+  local cx, cy, R, ring = o.cx, o.cy, o.r, o.ring
+  for y = 0, canvas:height_px() - 1 do
+    for x = 0, canvas:width_px() - 1 do
+      local dx, dy = x + 0.5 - cx, y + 0.5 - cy
+      local d = math.sqrt(dx * dx + dy * dy)
+      if d <= R and d >= R * ring then
+        local f = A.fraction(dx, dy, o.angle, o.start, o.ccw)
+        if f then
+          for i, a in ipairs(arcs) do
+            if f >= a.from and f < a.to then
+              canvas:pixel(x, y, L.group(focus, groups[i], nodes[i]))
+              local row = canvas.rows - 1 - math.floor(y / canvas.px_y)
+              cells[row] = cells[row] or {}
+              cells[row][math.floor(x / canvas.px_x)] = nodes[i]
+              break
+            end
+          end
+        end
+      end
+    end
+  end
+  return cells
 end
 
 ---The nodes' names: outside the ring (away from the middle), else just inside it.
@@ -90,8 +142,9 @@ local function write_labels(ctx, canvas, nodes, arcs, point, o)
       local row, col = cell(x, y)
       local name = W.truncate(n.name, lw)
       local left = (x < cx) == outside -- outside: away from the middle; inside: toward it
-      col = left and col - W.width(name) or col + 1
-      canvas:text(row, math.max(0, math.min(cols - W.width(name), col)), name, lg)
+      col = math.max(0, math.min(cols - W.width(name), left and col - W.width(name) or col + 1))
+      canvas:text(row, col, name, L.group(o.focus, lg, n))
+      o.hits[#o.hits + 1] = L.hit(ctx, o.show, n, row, col, W.width(name))
     end
   end
 end
@@ -134,66 +187,55 @@ function M.render(rs, show, ctx)
   for i, n in ipairs(nodes) do
     groups[i] = C.color(ctx, show, n.index, nil, n.name)
   end
-  -- each link's share of its ends' arcs: a node's links out, then in, in order
-  local at = {}
-  for i = 1, #nodes do
-    at[i] = arcs[i].from
-  end
   local vg = ctx.css:hl("link-value")
-  local function take(n, v)
-    local a = arcs[n.index]
-    local span = (a.to - a.from) * v / math.max(n.into + n.out, 1e-9)
-    local from = at[n.index]
-    at[n.index] = from + span
-    return from, from + span
-  end
-  local spans = {}
-  for _, l in ipairs(links) do
-    spans[l] = { take(l.source, l.value) }
-  end
-  for _, l in ipairs(links) do
-    spans[l][3], spans[l][4] = take(l.target, l.value)
-  end
-  local values =
-    draw_chords(ctx, show, canvas, links, spans, groups, point, { cx = cx, cy = cy, r = R * ring })
-  for y = 0, hpx - 1 do -- the arcs
-    for x = 0, wpx - 1 do
-      local dx, dy = x + 0.5 - cx, y + 0.5 - cy
-      local d = math.sqrt(dx * dx + dy * dy)
-      if d <= R and d >= R * ring then
-        local f = A.fraction(dx, dy, angle, start, ccw)
-        if f then
-          for i, a in ipairs(arcs) do
-            if f >= a.from and f < a.to then
-              canvas:pixel(x, y, groups[i])
-              break
-            end
-          end
-        end
-      end
-    end
-  end
+  local spans = link_spans(nodes, links, arcs)
+  local focus = L.focus(show, nodes) -- (show.focus: the others muted)
+  local values = draw_chords(
+    ctx,
+    show,
+    canvas,
+    links,
+    spans,
+    groups,
+    point,
+    { cx = cx, cy = cy, r = R * ring, focus = focus }
+  )
+  local cells = draw_arcs(canvas, nodes, arcs, groups, focus, {
+    cx = cx,
+    cy = cy,
+    r = R,
+    ring = ring,
+    angle = angle,
+    start = start,
+    ccw = ccw,
+  })
   local function cell(x, y)
     return math.max(0, math.min(rows - 1, math.floor((hpx - 1 - y) / canvas.px_y))),
       math.floor(x / canvas.px_x)
   end
   for _, v in ipairs(values) do
     local row, col = cell(v.x, v.y)
-    canvas:text(row, math.max(0, col - math.floor(W.width(v.text) / 2)), v.text, vg)
+    canvas:text(row, math.max(0, col - math.floor(W.width(v.text) / 2)), v.text, v.g or vg)
   end
-  write_labels(
-    ctx,
-    canvas,
-    nodes,
-    arcs,
-    point,
-    { outside = outside, lw = lw, cx = cx, r = R, ring = ring, cell = cell }
-  )
+  local hits = C.cell_hits(cells, function(n, row, x, width)
+    return L.hit(ctx, show, n, row, x, width)
+  end)
+  write_labels(ctx, canvas, nodes, arcs, point, {
+    outside = outside,
+    lw = lw,
+    cx = cx,
+    r = R,
+    ring = ring,
+    cell = cell,
+    focus = focus,
+    hits = hits,
+    show = show,
+  })
   local body, body_hl = canvas:render()
   for i, line in ipairs(body) do
     body[i] = line:gsub("⠀+$", "")
   end
-  return { lines = body, hl = body_hl }
+  return { lines = body, hl = body_hl, hits = hits }
 end
 
 return M

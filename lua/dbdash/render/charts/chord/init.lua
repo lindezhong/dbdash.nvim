@@ -6,6 +6,9 @@ local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
   renderers = { "canvas" },
+  -- <CR> on a node focuses it: its links and neighbours bright (show.focus: view state)
+  keys = require("dbdash.render.charts.lib.links").keys("chord"),
+  actions = require("dbdash.render.charts.lib.links").actions,
   canvas = "braille",
   -- series[name] (one per node: its arc's and its chords' color); label, link-value (parts
   -- of the chart)

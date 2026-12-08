@@ -1,6 +1,9 @@
 -- Nodes and links of rows, which sankey and graph charts share: source_column and
 -- target_column name a link's ends, value_column its weight (else 1 per row); the rows of
 -- the same pair add up. The nodes are in order of appearance.
+-- A node is a region (M.hit: its name, its weights in and out); <CR> on one focuses it
+-- (show.focus: view state, ECharts emphasis focus adjacency): the links and nodes not
+-- touching it are muted (M.focus).
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
@@ -62,6 +65,70 @@ function M.build(rs, show)
     end
   end
   return nodes, links
+end
+
+---What show.focus leaves bright: the focused node and its neighbours (by name), the links
+---touching it; nil without a focus (or one the data has not).
+---@return { nodes: table<string, true>, links: table<table, true> }?
+function M.focus(show, nodes)
+  local name = nn(show.focus)
+  for _, n in ipairs(nodes) do
+    if n.name == name then
+      local out = { nodes = { [n.name] = true }, links = {} }
+      for _, l in ipairs(vim.list_extend(vim.list_slice(n.ins), n.outs)) do
+        out.links[l] = true
+        out.nodes[l.source.name], out.nodes[l.target.name] = true, true
+      end
+      return out
+    end
+  end
+end
+
+---The group of a node or a link: muted when a focus leaves it out.
+function M.group(focus, group, node, link)
+  if focus and ((node and not focus.nodes[node.name]) or (link and not focus.links[link])) then
+    return "DbDashMuted"
+  end
+  return group
+end
+
+---A node's region (`node`: the chart's element), its datum: name, its weights in and out.
+---@return dbdash.render.Hit
+function M.hit(ctx, show, n, row, x, width)
+  local N = require("dbdash.render.charts.lib.numbers")
+  local f = N.spec(show)
+  return {
+    row_s = row,
+    row_e = row,
+    x = x,
+    width = width,
+    node = ctx.css.node,
+    datum = {
+      name = n.name,
+      value = math.max(n.into, n.out),
+      into = n.into,
+      out = n.out,
+      title = ("%s\nin: %s  out: %s"):format(n.name, N.text(n.into, f), N.text(n.out, f)),
+    },
+  }
+end
+
+-- The actions of graphs, sankeys and chords (their keys: M.keys).
+M.actions = {
+  -- focus the node at the cursor (its links and neighbours bright), or no more
+  focus_node = function(ev)
+    local datum, p = ev.detail.datum, ev.detail.panel
+    if not (datum and datum.name and p) then
+      return ev.dashboard.warn("not on a node")
+    end
+    local cur = p:show_config().focus
+    ev.dashboard.set_style(ev.detail.dashboard, p, "focus", cur ~= datum.name and datum.name or nil)
+  end,
+}
+
+---A chart type's keys: <CR> on a node focuses it (again: no more).
+function M.keys(type)
+  return { [("chart.%s"):format(type)] = { ["<CR>"] = "focus_node" } }
 end
 
 return M

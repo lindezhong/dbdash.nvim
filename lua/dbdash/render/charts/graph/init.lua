@@ -5,6 +5,9 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "force", "circle", "layered" },
+  -- <CR> on a node focuses it: its links and neighbours bright (show.focus: view state)
+  keys = require("dbdash.render.charts.lib.links").keys("graph"),
+  actions = require("dbdash.render.charts.lib.links").actions,
   -- series[name] (one per node: its dot's and name's color; group_column: one per group),
   -- edge, edge-label (parts of the chart)
   parts = content.parts(function(rs, show)

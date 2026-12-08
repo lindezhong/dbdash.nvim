@@ -69,7 +69,7 @@ function M.render(rs, show, ctx)
   end
   add(table.concat(parts), spans)
   add(table.concat(parts), spans)
-  local hits = P.slice_hits(ctx, items, sum, show, cells, 0, 0)
+  local hits = P.slice_hits(ctx, items, sum, show, cells)
   if P.legend_position(ctx) ~= "none" then
     add("")
     for _, l in ipairs(P.legend(items, sum, show, nil, ctx)) do

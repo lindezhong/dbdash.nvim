@@ -81,41 +81,21 @@ function M.datum(it, sum, show)
   }
 end
 
----The regions of slices on lines: each run of cells of one slice (`cells[row][col]`: its
----number) a region of its series element, its datum.
+---The regions of slices on cells (`cells[row][col]`: its number): its series element,
+---its datum.
 ---@return dbdash.render.Hit[]
-function M.slice_hits(ctx, items, sum, show, cells, x0, y0)
+function M.slice_hits(ctx, items, sum, show, cells)
   local find = require("dbdash.render.content.find")
-  local hits = {}
-  for row, cols in pairs(cells) do
-    local last = 0
-    for c in pairs(cols) do
-      last = math.max(last, c)
-    end
-    local c = 0
-    while c <= last do
-      local i = cols[c]
-      if i then
-        local s = c
-        while cols[c + 1] == i do
-          c = c + 1
-        end
-        local node = find.item(ctx.css.node, "series", i)
-        if node then
-          hits[#hits + 1] = {
-            row_s = y0 + row,
-            row_e = y0 + row,
-            x = x0 + s,
-            width = c - s + 1,
-            node = node,
-            datum = M.datum(items[i], sum, show),
-          }
-        end
-      end
-      c = c + 1
-    end
-  end
-  return hits
+  return C.cell_hits(cells, function(i, row, x, width)
+    return {
+      row_s = row,
+      row_e = row,
+      x = x,
+      width = width,
+      node = find.item(ctx.css.node, "series", i) or ctx.css.node,
+      datum = M.datum(items[i], sum, show),
+    }
+  end)
 end
 
 ---Where the legend goes: "right" (beside the circle, the default), "bottom" or "none".

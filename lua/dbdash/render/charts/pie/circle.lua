@@ -268,7 +268,7 @@ function M.render(rs, show, ctx)
       cells[row] = nil
     end
   end
-  out.hits = P.slice_hits(ctx, items, sum, show, cells, 0, 0)
+  out.hits = P.slice_hits(ctx, items, sum, show, cells)
   with_legend(out, body, body_hl, legend, rows, beside)
   return { lines = out.lines, hl = out.hl, hits = out.hits }
 end

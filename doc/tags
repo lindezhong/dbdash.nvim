@@ -98,6 +98,7 @@ dbdash-intro	dbdash.txt	/*dbdash-intro*
 dbdash-keys	dbdash.txt	/*dbdash-keys*
 dbdash-layout	dbdash.txt	/*dbdash-layout*
 dbdash-links	dbdash.txt	/*dbdash-links*
+dbdash-links-keys	dbdash.txt	/*dbdash-links-keys*
 dbdash-lua	dbdash.txt	/*dbdash-lua*
 dbdash-luastream	dbdash.txt	/*dbdash-luastream*
 dbdash-mappings	dbdash.txt	/*dbdash-mappings*
