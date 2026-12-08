@@ -359,8 +359,9 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   gy  copy the value under the cursor ("xgy: to register x): a cell's, a
       chart's point's or bar's
   <CR>  on a button (|dbdash-buttons|, a form's): press it; on a group's
-        title line (|dbdash-groups|): open or close it; on a legend's item
-        (line, area, scatter, bubble, bar, combo): turn its series off or on
+        title line (|dbdash-groups|) or a table group's head row
+        (|dbdash-chart-table|): open or close it; on a legend's item (line,
+        area, scatter, bubble, bar, combo): turn its series off or on
   <Tab>    the next panel         <S-Tab>  the previous one
 
 The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
@@ -424,8 +425,8 @@ size and border are `dialog` in |dbdash-setup|. >lua
 <
 
 A dialog that asks for values (editing a cell, a row added, a form's
-field) has a line per field, and its lines are the values
-only: each field's label is drawn before its line and the buttons under
+field) has a line per field, and its lines are the values only: each
+field's label is drawn before its line and the buttons under
 the last one ("[ Save <C-s> ]  [ Cancel q ]"), neither of them text, so
 editing changes nothing but values. <CR> (Normal or Insert mode) goes to
 the next field and on the last one submits (one field: at once), as does
