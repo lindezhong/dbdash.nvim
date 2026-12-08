@@ -75,7 +75,10 @@ local function start(lines)
     path
   )
   require("dbdash.view.dashboard").start(path, {})
-  local d = assert(sched.get(sched.normalize(path)))
+  local d = assert(
+    sched.get(sched.normalize(path)),
+    vim.inspect(vim.api.nvim_exec2("messages", { output = true }).output)
+  )
   settled(d)
   return d
 end
@@ -293,6 +296,68 @@ T["form { grid-template-columns: 2 }: fields side by side; tabindex orders <Tab>
   vim.api.nvim_win_set_cursor(0, { 1, 0 })
   keys("<Tab>")
   eq(require("dbdash.events").at_cursor(d), qty)
+end
+
+-- the buttons of a panel's title line (show.buttons): any chart's, pressed as a form's
+local TITLE_BUTTONS = {
+  "query: { sql: 'SELECT id, task FROM items ORDER BY id' }",
+  "show:",
+  "  title: Items",
+  "  buttons:",
+  "    - { label: Clean, op: exec, stmt: 'DELETE FROM items WHERE done = 1' }",
+  "    - { label: Again, action: refresh, accesskey: gR }",
+}
+
+T["title line buttons: drawn after the title, <CR> presses one, accesskey too"] = function()
+  local d = start(TITLE_BUTTONS)
+  exec("INSERT INTO items (task, qty, done) VALUES ('a', 1, 1), ('b', 1, 0)")
+  local p = d.panels[1]
+  eq(buffer(d):find("Items [ Clean ] [ Again ]", 1, true) ~= nil, true)
+  -- accesskey: the refresh button pressed (the rows inserted show)
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("gR")
+  settled(d)
+  eq(p.state.result.row_count, 2)
+  -- <CR> on Clean: its statement runs
+  goto_node(d, "button", function(n)
+    return n.attrs.label == "Clean"
+  end)
+  eq(require("dbdash.events").at_cursor(d).attrs.label, "Clean")
+  keys("<CR>")
+  settled(d)
+  eq(rows_in_db("SELECT task FROM items"), { "b" })
+end
+
+T["title line buttons in a border's title are where they are drawn"] = function()
+  local lines = vim.deepcopy(TITLE_BUTTONS)
+  lines[#lines + 1] = "style: { panel: { border: single } }"
+  local d = start(lines)
+  local top = vim.api.nvim_buf_get_lines(d.buf, 0, -1, false)
+  local h
+  for _, x in ipairs(d.hits) do
+    if x.node.tag == "button" and x.node.attrs.label == "Again" then
+      h = x
+    end
+  end
+  local line = top[h.row_s + 1]
+  local cells = vim.fn.strcharpart(line, h.x, h.width) -- (one cell a character here)
+  eq(cells, "[ Again ]")
+end
+
+T["title line buttons: a write without a form, an unknown action are config errors"] = function()
+  local path = dir .. "/bad.yaml"
+  local function err(button)
+    vim.fn.writefile({
+      ("database: { url: 'sqlite:///%s' }"):format(db),
+      "query: { sql: SELECT 1 }",
+      "show: { buttons: [ " .. button .. " ] }",
+    }, path)
+    local _, e = require("dbdash.config").load(path)
+    return tostring(e)
+  end
+  eq(err("{ op: insert }"):find("insert is a form's") ~= nil, true)
+  eq(err("{ action: nope }"):find("refresh, reset, show_args, show_sql, not nope") ~= nil, true)
+  eq(err("{ label: x }"):find("a button has an op") ~= nil, true)
 end
 
 T["spec: unknown types, options, a button without an op are config errors"] = function()

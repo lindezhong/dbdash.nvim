@@ -155,6 +155,40 @@ properties:
 additionalProperties: false
 
 definitions:
+  button:
+    type: object
+    description: "A button (a form's, a title line's) and what it does."
+    additionalProperties: false
+    properties:
+      label: { type: string }
+      tabindex:
+        type: integer
+        description: "Its place in <Tab>'s order (positive ones first)."
+      op:
+        enum: [insert, update, delete, exec, reset]
+        description: "What a button does (edit.table, edit.key)."
+      stmt: { type: string, description: "exec: a statement." }
+      params:
+        type: array
+        items: { type: string }
+        description: "exec: the fields bound to its placeholders."
+      confirm:
+        type: boolean
+        description: "The statement shown in a dialog first."
+      message: { type: string, description: "The status after it." }
+      returning:
+        type: object
+        description: "Returned columns to arguments: { id: args.id }."
+        additionalProperties: { type: string }
+      set: { type: object, description: "A link: arguments to set." }
+      open: { type: string, description: "A link: a dashboard to open." }
+      args: { type: object, description: "A link's arguments of open." }
+      url: { type: string, description: "A link: a URL to open." }
+      action:
+        enum:
+          [refresh, export, describe, show_sql, modify, show_args, reset]
+        description: "A global action the button runs."
+      accesskey: { type: string, description: "A key that presses it." }
   form_query:
     type: object
     required: [query]
@@ -243,6 +277,11 @@ definitions:
       open: { type: string, description: "A link: a dashboard to open." }
       args: { type: object, description: "A link's arguments of open." }
       url: { type: string, description: "A link: a URL to open." }
+      action:
+        enum:
+          [refresh, export, describe, show_sql, modify, show_args, reset]
+        description: "A global action the button runs."
+      accesskey: { type: string, description: "A key that presses it." }
     additionalProperties: false
   span_op:
     enum: ["=", "!=", "=~", "!~"]
@@ -900,6 +939,10 @@ definitions:
       subtitle:
         type: string
         description: "A muted line under the title (Chart.js subtitle)."
+      buttons:
+        type: array
+        description: "Buttons on the title line (dbdash-buttons)."
+        items: { $ref: "#/definitions/button" }
       description:
         type: string
         description: >-

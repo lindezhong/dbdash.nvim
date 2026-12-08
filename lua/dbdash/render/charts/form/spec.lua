@@ -7,10 +7,8 @@
 --                   hidden (a template: true hides it)
 --   output          a value computed from the others: value, a template over `fields`
 --   fieldset        legend and fields (a group of them, nested)
---   button          label and what it does: op (insert, update, delete: the panel's
---                   edit.table, its rows found by edit.key; exec: stmt and params; reset),
---                   returning, confirm, message; or a link (set, open, url: templates
---                   over `fields`)
+--   button          label and what it does (render/buttons.lua): op (insert, update,
+--                   delete, exec, reset), a link (set, open, url) or a global action
 -- Options are values, { value, label } or { group, options } (HTML's <optgroup>), or a
 -- query ({ query, params }: its rows' first column the value, the second the label;
 -- params the fields bound to its placeholders: it runs again when one changes, a cascade).
@@ -37,8 +35,6 @@ M.INPUTS = {
   hidden = true,
 }
 
-M.OPS = { insert = true, update = true, delete = true, exec = true, reset = true }
-
 ---@class dbdash.form.Option
 ---@field value any
 ---@field label string
@@ -57,6 +53,7 @@ M.OPS = { insert = true, update = true, delete = true, exec = true, reset = true
 ---@field datalist_query { query: string, params: string[] }? suggestions from a query
 ---@field op string? a button's
 ---@field link table? a button's link (set, open, url)
+---@field action string? a button's global action
 ---@field raw table the item as written
 
 ---@return nil
@@ -107,29 +104,6 @@ local function options(item, path, key)
   return out
 end
 
----A button's action: an op, or a link.
-local function button(item, it, path)
-  it.label = tostring(nn(item.label) or nn(item.op) or "Submit")
-  local op = nn(item.op)
-  if op ~= nil then
-    if not M.OPS[op] then
-      fail(path .. ".op", "insert, update, delete, exec or reset, not %s", tostring(op))
-    end
-    it.op = op
-    if op == "exec" and type(nn(item.stmt)) ~= "string" then
-      fail(path .. ".stmt", "exec runs a statement: stmt")
-    end
-    return
-  end
-  for _, k in ipairs({ "set", "open", "url" }) do
-    if nn(item[k]) ~= nil then
-      it.link = { [k] = item[k], args = nn(item.args) }
-      return
-    end
-  end
-  fail(path, "a button has an op (insert, update, delete, exec, reset) or a link (set, open, url)")
-end
-
 ---The items of a list (show.fields, a fieldset's fields), checked. Raises a message.
 ---@return dbdash.form.Item[]
 local function items(list, path, names)
@@ -148,7 +122,7 @@ local function items(list, path, names)
       it.legend = nn(item.legend) and tostring(item.legend) or nil
       it.fields = items(nn(item.fields) or {}, at .. ".fields", names)
     elseif t == "button" then
-      button(item, it, at)
+      require("dbdash.render.buttons").parse(item, it, at)
     elseif M.INPUTS[t] or t == "output" then
       local name = nn(item.name)
       if type(name) ~= "string" or name == "" then

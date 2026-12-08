@@ -1046,6 +1046,15 @@ function M.action(d, action, ev)
   elseif action == "focus_next" or action == "focus_prev" then
     local step = math.max(1, ev.detail.count or 0)
     require("dbdash.events").focus_move(d, action == "focus_next" and step or -step)
+  elseif action == "press" then -- a button (a form's, a title line's: render/buttons.lua)
+    local b = ev.target
+    while b and b.tag ~= "button" do
+      b = b.parent
+    end
+    if not (b and b.data and b.data.item and ev.detail.panel) then
+      return notifier.warn("not on a button")
+    end
+    M.form_press(d, ev.detail.panel, b.data.item, ev)
   elseif action == "export" then
     M.export({}, false, ev.detail and ev.detail.register) -- "xe: register x
   else

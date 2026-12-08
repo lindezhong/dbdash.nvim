@@ -93,6 +93,36 @@ function M.panel(p)
   icon(p.node, p.cfg.show.description ~= nil)
   local sub = show.subtitle
   child(p.node, "subtitle"):set_text(sub ~= nil and sub ~= vim.NIL and sub or nil)
+  M.buttons(p, show)
+end
+
+---The buttons of a panel's title line (show.buttons, render/buttons.lua): panel-buttons >
+---button[op|action] (focusable, its accesskey; data.item: what pressing it does).
+function M.buttons(p, show)
+  local list = {}
+  if show.buttons ~= nil and show.buttons ~= vim.NIL then
+    local ok, items = pcall(require("dbdash.render.buttons").list, show.buttons, "show.buttons")
+    list = ok and items or {} -- (the config check said why)
+  end
+  local nn = require("dbdash.util.null").nn
+  require("dbdash.render.content").children(
+    child(p.node, "panel-buttons"),
+    "button",
+    list,
+    function(it)
+      return {
+        text = it.label,
+        attrs = {
+          op = it.op,
+          action = it.action,
+          label = it.label,
+          tabindex = tostring(nn(it.raw.tabindex) or 0),
+          accesskey = nn(it.raw.accesskey),
+        },
+        data = { item = it },
+      }
+    end
+  )
 end
 
 ---A panel's status from its state: its error, and data of its element: querying, its

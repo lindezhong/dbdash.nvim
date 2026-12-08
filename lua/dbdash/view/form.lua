@@ -271,12 +271,18 @@ local function write(d, p, item, op, form, ev)
   end)
 end
 
----A button pressed (nil: the form submitted: its first button that writes).
+---A button pressed (nil: the form submitted: its first button that writes): a form's or
+---one of the panel's title line (its form's fields when it is a form's panel, else none).
 function M.press(d, p, item, ev)
-  local form = form_of(p)
-  if not form then
-    return
+  local root = form_of(p)
+  local form = root and root.tag == "form" and root or nil
+  if item and item.action then -- a global action (refresh, export, ...)
+    return ev.dashboard.action(d, item.action, ev)
+  elseif item and item.link then
+    ev.detail.action = item.link
+    return ev.dashboard.link(d, ev)
   end
+  form = form or { data = { items = {}, fields = {}, values = {}, invalid = {} } }
   if not item then
     for _, b in ipairs(require("dbdash.render.charts.form.spec").buttons(form.data.items)) do
       if b.op and b.op ~= "reset" then
@@ -290,9 +296,6 @@ function M.press(d, p, item, ev)
   end
   if item.op == "reset" then
     return M.reset(d, p)
-  elseif item.link then
-    ev.detail.action = item.link
-    return ev.dashboard.link(d, ev)
   end
   -- the fields it writes must be valid (a delete's key, a statement's params: only they)
   local uses

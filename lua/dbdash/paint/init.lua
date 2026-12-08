@@ -81,6 +81,20 @@ function M.fragment(frag)
     add(frag.after.out, frag.after.node)
   end
   frag.painted = box.wrap(stack(parts), frag.box, frag.width, frag.height, frag.border_title)
+  -- the buttons of a title in the top border: its first line, from the title's first cell
+  local bt = frag.border_title
+  for _, h in ipairs(bt and frag.painted.title_start and bt.hits or {}) do
+    local x = frag.painted.title_start + h.x
+    if x < (frag.painted.title_end or 0) then
+      hits[#hits + 1] = {
+        row_s = 0,
+        row_e = 0,
+        x = x,
+        width = math.min(h.width, frag.painted.title_end - x),
+        node = h.node,
+      }
+    end
+  end
   frag.painted.hits = hits
   frag.painted.status_slot = status_slot(frag, frag.painted, title_top, left, inner_w)
   return frag.painted

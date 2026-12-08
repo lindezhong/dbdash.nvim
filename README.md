@@ -45,8 +45,9 @@ are implemented in Lua; SQLite goes through LuaJIT FFI and the system `libsqlite
   keep receiving), and catch up when shown again (or keep querying with
   `show.refresh_hidden`); closing a dashboard's last window stops it.
 - **Title and descriptions**: a header with the dashboard's title and a countdown; each
-  panel's title line with its status (a source's state, its countdown) and its error in
-  full on a line of its own; descriptions of the dashboard and each chart are templates
+  panel's title line with its status (a source's state, its countdown), its buttons
+  (a statement, a link, a refresh or an export; `<CR>` or an accesskey presses one) and its
+  error in full on a line of its own; descriptions of the dashboard and each chart are templates
   shown as Markdown (`K`).
 - **Lua**: a `lua://` source whose query is Lua code, and `query.transform` to reshape any
   result with Lua before it is checked as rows (trusted configs only, as with `exrc`);

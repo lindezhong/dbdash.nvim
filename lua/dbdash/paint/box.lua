@@ -117,7 +117,7 @@ end
 
 ---The top border line: ╭─ Title ───╮ (the legend of a fieldset, aligned by title_align)
 ---or a plain one. Returns the line, its spans and the display column after the title.
----@return string line, table[] spans, integer? title_end
+---@return string line, table[] spans, integer? title_end, integer? title_start
 local function top_border(s, width, title)
   local b, g = s.border, s.border_group
   local t = title and title.text or ""
@@ -138,7 +138,7 @@ local function top_border(s, width, title)
       spans[#spans + 1] = { #pre + sp[1], #pre + math.min(sp[2], #tt), sp[3] }
     end
   end
-  return line, spans, W.width(pre .. tt)
+  return line, spans, W.width(pre .. tt), W.width(pre)
 end
 
 ---Wrap `content` (already `inner` sized) in padding and border; `title` goes into the top
@@ -183,9 +183,10 @@ function M.wrap(content, s, width, height, title)
   end
   local g = s.border_group
   local title_end -- display column after the border's title (the status goes after it)
+  local title_start -- its first
   if b then
     local line, spans
-    line, spans, title_end = top_border(s, width, title)
+    line, spans, title_end, title_start = top_border(s, width, title)
     add(line, spans)
   end
   local lpad, rpad_w = string.rep(" ", left), right
@@ -229,6 +230,7 @@ function M.wrap(content, s, width, height, title)
     bg = s.background,
     full = s.background ~= nil or b ~= nil,
     title_end = title_end,
+    title_start = title_start,
   }
 end
 

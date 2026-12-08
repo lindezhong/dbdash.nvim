@@ -27,7 +27,8 @@ local M = {}
 ---@field scope dbdash.dom.Node? an inline sheet applies to this subtree only
 
 -- The actions of every document (listeners on its root; their descriptions are the
--- mappings'), each with its default key on the dashboard.
+-- mappings'), each with its default key on the dashboard (or on the elements of the
+-- selector after it).
 M.GLOBAL = {
   modify = { "a", "Modify an argument" },
   show_args = { "A", "Show arguments" },
@@ -39,6 +40,7 @@ M.GLOBAL = {
   focus_next = { "<Tab>", "Focus the next element" },
   focus_prev = { "<S-Tab>", "Focus the previous element" },
   tooltip = { "gh", "Show the tooltip (the title) of the element" },
+  press = { "<CR>", "Press the button", "button" }, -- (on buttons: render/buttons.lua)
   -- links (no default key): their values are templates over the element (ARCHITECTURE.md#events)
   set = { nil, "Set arguments, then refresh" },
   open = { nil, "Open a dashboard" },
@@ -57,16 +59,19 @@ M.DIALOG = {
   submit = { { "<C-s>" }, "Submit the form" },
 }
 
----The dashboard's own keys (the lowest of the UA origin): the global actions on its root.
+---The dashboard's own keys (the lowest of the UA origin): the global actions on its root
+---(or the elements they are for).
 ---@return table<string, table<string, string>>
 function M.defaults()
-  local keys = {}
+  local out = {}
   for name, def in pairs(M.GLOBAL) do
     if def[1] then
-      keys[def[1]] = name
+      local sel = def[3] or "dashboard"
+      out[sel] = out[sel] or {}
+      out[sel][def[1]] = name
     end
   end
-  return { dashboard = keys }
+  return out
 end
 
 local RANK = { ua = 1, user = 2, author = 3, inline = 4 }

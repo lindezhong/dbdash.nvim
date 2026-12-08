@@ -2,7 +2,8 @@
 -- writes the dashboard's state into it): a dashboard is
 --   dashboard
 --     header            title, ⓘ, the global countdown
---     panel#<id>.<type> one per panel (id: the panel's id), with its title, args line,
+--     panel#<id>.<type> one per panel (id: the panel's id), with its title, ⓘ, the
+--                       buttons of its title line (panel-buttons > button), args line,
 --       chart.<type>    error and the chart; the chart's parts hang below it
 -- Parts of the view and of charts are created when they are first styled (css.scope).
 local css = require("dbdash.css")

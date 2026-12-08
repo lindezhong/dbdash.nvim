@@ -191,6 +191,7 @@ local SHARED = {
   type = true,
   title = true,
   subtitle = true,
+  buttons = true, -- the title line's (dashboard/commit.lua)
   description = true,
   interval = true,
   refresh_hidden = true,

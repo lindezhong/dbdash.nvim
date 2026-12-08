@@ -15,15 +15,7 @@ local M = {
           ctx:fail(p.prefix .. "show", "%s", items)
         end
         -- what its buttons write: the panel's edit.table, rows found by edit.key
-        local edit = p.edit or {}
-        for _, b in ipairs(ok and spec.buttons(items) or {}) do
-          local writes = b.op == "insert" or b.op == "update" or b.op == "delete"
-          if writes and not (edit.table or edit.handler) then
-            ctx:fail(p.prefix .. "edit", "the form's %s writes the panel's edit.table", b.op)
-          elseif (b.op == "update" or b.op == "delete") and not edit.key then
-            ctx:fail(p.prefix .. "edit.key", "the form's %s finds its row by edit.key", b.op)
-          end
-        end
+        require("dbdash.render.buttons").check(ctx, p, ok and spec.buttons(items) or {}, true)
         local after = nn(p.show.after)
         if after ~= nil and type(after) ~= "table" then
           ctx:fail(p.prefix .. "show.after", "a mapping: { refresh, keep, message }")

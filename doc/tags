@@ -20,6 +20,7 @@
 dbdash-api	dbdash.txt	/*dbdash-api*
 dbdash-arguments	dbdash.txt	/*dbdash-arguments*
 dbdash-assign-args	dbdash.txt	/*dbdash-assign-args*
+dbdash-buttons	dbdash.txt	/*dbdash-buttons*
 dbdash-callback	dbdash.txt	/*dbdash-callback*
 dbdash-cancel	dbdash.txt	/*dbdash-cancel*
 dbdash-cassandra	dbdash.txt	/*dbdash-cassandra*
@@ -139,6 +140,20 @@ dbdash-schema-axis.soft_min	dbdash-schema.txt	/*dbdash-schema-axis.soft_min*
 dbdash-schema-axis.ticks	dbdash-schema.txt	/*dbdash-schema-axis.ticks*
 dbdash-schema-axis.title	dbdash-schema.txt	/*dbdash-schema-axis.title*
 dbdash-schema-axis.unit	dbdash-schema.txt	/*dbdash-schema-axis.unit*
+dbdash-schema-button.accesskey	dbdash-schema.txt	/*dbdash-schema-button.accesskey*
+dbdash-schema-button.action	dbdash-schema.txt	/*dbdash-schema-button.action*
+dbdash-schema-button.args	dbdash-schema.txt	/*dbdash-schema-button.args*
+dbdash-schema-button.confirm	dbdash-schema.txt	/*dbdash-schema-button.confirm*
+dbdash-schema-button.label	dbdash-schema.txt	/*dbdash-schema-button.label*
+dbdash-schema-button.message	dbdash-schema.txt	/*dbdash-schema-button.message*
+dbdash-schema-button.op	dbdash-schema.txt	/*dbdash-schema-button.op*
+dbdash-schema-button.open	dbdash-schema.txt	/*dbdash-schema-button.open*
+dbdash-schema-button.params	dbdash-schema.txt	/*dbdash-schema-button.params*
+dbdash-schema-button.returning	dbdash-schema.txt	/*dbdash-schema-button.returning*
+dbdash-schema-button.set	dbdash-schema.txt	/*dbdash-schema-button.set*
+dbdash-schema-button.stmt	dbdash-schema.txt	/*dbdash-schema-button.stmt*
+dbdash-schema-button.tabindex	dbdash-schema.txt	/*dbdash-schema-button.tabindex*
+dbdash-schema-button.url	dbdash-schema.txt	/*dbdash-schema-button.url*
 dbdash-schema-database	dbdash-schema.txt	/*dbdash-schema-database*
 dbdash-schema-database.options	dbdash-schema.txt	/*dbdash-schema-database.options*
 dbdash-schema-database.options.allowed_hosts	dbdash-schema.txt	/*dbdash-schema-database.options.allowed_hosts*
@@ -164,6 +179,7 @@ dbdash-schema-database.url	dbdash-schema.txt	/*dbdash-schema-database.url*
 dbdash-schema-def-action	dbdash-schema.txt	/*dbdash-schema-def-action*
 dbdash-schema-def-arg	dbdash-schema.txt	/*dbdash-schema-def-arg*
 dbdash-schema-def-axis	dbdash-schema.txt	/*dbdash-schema-def-axis*
+dbdash-schema-def-button	dbdash-schema.txt	/*dbdash-schema-def-button*
 dbdash-schema-def-class	dbdash-schema.txt	/*dbdash-schema-def-class*
 dbdash-schema-def-color	dbdash-schema.txt	/*dbdash-schema-def-color*
 dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
@@ -190,6 +206,8 @@ dbdash-schema-edit.handler	dbdash-schema.txt	/*dbdash-schema-edit.handler*
 dbdash-schema-edit.insert	dbdash-schema.txt	/*dbdash-schema-edit.insert*
 dbdash-schema-edit.key	dbdash-schema.txt	/*dbdash-schema-edit.key*
 dbdash-schema-edit.table	dbdash-schema.txt	/*dbdash-schema-edit.table*
+dbdash-schema-form_item.accesskey	dbdash-schema.txt	/*dbdash-schema-form_item.accesskey*
+dbdash-schema-form_item.action	dbdash-schema.txt	/*dbdash-schema-form_item.action*
 dbdash-schema-form_item.args	dbdash-schema.txt	/*dbdash-schema-form_item.args*
 dbdash-schema-form_item.autocomplete	dbdash-schema.txt	/*dbdash-schema-form_item.autocomplete*
 dbdash-schema-form_item.confirm	dbdash-schema.txt	/*dbdash-schema-form_item.confirm*
@@ -286,6 +304,7 @@ dbdash-schema-show.bin_range	dbdash-schema.txt	/*dbdash-schema-show.bin_range*
 dbdash-schema-show.bin_width	dbdash-schema.txt	/*dbdash-schema-show.bin_width*
 dbdash-schema-show.bins	dbdash-schema.txt	/*dbdash-schema-show.bins*
 dbdash-schema-show.branch_values	dbdash-schema.txt	/*dbdash-schema-show.branch_values*
+dbdash-schema-show.buttons	dbdash-schema.txt	/*dbdash-schema-show.buttons*
 dbdash-schema-show.category_column	dbdash-schema.txt	/*dbdash-schema-show.category_column*
 dbdash-schema-show.close_column	dbdash-schema.txt	/*dbdash-schema-show.close_column*
 dbdash-schema-show.code_language	dbdash-schema.txt	/*dbdash-schema-show.code_language*

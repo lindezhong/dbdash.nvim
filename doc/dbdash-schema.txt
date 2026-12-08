@@ -194,6 +194,70 @@ configs (|dbdash-examples|). Every field has a tag:
 
   definitions:
 <
+                                              *dbdash-schema-def-button* >yaml
+    button:
+      type: object
+      description: "A button (a form's, a title line's) and what it does."
+      additionalProperties: false
+      properties:
+<
+                                            *dbdash-schema-button.label* >yaml
+        label: { type: string }
+<
+                                         *dbdash-schema-button.tabindex* >yaml
+        tabindex:
+          type: integer
+          description: "Its place in <Tab>'s order (positive ones first)."
+<
+                                               *dbdash-schema-button.op* >yaml
+        op:
+          enum: [insert, update, delete, exec, reset]
+          description: "What a button does (edit.table, edit.key)."
+<
+                                             *dbdash-schema-button.stmt* >yaml
+        stmt: { type: string, description: "exec: a statement." }
+<
+                                           *dbdash-schema-button.params* >yaml
+        params:
+          type: array
+          items: { type: string }
+          description: "exec: the fields bound to its placeholders."
+<
+                                          *dbdash-schema-button.confirm* >yaml
+        confirm:
+          type: boolean
+          description: "The statement shown in a dialog first."
+<
+                                          *dbdash-schema-button.message* >yaml
+        message: { type: string, description: "The status after it." }
+<
+                                        *dbdash-schema-button.returning* >yaml
+        returning:
+          type: object
+          description: "Returned columns to arguments: { id: args.id }."
+          additionalProperties: { type: string }
+<
+                                              *dbdash-schema-button.set* >yaml
+        set: { type: object, description: "A link: arguments to set." }
+<
+                                             *dbdash-schema-button.open* >yaml
+        open: { type: string, description: "A link: a dashboard to open." }
+<
+                                             *dbdash-schema-button.args* >yaml
+        args: { type: object, description: "A link's arguments of open." }
+<
+                                              *dbdash-schema-button.url* >yaml
+        url: { type: string, description: "A link: a URL to open." }
+<
+                                           *dbdash-schema-button.action* >yaml
+        action:
+          enum:
+            [refresh, export, describe, show_sql, modify, show_args, reset]
+          description: "A global action the button runs."
+<
+                                        *dbdash-schema-button.accesskey* >yaml
+        accesskey: { type: string, description: "A key that presses it." }
+<
                                           *dbdash-schema-def-form_query* >yaml
     form_query:
       type: object
@@ -359,6 +423,15 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                            *dbdash-schema-form_item.url* >yaml
         url: { type: string, description: "A link: a URL to open." }
+<
+                                        *dbdash-schema-form_item.action* >yaml
+        action:
+          enum:
+            [refresh, export, describe, show_sql, modify, show_args, reset]
+          description: "A global action the button runs."
+<
+                                     *dbdash-schema-form_item.accesskey* >yaml
+        accesskey: { type: string, description: "A key that presses it." }
       additionalProperties: false
 <
                                              *dbdash-schema-def-span_op* >yaml
@@ -1154,6 +1227,12 @@ configs (|dbdash-examples|). Every field has a tag:
         subtitle:
           type: string
           description: "A muted line under the title (Chart.js subtitle)."
+<
+                                            *dbdash-schema-show.buttons* >yaml
+        buttons:
+          type: array
+          description: "Buttons on the title line (dbdash-buttons)."
+          items: { $ref: "#/definitions/button" }
 <
                                         *dbdash-schema-show.description* >yaml
         description:

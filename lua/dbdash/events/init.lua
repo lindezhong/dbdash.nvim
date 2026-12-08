@@ -95,13 +95,23 @@ function M.at_cursor(d)
   return M.hit_test(d, cursor[1], vim.fn.strdisplaywidth(line:sub(1, cursor[2])))
 end
 
+---Is `n` in an inert element (a panel writing)?
+local function inert(n)
+  for x in M.path_up(n) do
+    if x.attrs.inert ~= nil then
+      return true
+    end
+  end
+  return false
+end
+
 ---A key pressed in a dashboard's buffer: the node at the cursor, its rule for the key, then
 ---the `action` event of the rule's action at that node. Nil when the sheets give the key no
 ---action there (turned off: false), false in an inert element (a panel writing,
 ---submitting: the key does nothing).
 ---@param d table the dashboard
 ---@param lhs string
----@param o { count: integer?, register: string? }?
+---@param o { count: integer?, register: string?, lhs: string? }?
 ---@return dbdash.events.Event|false|nil
 function M.key(d, lhs, o)
   o = o or {}
@@ -109,16 +119,26 @@ function M.key(d, lhs, o)
   if not target then
     return nil
   end
-  for n in M.path_up(target) do
-    if n.attrs.inert ~= nil then
-      return false
-    end
+  if inert(target) then
+    return false
   end
   local keys = require("dbdash.css.keys")
   local action = keys.lookup(d.doc.key_sheets, target, lhs)
   if not action then
     return nil
   end
+  o.lhs = lhs
+  return M.fire(d, target, action, o)
+end
+
+---The `action` event of `action` at `target` (a key's; an accesskey's press); false in an
+---inert element.
+---@return dbdash.events.Event|false
+function M.fire(d, target, action, o)
+  if inert(target) then
+    return false
+  end
+  local keys = require("dbdash.css.keys")
   local panel = M.panel_of(d, target)
   local ev = setmetatable({
     type = "action",
@@ -129,7 +149,7 @@ function M.key(d, lhs, o)
   ev.detail = {
     name = keys.name(action),
     action = action,
-    lhs = lhs,
+    lhs = o.lhs,
     count = o.count or 0,
     register = o.register,
     panel = panel,

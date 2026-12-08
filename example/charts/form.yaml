@@ -35,6 +35,15 @@ panels:
     show:
       title: "Tasks"
       description: "Every task; `<CR>` on one edits it in the form beside it."
+      buttons: # on the title line: <CR> on one, or its accesskey
+        - label: Clear done
+          op: exec
+          stmt: "DELETE FROM tasks WHERE done = 1"
+          confirm: true
+          message: "Done tasks cleared."
+          accesskey: gx
+          tabindex: 2
+        - { label: Export, action: export }
     keys:
       "table row": { "<CR>": { set: { id: "{{ row.id }}" } } }
 

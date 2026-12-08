@@ -353,13 +353,15 @@ Dashboard buffer (the global actions, on the `dashboard` element):
   K   show the description (|:DbDashDescribe|)
   gh  show the tooltip (the `title`) of the element under the cursor: a
       table row's cells whole, a text line whole; moving closes it
+  <CR>  on a button (|dbdash-buttons|, a form's): press it
   <Tab>    the next panel         <S-Tab>  the previous one
 
 The element under the cursor is focused (:focus in |dbdash-css|). <Tab>
 moves between the elements with a tabindex (panels have 0): first those
 above 0 by their value, then the others as the dashboard has them; a
 negative one is left out (`panels[].tabindex`). `panels[].accesskey` is a
-key that puts the cursor on that panel; it is mapped before the key sheets.
+key that puts the cursor on that panel (a button's presses it too); it is
+mapped before the key sheets.
 
                                                                  *dbdash-keys*
 Keys are key sheets: selector -> { key = action }, as style sheets are
@@ -633,6 +635,24 @@ a panel for its arguments (|dbdash-arguments|) and for style sheets
 (`#orders`). In the dashboard, `s` and |:DbDashStyle| act on the panel under
 the cursor (or ask which one); `r` refreshes all panels.
 
+                                                         *dbdash-buttons*
+`show.buttons` puts buttons on a panel's title line, after its title and
+`ⓘ` (any chart's): >yaml
+  show:
+    title: Tasks
+    buttons:
+      - { label: Clear done, op: exec, stmt: "DELETE FROM tasks WHERE done",
+          confirm: true, accesskey: gc }
+      - { label: Again, action: refresh }
+<
+A button is a form's (|dbdash-chart-form|): `op` (exec; insert, update,
+delete and reset in a form's panel: its fields), a link (`set`, `open`,
+`url`: |dbdash-links|), or `action`: a global action (refresh, export,
+describe, show_sql, modify, show_args, reset). `<CR>` on a button presses
+it (the global `press`), `<Tab>` reaches it (`tabindex`), and its
+`accesskey` presses it from anywhere in the dashboard. Elements:
+`panel-buttons > button[op][action]` (`:focus`).
+
 Each panel queries its own database: `panels[].database` if it sets one,
 else the top-level `database`, which is only a default (a one-chart config is
 the same rule with the top level as its only panel). The top-level `database`
@@ -820,6 +840,7 @@ Elements                                                 *dbdash-css-elements*
                      countdown
     panel            a grid item; classes: its chart type; id: its `id`
       panel-title    the panel's title line (|dbdash-panels|); subtitle
+      panel-buttons  > button[op][action]: its buttons (|dbdash-buttons|)
       description-icon, error, countdown
       args           the argument line: arg-name (.local for a panel's
                      own), arg-value
@@ -3156,13 +3177,14 @@ not): `<C-x><C-o>` in its dialog. A checkbox writes true, unchecked
 `unchecked` (default false). Number and range values are numbers, dates
 `YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`.
 
-A button: `label` and `op`: insert, update (its row by `edit.key`, and
-only if it still has the values the query read: else a conflict), delete,
-exec (`stmt` in the database's language with its placeholders, `params`
-the fields bound to them), reset; or a link: `set`, `open`, `url`
-(|dbdash-links|, with `fields`). `confirm: true` shows the statement in a
-dialog first, `message` the status after it, `returning: { id: args.id }`
-sets arguments from what an insert returns.
+A button: `label` and `op`: insert, update (its row by `edit.key`, and only
+if it still has the values the query read: else a conflict), delete, exec
+(`stmt` in the database's language with its placeholders, `params` the
+fields bound to them), reset; or a link: `set`, `open`, `url`
+(|dbdash-links|, with `fields`); or `action`, a global action
+(|dbdash-buttons|: the title line's buttons are the same). `confirm: true`
+shows the statement in a dialog first, `message` the status after it,
+`returning: { id: args.id }` sets arguments from what an insert returns.
 
 Keys: `<Tab>` and `<S-Tab>` move between fields and buttons, `<CR>` on a
 field edits it (a dialog: the value on a line, `\n` a newline; an option

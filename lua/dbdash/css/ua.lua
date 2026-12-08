@@ -11,6 +11,9 @@ local M = {
   ["countdown"] = { color = "DbDashCountdown", display = "none", content = "Next update: {time}s" },
   ["panel"] = { ["border-color"] = "DbDashBorder" },
   ["panel-title"] = { color = "DbDashTitle" },
+  -- the buttons of a panel's title line (show.buttons)
+  ["panel-buttons button"] = { color = "DbDashMuted" },
+  ["panel-buttons button:focus"] = { color = "DbDashTitle" },
   ["arg-name"] = { color = "DbDashArgName" },
   ["arg-value"] = { color = "DbDashArgValue" },
   ["arg-name.local"] = { color = "DbDashArgLocal" },

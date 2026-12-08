@@ -105,20 +105,47 @@ function M.args_line(p, width)
   return { lines = { line }, hl = hl }
 end
 
----The title line of a panel: the title aligned in the room ⓘ leaves, then ⓘ. Empty when
----the panel has neither (its status, view/dashboard.lua, may still go on the line).
----@return string line, table[] spans
+---The buttons of a panel's title line (show.buttons): "[ Label ]" each, shown ones.
+---@return { text: string, node: dbdash.dom.Node }[]
+local function title_buttons(p)
+  local style = require("dbdash.css.style")
+  local out = {}
+  for _, b in ipairs(child(p.node, "panel-buttons").children) do
+    if b.tag == "button" and style.get(b).display ~= "none" then
+      out[#out + 1] = { text = "[ " .. (b.text or "") .. " ]", node = b }
+    end
+  end
+  return out
+end
+
+---The title line of a panel: the title aligned in the room ⓘ and the buttons leave, then
+---ⓘ, then the buttons. Empty when the panel has none of them (its status,
+---view/dashboard.lua, may still go on the line). Hits: the buttons' cells in the line.
+---@return string line, table[] spans, table[] hits
 local function title_line(p, st, iw)
   local title_node, icon_node = child(p.node, "panel-title"), child(p.node, "description-icon")
   local name, icon = text(title_node) or "", text(icon_node)
-  local room = math.max(iw - (icon and (W.width(icon) + 1) or 0), 1)
+  local buttons = title_buttons(p)
+  local bw = 0
+  for _, b in ipairs(buttons) do
+    bw = bw + W.width(b.text) + 1
+  end
+  local room = math.max(iw - (icon and (W.width(icon) + 1) or 0) - bw, 1)
   local head, s0, e0 = box.title_line(name, room, st.title_align or "left", st.ellipsis)
   local spans = { { s0, e0, st.title_group } }
   if icon then
     head = (name ~= "" and head .. " " or "") .. icon
     spans[#spans + 1] = { #head - #icon, #head, css.hl_of(icon_node) }
   end
-  return head, spans
+  local hits = {}
+  for _, b in ipairs(buttons) do
+    head = vim.trim(head) == "" and "" or (head:gsub("%s+$", "") .. " ")
+    hits[#hits + 1] =
+      { row_s = 0, row_e = 0, x = W.width(head), width = W.width(b.text), node = b.node }
+    spans[#spans + 1] = { #head, #head + #b.text, css.hl_of(b.node) }
+    head = head .. b.text
+  end
+  return head, spans, hits
 end
 
 ---Has the panel a title line: a title or ⓘ, or a status to show on it (a source that sends
@@ -209,7 +236,7 @@ layout_panel = function(p, width, height, fill, exact)
   local st = box.settings(scope)
   show.title = nil -- in the title line (or the box's top border) instead
   local iw, ih = box.inner(st, width, height)
-  local head, spans = title_line(p, st, iw)
+  local head, spans, hits = title_line(p, st, iw)
   local frag = {
     node = p.node,
     x = 0,
@@ -225,6 +252,7 @@ layout_panel = function(p, width, height, fill, exact)
     frag.title_line = { used = W.width((head:gsub("%s+$", ""))) }
     header.title_line = true -- (paint/: where the line is)
     header.lines[1] = head
+    header.hits = hits
     for _, sp in ipairs(spans) do
       header.hl[#header.hl + 1] = { row = 0, col_s = sp[1], col_e = sp[2], group = sp[3] }
     end
@@ -232,9 +260,14 @@ layout_panel = function(p, width, height, fill, exact)
   if st.border then
     -- fieldset style: ╭─ Title ⓘ ──╮
     local lead = #head - #(head:gsub("^%s+", ""))
-    frag.border_title = { text = vim.trim(head), spans = {} }
+    frag.border_title = { text = vim.trim(head), spans = {}, hits = {} }
     for _, sp in ipairs(spans) do
       frag.border_title.spans[#frag.border_title.spans + 1] = { sp[1] - lead, sp[2] - lead, sp[3] }
+    end
+    for _, h in ipairs(hits) do -- (x: from the title's first cell; paint/ places it)
+      local bh = vim.deepcopy(h)
+      bh.x = h.x - lead
+      frag.border_title.hits[#frag.border_title.hits + 1] = bh
     end
     header = nil
   end

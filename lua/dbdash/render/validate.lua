@@ -89,7 +89,7 @@ end
 
 local M = {
   name = "chart",
-  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, action names in key sheets, thresholds",
+  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, action names in key sheets, thresholds, show.buttons",
   after = { "css", "dashboard" },
   validate = function(cfg, ctx)
     names(ctx, cfg.style_rules, "style")
@@ -117,6 +117,16 @@ local M = {
         end
       end
       thresholds(ctx, p.show, path)
+      if nn(p.show.buttons) ~= nil then -- the title line's (render/buttons.lua)
+        local B = require("dbdash.render.buttons")
+        local ok, list = pcall(B.list, p.show.buttons, path .. ".buttons")
+        if not ok then
+          local at, msg = tostring(list):match("^(.-): (.*)$")
+          ctx:fail(at or (path .. ".buttons"), "%s", msg or tostring(list))
+        else
+          B.check(ctx, p, list, p.show.type == "form")
+        end
+      end
       names(ctx, p.style_rules, p.prefix .. "style")
       registered(ctx, p.style_rules, p.prefix .. "style")
       actions(ctx, cfg, p.key_rules, p.prefix .. "keys")

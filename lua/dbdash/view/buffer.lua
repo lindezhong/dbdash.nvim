@@ -59,11 +59,15 @@ function M.apply_keys(buf, d)
   end
   local sheets = d.doc and d.doc.key_sheets or {}
   local mapped = {}
-  -- an element's accesskey focuses it (before the sheets' keys)
+  -- an element's accesskey focuses it, a button's presses it too (HTML's: it activates the
+  -- element), before the sheets' keys
   local access = require("dbdash.events").accesskeys(d)
   for lhs, node in pairs(access) do
     vim.keymap.set("n", lhs, function()
-      require("dbdash.events").move_to(d, node)
+      local events = require("dbdash.events")
+      if events.move_to(d, node) and node.tag == "button" then
+        events.fire(d, node, "press", { lhs = lhs, count = vim.v.count })
+      end
     end, {
       buffer = buf,
       nowait = true,
