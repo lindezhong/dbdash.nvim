@@ -3,6 +3,7 @@
 # Sunburst: every option, one panel each (press K on a panel). After ECharts' and Plotly's
 # sunburst: a tree of values as rings, the root in the middle, each node an arc of its
 # share of its parent's.
+# Try: <CR> on an arc drills into it, <BS> backs up, gh shows its path and value.
 
 title: "Sunburst"
 description: |

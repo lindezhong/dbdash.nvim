@@ -198,7 +198,8 @@ local SHARED = {
   args_show = true,
   edit = true, -- the panel's edit (dashboard/validate.lua sets it)
   edits = true, -- its staged edits (Panel:show_config: dashboard/edits.lua)
-  collapsed = true, -- a table's groups closed, the view's (za: p.style)
+  collapsed = true, -- a table's groups, a tree's nodes closed, the view's (p.style)
+  root = true, -- a tree's node drilled into, the view's (lib/tree.lua: p.style)
   -- a form's view state (view/form.lua: p.style)
   values = true,
   touched = true,

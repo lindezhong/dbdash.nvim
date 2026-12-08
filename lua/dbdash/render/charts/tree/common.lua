@@ -10,7 +10,14 @@ local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----The tree drawn: its root, and each node's children shown (none for a collapsed one).
+---A node's region (lib/tree.hit), whether it is collapsed (children, none shown).
+function M.hit(ctx, show, n, kids, row, x, width)
+  local collapsed = #n.children > 0 and #kids(n) == 0
+  return require("dbdash.render.charts.lib.tree").hit(ctx, show, n, row, x, width, collapsed)
+end
+
+---The tree drawn: its root (show.root's when drilled into), and each node's children shown
+---(none for a collapsed one: deeper than show.max_depth, or closed: show.collapsed).
 ---@return dbdash.render.charts.tree.Node? top, fun(n: table): table[] kids
 function M.tree(rs, show)
   local root = require("dbdash.render.charts.lib.tree").build(rs, show, "all")
@@ -19,10 +26,14 @@ function M.tree(rs, show)
       return {}
     end
   end
-  local top = #root.children == 1 and root.children[1] or root
+  local top = (#root.children == 1 and not root.drilled) and root.children[1] or root
   local max = tonumber(nn(show.max_depth))
+  -- show.collapsed (view state: <CR> on a node): path -> collapsed, over max_depth's
+  local view = nn(show.collapsed) or {}
+  local T = require("dbdash.render.charts.lib.tree")
   local function kids(n)
-    if max and n.depth - top.depth >= max then
+    local c = view[T.path_text(n)]
+    if c == true or (c == nil and max and n.depth - top.depth >= max) then
       return {}
     end
     return n.children

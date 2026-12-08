@@ -45,7 +45,7 @@ function M.render(rs, show, ctx)
     end
   end
   walk(top, "", "")
-  local out = { lines = {}, hl = {} }
+  local out = { lines = {}, hl = {}, hits = {} }
   local bars = ctx.css:get("bar").display ~= "none"
   local at = 0
   for _, r in ipairs(rows) do
@@ -61,6 +61,7 @@ function M.render(rs, show, ctx)
       line = line .. bar
     end
     out.lines[i] = line
+    out.hits[i] = T.hit(ctx, show, r.node, kids, i - 1, 0, W.width(line))
     for _, sp in ipairs(r.spans) do
       out.hl[#out.hl + 1] = { row = i - 1, col_s = sp[1], col_e = sp[2], group = sp[3] }
     end

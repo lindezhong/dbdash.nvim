@@ -2,6 +2,9 @@
 -- "main;query;parse", show.separator, default ";") or from id and parent columns (an
 -- adjacency list: parent empty for a root); a node's value is its own (value_column, else
 -- 1 per row) plus its children's. A layout gives each node its share of its parent's span.
+-- A node's path is its names from under the root; show.root (a path: view state, the
+-- drilled-into node) makes that node the root. Their regions' datum is the node's (M.hit):
+-- the keys of these charts (M.actions) drill into a node, back up, open or close one.
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
@@ -16,6 +19,8 @@ local M = {}
 ---@field parent dbdash.render.charts.tree.Node?
 ---@field from number? its span (M.layout): a share of the root's, from 0 to 1
 ---@field to number?
+---@field path string[] its names from under the whole tree's root
+---@field drilled boolean? the root drilled into (show.root)
 
 local function node(name, parent)
   local n = { name = name, self = 0, value = 0, children = {}, by_name = {}, parent = parent }
@@ -138,7 +143,156 @@ function M.build(rs, show, root_name, paths)
     from_parents(rs, show, root)
   end
   sum(root, nn(show.branch_values) == "total")
-  return root
+  local function walk(n, path)
+    n.path = path
+    for _, c in ipairs(n.children) do
+      local p = vim.list_slice(path)
+      p[#p + 1] = c.name
+      walk(c, p)
+    end
+  end
+  walk(root, {})
+  -- drilled into (show.root): that node is the root, its depths from 0
+  local top = root
+  for _, name in ipairs(nn(show.root) or {}) do
+    local next_
+    for _, c in ipairs(top.children) do
+      if c.name == tostring(name) then
+        next_ = c
+      end
+    end
+    if not next_ then -- (gone from the data: the whole tree)
+      return root
+    end
+    top = next_
+  end
+  if top ~= root then
+    top.parent, top.drilled = nil, true
+    local function depths(n, d)
+      n.depth = d
+      for _, c in ipairs(n.children) do
+        depths(c, d + 1)
+      end
+    end
+    depths(top, 0)
+  end
+  return top
+end
+
+---A node's path as text: its names joined by "/" (show.collapsed's keys).
+function M.path_text(n)
+  return table.concat(n.path or {}, "/")
+end
+
+---A node's region (`node`: the chart's element), its datum: name, path, value, and
+---whether it is collapsed (a tree's).
+---@return dbdash.render.Hit
+function M.hit(ctx, show, n, row, x, width, collapsed)
+  local N = require("dbdash.render.charts.lib.numbers")
+  local path = M.path_text(n)
+  return {
+    row_s = row,
+    row_e = row,
+    x = x,
+    width = width,
+    node = ctx.css.node,
+    datum = {
+      name = n.name,
+      path = path,
+      value = n.value,
+      collapsed = collapsed or nil,
+      title = (path ~= "" and path:gsub("/", " / ") or n.name)
+        .. "\n"
+        .. N.text(n.value, N.spec(show)),
+    },
+  }
+end
+
+---The regions of nodes drawn on cells (`cells[row][col]`: the node there): a run of
+---cells of one node on a row each.
+---@return dbdash.render.Hit[]
+function M.cell_hits(ctx, show, cells)
+  local hits = {}
+  for row, cols in pairs(cells) do
+    local last = 0
+    for c in pairs(cols) do
+      last = math.max(last, c)
+    end
+    local c = 0
+    while c <= last do
+      local n = cols[c]
+      if n then
+        local s = c
+        while cols[c + 1] == n do
+          c = c + 1
+        end
+        hits[#hits + 1] = M.hit(ctx, show, n, row, s, c - s + 1)
+      end
+      c = c + 1
+    end
+  end
+  return hits
+end
+
+---The node of a region's datum (an event's), or a warning.
+local function node_at(ev)
+  local datum = ev.detail.datum
+  if not (datum and datum.path and ev.detail.panel) then
+    ev.dashboard.warn("not on a node")
+    return nil
+  end
+  return datum
+end
+
+---Split a path text into names.
+local function names(text)
+  return text == "" and {} or vim.split(text, "/", { plain = true })
+end
+
+-- The actions of the trees' charts (their keys: M.keys).
+M.actions = {
+  -- the node at the cursor as the root (ECharts treemap zoomToNode, sunburst's)
+  drill = function(ev)
+    local datum = node_at(ev)
+    if datum then
+      -- (a treemap's leaf: the box of the level under the root it is in, datum.drill)
+      local path = datum.drill or datum.path
+      if path == "" then
+        return ev.dashboard.warn("the root")
+      end
+      ev.dashboard.set_style(ev.detail.dashboard, ev.detail.panel, "root", names(path))
+    end
+  end,
+  -- back up a level (its parent the root), or the whole tree
+  drill_up = function(ev)
+    local p = ev.detail.panel
+    local root = p and p:show_config().root
+    if not (root and #root > 0) then
+      return ev.dashboard.warn("the whole tree")
+    end
+    local up = vim.list_slice(root, 1, #root - 1)
+    ev.dashboard.set_style(ev.detail.dashboard, p, "root", #up > 0 and up or nil)
+  end,
+  -- open a collapsed node, close an open one (show.collapsed: path -> collapsed)
+  toggle_node = function(ev)
+    local datum = node_at(ev)
+    if datum then
+      local p = ev.detail.panel
+      local view = vim.deepcopy(p:show_config().collapsed or {})
+      view[datum.path] = not datum.collapsed
+      ev.dashboard.set_style(ev.detail.dashboard, p, "collapsed", view)
+    end
+  end,
+}
+
+---A chart type's keys on its nodes: <CR> drills into one (a tree's: opens or closes it,
+---<C-]> drills), <BS> back up.
+function M.keys(type)
+  local sel = ("chart.%s"):format(type)
+  if type == "tree" then
+    return { [sel] = { ["<CR>"] = "toggle_node", ["<C-]>"] = "drill", ["<BS>"] = "drill_up" } }
+  end
+  return { [sel] = { ["<CR>"] = "drill", ["<C-]>"] = "drill", ["<BS>"] = "drill_up" } }
 end
 
 ---Sort every node's children by `cmp` (else by value, the largest first).

@@ -99,6 +99,7 @@ function M.render(rs, show, ctx)
   local r = math.min(cx, cy)
   local hole = math.max(0, math.min(ctx.css:get()["--hole"] or 0, 0.8))
   local band = (r - hole * r) / math.max(1, deepest)
+  local cells = {} -- row -> col -> the node drawn there (its regions)
   for y = 0, hpx - 1 do
     for x = 0, wpx - 1 do
       local dx, dy = x + 0.5 - cx, y + 0.5 - cy
@@ -113,6 +114,9 @@ function M.render(rs, show, ctx)
             local gap = math.min(f - n.from, n.to - f) * 2 * math.pi * d
             if gap >= 0.6 then
               canvas:pixel(x, y, legend[index[branch[n]]].group)
+              local row = canvas.rows - 1 - math.floor(y / canvas.px_y)
+              cells[row] = cells[row] or {}
+              cells[row][math.floor(x / canvas.px_x)] = n
             end
             break
           end
@@ -121,7 +125,7 @@ function M.render(rs, show, ctx)
     end
   end
   local body, body_hl = canvas:render()
-  local out = { lines = {}, hl = {} }
+  local out = { lines = {}, hl = {}, hits = T.cell_hits(ctx, show, cells) }
   for i, line in ipairs(body) do
     out.lines[i] = line
     for _, h in ipairs(body_hl) do

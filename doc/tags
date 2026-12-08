@@ -596,6 +596,7 @@ dbdash-templates	dbdash.txt	/*dbdash-templates*
 dbdash-thresholds	dbdash.txt	/*dbdash-thresholds*
 dbdash-tls	dbdash.txt	/*dbdash-tls*
 dbdash-transform	dbdash.txt	/*dbdash-transform*
+dbdash-tree-keys	dbdash.txt	/*dbdash-tree-keys*
 dbdash-trust	dbdash.txt	/*dbdash-trust*
 dbdash-webhook	dbdash.txt	/*dbdash-webhook*
 dbdash-webhook-security	dbdash.txt	/*dbdash-webhook-security*

@@ -9,6 +9,10 @@ local nn = require("dbdash.util.null").nn
 
 local M = {
   renderers = { "indent", "horizontal", "vertical", "radial" },
+  -- on a node: <CR> drills into it (opens or closes it; <C-]> drills), <BS> back up
+  -- (show.root, show.collapsed: view state; lib/tree.lua)
+  keys = require("dbdash.render.charts.lib.tree").keys("tree"),
+  actions = require("dbdash.render.charts.lib.tree").actions,
   canvas = "braille",
   -- node, leaf, label, value, bar, edge (parts of the chart), mark (mark_lines)
   parts = content.parts(function(_, show)

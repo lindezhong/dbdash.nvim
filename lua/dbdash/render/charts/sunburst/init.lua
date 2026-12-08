@@ -6,6 +6,10 @@ local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
   renderers = { "canvas" },
+  -- on a node: <CR> drills into it, <BS> back up
+  -- (show.root: view state; lib/tree.lua)
+  keys = require("dbdash.render.charts.lib.tree").keys("sunburst"),
+  actions = require("dbdash.render.charts.lib.tree").actions,
   -- series[name] (one per child of the root: a branch and its descendants' color), legend
   parts = content.parts(function(rs, show)
     local root = require("dbdash.render.charts.lib.tree").build(rs, show)

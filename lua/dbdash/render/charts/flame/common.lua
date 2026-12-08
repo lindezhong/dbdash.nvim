@@ -101,7 +101,7 @@ function M.render(rs, show, ctx, up)
   local rows =
     math.max(1, math.min(deepest + 1, ctx.height, max_depth and max_depth + 1 or math.huge))
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
-  local texts, f = {}, N.spec(show)
+  local texts, f, hits = {}, N.spec(show), {}
   local color = colors(ctx, show, nodes)
   for _, n in ipairs(nodes) do
     if n.depth < rows then
@@ -116,6 +116,7 @@ function M.render(rs, show, ctx, up)
         for c = c0, c1 do
           g:put(row, c, "█", group)
         end
+        hits[#hits + 1] = T.hit(ctx, show, n, row, c0, c1 - c0 + 1)
         local value = N.text(n.value, f)
         texts[#texts + 1] = S.value_of(ctx, 1, n.name .. " " .. value, c0, c1, group, row)
           or S.value_of(ctx, 1, n.name, c0, c1, group, row)
@@ -123,7 +124,9 @@ function M.render(rs, show, ctx, up)
     end
   end
   S.write(g, texts)
-  return g:output()
+  local out = g:output()
+  out.hits = hits
+  return out
 end
 
 return M

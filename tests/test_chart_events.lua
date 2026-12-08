@@ -46,7 +46,12 @@ local function region(d, tag, pred)
       return h
     end
   end
-  error("no region of " .. tag)
+  error(
+    "no region of "
+      .. tag
+      .. " in "
+      .. table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+  )
 end
 
 ---Put the cursor on a region (its first cell) and press keys.
@@ -218,6 +223,89 @@ T["zoom: + - < > = set the arguments of a time axis' range (show.zoom)"] = funct
   press(d, region(d, "series"), "=")
   settled(d)
   eq(range(), { vim.NIL, vim.NIL })
+end
+
+local STACKS = {
+  "query:",
+  "  sql: |",
+  "    SELECT 'main;query;parse' AS stack, 3 AS n UNION ALL SELECT 'main;query;plan', 2",
+  "    UNION ALL SELECT 'main;io', 5 UNION ALL SELECT 'other;x', 1",
+}
+
+T["trees: a node's region and datum; <CR> drills into it, <BS> back up"] = function()
+  for _, t in ipairs({ "flame", "treemap", "sunburst", "tree" }) do
+    local d = start(
+      vim.list_extend(vim.deepcopy(STACKS), {
+        ("show: { type: %s, path_column: stack, value_column: n }"):format(t),
+      }),
+      t
+    )
+    local p = d.panels[1]
+    local h = region(d, "chart", function(x)
+      return x.path == (t == "treemap" and "main/query/plan" or "main/query")
+    end)
+    if t ~= "treemap" then -- (a treemap's leaves: one level down)
+      eq(h.datum.value, 5)
+      eq(h.datum.title, "main / query\n5")
+    end
+    press(d, h, t == "tree" and "<C-]>" or "<CR>")
+    eq(p.style.root, t == "treemap" and { "main" } or { "main", "query" })
+    -- the drilled-into node is the root: what is not under it is not drawn
+    local gone = t == "treemap" and "other/x" or "main/io"
+    for _, x in ipairs(d.hits) do
+      eq(x.datum ~= nil and x.datum.path == gone, false)
+    end
+    region(d, "chart", function(x)
+      return x.path == "main/query/parse"
+    end)
+    if t ~= "treemap" then
+      press(
+        d,
+        region(d, "chart", function(x)
+          return x.path ~= nil
+        end),
+        "<BS>"
+      )
+      eq(p.style.root, { "main" })
+    end
+    press(
+      d,
+      region(d, "chart", function(x)
+        return x.path ~= nil
+      end),
+      "<BS>"
+    )
+    eq(p.style.root, nil)
+  end
+end
+
+T["tree: <CR> on a node closes it (its hidden count), again opens it"] = function()
+  local d = start(
+    vim.list_extend(vim.deepcopy(STACKS), {
+      "show: { type: tree, path_column: stack, value_column: n }",
+    }),
+    "toggle"
+  )
+  local text = function()
+    return table.concat(vim.api.nvim_buf_get_lines(d.buf, 0, -1, false), "\n")
+  end
+  eq(text():find("parse", 1, true) ~= nil, true)
+  press(
+    d,
+    region(d, "chart", function(x)
+      return x.path == "main/query"
+    end),
+    "<CR>"
+  )
+  eq(d.panels[1].style.collapsed, { ["main/query"] = true })
+  eq(text():find("parse", 1, true), nil)
+  eq(text():find("▸ 2", 1, true) ~= nil, true)
+  local h = region(d, "chart", function(x)
+    return x.path == "main/query"
+  end)
+  eq(h.datum.collapsed, true)
+  press(d, h, "<CR>")
+  eq(text():find("parse", 1, true) ~= nil, true)
 end
 
 return T

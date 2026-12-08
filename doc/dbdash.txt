@@ -2497,6 +2497,8 @@ upperLabel); `legend` (the first level, when it has children; `display:
 none` hides it); `chart { --tiling }` (squarify, the default, binary, slice,
 dice or slice-dice: d3's tilings), `chart { --color-scale, --color-scheme
 }` (each rectangle by its value, as a heat map's). Renderer: `squarified`.
+Keys: <CR> on a box makes its level the root, <BS> backs up
+(|dbdash-tree-keys|).
 Example: `example/charts/treemap.yaml`.
 
 ------------------------------------------------------------------------------
@@ -2637,6 +2639,19 @@ frames' own values, self, and wholes, total, a frame inside one of its name
 counted once; the most self first, Grafana's flame graph table). Example:
 `example/charts/flame.yaml`.
 
+                                                       *dbdash-tree-keys*
+A frame (a treemap's box, a sunburst's arc, a tree's node) is a region:
+`gh` shows its path and value, `gy` copies its value, and a link's `datum`
+has `name`, `path` (its names joined by "/") and `value`. Keys (flame
+graph, treemap, sunburst, tree):
+  <CR>    drill into it: it is the root (a treemap's box: the level under
+          the root it is in; ECharts zoomToNode); a tree's opens or closes
+          it ("▸ N")
+  <C-]>   drill into it (a tree's too)
+  <BS>    back up a level, at last to the whole tree
+The node drilled into and those opened or closed are the panel's view
+state; when the data has it no more, the whole tree is shown.
+
 ------------------------------------------------------------------------------
 Sunburst                                              *dbdash-chart-sunburst*
 
@@ -2667,6 +2682,7 @@ the radius; `chart { --start-angle, --direction }` where the arcs start and
 which way they go, as a pie's; `legend { --position }` (the branches,
 beside or under it).
 Renderer: `canvas` (braille by default; quadrant, block, halfblock, ascii).
+Keys: <CR> on an arc drills into it, <BS> back up (|dbdash-tree-keys|).
 Example: `example/charts/sunburst.yaml`.
 
 ------------------------------------------------------------------------------
@@ -2712,7 +2728,9 @@ where an elbow turns, a share of the way (edgeForkPosition). Renderers:
 `indent` (default, as above), `horizontal` (from the left; `--orient: rl`
 from the right), `vertical` (from the top; `bt` from the bottom) and
 `radial` (round the root, straight edges, the labels outward), the last
-three on a canvas (braille by default). Example: `example/charts/tree.yaml`.
+three on a canvas (braille by default). Keys: <CR> on a node opens or
+closes it, <C-]> drills into it (|dbdash-tree-keys|). Example:
+`example/charts/tree.yaml`.
 
 ------------------------------------------------------------------------------
 Traces                                                  *dbdash-chart-traces*

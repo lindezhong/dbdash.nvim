@@ -234,7 +234,15 @@ function M.draw(rs, show, ctx, orient)
   for i, line in ipairs(body) do
     body[i] = line:gsub("⠀+$", "")
   end
-  return { lines = body, hl = body_hl }
+  local hits = {} -- each node's marker and label
+  for _, n in ipairs(nodes) do
+    local pl = places[n]
+    hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.row, pl.col, 1)
+    if width[n] > 0 then
+      hits[#hits + 1] = T.hit(ctx, show, n, kids, pl.lrow, pl.lcol, width[n])
+    end
+  end
+  return { lines = body, hl = body_hl, hits = hits }
 end
 
 return M

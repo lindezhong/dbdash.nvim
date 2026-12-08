@@ -2,6 +2,7 @@
 #
 # Treemap: every option, one panel each (press K on a panel). After ECharts' and Plotly's
 # treemap: shares of a whole as rectangles as large as their values, grouped one level.
+# Try: <CR> on a box shows its group alone, <BS> backs up, gh shows its path and value.
 
 title: "Treemap"
 description: |

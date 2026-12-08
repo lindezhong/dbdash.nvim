@@ -4,6 +4,10 @@ local content = require("dbdash.render.content.chart")
 
 local M = {
   renderers = { "flame", "icicle", "table" },
+  -- on a node: <CR> drills into it, <BS> back up
+  -- (show.root: view state; lib/tree.lua)
+  keys = require("dbdash.render.charts.lib.tree").keys("flame"),
+  actions = require("dbdash.render.charts.lib.tree").actions,
   -- frame (a part of the chart: frame.<name> / frame[name=...] colors a name's frames),
   -- value (a frame's name written in it)
   parts = content.parts(function()

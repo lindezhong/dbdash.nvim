@@ -2,6 +2,7 @@
 #
 # Tree: every option, one panel each (press K on a panel). After ECharts' tree: a tree's
 # nodes and the edges between them, as indented lines or on a canvas.
+# Try: <CR> on a node closes or opens it, <C-]> drills into it, <BS> backs up.
 
 title: "Tree"
 description: |

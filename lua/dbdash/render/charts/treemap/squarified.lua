@@ -274,7 +274,7 @@ function M.render(rs, show, ctx)
   local list = boxes(root, show, ctx, cols, rows)
   local color = colors(ctx, show, root, list)
   local g = require("dbdash.render.charts.lib.grid").new(rows, cols)
-  local texts = {}
+  local texts, hits = {}, {}
   local f, min = N.spec(show), tonumber(nn(show.min_visible))
   local _, hg = C.item_part(ctx, "series", 1, "group-label", ctx.css:hl("group-label"))
   for _, b in ipairs(list) do
@@ -287,6 +287,15 @@ function M.render(rs, show, ctx)
           g:put(r, c, "█", group)
         end
       end
+      if r1 >= r0 and c1 >= c0 then -- its region: the box; drilling goes a level down
+        local h = T.hit(ctx, show, b.node, r0, c0, c1 - c0 + 1)
+        local top = b.node
+        while top.parent and top.parent.parent do
+          top = top.parent
+        end
+        h.row_e, h.datum.drill = r1, T.path_text(top)
+        hits[#hits + 1] = h
+      end
       local value = N.text(b.node.value, f)
       texts[#texts + 1] = S.value_of(ctx, b.series, b.node.name .. " " .. value, c0, c1, group, r0)
         or S.value_of(ctx, b.series, b.node.name, c0, c1, group, r0)
@@ -296,10 +305,12 @@ function M.render(rs, show, ctx)
         c1 - c0 + 1
       )
       g:text(r0, c0, text, hg)
+      hits[#hits + 1] = T.hit(ctx, show, b.node, r0, c0, c1 - c0 + 1)
     end
   end
   S.write(g, texts)
   local out = g:output()
+  out.hits = hits
   if legend_pos ~= "none" then
     local line, spans = "", {}
     for i, name in ipairs(groups or {}) do

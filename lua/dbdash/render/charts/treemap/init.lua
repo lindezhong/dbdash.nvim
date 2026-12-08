@@ -5,6 +5,10 @@ local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
   renderers = { "squarified" },
+  -- on a node: <CR> drills into it, <BS> back up
+  -- (show.root: view state; lib/tree.lua)
+  keys = require("dbdash.render.charts.lib.tree").keys("treemap"),
+  actions = require("dbdash.render.charts.lib.tree").actions,
   -- series[name] (one per node of the first level) > value, group-label; legend >
   -- legend-item (the first level, when it has children)
   parts = content.parts(function(rs, show)

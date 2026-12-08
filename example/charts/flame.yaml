@@ -3,6 +3,7 @@
 # Flame: every renderer and option, one panel each (press K on a panel). After Brendan
 # Gregg's flame graph and Grafana's: a tree of values as stacked frames, each as wide as its
 # value, from folded stacks or from an adjacency list.
+# Try: <CR> on a frame drills into it, <BS> backs up, gh shows its path and value.
 
 title: "Flame"
 description: |
