@@ -779,6 +779,28 @@ shows it (`view/sticky.lua`). The `record` renderer draws the same elements a ro
 the panel: a column's name is its header's region, its value its cell's, so its keys are
 the table's.
 
+A form is a chart like the others: its content (`form > fieldset > field`, `output`,
+`button`) is built from the result and the show, and what one types is the panel's view
+state (`show.values`, with `touched`, `errors`, `status`), so a refresh keeps it. Its
+fields' states are attributes the content sets (`validity`, `required`, `checked`, ...),
+which the selector matcher reads as HTML's pseudo-classes (`:invalid`, `:user-invalid`,
+`:checked`, ...): no state lives in the style system. It may have no query (its type's
+`query_optional`: the panel's result is empty, nothing runs); a query fills its fields
+from its first row. Its buttons write through the panel's `edit` (the table, the key, the
+handler) as one operation of `Panel:write`; a link button gets `fields`. A content may
+ask for queries of its own (`data.queries`: a form's options and suggestions, their
+fields bound as parameters): after a frame `view/lookups.lua` runs those that changed and
+gives their rows back as the view's `show.lookups`, so a field another depends on
+re-queries its options (a cascade).
+
+```
+ key ──► form action ──► view/form ──► p.style (values, touched) ──► commit ──► form content
+                                                                        │ data.queries changed
+ view/lookups ◄─────────────────────────────────────────────────────────┘
+   └► db.query (params bound) ──► p.style.lookups ──► commit (the options)
+ button ──► view/form ──► Panel:write (edit.table, edit.key) ──► status, errors by field
+```
+
 ## How it compares to a browser
 
 | Browser | dbdash |
@@ -834,6 +856,7 @@ render/charts/gauge/
 | `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |
 | `args` | no | `args(show)` → argument specs its charts define (a table's page and filters): the panel's own unless it or the config declares one of the name |
 | `paging` | no | `paging(show)` → `{ page, size, count }`: the argument of its page, and a count query the panel runs with its query (`rs.paging`) |
+| `query_optional` | no | its panels may have no query: their result is empty, nothing runs (a form) |
 | `track` | no | `track(rs, show)` → `value, keep`: a value of each result its panel keeps (the last `keep`), given to its renderers as `ctx.history` (stat: its change and sparkline) |
 
 Outside it, checked by tests: `example/dbdash.schema.yaml` (show.type, the type's fields),
