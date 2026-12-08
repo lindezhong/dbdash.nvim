@@ -31,7 +31,7 @@ style:
 panels:
   - query:
       sql: |
-        SELECT datetime('now', 'localtime') AS current_time,
+        SELECT datetime('now') AS current_time, -- (UTC)
                abs(random() % 100) AS load,
                abs(random() % 1000) AS sales,
                CASE abs(random() % 3) WHEN 0 THEN 'Active' WHEN 1 THEN 'Pending' ELSE 'Inactive' END AS status,
@@ -46,7 +46,7 @@ panels:
         `args_show`); `countdown { display: block }` shows the time to the next refresh.
       args_show: true
       column_list:
-        - { column: current_time, alias: Time, width: 20 }
+        - { column: current_time, alias: Time (UTC), width: 20 }
         - { column: load, alias: "Load %", thresholds: [{ value: 50, class: warning }, { value: 90, class: danger }] }
         - { column: sales, alias: Sales }
         - { column: status, alias: Status }

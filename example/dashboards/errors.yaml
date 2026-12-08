@@ -31,7 +31,7 @@ panels:
         {% if meta.refresh_count % 6 >= 3 %}
         SELECT * FROM table_that_does_not_exist
         {% else %}
-        SELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now', 'localtime') AS at
+        SELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now') AS at_utc
         {% endif %}
     show:
       type: table

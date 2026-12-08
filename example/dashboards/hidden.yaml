@@ -35,7 +35,7 @@ panels:
   - query:
       sql: |
         SELECT {{ meta.refresh_count }} AS queries,
-               strftime('%H:%M:%S', 'now', 'localtime') AS last
+               strftime('%H:%M:%S', 'now') AS last_utc
     show:
       type: table
       title: "Keeps refreshing"
@@ -47,7 +47,7 @@ panels:
   - query:
       sql: |
         SELECT {{ meta.refresh_count }} AS queries,
-               strftime('%H:%M:%S', 'now', 'localtime') AS last
+               strftime('%H:%M:%S', 'now') AS last_utc
     show:
       type: table
       title: "Pauses"

@@ -31,7 +31,7 @@ style:
 
 panels:
   - query:
-      sql: SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried, abs(random() % 100) AS value
+      sql: SELECT strftime('%H:%M:%S', 'now') AS queried_utc, abs(random() % 100) AS value
     show:
       type: table
       title: "Queried every 5s"
@@ -61,7 +61,7 @@ panels:
       interval: 3s
 
   - query:
-      sql: SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried
+      sql: SELECT strftime('%H:%M:%S', 'now') AS queried_utc
     show:
       type: table
       title: "Every 1m: with the others"

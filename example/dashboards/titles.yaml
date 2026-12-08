@@ -31,7 +31,7 @@ style:
 
 panels:
   - query:
-      sql: "SELECT strftime('%H:%M:%S', 'now', 'localtime') AS now"
+      sql: "SELECT strftime('%H:%M:%S', 'now') AS now_utc"
     show:
       type: table
       title: "A panel with a long title"
