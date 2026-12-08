@@ -65,6 +65,64 @@ function M.filters(show)
   return out
 end
 
+---The pager's buttons of the page shown (rs.paging; `n` its rows): Prev ([disabled] on the
+---first page), Next ([disabled] on the last: by the count, else a short page); none
+---without pages.
+---@return table[] fields (render/content: text, classes, attrs)
+function M.pager(pg, n)
+  if not pg then
+    return {}
+  end
+  local last = pg.count and pg.size and math.max(1, math.ceil(pg.count / pg.size))
+  local at_last = (last and pg.page >= last) or (not last and pg.size and n < pg.size)
+  return {
+    { text = "‹ Prev", classes = { "prev" }, attrs = { disabled = pg.page <= 1 and "" or nil } },
+    { text = "Next ›", classes = { "next" }, attrs = { disabled = at_last and "" or nil } },
+  }
+end
+
+---The page line of table node `tnode`: its pager's buttons about the page's note
+---("[ ‹ Prev ]  page 2 of 10 (487 rows)  [ Next › ]"), their regions ({ x, width, node }:
+---the caller puts them on its row); nil without pages.
+---@return { line: string, spans: table[], buttons: table[] }?
+function M.line(tnode, note_hl)
+  local text = M.note(tnode.data.paging)
+  if not text then
+    return nil
+  end
+  local style, hl, W =
+    require("dbdash.css.style"), require("dbdash.css.hl"), require("dbdash.util.width")
+  local prev, nxt
+  for _, c in ipairs(tnode.children) do
+    if c.tag == "button" then
+      if c:has_class("prev") then
+        prev = c
+      elseif c:has_class("next") then
+        nxt = c
+      end
+    end
+  end
+  local parts, spans, buttons, x, bytes = {}, {}, {}, 0, 0
+  local function put(s, group, node)
+    parts[#parts + 1] = s
+    spans[#spans + 1] = { bytes, bytes + #s, group }
+    if node then
+      buttons[#buttons + 1] = { x = x, width = W.width(s), node = node }
+    end
+    x, bytes = x + W.width(s), bytes + #s
+  end
+  if prev then
+    put("[ " .. prev.text .. " ]", hl.group(style.get(prev)), prev)
+    put("  ")
+  end
+  put(text, note_hl)
+  if nxt then
+    put("  ")
+    put("[ " .. nxt.text .. " ]", hl.group(style.get(nxt)), nxt)
+  end
+  return { line = table.concat(parts), spans = spans, buttons = buttons }
+end
+
 ---The line of the page shown (rs.paging): "page 2 of 10 (487 rows)", "page 2" without a
 ---count (and the count's error); nil without pages.
 ---@return string?

@@ -127,9 +127,13 @@ function M.render(_, _, ctx)
         { row_s = first, row_e = #out.lines - 1, x = 0, width = ctx.width, node = r }
     end
   end
-  local page = require("dbdash.render.charts.table.paging").note(tnode.data.paging)
+  local page = require("dbdash.render.charts.table.paging").line(tnode, ctx.css:hl("note"))
   if page then
-    add(out, page, { { 0, #page, ctx.css:hl("note") } })
+    add(out, page.line, page.spans)
+    for _, bt in ipairs(page.buttons) do
+      local r = #out.lines - 1
+      out.hits[#out.hits + 1] = { row_s = r, row_e = r, x = bt.x, width = bt.width, node = bt.node }
+    end
   end
   if tnode.data.total == 0 then
     add(out, "(no rows)", { { 0, #"(no rows)", ctx.css:hl("note") } })

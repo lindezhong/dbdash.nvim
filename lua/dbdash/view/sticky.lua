@@ -79,12 +79,32 @@ function M.update(d)
   vim.w[win].dbdash_sticky = bar
 end
 
----Follow the cursor and the scrolling in the dashboard's buffer.
+---Follow the cursor and the scrolling in the dashboard's buffer (once per buffer: a
+---restarted dashboard keeps it).
 function M.attach(d)
-  vim.api.nvim_create_autocmd({ "CursorMoved", "WinScrolled", "BufWinEnter" }, {
+  local group = vim.api.nvim_create_augroup("dbdash_sticky_" .. d.buf, { clear = true })
+  vim.api.nvim_create_autocmd({ "CursorMoved", "BufWinEnter" }, {
+    group = group,
     buffer = d.buf,
     callback = function()
       M.update(d)
+    end,
+  })
+  -- (WinScrolled is the window's: its buffer is checked)
+  vim.api.nvim_create_autocmd("WinScrolled", {
+    group = group,
+    callback = function()
+      if vim.api.nvim_buf_is_valid(d.buf) and vim.fn.bufwinid(d.buf) ~= -1 then
+        M.update(d)
+      end
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "BufDelete", "BufWipeout" }, {
+    group = group,
+    buffer = d.buf,
+    once = true,
+    callback = function()
+      pcall(vim.api.nvim_del_augroup_by_id, group)
     end,
   })
 end

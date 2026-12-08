@@ -508,9 +508,13 @@ function M.render(rs, show, ctx)
   local body_s = #t.lines
   local hits = draw_body(t, row_nodes, css:get("rule").display ~= "none")
   table_region(t, hits, body_s, tnode)
-  local page = require("dbdash.render.charts.table.paging").note(tnode.data.paging)
+  local page = require("dbdash.render.charts.table.paging").line(tnode, ctx.css:hl("note"))
   if page then
-    add(t, page, { { 0, #page, ctx.css:hl("note") } })
+    add(t, page.line, page.spans)
+    for _, bt in ipairs(page.buttons) do
+      local r = #t.lines - 1
+      hits[#hits + 1] = { row_s = r, row_e = r, x = bt.x, width = bt.width, node = bt.node }
+    end
   end
   local note
   if tnode.data.total == 0 then

@@ -10,6 +10,8 @@
 -- Staged edits (show.edits, dashboard/edits.lua): a cell shows its staged value (.dirty, its
 -- title the value read), a deleted row is .deleted, a row added is a row.new after the
 -- others, a row whose write failed .error (its title the error). A row's data: { id }.
+-- A table with pages has its pager: button.prev and button.next (their <CR> turns the page;
+-- [disabled] on the first page, the last), drawn on its page line (paging.lua M.line).
 -- A row's title (its tooltip) is its cells, "column: text" a line each.
 -- The table element keeps the columns' layout data (label, alignment, column_list width /
 -- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
@@ -603,6 +605,14 @@ function M.build(chart, rs, show)
       paging = rs.paging, -- the page shown (dashboard/panel.lua)
     },
   })
+  content.children(
+    tbl,
+    "button",
+    require("dbdash.render.charts.table.paging").pager(rs.paging, #rs.rows),
+    function(button)
+      return button
+    end
+  )
   content.children(tbl, "header", cols, function(col)
     return { text = col.label, attrs = { column = col.label } }
   end)

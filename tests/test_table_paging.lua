@@ -129,6 +129,27 @@ T["pages turn with ]p and [p; the count runs once for them, the filter resets th
   eq(p.state.result.paging.count, 23)
 end
 
+T["the pager's buttons: <CR> on Next / Prev turns the page; none there: [disabled]"] = function()
+  local d = start(CONFIG)
+  local function button(cls)
+    for _, h in ipairs(d.hits) do
+      if h.node.tag == "button" and h.node:has_class(cls) then
+        return h.node
+      end
+    end
+  end
+  eq(buffer_has(d, "[ ‹ Prev ]  page 1 of 5 (23 rows)  [ Next › ]"), true)
+  eq(button("prev").attrs.disabled, "")
+  eq(button("next").attrs.disabled, nil)
+  press(d, "button", "Next ›", "<CR>")
+  eq(ids(d), { 6, 7, 8, 9, 10 })
+  eq(button("prev").attrs.disabled, nil)
+  press(d, "button", "‹ Prev", "<CR>")
+  eq(ids(d), { 1, 2, 3, 4, 5 })
+  press(d, "cell", "1", "9]p")
+  eq(button("next").attrs.disabled, "") -- (the last page)
+end
+
 T["s on a header sorts by its column, then the other way, then as configured"] = function()
   local d = start(CONFIG)
   press(d, "header", "i", "s", true)
@@ -211,16 +232,23 @@ T["a table's header scrolled out of view is the winbar while the cursor is in it
   vim.api.nvim_set_current_win(win)
   eq(vim.wo[win].winbar, "")
   -- the header's line, then rows: scrolled past it, the cursor on a row
+  -- the editor's events after a move or a scroll (feedkeys under nvim -l fires none):
+  -- what the dashboard listens to (view/sticky.lua attach) updates the winbar
+  local function moved(k, event)
+    vim.api.nvim_feedkeys(vim.keycode(k), "xt", false)
+    vim.api.nvim_exec_autocmds(event, { buffer = d.buf, modeline = false })
+  end
   local n = vim.api.nvim_buf_line_count(d.buf)
-  vim.api.nvim_win_set_cursor(win, { n - 3, 0 })
-  vim.cmd("normal! zt")
-  require("dbdash.view.sticky").update(d)
+  moved((n - 3) .. "Gzt", "CursorMoved")
   local bar = vim.wo[win].winbar
   eq(bar:find("kind", 1, true) ~= nil and bar:find("%#", 1, true) ~= nil, true)
   -- back at the top: the header is in view, the winbar as it was
-  vim.cmd("normal! gg")
-  require("dbdash.view.sticky").update(d)
+  moved("gg", "CursorMoved")
   eq(vim.wo[win].winbar, "")
+  -- scrolled (<C-e>) with the cursor on a row below the header: it sticks again
+  moved((n - 3) .. "G", "CursorMoved")
+  moved("gg" .. (n - 3) .. "G" .. string.rep("<C-e>", n), "WinScrolled")
+  eq(vim.wo[win].winbar ~= "", true)
 end
 
 T["winbar: highlights as %#Group#, % escaped"] = function()

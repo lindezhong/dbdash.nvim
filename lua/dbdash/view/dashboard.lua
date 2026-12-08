@@ -341,6 +341,7 @@ local function attach(d, o)
     end,
   })
   attach_doc(d)
+  require("dbdash.view.sticky").attach(d) -- (a table's header stays in view: the winbar)
   d.events:on("dashboard:rebuilt", function()
     if vim.api.nvim_buf_is_valid(d.buf) then
       attach_doc(d)

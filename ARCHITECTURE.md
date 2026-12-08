@@ -857,7 +857,10 @@ A table groups its rows (`group_by`: a head row per value, its rows' reduce, ope
 closed) and merges equal values down a column (`merge`, as a timeline merges equal
 states). A region a renderer gives may carry a `sticky` header (a table's header line):
 while the cursor is in it and its header is above the window's top, the window's winbar
-shows it (`view/sticky.lua`). The `record` renderer draws the same elements a row down
+shows it (`view/sticky.lua`, following the cursor and the scrolling of the dashboard's
+window from when its buffer is made). A table with pages has its pager in its content
+(`button.prev`, `button.next`, `[disabled]` where there is no page), drawn on its page line
+with their regions, their `<CR>` the table's `prev_page` / `next_page`. The `record` renderer draws the same elements a row down
 the panel: a column's name is its header's region, its value its cell's, so its keys are
 the table's.
 

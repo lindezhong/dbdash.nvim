@@ -36,6 +36,9 @@ local M = {
   -- turning pages, filtering (charts/table/actions.lua): where the table has them
   keys = {
     ["table[paging]"] = { ["]p"] = "next_page", ["[p"] = "prev_page" },
+    -- its pager's buttons (on the page line)
+    ["table[paging] button.next"] = { ["<CR>"] = "next_page" },
+    ["table[paging] button.prev"] = { ["<CR>"] = "prev_page" },
     ["table[filters]"] = { F = "clear_filters" },
     ["table[filters] cell"] = { f = "filter_by_value" },
     ["table[filters] header"] = { ["/"] = "filter" },
@@ -76,6 +79,10 @@ local M = {
     ["cell.changed"] = { ["background-color"] = "DbDashChanged" },
     -- a group's head (show.group_by)
     ["row.group"] = { color = "DbDashHeader" },
+    -- the pager's buttons (show.paging): the one there is no page for muted
+    ["table button"] = { color = "DbDashArgName" },
+    ["table button:focus"] = { color = "DbDashTitle" },
+    ["table button[disabled]"] = { color = "DbDashMuted" },
     -- staged edits: a cell changed, rows added and deleted, a row whose write failed
     ["cell.dirty"] = { ["background-color"] = "DbDashDirty" },
     ["row.new"] = { ["background-color"] = "DbDashNew" },

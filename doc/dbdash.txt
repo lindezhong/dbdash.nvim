@@ -3200,8 +3200,11 @@ The rows as a table (the default chart): >
                   a query of the same arguments whose first value is the
                   rows of every page: it runs after the query, on its
                   connection, when an argument but the page changed (and
-                  on a refresh, `r`). A line under the table: "page 2 of
-                  10 (487 rows)", or "page 2" without a count
+                  on a refresh, `r`). A line under the table: "[ ‹ Prev ]
+                  page 2 of 10 (487 rows)  [ Next › ]", or "page 2"
+                  without a count; <CR> on a button turns the page
+                  (`table button.prev`, `.next`; `[disabled]`, muted, on
+                  the first page and the last)
   filters         `{ <column>: args.<name> }`: a filter of a column is an
                   argument its query reads (empty: no filter)
   group_by        a column, or `{ column, reduce: sum, collapsed }`: rows
