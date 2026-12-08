@@ -131,6 +131,9 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
 | `panel:state` | Panel | the clock, Dashboard, history, track, thresholds, notifier, commit |
 | `panel:skipped` / `panel:cancelled` | Panel | history |
 | `panel:threshold` | thresholds | view/notifier |
+| `table:staged` | dashboard/edits | view/edits |
+| `panel:hold` / `panel:release` | view/edits (a holder) | Panel |
+| `panel:refresh_blocked` | Panel | view/edits (the holder) |
 | `dashboard:args` | Dashboard | the clock, Panel, commit |
 | `dashboard:hidden` / `shown` | Dashboard | Panel (its state; commit follows its `panel:state`) |
 | `dashboard:state` | Dashboard | view/sidebar |
@@ -714,6 +717,9 @@ once, in order); listeners of panel events get the panel first.
 | `panel:state` | the panel's state changed (`Panel.state`, sent whole; `changed`: which fields): a result, an error, querying, retrying, its source's state, fetching, drawing | the clock, history, track, thresholds, view/notifier, commit, the dashboard (its sum) |
 | `panel:skipped` / `panel:cancelled` | a tick while the query ran / a run cancelled | history |
 | `panel:threshold` | a value rose to a step that notifies | view/notifier |
+| `table:staged` | how many changes a table stages changed (n) | view/edits (holds the panel while n > 0, autocommit false) |
+| `panel:hold` / `panel:release` | a holder (its name) holds the panel's refreshes / lets go | the panel (its state: fetching, held; the refresh it missed when the last goes) |
+| `panel:refresh_blocked` | the user asked a held panel to refresh (`r`, an argument) | the holders (view/edits: discard the staged changes?) |
 | `dashboard:args` | the arguments changed | the clock, every panel (restart), commit |
 | `dashboard:hidden` / `shown` | no window shows it / shown again | every panel (its state: fetching, drawing; commit follows its `panel:state`: what waited) |
 
@@ -815,26 +821,38 @@ a page turn).
 
 A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
 cells changed, rows added and deleted; its show gets them (`show.edits`), so its content
-marks them like any other class. `e` and `o` open a dialog form (a line per field: its value; labels and buttons are
-virtual text, so only values change), `dd`
-marks a row; each change is staged, then written at once (`edit.autocommit`, the default)
-or when `<C-s>` commits what is staged (autocommit false: the table is `[staging]`, its
-keys `u` and `<C-s>` apply). A staged row keeps what was read of it (its key, its
-changed cells' values): the operations (`db/write.lua`) find it by them, so a refresh in
-between is no lost update (a change made since, or the row gone, is a conflict). Writing
-is `Panel:write` (one transaction), and an error comes back to the rows it came from. What only the view chooses (a sort by a header, the groups
-closed) is the panel's view state (`p.style`, as `:DbDashStyle` sets it): the show its
-chart is built from, not its config.
+marks them like any other class (`.dirty`, `.new`, `.deleted`: backgrounds of their own,
+by 'background'). `e` and `o` open a dialog form (a line per field: its value; labels and
+buttons are virtual text, so only values change), `dd` marks a row; each change is staged,
+then written at once (`edit.autocommit`, the default) or when `<C-s>` commits what is
+staged (autocommit false: the table is `[staging]`, its keys `u` and `<C-s>` apply). A
+staged row keeps what was read of it (its key, its changed cells' values): the operations
+(`db/write.lua`) find it by them, so a change made elsewhere since is a conflict, not a lost
+update. Writing is `Panel:write` (one transaction), and an error comes back to the rows it
+came from.
+
+While changes are staged the panel's refreshes are held, by events that each layer knows
+only its own of: `dashboard/edits` tells how many are staged (`table:staged`); its listener
+(`view/edits`) holds the panel or lets it go (`panel:hold`, `panel:release`: a holder's
+name); the panel, which knows nothing of edits, stops fetching while held (`Panel:status`:
+no ticks, as when hidden), keeps a refresh asked for meanwhile (`missed`, run when the last
+hold goes) and tells the holders of one the user asked for (`r`, an argument:
+`panel:refresh_blocked`), whose listener asks whether to discard them.
+
+What only the view chooses (a sort by a header, the groups closed) is the panel's view state
+(`p.style`, as `:DbDashStyle` sets it): the show its chart is built from, not its config.
 
 ```
  e / o ──► dialog form ─┐
  dd ────────────────────┴► dashboard/edits (staged, what was read) ──► show.edits ──► .dirty
-      autocommit: at once ─┐                                                     .new .deleted
-      else <C-s> ──────────┴► Panel:write ──► db/write (one transaction)
-                                              │ error: its row, its cells (.error)
-                                              └► the panel queries again
+      autocommit: at once ─┐               │                                     .new .deleted
+      else <C-s> ──────────┴► Panel:write  └► table:staged n ──► view/edits
+                                │                                  n>0 ► panel:hold ──► Panel
+                                │ error: its row, its cells           0 ► panel:release   (held:
+                                │ (.error)                                                 no ticks,
+                                └► the panel queries again                                 missed)
+ r, an argument while held ──► panel:refresh_blocked ──► view/edits: "Discard ...?"
 ```
-
 A table groups its rows (`group_by`: a head row per value, its rows' reduce, open or
 closed) and merges equal values down a column (`merge`, as a timeline merges equal
 states). A region a renderer gives may carry a `sticky` header (a table's header line):

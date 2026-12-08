@@ -226,7 +226,8 @@ function M.update_status(d)
         and M.countdown_text(p_format, remaining(data.next_at), data.running)
       or nil
     if data.state then
-      text = data.state .. (text and p_shown and data.state ~= "ended" and ("  " .. text) or "")
+      local alone = data.state == "ended" or data.held -- (no next tick to count down to)
+      text = data.state .. (text and p_shown and not alone and ("  " .. text) or "")
     end
     marks[#marks + 1] = place(d.status_slots and d.status_slots[i], text, hl)
   end

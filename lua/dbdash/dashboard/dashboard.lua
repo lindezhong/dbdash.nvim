@@ -200,8 +200,9 @@ function Dashboard:sync_panels()
   for i, pc in ipairs(list) do
     local p = Panel.new(self, i, pc)
     local was = old[pc.id]
-    if was then -- (its sort, its form's values, its staged edits)
-      p.style, p.edits = was.style, was.edits
+    if was then -- (its sort, its form's values, its staged edits and the holds on it)
+      p.style, p.edits, p.staged_n = was.style, was.edits, was.staged_n
+      p.holds, p.missed = was.holds, was.missed
     end
     self.panels[i] = p
     self.state.panels[p.state.id] = p.state
@@ -264,7 +265,7 @@ function Dashboard:restart()
   self.clock:start()
   for _, p in ipairs(self.panels) do
     p.count_key = nil -- (a table's count runs again)
-    p:restart()
+    p:restart(nil, "refresh")
   end
 end
 

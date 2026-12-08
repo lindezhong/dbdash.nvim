@@ -17,6 +17,10 @@ end
 require("dbdash.dashboard.events"):on("action", function(...)
   require("dbdash.commands").action(...)
 end)
+-- A table's staged edits hold its panel's refreshes (view/edits.lua).
+require("dbdash.dashboard.events"):on("dashboard:started", function(d)
+  require("dbdash.view.edits").attach(d)
+end)
 -- What a chart type's actions may do (their event's `dashboard`).
 require("dbdash.events").api = setmetatable({}, {
   __index = function(_, k)

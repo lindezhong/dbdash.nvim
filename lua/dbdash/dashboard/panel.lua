@@ -6,6 +6,9 @@
 --   panel:state                  its state changed, sent whole with what changed (a result,
 --                                an error, querying, its source, fetching, drawing...)
 --   panel:skipped / cancelled    a tick while the query ran / a run cancelled (history)
+--   panel:refresh_blocked        the user asked it to refresh while it is held
+-- What it listens to besides the clock and the arguments: panel:hold / panel:release, a
+-- holder (its name) holding its refreshes (view/edits.lua: a table's staged changes).
 local async = require("dbdash.util.async")
 local db = require("dbdash.db")
 local errors = require("dbdash.util.error")
@@ -37,6 +40,7 @@ local M = {}
 ---@field fetching boolean it obtains data: a database is ticked (shown, or refresh_hidden), a
 ---  source that sends data is alive
 ---@field drawing boolean its results are committed and drawn (the dashboard is shown)
+---@field held string? who holds its refreshes (Panel:held: "staged"), else none
 ---@field activity "idle"|"querying"|"retrying"
 ---@field writing boolean it writes changes (Panel:write): it takes no keys
 ---@field source string? what a source that sends data says ("listening ...", "ended")
@@ -76,6 +80,9 @@ local M = {}
 ---@field history dbdash.HistoryEntry[] (dashboard/history.lua)
 ---@field style table overrides from :DbDashStyle
 ---@field edits dbdash.Edits? a table's staged edits (dashboard/edits.lua)
+---@field staged_n integer? how many changes it stages (dashboard/edits.lua: table:staged)
+---@field holds table<string, true>? who holds its refreshes (panel:hold, panel:release)
+---@field missed boolean? a refresh asked for while held: it runs when the last hold goes
 ---@field out_of_view boolean? in a closed or hidden group, or hidden (dashboard/sections)
 ---@field disposed boolean? removed from its dashboard (Panel:dispose)
 ---@field listeners table<string, function> what it listens to on its dashboard's events
@@ -147,7 +154,26 @@ function M.new(d, index, cfg)
     end,
     ["dashboard:args"] = function()
       if not p.disposed then -- (one made again by this change: dashboard/repeat.lua)
-        p:restart()
+        p:restart(nil, "args")
+      end
+    end,
+    -- someone holds its refreshes (a table's staged edits: view/edits.lua), or lets go
+    ["panel:hold"] = function(q, holder)
+      if q == p then
+        p.holds = p.holds or {}
+        p.holds[holder] = true
+        p:set(p:status())
+      end
+    end,
+    ["panel:release"] = function(q, holder)
+      if q == p and p.holds and p.holds[holder] then
+        p.holds[holder] = nil
+        p.holds = next(p.holds) and p.holds or nil
+        p:set(p:status())
+        if not p.holds and p.missed then -- (a refresh asked for meanwhile: now)
+          p.missed = nil
+          p:start()
+        end
       end
     end,
     -- hidden / shown: whether it fetches (a database) and draws
@@ -206,18 +232,32 @@ function Panel:set(fields)
 end
 
 ---Whether it fetches and draws now: a database is ticked while the dashboard is shown
----(or show.refresh_hidden), a source that sends data while it is alive (hiding cannot
----pause it without losing data); results are drawn while the dashboard is shown.
----@return table<string, any> fields: fetching, drawing (Panel:set takes more)
+---(or show.refresh_hidden) and nothing holds it (panel:hold), a source that sends data
+---while it is alive (hiding or holding cannot pause it without losing data); results are
+---drawn while the dashboard is shown. `held`: who holds it ("staged"), else none.
+---@return table<string, any> fields: fetching, drawing, held (Panel:set takes more)
 function Panel:status()
   local d, feed = self.d, self.feed
   local alive = feed ~= nil and not feed.stopped and not feed.finished
   local fetching = alive
   local shown = not d.paused and not self.out_of_view -- (a closed group's: dashboard/sections)
+  local held = self:held()
   if not self.sends then
-    fetching = alive and (shown or self.cfg.show.refresh_hidden == true)
+    fetching = alive and (shown or self.cfg.show.refresh_hidden == true) and not held
   end
-  return { fetching = fetching, drawing = shown }
+  return { fetching = fetching, drawing = shown, held = held or NONE }
+end
+
+---Who holds its refreshes ("staged", ...; sorted, joined), or nil: a source that sends
+---data is never held.
+---@return string?
+function Panel:held()
+  if self.sends or not self.holds then
+    return nil
+  end
+  local who = vim.tbl_keys(self.holds)
+  table.sort(who)
+  return table.concat(who, ", ")
 end
 
 ---Its next tick at loop time `at` (the clock's deadline; the countdown).
@@ -458,6 +498,10 @@ end
 ---(a closed or hidden group's, hidden itself: dashboard/sections.lua) it waits until it
 ---comes into view.
 function Panel:start()
+  if self:held() then -- (its result stays: it runs when the last hold goes)
+    self.missed = true
+    return
+  end
   self:stop_run("restarted")
   if self.out_of_view and not self.cfg.show.refresh_hidden then
     self.deferred = true
@@ -528,9 +572,21 @@ function Panel:start()
   end)
 end
 
----Restart: the user asked (r, changed arguments). A query running is cancelled.
+---Restart: the user asked (r, changed arguments), or a write. A query running is
+---cancelled (`reason`: why). Held (panel:hold), it runs when the last hold goes; one the
+---user asked for (`asked`: "refresh" r, "args" changed arguments) is panel:refresh_blocked
+---to the holders.
 ---@param reason string?
-function Panel:restart(reason)
+---@param asked "refresh"|"args"|nil
+function Panel:restart(reason, asked)
+  local held = self:held()
+  if held then
+    self.missed = true
+    if asked then
+      self:emit("panel:refresh_blocked", asked, held)
+    end
+    return
+  end
   self:cancel(reason or "replaced by a new refresh")
   self:start()
 end

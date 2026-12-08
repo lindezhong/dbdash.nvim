@@ -204,6 +204,14 @@ vim.api.nvim_create_autocmd("ColorScheme", {
     require("dbdash.css.hl").setup()
   end,
 })
+-- (the staged edits' colors follow 'background' without a colorscheme too)
+vim.api.nvim_create_autocmd("OptionSet", {
+  group = group,
+  pattern = "background",
+  callback = function()
+    require("dbdash.css.hl").setup()
+  end,
+})
 
 require("dbdash.css.hl").setup()
 require("dbdash").set_mappings()

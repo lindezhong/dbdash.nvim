@@ -3272,17 +3272,22 @@ a number or boolean column reads its type from the text.
 Each change is written at once (`edit.autocommit`, the default) and the
 panel queries again. With `autocommit: false` changes are staged (the
 chart's show.edits), not written: `cell.dirty` (DbDashDirty), `row.new`
-(DbDashNew), `row.deleted` (DbDashDeleted; `dd` again: not), kept across
-refreshes;
-`u` undoes what is staged for the cell (on a row: the row), and `<C-s>`
-in the table writes them all in one transaction. A row is written by
-what was read of it when its change was staged (its key, its changed
-cells' values): if it changed since, or is gone, that is a conflict and
-nothing is overwritten (a note names the staged rows no longer in the
-result). When a write fails nothing is written and its row is
-`row.error` (DbDashError), its changed cells `cell.error`, the error
-their tooltip (`gh`); staged changes stay staged (written at once: they
-are dropped, the row keeps the error).
+(DbDashNew), `row.deleted` (DbDashDeleted; `dd` again: not), each in a
+background of its own (|dbdash-highlights|); `u` undoes what is staged
+for the cell (on a row: the row), and `<C-s>` in the table writes them
+all in one transaction.
+While changes are staged the panel's refreshes are held: its rows stay
+the ones they were made on, its interval queries nothing, its status
+reads "held: staged" (`panel[held]`). `r` or a changed argument asks
+"Discard staged changes and refresh?": Discard drops them and the panel
+queries, Keep keeps them; a refresh another write asks for waits. When
+nothing is staged any more (written, undone) the refresh it missed runs.
+A row is written by what was read of it when its change was staged (its
+key, its changed cells' values): changed elsewhere since, that is a
+conflict and nothing is overwritten. When a write fails nothing is
+written and its row is `row.error` (DbDashError), its changed cells
+`cell.error`, the error their tooltip (`gh`); staged changes stay staged
+(written at once: they are dropped, the row keeps the error).
 Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`,
 `table[edit][staging]` (autocommit false).
 Example: the to-do list of `example/dashboards/writing.yaml`.
@@ -4813,8 +4818,11 @@ All groups link to standard groups by default:
   DbDashArgName DbDashArgValue DbDashArgLocal DbDashDescIcon
   DbDashLegend DbDashGrid DbDashMark DbDashText
   DbDashSeries1 ... DbDashSeries8   chart series colors (palette "theme")
-  DbDashChanged DbDashDirty DbDashNew DbDashDeleted   table cells changed
-                since the last result, edited, rows added and deleted (Diff*)
+  DbDashChanged   table cells changed since the last result (DiffChange)
+  DbDashDirty DbDashNew DbDashDeleted   staged changes of a table: a cell
+                edited (amber), rows added (green) and deleted (red, struck
+                through); backgrounds of their own by 'background', not
+                Diff* (set one and it stays)
 
 A chart type may bring groups of its own (|dbdash-extend|); the stat chart's:
 DbDashStatValue (Number), DbDashStatUp (DiagnosticOk), DbDashStatDown

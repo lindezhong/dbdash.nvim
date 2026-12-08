@@ -3,9 +3,12 @@
 -- at once (edit.autocommit) or at <C-s>. Rows are known by their key's values (edit.key:
 -- charts/table/content.lua row_id); a new row by "+<n>". What a row had when it was
 -- staged (its key, its changed cells' values) is kept with it: a commit finds the row by
--- them, so a refresh in between neither hides a change made elsewhere (a conflict) nor
--- drops a row that is gone. The chart shows them (show.edits: cell.dirty, row.new,
--- row.deleted, row.error), the commit's errors on the rows they came from.
+-- them, so a change made elsewhere since is a conflict, not overwritten. The chart shows
+-- them (show.edits: cell.dirty, row.new, row.deleted, row.error), the commit's errors on
+-- the rows they came from.
+-- Each change of how many are staged is the event `table:staged` (p, n) on the dashboard's
+-- events; this module does nothing else with it (view/edits.lua holds the panel's
+-- refreshes while some are staged).
 local content = require("dbdash.render.charts.table.content")
 
 local M = {}
@@ -35,21 +38,40 @@ local function of(p)
   return p.edits
 end
 
----Nothing staged: no edits at all (what was read of a row goes with its last change).
+---How many changes are staged: cells changed, rows deleted, rows added (errors aside).
+---@param p dbdash.Panel
+---@return integer
+function M.count(p)
+  local e, n = p.edits, 0
+  if not e then
+    return 0
+  end
+  for _, cells in pairs(e.cells) do
+    n = n + vim.tbl_count(cells)
+  end
+  return n + vim.tbl_count(e.deleted) + #e.new
+end
+
+---After every change: nothing staged is no edits at all (what was read of a row goes with
+---its last change); a new count is told (table:staged).
 local function tidy(p)
   local e = p.edits
-  if not e then
-    return
-  end
-  for id in pairs(e.read) do
-    if not (e.cells[id] or e.deleted[id]) then
-      e.read[id] = nil
+  if e then
+    for id in pairs(e.read) do
+      if not (e.cells[id] or e.deleted[id]) then
+        e.read[id] = nil
+      end
+    end
+    if next(e.cells) == nil and next(e.deleted) == nil and #e.new == 0 then
+      if next(e.errors) == nil then
+        p.edits = nil
+      end
     end
   end
-  if next(e.cells) == nil and next(e.deleted) == nil and #e.new == 0 then
-    if next(e.errors) == nil then
-      p.edits = nil
-    end
+  local n = M.count(p)
+  if n ~= (p.staged_n or 0) then
+    p.staged_n = n
+    p:emit("table:staged", n)
   end
 end
 
@@ -118,7 +140,7 @@ function M.set_cell(p, id, column, v)
   local nr = new_row(e, id)
   if nr then
     nr.values[column] = v
-    return
+    return tidy(p)
   end
   local r = e.read[id]
   if not (r and r.original[column] ~= nil) then -- (the value it had when first changed)
@@ -164,6 +186,7 @@ function M.insert_row(p, values)
   e.n = e.n + 1
   local id = "+" .. e.n
   e.new[#e.new + 1] = { id = id, values = values }
+  tidy(p)
   return id
 end
 
@@ -209,9 +232,10 @@ function M.undo(p, id, column)
   tidy(p)
 end
 
----Drop every edit.
-function M.clear(p)
+---Drop every edit (written, or discarded: the panel then refreshes).
+function M.discard(p)
   p.edits = nil
+  tidy(p)
 end
 
 ---Drop what is staged but the errors of the last commit (a change written at once that

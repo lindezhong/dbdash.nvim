@@ -42,12 +42,21 @@ M.BASE = {
   DbDashArgValue = { link = "String" },
   DbDashArgLocal = { link = "Special" }, -- a panel's local argument on its args_show line
   DbDashDescIcon = { link = "Comment" }, -- ⓘ: a description to read with K
-  -- table cells: changed since the last result, edited (not yet written), rows added and
-  -- deleted (not yet written)
+  -- table cells: changed since the last result; staged changes (not yet written): a cell
+  -- edited, rows added and deleted, in colors of their own (not Diff*: DiffText is near
+  -- DiffChange in many colorschemes), by 'background'
   DbDashChanged = { link = "DiffChange" },
-  DbDashDirty = { link = "DiffText" },
-  DbDashNew = { link = "DiffAdd" },
-  DbDashDeleted = { link = "DiffDelete" },
+  DbDashDirty = function(dark)
+    return dark and { bg = "#5a4510", ctermbg = 58 } or { bg = "#fbe3a1", ctermbg = 229 }
+  end,
+  DbDashNew = function(dark)
+    return dark and { bg = "#1e4d23", ctermbg = 22 } or { bg = "#cdeccd", ctermbg = 194 }
+  end,
+  DbDashDeleted = function(dark)
+    local a = dark and { bg = "#5c1f24", ctermbg = 52 } or { bg = "#f6c6c6", ctermbg = 224 }
+    a.strikethrough, a.cterm = true, { strikethrough = true }
+    return a
+  end,
   -- Sidebar: directories (name and arrow); the marks of the configs below.
   DbDashSidebarDir = { link = "Directory" },
   DbDashTrustFile = { link = "Title" }, -- file separators in the trust View float
@@ -149,7 +158,19 @@ end
 local added = {} ---@type table<string, table<string, table>> who added them -> groups
 
 ---Define a group as a base one: default=true, so a colorscheme or the user's :hi wins.
+local by_background = {} ---@type table<string, table> group -> what it was given last
+
+---Define a base group: `attrs`, or a function of whether 'background' is dark giving them.
+---Given by 'background', it follows it (:set background) unless someone else set it.
 local function define_base(name, attrs)
+  if type(attrs) == "function" then
+    attrs = attrs(vim.o.background == "dark")
+    local was, now = by_background[name], vim.api.nvim_get_hl(0, { name = name })
+    by_background[name] = attrs
+    if was and now.bg == tonumber(was.bg:sub(2), 16) then -- (ours: not set by anyone else)
+      return vim.api.nvim_set_hl(0, name, attrs)
+    end
+  end
   vim.api.nvim_set_hl(0, name, vim.tbl_extend("force", attrs, { default = true }))
 end
 
@@ -164,10 +185,18 @@ function M.add(key, groups)
   end
 end
 
----The base groups: css's own and those added (for documentation and tests).
+---The base groups: css's own and those added (for documentation and tests); one by
+---'background' as it is now.
 ---@return table<string, table>
 function M.base()
-  local out = vim.deepcopy(M.BASE)
+  local out = {}
+  for name, attrs in pairs(M.BASE) do
+    if type(attrs) == "function" then
+      out[name] = attrs(vim.o.background == "dark")
+    else
+      out[name] = vim.deepcopy(attrs)
+    end
+  end
   for _, groups in pairs(added) do
     for name, attrs in pairs(groups) do
       out[name] = attrs
@@ -178,8 +207,13 @@ end
 
 ---Define base groups (default=true so user overrides win) and re-create generated ones.
 function M.setup()
-  for name, attrs in pairs(M.base()) do
+  for name, attrs in pairs(M.BASE) do
     define_base(name, attrs)
+  end
+  for _, groups in pairs(added) do
+    for name, attrs in pairs(groups) do
+      define_base(name, attrs)
+    end
   end
   for name, attrs in pairs(defined) do
     vim.api.nvim_set_hl(0, name, attrs)

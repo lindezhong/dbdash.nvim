@@ -1,7 +1,8 @@
 -- Editing a table (show: edit): e changes a cell's value in a form, o adds a row, dd deletes
 -- one. Each is written at once (edit.autocommit); with autocommit: false they are staged
 -- (cell.dirty, row.new, row.deleted; u undoes one) until <C-s> writes them in one
--- transaction. An error stays on its row; a row is found by what was read when staged.
+-- transaction, the panel's refreshes held meanwhile (r asks whether to discard them). An
+-- error stays on its row; a row is found by what was read when staged.
 local sched = require("dbdash.dashboard")
 local eq = MiniTest.expect.equality
 
@@ -49,7 +50,7 @@ local function settled(d)
   require("dbdash.view.dashboard").redraw(d)
 end
 
-local function start(extra, autocommit)
+local function start(extra, autocommit, show)
   exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)")
   exec("INSERT INTO items VALUES (1, 'apple', 3), (2, 'pear', 5), (3, 'plum', NULL)")
   local path = dir .. "/board.yaml"
@@ -58,7 +59,7 @@ local function start(extra, autocommit)
     ("database: { url: 'sqlite:///%s' }"):format(db),
     "query: { sql: 'SELECT id, name, qty FROM items ORDER BY id' }",
     ("edit: { table: items, key: id, autocommit: %s }"):format(tostring(autocommit ~= false)),
-    "show: { title: Items }",
+    "show: " .. (show or "{ title: Items }"),
     extra or "",
   }, path)
   require("dbdash.view.dashboard").start(path, {})
@@ -251,38 +252,157 @@ T["autocommit: false: an error stays on its row and nothing is written"] = funct
   eq(classes(d, "cell").error, 1) -- its changed cell
 end
 
-T["staged rows are found by what was read: a change made since is a conflict, a row gone too"] = function()
+T["staged rows are found by what was read: a change made since elsewhere is a conflict"] = function()
   local d = start(nil, false)
   local p = d.panels[1]
   goto_node(d, "cell", "pear")
   keys("e")
   submit({ name = "quince" })
   settled(d)
-  goto_node(d, "cell", "plum")
-  keys("e")
-  submit({ name = "prune" })
-  settled(d)
-  -- elsewhere: pear is changed, plum's row deleted; a refresh shows that
-  exec("UPDATE items SET name = 'nashi' WHERE id = 2")
-  exec("DELETE FROM items WHERE id = 3")
+  exec("UPDATE items SET name = 'nashi' WHERE id = 2") -- (elsewhere)
   local before = p.state.run
-  p:restart("test")
-  written(d, before)
-  eq(p.edits.cells["2"], { name = "quince" }) -- (still staged over the new value)
-  local notes = {}
-  local orig = vim.notify
-  vim.notify = function(msg)
-    notes[#notes + 1] = msg
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("<C-s>")
+  vim.wait(5000, function()
+    return not p.state.writing and p.edits ~= nil and next(p.edits.errors) ~= nil
+  end, 10)
+  -- nothing overwritten: the change made elsewhere stays; the change stays staged
+  eq(rows_in_db(), { "1 apple 3", "2 nashi 5", "3 plum vim.NIL" })
+  eq(p.edits.errors["2"] ~= nil, true)
+  eq(p.edits.cells["2"], { name = "quince" })
+  eq(p.state.run, before) -- (still held: not queried again)
+end
+
+---Events of the dashboard's bus, in order, as "type arg".
+local function record(d, types)
+  local seen = {}
+  for _, t in ipairs(types) do
+    d.events:on(t, function(_, a)
+      seen[#seen + 1] = t .. " " .. tostring(a)
+    end)
   end
-  before = p.state.run
+  return seen
+end
+
+T["staging holds the panel's refreshes (table:staged -> panel:hold); undone, it refreshes"] = function()
+  local d = start(nil, false, "{ title: Items, interval: 1s }")
+  local p = d.panels[1]
+  local seen = record(d, { "table:staged", "panel:hold", "panel:release" })
+  goto_node(d, "cell", "pear")
+  keys("e")
+  submit({ name = "quince" })
+  settled(d)
+  table.sort(seen) -- (panel:hold is emitted in table:staged's listener: before it is seen)
+  eq(seen, { "panel:hold staged", "table:staged 1" })
+  eq(p.state.held, "staged")
+  eq(p.state.fetching, false)
+  local before = p.state.run
+  vim.wait(1600, function()
+    return p.state.run ~= before
+  end, 20)
+  eq(p.state.run, before) -- (the interval passed: no query)
+  local status = vim.api.nvim_buf_get_extmarks(d.buf, -1, 0, -1, { details = true })
+  local texts = {}
+  for _, m in ipairs(status) do
+    for _, c in ipairs(m[4].virt_text or {}) do
+      texts[#texts + 1] = c[1]
+    end
+  end
+  eq(table.concat(texts, "|"):find("held: staged", 1, true) ~= nil, true)
+  -- u undoes the last change: released, and the refresh it missed runs at once
+  goto_node(d, "cell", "quince")
+  keys("u")
+  written(d, before)
+  table.sort(seen)
+  eq(seen, { "panel:hold staged", "panel:release staged", "table:staged 0", "table:staged 1" })
+  eq(p.state.held, nil)
+  eq(p.state.run ~= before, true)
+end
+
+T["a panel only knows panel:hold / panel:release: held, no tick queries; released, it does"] = function()
+  local d = start(nil, nil, "{ title: Items, interval: 1s }")
+  local p = d.panels[1]
+  p:emit("panel:hold", "test")
+  local before = p.state.run
+  vim.wait(1600, function()
+    return p.state.run ~= before
+  end, 20)
+  eq(p.state.run, before)
+  p:restart("written") -- (another panel's write: held quietly, missed)
+  eq(p.state.run, before)
+  p:emit("panel:release", "test")
+  vim.wait(3000, function()
+    return p.state.run ~= before
+  end, 20)
+  eq(p.state.run ~= before, true)
+end
+
+T["r while changes are staged asks: Keep holds them (<C-s> then refreshes), Discard drops"] = function()
+  local d = start(nil, false)
+  local p = d.panels[1]
+  goto_node(d, "cell", "pear")
+  keys("e")
+  submit({ name = "quince" })
+  settled(d)
+  local before = p.state.run
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("r")
+  vim.wait(1000, function()
+    return vim.api.nvim_win_get_config(0).relative ~= ""
+  end, 10)
+  eq(vim.api.nvim_buf_get_lines(0, 0, 1, false), { "Items: 1 staged change" })
+  keys("q") -- Keep
+  eq(p.edits.cells["2"], { name = "quince" })
+  eq(p.state.run, before)
+  -- <C-s>: written, then the refresh it missed
   vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
   keys("<C-s>")
   written(d, before)
-  vim.notify = orig
-  -- nothing overwritten: the change made elsewhere stays
-  eq(rows_in_db(), { "1 apple 3", "2 nashi 5" })
-  eq(table.concat(notes, "\n"):find("no longer in the result", 1, true) ~= nil, true)
-  eq(p.edits.errors["2"] ~= nil or p.edits.errors["3"] ~= nil, true)
+  eq(rows_in_db(), { "1 apple 3", "2 quince 5", "3 plum vim.NIL" })
+  eq(p.edits, nil)
+  -- staged again, r, Discard: dropped, refreshed
+  goto_node(d, "cell", "apple")
+  keys("e")
+  submit({ name = "kiwi" })
+  settled(d)
+  before = p.state.run
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("r")
+  vim.wait(1000, function()
+    return vim.api.nvim_win_get_config(0).relative ~= ""
+  end, 10)
+  keys("<CR>") -- Discard and refresh
+  written(d, before)
+  eq(p.edits, nil)
+  eq(rows_in_db()[1], "1 apple 3")
+end
+
+T["an argument changed while changes are staged asks too"] = function()
+  local d = start(nil, false)
+  local p = d.panels[1]
+  goto_node(d, "cell", "pear")
+  keys("e")
+  submit({ name = "quince" })
+  settled(d)
+  local asked = 0
+  d.events:on("panel:refresh_blocked", function(_, reason)
+    asked = asked + (reason == "args" and 1 or 0)
+  end)
+  d.events:emit("dashboard:args")
+  eq(asked, 1)
+  vim.wait(1000, function()
+    return vim.api.nvim_win_get_config(0).relative ~= ""
+  end, 10)
+  local floats = vim.tbl_filter(function(w)
+    return vim.api.nvim_win_get_config(w).relative ~= ""
+  end, vim.api.nvim_list_wins())
+  eq(#floats, 1)
+  eq(vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(floats[1]), 0, 1, false), {
+    "Items: 1 staged change",
+  })
+  vim.api.nvim_set_current_win(floats[1])
+  keys("q")
+  eq(p.edits.cells["2"], { name = "quince" })
 end
 
 T["a table without edit.key: dd, u, <C-s> are Vim's (e: a note)"] = function()

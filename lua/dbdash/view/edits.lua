@@ -1,8 +1,11 @@
 -- Editing a table (ARCHITECTURE.md#events): a cell's value and a new row in a dialog form,
--- a row deleted, what is staged undone (dashboard/edits.lua), and the commit: a dialog
--- shows what it writes (the statements and their values, or the operations a handler
--- gets), then the panel writes them in one transaction (Panel:write) and queries again; an
--- error stays on the row it came from.
+-- a row deleted, what is staged undone (dashboard/edits.lua), and the commit: the panel
+-- writes them in one transaction (Panel:write) and queries again, at once
+-- (edit.autocommit) or at <C-s>; an error stays on the row it came from.
+-- While changes are staged (autocommit false: table:staged) the panel's refreshes are held
+-- (panel:hold, panel:release): its rows stay those the changes were made on. A refresh the
+-- user asks for meanwhile (r, an argument changed: panel:refresh_blocked) asks whether to
+-- discard them.
 local edits = require("dbdash.dashboard.edits")
 local notifier = require("dbdash.view.notifier")
 
@@ -43,8 +46,9 @@ end
 
 ---Write what is staged (one transaction), then the panel queries again. An error stays
 ---on its row (row.error: gh tells it); a change written at once (edit.autocommit) that
----failed is unstaged, its row showing the error. Rows no longer in the result are written
----by what was read of them (a conflict if they changed): a note says which.
+---failed is unstaged, its row showing the error. Rows no longer in the result (a source
+---that sends data: it is never held, its rows change while staged) are written by what was
+---read of them (a conflict if they changed): a note says which.
 local function commit(d, p)
   local ops, ids, gone = edits.ops(p)
   if #ops == 0 then
@@ -68,7 +72,7 @@ local function commit(d, p)
       end
       notifier.error(err)
     else
-      edits.clear(p)
+      edits.discard(p)
     end
     redraw(d)
   end)
@@ -218,6 +222,66 @@ function M.write(d, p)
   if editable(p) then
     commit(d, p)
   end
+end
+
+-- Holding refreshes while changes are staged ----------------------------------------------
+
+local HOLDER = "staged"
+
+---Ask once for every panel `r` (or an argument) wanted to refresh in this loop's turn.
+local asking = {} ---@type table<table, dbdash.Panel[]> dashboard -> panels held
+
+local function ask(d)
+  local ps = asking[d]
+  asking[d] = nil
+  local lines = {}
+  for _, p in ipairs(ps) do
+    local n = edits.count(p)
+    lines[#lines + 1] = ("%s: %d staged change%s"):format(p:title(), n, n == 1 and "" or "s")
+  end
+  require("dbdash.view.dialog").open({
+    title = "Discard staged changes and refresh?",
+    lines = lines,
+    buttons = {
+      { name = "discard", label = "Discard and refresh" },
+      { name = "close", label = "Keep" },
+    },
+    actions = {
+      discard = function()
+        for _, p in ipairs(ps) do
+          edits.discard(p) -- (table:staged 0: released, the refresh it missed runs)
+        end
+        redraw(d)
+      end,
+    },
+  })
+end
+
+---Dashboard `d`'s tables hold their refreshes while they stage changes.
+---@param d dbdash.Dashboard
+function M.attach(d)
+  d.events:on("table:staged", function(p, n)
+    local held = p.holds and p.holds[HOLDER]
+    if n > 0 and not held and p.cfg.edit and p.cfg.edit.autocommit == false then
+      p:emit("panel:hold", HOLDER)
+    elseif n == 0 and held then
+      p:emit("panel:release", HOLDER)
+    end
+  end)
+  d.events:on("panel:refresh_blocked", function(p)
+    if not (p.holds and p.holds[HOLDER]) then
+      return
+    end
+    if not asking[d] then
+      asking[d] = {}
+      vim.schedule(function()
+        ask(d)
+      end)
+    end
+    if not vim.tbl_contains(asking[d], p) then
+      table.insert(asking[d], p)
+    end
+  end)
 end
 
 return M

@@ -171,4 +171,27 @@ T["highlight groups: a group as is, generated groups, refresh"] = function()
   eq(vim.api.nvim_get_hl(0, { name = g }).fg, 0xff0000)
 end
 
+T["staged edits' colors: their own backgrounds by 'background'; one set by the user stays"] = function()
+  local bg = function(name)
+    return vim.api.nvim_get_hl(0, { name = name }).bg
+  end
+  local was = vim.o.background
+  vim.o.background = "dark"
+  hl.setup()
+  eq({ bg("DbDashDirty"), bg("DbDashNew"), bg("DbDashDeleted") }, { 0x5a4510, 0x1e4d23, 0x5c1f24 })
+  eq(vim.api.nvim_get_hl(0, { name = "DbDashDeleted" }).strikethrough, true)
+  vim.o.background = "light" -- (OptionSet: hl.setup)
+  hl.setup()
+  eq({ bg("DbDashDirty"), bg("DbDashNew"), bg("DbDashDeleted") }, { 0xfbe3a1, 0xcdeccd, 0xf6c6c6 })
+  -- staged and changed-since-the-last-result are told apart
+  eq(vim.api.nvim_get_hl(0, { name = "DbDashChanged" }).link, "DiffChange")
+  vim.api.nvim_set_hl(0, "DbDashDirty", { bg = 0x123456 })
+  vim.o.background = "dark"
+  hl.setup()
+  eq(bg("DbDashDirty"), 0x123456)
+  vim.api.nvim_set_hl(0, "DbDashDirty", {})
+  vim.o.background = was
+  hl.setup()
+end
+
 return T

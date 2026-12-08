@@ -134,7 +134,10 @@ function M.status(p)
   p.node:set_data("running", st.activity == "querying")
   -- a panel that writes takes no keys (events.key)
   p.node:set_attr("inert", st.writing and "" or nil)
-  p.node:set_data("state", st.source)
+  -- held (panel:hold): "held: staged" in place of its countdown
+  p.node:set_attr("held", st.held and "" or nil)
+  p.node:set_data("held", st.held ~= nil)
+  p.node:set_data("state", st.held and ("held: " .. st.held) or st.source)
   p.node:set_data("next_at", st.next_at)
   M.header_status(p.d)
 end
