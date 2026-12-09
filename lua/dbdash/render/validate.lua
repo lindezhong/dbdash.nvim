@@ -87,9 +87,45 @@ local function thresholds(ctx, show, path)
   end
 end
 
+---A panel's columns (columns/init.lua) for its chart type: p.columns, in order; their
+---thresholds; the arguments their filters set.
+local function columns(ctx, cfg, p, t)
+  local C = require("dbdash.columns")
+  local path = p.prefix .. "columns"
+  local ok, list = pcall(C.validate, p.raw.columns, path, p.show.type, t)
+  if not ok then
+    local e = list --[[@as any]]
+    if type(e) == "table" and e.path then
+      ctx:fail(e.path, "%s", e.message)
+    end
+    error(e, 0)
+  end
+  p.columns = list
+  local check = require("dbdash.render.thresholds").check
+  local args = require("dbdash.args")
+  for _, c in ipairs(list) do
+    if nn(c.raw.thresholds) ~= nil then
+      local err = check(c.raw.thresholds)
+      if err then
+        ctx:fail(c.path .. ".thresholds", "%s", err)
+      end
+    end
+    if c.filter and #args.match(cfg.args, c.filter) == 0 then
+      local keys = args.keys(cfg.args)
+      ctx:fail(
+        c.path .. ".filter",
+        "unknown argument '%s'%s",
+        c.filter,
+        #keys > 0 and (" (known: " .. table.concat(keys, ", ") .. ")")
+          or " (this config has no args)"
+      )
+    end
+  end
+end
+
 local M = {
   name = "chart",
-  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, action names in key sheets, thresholds, show.buttons",
+  checks = "show.type, renderer / canvas / palette names and the values of chart types' properties in style sheets, action names in key sheets, thresholds, show.buttons, columns (their properties and roles)",
   after = { "css", "dashboard" },
   validate = function(cfg, ctx)
     names(ctx, cfg.style_rules, "style")
@@ -117,6 +153,7 @@ local M = {
         end
       end
       thresholds(ctx, p.show, path)
+      columns(ctx, cfg, p, t)
       if nn(p.show.buttons) ~= nil then -- the title line's (render/buttons.lua)
         local B = require("dbdash.render.buttons")
         local ok, list = pcall(B.list, p.show.buttons, path .. ".buttons")

@@ -82,7 +82,7 @@ local nn = require("dbdash.util.null").nn
 ---@field id string `id:` or the index; local arguments are given as <id>.<name>
 ---@field prefix string where its fields are written: "" or "panels[i]."
 ---@field raw { database: table?, query: table?, show: table?, style: table?, keys: table?,
----  edit: table? }
+---  edit: table?, columns: table? }
 ---  as written, the top-level defaults merged in (query, show; the database only when it has none)
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase
@@ -90,6 +90,7 @@ local nn = require("dbdash.util.null").nn
 ---@field show table
 ---@field args dbdash.ArgSpec[] local arguments (query.args), only for this panel
 ---@field edit dbdash.Edit? what of its rows may change, how its changes are written
+---@field columns dbdash.Column[] its columns' definitions, in order ([chart])
 ---@field visible_args dbdash.ArgSpec[] what `args` holds in this panel: the shared arguments,
 ---  each shadowed by a local one of the same name
 ---@field shown_args dbdash.ArgSpec[] the arguments on this panel's args_show line
@@ -286,6 +287,7 @@ local function panel(ctx, cfg, st, raw, prefix, section, src)
       keys = listed and include.sheet(ctx, cfg, raw.keys, prefix .. "keys", src.dir, M.merge)
         or nil,
       edit = nn(raw.edit),
+      columns = nn(raw.columns),
     },
   }
   return i
@@ -364,7 +366,12 @@ local function panels(ctx, cfg, data)
   if cfg.listed then
     cfg.tree = entries(ctx, cfg, st, ctx:expect("panels", data.panels, "list"), "panels", nil, src)
   else
-    local raw = { query = nn(data.query), show = nn(data.show), edit = nn(data.edit) }
+    local raw = {
+      query = nn(data.query),
+      show = nn(data.show),
+      edit = nn(data.edit),
+      columns = nn(data.columns),
+    }
     cfg.tree = { { panel = panel(ctx, cfg, st, raw, "", nil, src) } }
   end
 end

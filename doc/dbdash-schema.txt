@@ -77,6 +77,7 @@ configs (|dbdash-examples|). Every field has a tag:
     # belong in each panel.
     properties:
       edit: false
+      columns: false
       query:
         properties: { sql: false, transform: false, args: false }
       show:
@@ -112,6 +113,15 @@ configs (|dbdash-examples|). Every field has a tag:
     edit:
       $ref: "#/definitions/edit"
       description: "How the single chart's changes are written."
+<
+                                                 *dbdash-schema-columns* >yaml
+    columns:
+      type: object
+      description: >-
+        The panel's columns (:help dbdash-columns): a column's name,
+        its definition; in order. The result's other columns are
+        shown and cannot change.
+      additionalProperties: { $ref: "#/definitions/column" }
 <
                                                     *dbdash-schema-show* >yaml
     show:
@@ -1199,6 +1209,15 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                               *dbdash-schema-panel.edit* >yaml
         edit: { $ref: "#/definitions/edit" }
+<
+                                           *dbdash-schema-panel.columns* >yaml
+        columns:
+          type: object
+          description: >-
+            The panel's columns (:help dbdash-columns): a column's name,
+            its definition; in order. The result's other columns are
+            shown and cannot change.
+          additionalProperties: { $ref: "#/definitions/column" }
 
 <
                                               *dbdash-schema-def-series* >yaml
@@ -3118,6 +3137,158 @@ configs (|dbdash-examples|). Every field has a tag:
       additionalProperties:
         type: object
         additionalProperties: { $ref: "#/definitions/action" }
+<
+                                              *dbdash-schema-def-column* >yaml
+    column:
+      type: [object, "null"]
+      additionalProperties: false
+      description: "A column's definition (:help dbdash-columns)."
+      properties:
+<
+                                            *dbdash-schema-column.label* >yaml
+        label: { type: string, description: "Its name as shown." }
+<
+                                             *dbdash-schema-column.type* >yaml
+        type:
+          enum: [text, textarea, password, number, range, date, time,
+                 datetime-local, email, url, select, checkbox, radio]
+          description: >-
+            Its field type when edited (default: select with options, else by
+            its logical type).
+<
+                                           *dbdash-schema-column.format* >yaml
+        format:
+          type: string
+          description: 'Python format of numbers, e.g. "{:,.2f}".'
+<
+                                             *dbdash-schema-column.unit* >yaml
+        unit: { $ref: "#/definitions/unit" }
+<
+                                         *dbdash-schema-column.decimals* >yaml
+        decimals: { type: integer, minimum: 0, maximum: 20 }
+<
+                                           *dbdash-schema-column.prefix* >yaml
+        prefix: { type: string }
+<
+                                         *dbdash-schema-column.no_value* >yaml
+        no_value:
+          type: string
+          description: "The text of NULL cells (else cell.null { content })."
+<
+                                         *dbdash-schema-column.mappings* >yaml
+        mappings: { $ref: "#/definitions/mappings" }
+<
+                                       *dbdash-schema-column.thresholds* >yaml
+        thresholds: { $ref: "#/definitions/thresholds" }
+<
+                                 *dbdash-schema-column.thresholds_below* >yaml
+        thresholds_below: { type: boolean, default: false }
+<
+                                          *dbdash-schema-column.options* >yaml
+        options:
+          description: >-
+            Its values: values, { value, label }, { group, options }; or
+            { query, params } (its rows: value, label).
+          oneOf:
+            - type: array
+            - $ref: "#/definitions/form_query"
+<
+                                              *dbdash-schema-column.min* >yaml
+        min: { type: [number, string], description: "Its least value." }
+<
+                                              *dbdash-schema-column.max* >yaml
+        max: { type: [number, string], description: "Its greatest value." }
+<
+                                              *dbdash-schema-column.key* >yaml
+        key:
+          type: boolean
+          description: "Part of the key that finds a row."
+<
+                                         *dbdash-schema-column.readonly* >yaml
+        readonly: { type: boolean }
+<
+                                         *dbdash-schema-column.required* >yaml
+        required: { type: boolean }
+<
+                                          *dbdash-schema-column.default* >yaml
+        default: { description: "A new row's value (a template)." }
+<
+                                      *dbdash-schema-column.placeholder* >yaml
+        placeholder: { description: "A hint while it is empty." }
+<
+                                             *dbdash-schema-column.step* >yaml
+        step:
+          oneOf: [{ type: number, exclusiveMinimum: 0 }, { const: any }]
+<
+                                        *dbdash-schema-column.minlength* >yaml
+        minlength: { type: integer, minimum: 0 }
+<
+                                        *dbdash-schema-column.maxlength* >yaml
+        maxlength: { type: integer, minimum: 0 }
+<
+                                          *dbdash-schema-column.pattern* >yaml
+        pattern:
+          type: string
+          description: "An ECMAScript regex of the whole value."
+<
+                                            *dbdash-schema-column.title* >yaml
+        title: { type: string, description: "The pattern's message." }
+<
+                                         *dbdash-schema-column.datalist* >yaml
+        datalist:
+          description: "Values it suggests: as options."
+          oneOf:
+            - type: array
+            - $ref: "#/definitions/form_query"
+<
+                                         *dbdash-schema-column.multiple* >yaml
+        multiple: { type: boolean, description: "A select of several." }
+<
+                                        *dbdash-schema-column.unchecked* >yaml
+        unchecked: { description: "What an unchecked checkbox writes." }
+<
+                                     *dbdash-schema-column.autocomplete* >yaml
+        autocomplete:
+          type: boolean
+          description: "Values written before are suggested (default true)."
+<
+                                         *dbdash-schema-column.disabled* >yaml
+        disabled: { type: boolean }
+<
+                                         *dbdash-schema-column.tabindex* >yaml
+        tabindex: { type: integer }
+<
+                                           *dbdash-schema-column.hidden* >yaml
+        hidden:
+          type: [boolean, string]
+          description: "true, or a template: not shown (its value is kept)."
+<
+                                           *dbdash-schema-column.filter* >yaml
+        filter:
+          type: string
+          pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+          description: "args.<name>: the argument its filter sets."
+<
+                                            *dbdash-schema-column.width* >yaml
+        width:
+          type: integer
+          minimum: 1
+          description: "Column width (cells wrap inside it)."
+<
+                                           *dbdash-schema-column.height* >yaml
+        height:
+          type: integer
+          minimum: 1
+          description: "Most lines a cell takes; longer ends with …"
+<
+                                            *dbdash-schema-column.align* >yaml
+        align: { enum: [left, center, right] }
+<
+                                          *dbdash-schema-column.display* >yaml
+        display:
+          enum: [color-text, color-background, gauge, lcd-gauge,
+                 gradient-gauge, sparkline, json, pill]
+          description: "How its cells show."
 <
                                                 *dbdash-schema-def-edit* >yaml
     edit:

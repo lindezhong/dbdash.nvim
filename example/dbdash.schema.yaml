@@ -63,6 +63,7 @@ then:
   # belong in each panel.
   properties:
     edit: false
+    columns: false
     query:
       properties: { sql: false, transform: false, args: false }
     show:
@@ -92,6 +93,13 @@ properties:
   edit:
     $ref: "#/definitions/edit"
     description: "How the single chart's changes are written."
+  columns:
+    type: object
+    description: >-
+      The panel's columns (:help dbdash-columns): a column's name,
+      its definition; in order. The result's other columns are
+      shown and cannot change.
+    additionalProperties: { $ref: "#/definitions/column" }
   show:
     $ref: "#/definitions/show"
     description: >-
@@ -901,6 +909,13 @@ definitions:
           This panel's key sheet: its rules match only in this panel and
           win over the dashboard's.
       edit: { $ref: "#/definitions/edit" }
+      columns:
+        type: object
+        description: >-
+          The panel's columns (:help dbdash-columns): a column's name,
+          its definition; in order. The result's other columns are
+          shown and cannot change.
+        additionalProperties: { $ref: "#/definitions/column" }
 
   series:
     oneOf:
@@ -2286,6 +2301,86 @@ definitions:
     additionalProperties:
       type: object
       additionalProperties: { $ref: "#/definitions/action" }
+  column:
+    type: [object, "null"]
+    additionalProperties: false
+    description: "A column's definition (:help dbdash-columns)."
+    properties:
+      label: { type: string, description: "Its name as shown." }
+      type:
+        enum: [text, textarea, password, number, range, date, time,
+               datetime-local, email, url, select, checkbox, radio]
+        description: >-
+          Its field type when edited (default: select with options, else by
+          its logical type).
+      format:
+        type: string
+        description: 'Python format of numbers, e.g. "{:,.2f}".'
+      unit: { $ref: "#/definitions/unit" }
+      decimals: { type: integer, minimum: 0, maximum: 20 }
+      prefix: { type: string }
+      no_value:
+        type: string
+        description: "The text of NULL cells (else cell.null { content })."
+      mappings: { $ref: "#/definitions/mappings" }
+      thresholds: { $ref: "#/definitions/thresholds" }
+      thresholds_below: { type: boolean, default: false }
+      options:
+        description: >-
+          Its values: values, { value, label }, { group, options }; or
+          { query, params } (its rows: value, label).
+        oneOf:
+          - type: array
+          - $ref: "#/definitions/form_query"
+      min: { type: [number, string], description: "Its least value." }
+      max: { type: [number, string], description: "Its greatest value." }
+      key:
+        type: boolean
+        description: "Part of the key that finds a row."
+      readonly: { type: boolean }
+      required: { type: boolean }
+      default: { description: "A new row's value (a template)." }
+      placeholder: { description: "A hint while it is empty." }
+      step:
+        oneOf: [{ type: number, exclusiveMinimum: 0 }, { const: any }]
+      minlength: { type: integer, minimum: 0 }
+      maxlength: { type: integer, minimum: 0 }
+      pattern:
+        type: string
+        description: "An ECMAScript regex of the whole value."
+      title: { type: string, description: "The pattern's message." }
+      datalist:
+        description: "Values it suggests: as options."
+        oneOf:
+          - type: array
+          - $ref: "#/definitions/form_query"
+      multiple: { type: boolean, description: "A select of several." }
+      unchecked: { description: "What an unchecked checkbox writes." }
+      autocomplete:
+        type: boolean
+        description: "Values written before are suggested (default true)."
+      disabled: { type: boolean }
+      tabindex: { type: integer }
+      hidden:
+        type: [boolean, string]
+        description: "true, or a template: not shown (its value is kept)."
+      filter:
+        type: string
+        pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+        description: "args.<name>: the argument its filter sets."
+      width:
+        type: integer
+        minimum: 1
+        description: "Column width (cells wrap inside it)."
+      height:
+        type: integer
+        minimum: 1
+        description: "Most lines a cell takes; longer ends with …"
+      align: { enum: [left, center, right] }
+      display:
+        enum: [color-text, color-background, gauge, lcd-gauge,
+               gradient-gauge, sparkline, json, pill]
+        description: "How its cells show."
   edit:
     type: object
     additionalProperties: false

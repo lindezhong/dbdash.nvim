@@ -1326,6 +1326,56 @@ type's own settings are custom properties (`--hole`,
 (|dbdash-styles|). Each type's example file draws every option it has
 (`example/charts/<type>.yaml`, |dbdash-examples|).
 
+Columns                                                       *dbdash-columns*
+
+A panel's `columns` say what its result's columns are: one model for
+tables, forms and charts. It is a mapping from a column's name (the
+result's, |dbdash-result|) to its definition, in order: >yaml
+  columns:
+    id:      { key: true, hidden: true }
+    day:     { role: x, label: Day }
+    revenue: { role: y, label: Revenue, unit: currencyUSD }
+    role:    { type: select, options: [admin, viewer], default: viewer,
+               sortable: true, filter: args.role }
+<A column of the result without a definition is shown, cannot change and
+has no role. `columns` belongs to one panel: with `panels:`, each panel has
+its own. A definition's properties:
+
+  role, of       the parts it plays in its chart: one role or a list
+                 (`role: [x, label]`); `of` is the column an error role
+                 belongs to. The roles are the chart type's (its section
+                 lists them); a role one column plays can be on one column
+                 only, and a chart's required roles must be there
+  label          its name as shown (headers, legends, labels, fields)
+  type           its field type when it is edited: text, textarea,
+                 password, number, range, date, time, datetime-local,
+                 email, url, select, checkbox, radio; by default from its
+                 options (select) or its logical type: integer, number,
+                 decimal: number; boolean: checkbox; date: date; time:
+                 time; datetime: datetime-local; json, array: textarea;
+                 others text
+  format, unit, decimals, prefix, no_value, mappings, thresholds,
+  thresholds_below   how its values show (|dbdash-chart-numbers|,
+                 |dbdash-thresholds|)
+  options        its values: a list (values, `{ value, label }`,
+                 `{ group, options }`) or a query (`{ query, params }`)
+  min, max       the range of its values
+  key            part of the key that finds a row (several: a key of
+                 several columns)
+  readonly, required, default, placeholder, step, minlength, maxlength,
+  pattern, title, datalist, multiple, autocomplete, disabled, tabindex
+                 as HTML's inputs, when it is edited; `unchecked`: what
+                 an unchecked checkbox writes
+  hidden         true, or a template (true when it renders "true"): not
+                 shown; its value is still in the row
+  sortable       its header sorts (default false)
+  filter         `args.<name>`: the argument its filter sets
+  width, height, align, display   its cells (|dbdash-chart-table|)
+
+A chart type may have properties of its own for its columns (a line's
+`mark`, `stack_group`, ...: its section says); they are errors on another
+chart type's columns, as are unknown properties.
+
 Numbers                                                *dbdash-chart-numbers*
 
 Every type writes its numbers (values, value labels, the y axis' ticks, a

@@ -33,6 +33,27 @@ local PANEL_ONLY = {
   },
 }
 
+-- Fields that are gone, and what is written instead (an error says it).
+local RETIRED = {
+  show = {
+    time_format = "times are a result's dates and datetimes: a query.transform makes "
+      .. "other values so (:help dbdash-chart-time-axes)",
+  },
+}
+
+---A panel's retired fields (top-level defaults too, merged into it) are errors.
+local function retired(ctx, p)
+  for section, fields in pairs(RETIRED) do
+    local m = nn(p.raw[section])
+    for k, instead in pairs(type(m) == "table" and fields or {}) do
+      ---@cast m table
+      if nn(m[k]) ~= nil then
+        ctx:fail(("%s%s.%s"):format(p.prefix, section, k), "%s.%s is gone: %s", section, k, instead)
+      end
+    end
+  end
+end
+
 local function panel_only(section, key)
   return PANEL_ONLY[section][key]
     or (section == "show" and type(key) == "string" and key:match("_columns?$") ~= nil)
@@ -261,8 +282,10 @@ local M = {
   validate = function(cfg, ctx)
     local data = cfg.raw
     dashboard_fields(ctx, cfg, data)
-    if cfg.listed and nn(data.edit) ~= nil then
-      ctx:fail("edit", "'edit' belongs to one panel; with panels, set it in each panel")
+    for _, k in ipairs({ "edit", "columns" }) do
+      if cfg.listed and nn(data[k]) ~= nil then
+        ctx:fail(k, "'%s' belongs to one panel; with panels, set it in each panel", k)
+      end
     end
     if cfg.listed then
       check_defaults(
@@ -273,6 +296,7 @@ local M = {
     end
     local top_interval = nn(data.interval)
     for _, p in ipairs(cfg.panels) do
+      retired(ctx, p)
       p.query = query(ctx, p)
       p.show = show(ctx, p.raw.show, top_interval, p.prefix)
       p.edit = edit(ctx, p)

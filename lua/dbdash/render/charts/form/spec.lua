@@ -61,47 +61,15 @@ local function fail(path, msg, ...)
   error(path .. ": " .. msg:format(...), 0)
 end
 
----Options as written (item[key]: options, datalist): values, { value, label }, { group,
----options }; or a query { query, params }.
+---Options as written (item[key]: options, datalist): columns.options, its error raised as
+---this module's.
 local function options(item, path, key)
-  local o = nn(item[key])
-  path = path .. "." .. key
-  if o == nil then
-    return nil
+  local ok, o, q = pcall(require("dbdash.columns").options, item, path, key)
+  if not ok then
+    local e = o --[[@as { path: string, message: string }]]
+    fail(e.path, "%s", e.message)
   end
-  if type(o) == "table" and not vim.islist(o) then
-    local params = nn(o.params) or {}
-    if type(nn(o.query)) ~= "string" or type(params) ~= "table" then
-      fail(path, "a list, or { query, params }")
-    end
-    return nil, { query = o.query, params = params }
-  end
-  if type(o) ~= "table" then
-    fail(path, "a list, or { query, params }")
-  end
-  local out = {}
-  local function add(v, group, at)
-    if type(v) == "table" and nn(v.group) ~= nil then
-      if group then
-        fail(at, "a group inside a group")
-      end
-      for k, x in ipairs(nn(v.options) or {}) do
-        add(x, tostring(v.group), at .. ".options[" .. k .. "]")
-      end
-    elseif type(v) == "table" then
-      local value = nn(v.value)
-      if value == nil then
-        fail(at, "an option is a value, { value, label } or { group, options }")
-      end
-      out[#out + 1] = { value = value, label = tostring(nn(v.label) or value), group = group }
-    else
-      out[#out + 1] = { value = v, label = tostring(v), group = group }
-    end
-  end
-  for k, v in ipairs(o) do
-    add(v, nil, path .. "[" .. k .. "]")
-  end
-  return out
+  return o, q
 end
 
 ---The items of a list (show.fields, a fieldset's fields), checked. Raises a message.

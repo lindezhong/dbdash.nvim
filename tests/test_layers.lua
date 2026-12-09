@@ -15,6 +15,7 @@ local LAYERS = {
   { "db" },
   { "template" },
   { "args" },
+  { "columns" },
   { "compositor" },
   { "render" },
   { "paint" },

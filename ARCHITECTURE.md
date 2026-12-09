@@ -190,6 +190,7 @@ application    dashboard/* · config (+ config/validators) · trust · metadata
                · options · session · export
 drawing        layout · paint · render · compositor        (one way: layout uses paint,
                                                              paint uses render)
+               columns (a panel's columns: what drawing and editing read of a result)
 components     args · template · db · css · dom
 protocols      net (+ tls) · crypto · yaml
 utilities      util/* (+ util/realm: a dashboard's search path)
@@ -253,7 +254,9 @@ Rules that keep it so:
       │   │                                            (after db, args)
       │   │       [chart]      render/validate.lua     show.type, renderer, canvas, palette
       │   │                                            names, thresholds, the values of
-      │   │                                            registered properties in every sheet
+      │   │                                            registered properties in every sheet,
+      │   │                                            each panel's columns for its chart
+      │   │                                            type (columns.validate: p.columns)
       │   │                                            (after css, dashboard)
       │   │       [grid]       layout/validate.lua     the panels can be placed (after css,
       │   │                                            chart, dashboard)
@@ -576,6 +579,14 @@ lua://, luastream:// emit        the code's result, checked (db/lua_result.lua) 
      column_list, ... (render/charts/lib/common.lua: C.col; a missing one is a render error
      with the columns there are; C.num reads numbers, NULL and text that is none are left out)
 ```
+
+A panel's `columns` (`columns/init.lua`) are what its result's columns are to it, one model
+for tables, forms and charts: an ordered mapping from a column's name to its definition
+(its roles in the chart, its label, how its values show, how it is edited and written, how
+its view treats it). `columns.validate` checks them when the config loads against the chart
+type's `roles` and `column_props` ([chart]); `columns.resolve(defs, rs)` joins them to a
+result: the defined columns in order, then the result's others (the defaults: shown, not
+editable, no role), each with its position, logical type and field type.
 
 What a chart's fields are is checked when the config loads ([chart <type>]); whether its
 columns are there and hold numbers only once a result comes (its render error).
@@ -945,6 +956,8 @@ render/charts/gauge/
 | `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered in its realm's documents |
 | `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
 | `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
+| `roles` | no | `name → { required, multi, of }`: the parts a column plays in its charts (a panel's `columns`, `role:`): one column's or several's (`multi`), needed (`required`), of another column (`of`: an error bar's); none: its columns have no role |
+| `column_props` | no | `name → check`: the properties of its columns only it reads (a kind: string, number, boolean, list, ...; or a function returning what is wrong) |
 | `keys` | no | its key sheet (`selector → { key → action }`): the UA origin of its realm's documents, with the dashboard's default keys |
 | `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |
 | `args` | no | `args(show)` → argument specs its charts define (a table's page and filters): the panel's own unless it or the config declares one of the name |
@@ -1038,6 +1051,8 @@ lua/dbdash/
   events/                  input: hit tests, dispatch (capture, bubble), keys to actions,
                            focus, the <Tab> order
   layout/, paint/          grid and panels; display lists and boxes (borders, padding)
+  columns/                 a panel's columns: their checks, joined to a result (resolve),
+                           roles
   render/, compositor/     chart types (charts/<type>/: the type, its checks, its
                            renderers), their content, the registry, the interfaces; layers
                            into lines
