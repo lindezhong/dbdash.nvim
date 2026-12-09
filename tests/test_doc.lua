@@ -357,6 +357,28 @@ T["each chart type draws with just the columns its schema requires"] = function(
   eq(#reg.type_names(realm()) > 0, true)
 end
 
+T["every chart type's key is in the chart keys' index, under its type"] = function()
+  local from = assert(DOC:find("*dbdash-chart-keys*", 1, true))
+  local to = assert(DOC:find("*dbdash-keys*", from, true))
+  local index = DOC:sub(from, to)
+  local out = {}
+  for _, f in ipairs(vim.fn.glob("lua/dbdash/render/charts/*/init.lua", false, true)) do
+    local name = f:match("charts/([^/]+)/init.lua")
+    local m = require("dbdash.render.charts." .. name)
+    for _, keys in pairs(type(m) == "table" and m.keys or {}) do
+      for lhs in pairs(keys) do
+        -- its type named in the index, the key in a line that follows it
+        local at = index:find("%f[%w]" .. name .. "%f[^%w]")
+        if not (at and index:find(lhs, at, true)) then
+          out[#out + 1] = name .. " " .. lhs
+        end
+      end
+    end
+  end
+  table.sort(out)
+  eq(out, {})
+end
+
 T["help tags build and lines fit in 78 columns"] = function()
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir .. "/doc", "p")

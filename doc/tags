@@ -44,6 +44,7 @@ dbdash-chart-gauge	dbdash.txt	/*dbdash-chart-gauge*
 dbdash-chart-graph	dbdash.txt	/*dbdash-chart-graph*
 dbdash-chart-heatmap	dbdash.txt	/*dbdash-chart-heatmap*
 dbdash-chart-histogram	dbdash.txt	/*dbdash-chart-histogram*
+dbdash-chart-keys	dbdash.txt	/*dbdash-chart-keys*
 dbdash-chart-line	dbdash.txt	/*dbdash-chart-line*
 dbdash-chart-numbers	dbdash.txt	/*dbdash-chart-numbers*
 dbdash-chart-parallel	dbdash.txt	/*dbdash-chart-parallel*

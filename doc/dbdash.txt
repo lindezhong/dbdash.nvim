@@ -345,7 +345,8 @@ Global:
   <leader>dl   :DbDashList
   <leader>dd   :DbDash
 
-Dashboard buffer (the global actions, on the `dashboard` element):
+Dashboard buffer (the global actions, on the `dashboard` element; the
+chart types' own: |dbdash-chart-keys|):
 
   a   modify an argument          A   show arguments
   r   refresh now                 R   reset arguments
@@ -370,6 +371,49 @@ above 0 by their value, then the others as the dashboard has them; a
 negative one is left out (`panels[].tabindex`). `panels[].accesskey` is a
 key that puts the cursor on that panel (a button's presses it too); it is
 mapped before the key sheets.
+
+                                                           *dbdash-chart-keys*
+The chart types' own keys (the lowest key sheet, |dbdash-keys|), where
+they work and the section that tells them:
+
+  table (|dbdash-chart-table|)
+    ]p [p       the next / previous page (a count: that many); <CR> on
+                the page line's [ Next › ] / [ ‹ Prev ] too
+    /           on a header: its column's filter (the table's search)
+    f           on a cell: filter its column by its value
+    F           empty every filter
+    s           on a header: sort by its column
+    <CR> za     on a group's head (za: on any of its rows): open or close
+                it (|dbdash-table-groups|)
+    zM zR       close / open every group
+    i o dd      edit a cell, add a row, delete one (|dbdash-table-edit|)
+    u <C-s>     undo a staged change, write the staged ones
+  line, area, scatter, bubble (`zoom`, |dbdash-chart-time-axes|)
+    + - < > =   zoom in, out, earlier, later, the whole range
+  line, area, scatter, bubble, bar, combo
+    <CR>        on a legend's item: turn its series off or on
+  tree (|dbdash-chart-tree|)
+    <CR>        on a node: close or open it
+  tree, treemap, flame, sunburst (|dbdash-tree-keys|)
+    <C-]> <BS>  drill into the node under the cursor, back up (treemap,
+                flame, sunburst: <CR> drills too)
+  graph, sankey, chord (|dbdash-chart-graph|, |dbdash-chart-sankey|,
+  |dbdash-chart-chord|)
+    <CR>        on a node: focus it (its links)
+  traces (|dbdash-chart-traces|)
+    <CR>        on a span: its details
+  text (|dbdash-chart-text|)
+    ]e [e       the next / previous line of an error
+    gl gd       step the lowest level shown; dedup off or on
+  form (|dbdash-chart-form|)
+    <CR> i      on a field: edit it
+    <Space>     on a field: toggle a checkbox, take the next option
+    <C-s> <C-r> submit, reset
+
+Searching: a dashboard is a buffer, so Vim's `/`, `n`, motions and `y`
+work in it as anywhere, on the text drawn. `/` on the header of a table
+with `filters` is the table's filter instead: rows a page does not show
+are found by a filter (`/`, `f`), not by Vim's search.
 
                                                                  *dbdash-keys*
 Keys are key sheets: selector -> { key = action }, as style sheets are
