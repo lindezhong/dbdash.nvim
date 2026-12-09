@@ -212,6 +212,7 @@ dbdash-schema-def-use	dbdash-schema.txt	/*dbdash-schema-def-use*
 dbdash-schema-description	dbdash-schema.txt	/*dbdash-schema-description*
 dbdash-schema-edit	dbdash-schema.txt	/*dbdash-schema-edit*
 dbdash-schema-edit.autocommit	dbdash-schema.txt	/*dbdash-schema-edit.autocommit*
+dbdash-schema-edit.confirm	dbdash-schema.txt	/*dbdash-schema-edit.confirm*
 dbdash-schema-edit.delete	dbdash-schema.txt	/*dbdash-schema-edit.delete*
 dbdash-schema-edit.handler	dbdash-schema.txt	/*dbdash-schema-edit.handler*
 dbdash-schema-edit.insert	dbdash-schema.txt	/*dbdash-schema-edit.insert*

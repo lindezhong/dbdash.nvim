@@ -3175,6 +3175,17 @@ configs (|dbdash-examples|). Every field has a tag:
             staged (marked, u undoes) until <C-s> writes them in one
             transaction.
 <
+                                            *dbdash-schema-edit.confirm* >yaml
+        confirm:
+          type: boolean
+          default: false
+          description: >-
+            Asked first, as a button's confirm: before a write (each change
+            at once, or <C-s>) a dialog shows what it runs (the statements
+            and their values; with handler its code and the changes it
+            gets). Cancel drops a change made to be written at once; staged
+            ones stay staged.
+<
                                             *dbdash-schema-edit.handler* >yaml
         handler:
           type: string

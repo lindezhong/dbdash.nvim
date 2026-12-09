@@ -73,6 +73,7 @@ local nn = require("dbdash.util.null").nn
 ---@field insert boolean rows may be added
 ---@field delete boolean rows may be deleted
 ---@field autocommit boolean each change written at once (false: staged until <C-s>)
+---@field confirm boolean a dialog shows what a write runs first (as a button's confirm)
 ---@field handler string? Lua that writes the changes
 ---@field handler_line integer
 

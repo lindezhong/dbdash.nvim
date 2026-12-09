@@ -1,7 +1,8 @@
 -- Editing a table (ARCHITECTURE.md#events): a cell's value and a new row in a dialog form,
 -- a row deleted, what is staged undone (dashboard/edits.lua), and the commit: the panel
 -- writes them in one transaction (Panel:write) and queries again, at once
--- (edit.autocommit) or at <C-s>; an error stays on the row it came from.
+-- (edit.autocommit) or at <C-s>; an error stays on the row it came from. With edit.confirm
+-- a dialog shows what it writes first (M.confirm, as a button's confirm).
 -- While changes are staged (autocommit false: table:staged) the panel's refreshes are held
 -- (panel:hold, panel:release): its rows stay those the changes were made on. A refresh the
 -- user asks for meanwhile (r, an argument changed: panel:refresh_blocked) asks whether to
@@ -64,15 +65,27 @@ local function commit(d, p)
     )
   end
   local auto = p.cfg.edit.autocommit ~= false
-  p:write(ops, function(err)
-    if err then
-      edits.fail(p, err, ids)
-      if auto then
-        edits.unstage(p)
+  local function write()
+    p:write(ops, function(err)
+      if err then
+        edits.fail(p, err, ids)
+        if auto then
+          edits.unstage(p)
+        end
+        notifier.error(err)
+      else
+        edits.discard(p)
       end
-      notifier.error(err)
-    else
-      edits.discard(p)
+      redraw(d)
+    end)
+  end
+  if not p.cfg.edit.confirm then
+    return write()
+  end
+  -- cancelled: a change made to be written at once is dropped, staged ones stay
+  M.confirm(p, ops, "Write", write, function()
+    if auto then
+      edits.unstage(p)
     end
     redraw(d)
   end)
@@ -215,6 +228,36 @@ function M.preview(p, ops)
     lines[#lines + 1] = (driver.write.commit or "COMMIT") .. ";"
   end
   return lines, "sql"
+end
+
+---Ask before writing `ops` (a button's confirm, a table's edit.confirm): a dialog shows
+---what it runs (M.preview); its `label` button calls `write`, Cancel (or closing it)
+---`cancel`. A panel that cannot write: an error, neither is called.
+---@param write fun()
+---@param cancel fun()?
+function M.confirm(p, ops, label, write, cancel)
+  local lines, ft = M.preview(p, ops)
+  if not lines then
+    return notifier.error(ft)
+  end
+  local written = false
+  require("dbdash.view.dialog").open({
+    title = label,
+    lines = lines,
+    filetype = ft,
+    buttons = { { name = "write", label = label }, { name = "close", label = "Cancel" } },
+    actions = {
+      write = function()
+        written = true
+        write()
+      end,
+    },
+    on_close = function()
+      if not written and cancel then
+        cancel()
+      end
+    end,
+  })
 end
 
 ---<C-s>: write the staged edits (edit.autocommit: false).

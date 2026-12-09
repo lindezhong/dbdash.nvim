@@ -304,8 +304,9 @@ panels:
         CREATE TABLE IF NOT EXISTS people (
           id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);
         SELECT id, name, email, role FROM people ORDER BY id
-    # changes wait: marked until <C-s> writes them all in one transaction
-    edit: { table: people, key: id, autocommit: false }
+    # changes wait: marked until <C-s> writes them all in one transaction; confirm: <C-s>
+    # shows the statements first
+    edit: { table: people, key: id, autocommit: false, confirm: true }
     show:
       type: table
       title: "edit.autocommit: false"
@@ -314,6 +315,7 @@ panels:
         delete) only mark the table (a changed cell amber, a new row green, a deleted one
         red and struck through) and write nothing; `u` on a row undoes its change. While
         something is marked the panel does not refresh (its status: "held: staged"); `r`
-        asks whether to discard the marks and refresh. `<C-s>` writes them all in one
-        transaction, then both panels query again. A row changed elsewhere meanwhile is a
-        conflict: it stays marked, `gh` on it tells why.
+        asks whether to discard the marks and refresh. `<C-s>` shows what it writes
+        (`confirm: true`: the statements and their values); Write writes them all in one
+        transaction, then both panels query again, Cancel (or `q`) keeps them marked. A row
+        changed elsewhere meanwhile is a conflict: it stays marked, `gh` on it tells why.

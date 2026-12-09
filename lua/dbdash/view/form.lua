@@ -330,21 +330,9 @@ function M.press(d, p, item, ev)
   if nn(item.raw.confirm) ~= true then
     return write(d, p, item, op, form, ev)
   end
-  local lines, ft = require("dbdash.view.edits").preview(p, { op })
-  if not lines then
-    return notifier.error(ft)
-  end
-  require("dbdash.view.dialog").open({
-    title = item.label,
-    lines = lines,
-    filetype = ft,
-    buttons = { { name = "write", label = item.label }, { name = "close", label = "Cancel" } },
-    actions = {
-      write = function()
-        write(d, p, item, op, form, ev)
-      end,
-    },
-  })
+  require("dbdash.view.edits").confirm(p, { op }, item.label, function()
+    write(d, p, item, op, form, ev)
+  end)
 end
 
 return M

@@ -108,8 +108,9 @@ end
 ---A panel's edit: what of its rows may change and how its changes are written
 ---(ARCHITECTURE.md#events): `table` (the table its rows are of) and `key` (the columns that
 ---are a unique key: a column or a list), `insert` and `delete` (rows may be added,
----deleted: default true), `handler` (Lua given `changes`, a list of operations, instead
----of db.write).
+---deleted: default true), `autocommit` (each change written at once: default true),
+---`confirm` (a dialog shows a write first), `handler` (Lua given `changes`, a list of
+---operations, instead of db.write).
 local function edit(ctx, p)
   local path = p.prefix .. "edit"
   local e = ctx:expect(path, p.raw.edit, "map", true)
@@ -133,6 +134,7 @@ local function edit(ctx, p)
   local insert = ctx:expect(path .. ".insert", e.insert, "boolean", true)
   local delete = ctx:expect(path .. ".delete", e.delete, "boolean", true)
   local autocommit = ctx:expect(path .. ".autocommit", e.autocommit, "boolean", true)
+  local confirm = ctx:expect(path .. ".confirm", e.confirm, "boolean", true)
   local handler = ctx:expect(path .. ".handler", e.handler, "string", true)
   local hp = ctx.pos[path .. ".handler"]
   return {
@@ -141,6 +143,7 @@ local function edit(ctx, p)
     insert = insert ~= false,
     delete = delete ~= false,
     autocommit = autocommit ~= false,
+    confirm = confirm == true,
     handler = handler,
     handler_line = hp and hp.line or 1,
   }

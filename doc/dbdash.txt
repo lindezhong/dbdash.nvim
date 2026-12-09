@@ -3285,6 +3285,11 @@ chart's show.edits), not written: `cell.dirty` (DbDashDirty), `row.new`
 background of its own (|dbdash-highlights|); `u` undoes what is staged
 for the cell (on a row: the row), and `<C-s>` in the table writes them
 all in one transaction.
+With `edit.confirm: true` every write asks first, as a button's `confirm`
+(|dbdash-chart-form|): a dialog shows what it runs (the statements and
+their values; with `edit.handler` the handler's code, then the changes),
+Write writes, Cancel (or `q`) does not: a change made to be written at
+once is dropped, staged ones stay staged.
 While changes are staged the panel's refreshes are held: its rows stay
 the ones they were made on, its interval queries nothing, its status
 reads "held: staged" (`panel[held]`). `r` or a changed argument asks
@@ -3362,7 +3367,8 @@ fields bound to them), reset; or a link: `set`, `open`, `url`
 (|dbdash-links|, with `fields`); or `action`, a global action
 (|dbdash-buttons|: the title line's buttons are the same). `confirm: true`
 asks first in a dialog that shows what it runs (the statement and its
-values; with `edit.handler` the handler's code, then the changes it gets),
+values; with `edit.handler` the handler's code, then the changes it gets;
+a table's edits ask the same with `edit.confirm`, |dbdash-table-edit|),
 `message` is the status after it,
 `returning: { id: args.id }` sets arguments from what an insert returns.
 

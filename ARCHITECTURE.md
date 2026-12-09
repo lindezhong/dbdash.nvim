@@ -827,7 +827,9 @@ values, typed in Insert mode; a field is the lines from its extmark to the next 
 a value may have many; labels, placeholders and buttons are virtual text, and a change that
 loses a field's mark is taken back), `dd` marks a row; each change is staged,
 then written at once (`edit.autocommit`, the default) or when `<C-s>` commits what is
-staged (autocommit false: the table is `[staging]`, its keys `u` and `<C-s>` apply). A
+staged (autocommit false: the table is `[staging]`, its keys `u` and `<C-s>` apply);
+either way `edit.confirm` asks first in the dialog a button's `confirm` uses
+(`view/edits.lua` `confirm`: what the write runs, `preview`). A
 staged row keeps what was read of it (its key, its changed cells' values): the operations
 (`db/write.lua`) find it by them, so a change made elsewhere since is a conflict, not a lost
 update. Writing is `Panel:write` (one transaction), and an error comes back to the rows it

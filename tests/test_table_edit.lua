@@ -50,7 +50,7 @@ local function settled(d)
   require("dbdash.view.dashboard").redraw(d)
 end
 
-local function start(extra, autocommit, show)
+local function start(extra, autocommit, show, confirm)
   exec("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT NOT NULL, qty INTEGER)")
   exec("INSERT INTO items VALUES (1, 'apple', 3), (2, 'pear', 5), (3, 'plum', NULL)")
   local path = dir .. "/board.yaml"
@@ -58,7 +58,10 @@ local function start(extra, autocommit, show)
     "title: Items",
     ("database: { url: 'sqlite:///%s' }"):format(db),
     "query: { sql: 'SELECT id, name, qty FROM items ORDER BY id' }",
-    ("edit: { table: items, key: id, autocommit: %s }"):format(tostring(autocommit ~= false)),
+    ("edit: { table: items, key: id, autocommit: %s, confirm: %s }"):format(
+      tostring(autocommit ~= false),
+      tostring(confirm == true)
+    ),
     "show: " .. (show or "{ title: Items }"),
     extra or "",
   }, path)
@@ -193,6 +196,66 @@ T["each change is written at once (autocommit); a failed one shows on its row"] 
   eq(p.edits.errors["1"] ~= nil, true)
   eq(next(p.edits.cells), nil)
   eq(classes(d, "row").error, 1)
+end
+
+---The float the cursor goes to (a dialog), its lines; nil when none opens.
+local function float_lines()
+  vim.wait(1000, function()
+    return vim.api.nvim_win_get_config(0).relative ~= ""
+  end, 10)
+  if vim.api.nvim_win_get_config(0).relative == "" then
+    return nil
+  end
+  return vim.api.nvim_buf_get_lines(0, 0, -1, false)
+end
+
+T["edit.confirm: a write shows what it runs first, at once or at <C-s>; Cancel"] = function()
+  local d = start(nil, true, nil, true)
+  local p = d.panels[1]
+  -- at once: the change's statement and values; q drops the change
+  goto_node(d, "cell", "pear")
+  keys("i")
+  submit({ name = "quince" })
+  local lines = assert(float_lines())
+  eq(table.concat(lines, "\n"):find("UPDATE", 1, true) ~= nil, true)
+  eq(table.concat(lines, "\n"):find("'quince'", 1, true) ~= nil, true)
+  keys("q")
+  settled(d)
+  eq(rows_in_db()[2], "2 pear 5")
+  eq(p.edits == nil or next(p.edits.cells) == nil, true)
+  -- <CR> on Write (the first button): written
+  goto_node(d, "cell", "pear")
+  keys("i")
+  submit({ name = "quince" })
+  assert(float_lines())
+  local before = p.state.run
+  keys("<CR>")
+  written(d, before)
+  eq(rows_in_db()[2], "2 quince 5")
+  sched.stop(d.path)
+  exec("DROP TABLE items")
+  -- staged: <C-s> asks; Cancel keeps them staged
+  d = start(nil, false, nil, true)
+  p = d.panels[1]
+  goto_node(d, "cell", "apple")
+  keys("i")
+  submit({ name = "kiwi" })
+  settled(d)
+  eq(float_lines(), nil) -- (staged: nothing written, nothing asked)
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("<C-s>")
+  assert(float_lines())
+  keys("q")
+  settled(d)
+  eq(p.edits.cells["1"], { name = "kiwi" })
+  vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+  keys("<C-s>")
+  assert(float_lines())
+  before = p.state.run
+  keys("<CR>")
+  written(d, before)
+  eq(rows_in_db()[1], "1 kiwi 3")
+  eq(p.edits, nil)
 end
 
 T["autocommit: false: e, o, dd are staged; u undoes; <C-s> writes them in one transaction"] = function()
