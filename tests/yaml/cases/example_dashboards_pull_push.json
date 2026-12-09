@@ -28,7 +28,7 @@
  "panels": [
   {
    "query": {
-    "sql": "SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried, abs(random() % 100) AS value"
+    "sql": "SELECT strftime('%H:%M:%S', 'now') AS queried_utc, abs(random() % 100) AS value"
    },
    "show": {
     "type": "table",
@@ -43,7 +43,7 @@
    },
    "query": {
     "sql": "-- A reading every 300 ms for ten minutes: many items per period.\nfor i = 1, 2000 do\n  print(vim.json.encode({ n = i, at = os.date(\"%H:%M:%S\") }))\n  dbdash.sleep(300)\nend\n",
-    "transform": "-- every item goes through here; the panel shows the latest once per period\nstore.received = (store.received or 0) + 1\nlocal item = vim.json.decode(rs)\nreturn { { item = item.n, at = item.at, received = store.received } }\n"
+    "transform": "-- every item goes through here; the panel shows the latest once per period\nstore.received = (store.received or 0) + 1\nlocal item = vim.json.decode(rs:get(1, \"raw\")) -- the printed line\nreturn {\n  columns = { { name = \"item\", type = \"integer\" }, { name = \"at\", type = \"time\" },\n              { name = \"received\", type = \"integer\" } },\n  rows = { { item.n, item.at, store.received } },\n}\n"
    },
    "show": {
     "type": "table",
@@ -54,7 +54,7 @@
   },
   {
    "query": {
-    "sql": "SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried"
+    "sql": "SELECT strftime('%H:%M:%S', 'now') AS queried_utc"
    },
    "show": {
     "type": "table",

@@ -67,7 +67,7 @@
    "show": {
     "type": "stat",
     "title": "reduce: sum, prefix, label",
-    "description": "`reduce: sum` adds up all rows (also `first`, `last`, `mean`, `min`, `max`, `count`;\nGrafana `reduceOptions.calcs`); `prefix` comes before the value, `label` is a muted\nline under it.\n",
+    "description": "`reduce: sum` adds up all rows (Grafana `reduceOptions.calcs`: also `lastNotNull`,\n`mean`, `median`, `p95`, `stdDev`, `delta`, `distinctCount`, ...; `:help\ndbdash-chart-stat`); `prefix` comes before the value, `label` is a muted line\nunder it.\n",
     "value_column": "amount",
     "reduce": "sum",
     "prefix": "$",
@@ -134,13 +134,14 @@
    "show": {
     "type": "stat",
     "title": "value_columns: several values",
-    "description": "`value_columns` shows several values side by side (a Grafana stat with several fields),\neach a column name or `{ column, label, format, unit, prefix }`. The change and\nsparkline follow the first value.\n",
+    "description": "`value_columns` shows several values side by side (a Grafana stat with several fields),\neach a column name or `{ column, label, format, unit, decimals, prefix, no_value }`\n(each else the show's). The change and sparkline follow the first value.\n",
     "value_columns": [
      "orders",
      {
       "column": "conversion",
       "label": "conversion",
-      "format": "{:.0%}"
+      "unit": "percentunit",
+      "decimals": 0
      },
      {
       "column": "refunds",
@@ -152,6 +153,111 @@
    "style": {
     "panel": {
      "grid-column": "span 2"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT abs(random() % 5000000000) AS bytes\n"
+   },
+   "show": {
+    "type": "stat",
+    "title": "unit: bytes, decimals",
+    "description": "`unit` is one of Grafana's units: the value is scaled to its size and the unit's\nsymbol written after it (`bytes`: 1536 is 1.50 KiB; `ms`, `percentunit`, `reqps`,\n`currencyUSD`, ...; `:help dbdash-chart-numbers`). `decimals` fixes the decimals.\n",
+    "unit": "bytes",
+    "decimals": 1
+   },
+   "style": {
+    "value": {
+     "font-size": "normal"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT NULL AS n\n"
+   },
+   "show": {
+    "type": "stat",
+    "title": "no_value",
+    "description": "`no_value` is the text when there is no value: NULL (else –), or no rows (else a\nwarning; Grafana `noValue`).\n",
+    "no_value": "no data"
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50)\nSELECT 20 + abs(random() % 30) + (CASE WHEN i % 17 = 0 THEN 400 ELSE 0 END) AS latency\nFROM n\n"
+   },
+   "show": {
+    "type": "stat",
+    "title": "reduce: p95, unit",
+    "description": "`reduce: p95` is the 95th percentile of the rows (p1 .. p99), here of latencies with\na few slow outliers; `median`, `stdDev` and the others are listed in `:help\ndbdash-chart-stat`.\n",
+    "reduce": "p95",
+    "unit": "ms"
+   },
+   "style": {
+    "value": {
+     "font-size": "normal"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT abs(random() % 120) AS load\n"
+   },
+   "show": {
+    "type": "stat",
+    "title": "mappings: a text and a class",
+    "description": "`mappings` give values a text and a class (Grafana value mappings): 0 is `idle`,\n90 and more `overloaded` with the class `danger` (colored by the default sheet);\nothers keep their number. Entries match by `value`, `range`, `pattern` (an\nECMAScript regex) or `special` (null, nan, true, false, empty).\n",
+    "mappings": [
+     {
+      "value": 0,
+      "text": "idle"
+     },
+     {
+      "range": [
+       90,
+       null
+      ],
+      "text": "overloaded",
+      "class": "danger"
+     }
+    ]
+   },
+   "style": {
+    "value": {
+     "font-size": "normal"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 1100 + abs(random() % 300) AS signups, 1250 AS goal, 40 + abs(random() % 20) AS churn\n"
+   },
+   "show": {
+    "type": "stat",
+    "title": "delta_reference, delta_colors, text_mode, --orientation",
+    "description": "`delta_reference: goal` shows the change against the goal column instead of the\nprevious refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.\n`text_mode: value_and_name` writes each name over its value (Grafana `textMode`);\n`chart { --orientation: vertical }` puts the values one under the other.\n",
+    "text_mode": "value_and_name",
+    "value_columns": [
+     {
+      "column": "signups",
+      "delta_reference": "goal"
+     },
+     {
+      "column": "churn",
+      "delta_reference": 50,
+      "delta_colors": "inverted",
+      "unit": "percent"
+     }
+    ]
+   },
+   "style": {
+    "chart": {
+     "--orientation": "vertical"
+    },
+    "value": {
+     "font-size": "normal"
     }
    }
   }

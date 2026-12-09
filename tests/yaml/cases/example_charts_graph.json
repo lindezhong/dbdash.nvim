@@ -1,0 +1,95 @@
+{
+ "title": "Graph",
+ "description": "A graph shows each row as a link from `source_column` to `target_column`, its nodes as\ndots with their names. The force layout pulls linked nodes together and pushes all apart,\nthe same rows giving the same picture. See `:help dbdash-chart-graph`.\n\n**Keys**\n\n- `<CR>` on a node focuses it: its links and its neighbours keep their colors, the rest is\n  muted; `<CR>` on it again shows all.\n- `gh` on a node: its links in and out and their weights; `gy` copies its value.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'web' AS caller, 'api' AS callee UNION ALL SELECT 'api', 'auth'\nUNION ALL SELECT 'api', 'orders' UNION ALL SELECT 'orders', 'postgres'\nUNION ALL SELECT 'auth', 'postgres' UNION ALL SELECT 'api', 'cache'\nUNION ALL SELECT 'orders', 'queue' UNION ALL SELECT 'queue', 'worker'\nUNION ALL SELECT 'worker', 'postgres'\n"
+   },
+   "show": {
+    "type": "graph",
+    "title": "force (default): services and their calls",
+    "description": "Each node is a series (`series.<name> { color }`, else the palette's); `edge` the\nlinks' color.\n",
+    "source_column": "caller",
+    "target_column": "callee"
+   },
+   "style": {
+    "series.postgres": {
+     "color": "#336791"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'alice' AS a, 'bob' AS b, 3 AS msgs UNION ALL SELECT 'bob', 'carol', 1\nUNION ALL SELECT 'carol', 'alice', 2 UNION ALL SELECT 'dave', 'alice', 5\nUNION ALL SELECT 'erin', 'dave', 1\n"
+   },
+   "show": {
+    "type": "graph",
+    "title": "circle, value_column, edge off",
+    "description": "`chart { renderer: circle }` puts the nodes on a circle in order. `value_column`\nweighs the links (rows without a positive one are left out); `edge { display:\nnone }` hides the lines.\n",
+    "source_column": "a",
+    "target_column": "b",
+    "value_column": "msgs"
+   },
+   "style": {
+    "chart": {
+     "renderer": "circle"
+    },
+    "edge": {
+     "color": "DbDashMuted"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS a, 'api' AS b, 'edge' AS tier UNION ALL SELECT 'api', 'auth', 'service'\nUNION ALL SELECT 'api', 'orders', 'service' UNION ALL SELECT 'orders', 'postgres', 'service'\nUNION ALL SELECT 'auth', 'postgres', 'service' UNION ALL SELECT 'orders', 'queue', 'service'\nUNION ALL SELECT 'queue', 'worker', 'data' UNION ALL SELECT 'worker', 'postgres', 'service'\n"
+   },
+   "show": {
+    "type": "graph",
+    "title": "group_column, edge { --arrow }",
+    "description": "`group_column` gives a node the group of the first row it is the source of (else\n\"other\"); the groups are the series, colored and in a legend (ECharts\n`categories`). `edge { --arrow: true }` draws an arrow before each target.\n",
+    "source_column": "a",
+    "target_column": "b",
+    "group_column": "tier"
+   },
+   "style": {
+    "edge": {
+     "--arrow": true
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS caller, 'api' AS callee, 1200 AS calls, 30 AS cpu\nUNION ALL SELECT 'api', 'auth', 400, 70 UNION ALL SELECT 'api', 'orders', 600, 70\nUNION ALL SELECT 'orders', 'postgres', 900, 45 UNION ALL SELECT 'auth', 'postgres', 300, 10\nUNION ALL SELECT 'orders', 'queue', 200, 45\n"
+   },
+   "show": {
+    "type": "graph",
+    "title": "layered, size_column, edge-label",
+    "description": "The `layered` renderer puts each service in the layer of its longest call path from\nweb, left to right (dagre's layered drawing). `size_column` draws a circle by each\ncaller's cpu (ECharts symbolSize); `edge-label { display: block }` writes each link's\ncalls at its middle.\n",
+    "source_column": "caller",
+    "target_column": "callee",
+    "value_column": "calls",
+    "size_column": "cpu"
+   },
+   "style": {
+    "chart": {
+     "renderer": "layered"
+    },
+    "edge-label": {
+     "display": "block"
+    }
+   }
+  }
+ ]
+}

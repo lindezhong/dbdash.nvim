@@ -1,0 +1,41 @@
+{
+ "title": "Hidden dashboards",
+ "description": "Two panels querying every 2 seconds. Hide the dashboard (`:enew`) for a while, then come\nback (`:b#`): the panel with `show.refresh_hidden: true` went on, the other paused and\nqueries again at once. See `:help dbdash-pause`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  },
+  "countdown": {
+   "display": "block",
+   "content": "next in {time}s"
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT {{ meta.refresh_count }} AS queries,\n       strftime('%H:%M:%S', 'now') AS last_utc\n"
+   },
+   "show": {
+    "type": "table",
+    "title": "Keeps refreshing",
+    "description": "`show.refresh_hidden: true`: it queries while the dashboard is hidden (drawn when\nit is shown again).\n",
+    "interval": "2s",
+    "refresh_hidden": true
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT {{ meta.refresh_count }} AS queries,\n       strftime('%H:%M:%S', 'now') AS last_utc\n"
+   },
+   "show": {
+    "type": "table",
+    "title": "Pauses",
+    "description": "The default: no queries while the dashboard is hidden.",
+    "interval": "2s"
+   }
+  }
+ ]
+}

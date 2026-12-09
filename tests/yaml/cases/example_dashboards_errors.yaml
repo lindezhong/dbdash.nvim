@@ -2,7 +2,8 @@
 #
 # Errors (:help dbdash-errors), on purpose:
 # - A database whose query fails three times in every six refreshes (meta.refresh_count).
-#   The last good result stays on screen with the error above it. Failures in a row back
+#   The last good result stays on screen; the error is a line of its own under the
+#   panel's title, in full (wrapped in a narrow window, never cut). Failures in a row back
 #   off: the second waits 2 intervals, the third 4 (setup errors.backoff caps it); the
 #   status says "retrying" and :DbDashStatus shows the count and the next try. The first
 #   success goes back to the interval.
@@ -15,8 +16,8 @@
 title: "Errors"
 description: |
   A query that fails now and then, backing off, and a source that sends a bad item now and
-  then. The last good result stays on screen with the error above it. See
-  `:help dbdash-errors`.
+  then. The last good result stays on screen, the error in full under the panel's title.
+  See `:help dbdash-errors`.
 
 style:
   dashboard: { grid-template-columns: 2 }
@@ -30,7 +31,7 @@ panels:
         {% if meta.refresh_count % 6 >= 3 %}
         SELECT * FROM table_that_does_not_exist
         {% else %}
-        SELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now', 'localtime') AS at
+        SELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now') AS at_utc
         {% endif %}
     show:
       type: table
@@ -45,9 +46,12 @@ panels:
       sql: |
         for i = 1, 600 do
           if i % 5 == 0 then
-            print("not json " .. i)     -- this item fails; the next ones go on
+            dbdash.emit({ { item = i } })     -- not a result: this item fails; the next go on
           else
-            print(vim.json.encode({ { item = i, at = os.date("%H:%M:%S") } }))
+            dbdash.emit({
+              columns = { { name = "item", type = "integer" }, { name = "at", type = "time" } },
+              rows = { { i, os.date("%H:%M:%S") } },
+            })
           end
           dbdash.sleep(1000)
         end
@@ -55,6 +59,6 @@ panels:
       type: table
       title: "Every fifth item is bad"
       description: |
-        Without `query.transform` an item must be JSON rows: every fifth one is not, so it
-        fails on its own and the source goes on.
+        Every item must be a result (columns and rows): every fifth one is not, so it fails
+        on its own and the source goes on.
       interval: 1s

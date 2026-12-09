@@ -15,16 +15,17 @@ T["golden: all columns"] = function()
   helpers.golden("table/box/all_columns", out(fx.departments(), { title = "Departments" }))
 end
 
-T["golden: column_list with alias and width"] = function()
+T["golden: columns with label and width"] = function()
+  local rs = fx.departments()
   helpers.golden(
     "table/box/column_list",
-    out(fx.departments(), {
-      column_list = {
-        { column = "department", alias = "部门", width = 10 },
-        { column = "headcount", alias = "人数" },
-        { column = "manager", alias = "Manager" },
-        { column = "missing", alias = "Missing" },
-      },
+    out(rs, {
+      columns = helpers.columns({
+        { column = "department", label = "部门", width = 10 },
+        { column = "headcount", label = "人数" },
+        { column = "manager", label = "Manager" },
+        { column = "missing", label = "Missing" },
+      }, rs),
     }, nil, { header = { color = "blue", ["font-weight"] = "bold" } })
   )
 end
@@ -123,9 +124,9 @@ T["long cells wrap; white-space: nowrap cuts; break-all; newlines"] = function()
   eq(o.lines[4], "│ a │ the quick br │")
 end
 
-T["cell width and height: column_list and cell { width, height }"] = function()
+T["cell width and height: columns and cell { width, height }"] = function()
   local rs = resultset.new({ { name = "v", type = "string" } }, { { "one two three four five" } })
-  local o = out(rs, { column_list = { { column = "v", width = 7, height = 2 } } })
+  local o = out(rs, { columns = helpers.columns({ { column = "v", width = 7, height = 2 } }, rs) })
   eq(
     { o.lines[4], o.lines[5], o.lines[6] },
     { "│ one two │", "│ three…  │", "└─────────┘" }
@@ -143,10 +144,10 @@ T["a wrapped row keeps its colors on every line"] = function()
     { { 9, "aa bb" } }
   )
   local o = out(rs, {
-    column_list = {
+    columns = helpers.columns({
       { column = "n", thresholds = { { value = 5, class = "hot" } } },
       { column = "t", width = 2 },
-    },
+    }, rs),
   }, nil, { ["cell.hot"] = { color = "#ff0000" } })
   local rows = {}
   for _, h in ipairs(o.hl) do
@@ -173,10 +174,10 @@ T["CSS: border styles, padding, align, vertical-align, stripes, text-overflow"] 
   o = out(rs, {}, nil, { table = { border = "none" } })
   eq(o.lines[1], "k    n")
   o = out(rs, {
-    column_list = {
+    columns = helpers.columns({
       { column = "k", align = "right" },
       { column = "n", align = "center", width = 5 },
-    },
+    }, rs),
   })
   eq(o.lines[4], "│  a │   1   │")
   -- vertical_align: the short cell sits in the middle of a three-line row
@@ -186,7 +187,7 @@ T["CSS: border styles, padding, align, vertical-align, stripes, text-overflow"] 
   )
   o = out(
     rs,
-    { column_list = { "a", { column = "b", width = 5 } } },
+    { columns = helpers.columns({ "a", { column = "b", width = 5 } }, rs) },
     nil,
     { cell = { ["vertical-align"] = "middle" } }
   )
@@ -197,7 +198,7 @@ T["CSS: border styles, padding, align, vertical-align, stripes, text-overflow"] 
   -- text-overflow
   o = out(
     rs,
-    { column_list = { "a", { column = "b", width = 6 } } },
+    { columns = helpers.columns({ "a", { column = "b", width = 6 } }, rs) },
     nil,
     { cell = { ["white-space"] = "nowrap", ["text-overflow"] = "..." } }
   )
@@ -226,7 +227,7 @@ T["DataTables-like: sort, rows shown, column format and color, row thresholds"] 
   eq(o.lines[#o.lines], "… 2 more rows (table line-clamp)")
   o = out(
     rs,
-    { column_list = { "k", { column = "n", format = "{:,.1f}" } } },
+    { columns = helpers.columns({ "k", { column = "n", format = "{:,.1f}" } }, rs) },
     nil,
     { ["cell[column=n]"] = { color = "Special" } }
   )
@@ -251,13 +252,13 @@ T["mappings: a cell's text and class, a column's else the show's"] = function()
   )
   local o = out(rs, {
     mappings = { { special = "null", text = "-" } },
-    column_list = {
+    columns = helpers.columns({
       "k",
       {
         column = "code",
         mappings = { { value = 200, text = "OK" }, { range = { 500, 599 }, class = "danger" } },
       },
-    },
+    }, rs),
   })
   eq(
     { o.lines[4], o.lines[5], o.lines[6] },
@@ -271,7 +272,7 @@ T["mappings: a cell's text and class, a column's else the show's"] = function()
   eq({ o.lines[4]:sub(1, 6), o.lines[6] }, { "│ A ", "│ c │    - │" })
 end
 
-T["column_list display: gauges, sparkline, json, pill, color-background"] = function()
+T["columns' display: gauges, sparkline, json, pill, color-background"] = function()
   local rs = resultset.new({
     { name = "host", type = "string" },
     { name = "cpu", type = "integer" },
@@ -283,13 +284,13 @@ T["column_list display: gauges, sparkline, json, pill, color-background"] = func
     { "b", 100, "[5,4,1]", "plain", "db" },
   })
   local o = out(rs, {
-    column_list = {
+    columns = helpers.columns({
       "host",
       { column = "cpu", display = "gauge", thresholds = { { value = 90, class = "danger" } } },
       { column = "trend", display = "sparkline" },
       { column = "meta", display = "json" },
       { column = "tags", display = "pill" },
-    },
+    }, rs),
   }, 100)
   helpers.golden("table/box/display", o)
   local text = table.concat(o.lines, "\n")
@@ -303,13 +304,13 @@ T["column_list display: gauges, sparkline, json, pill, color-background"] = func
     "▮▮▮▮▮▯▯▯▯▯ 50"
   )
   local bg = out(rs, {
-    column_list = {
+    columns = helpers.columns({
       {
         column = "cpu",
         display = "color-background",
         thresholds = { { value = 90, class = "danger" } },
       },
-    },
+    }, rs),
   })
   local found = false
   for _, h in ipairs(bg.hl) do
@@ -354,7 +355,10 @@ T["numbers: a column's unit, decimals and no_value, else the show's"] = function
   local o = out(rs, {
     unit = "ms",
     decimals = 1,
-    column_list = { "k", { column = "bytes", unit = "bytes", no_value = "n/a" }, "ms" },
+    columns = helpers.columns(
+      { "k", { column = "bytes", unit = "bytes", no_value = "n/a" }, "ms" },
+      rs
+    ),
   })
   eq(
     { o.lines[4], o.lines[5] },

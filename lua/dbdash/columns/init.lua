@@ -467,6 +467,52 @@ function M.resolve(defs, rs)
   return out
 end
 
+---Is a column hidden? `hidden: true`, or its template true in `state` (the panel's
+---show.column_state: Panel:show_config renders the templates over its arguments).
+---@param c dbdash.ResolvedColumn
+---@param state { hidden: table<string, boolean> }?
+function M.is_hidden(c, state)
+  if c.hidden == true then
+    return true
+  end
+  return type(c.hidden) == "string" and state ~= nil and state.hidden[c.name] == true
+end
+
+---The columns a view shows: show.columns joined to `rs` (M.resolve), those hidden left out
+---(their values are still in the rows).
+---@return dbdash.ResolvedColumn[]
+function M.shown(show, rs)
+  local nn_ = require("dbdash.util.null").nn
+  local state = nn_(show.column_state)
+  return vim.tbl_filter(function(c)
+    return not M.is_hidden(c, state)
+  end, M.resolve(nn_(show.columns) or {}, rs))
+end
+
+---The columns of `defs` that have a filter: { column, arg } in order.
+---@param defs dbdash.Column[]?
+---@return { column: string, arg: string }[]
+function M.filters(defs)
+  local out = {}
+  for _, c in ipairs(defs or {}) do
+    if c.filter then
+      out[#out + 1] = { column = c.name, arg = c.filter }
+    end
+  end
+  return out
+end
+
+---A column's definition by name in `defs`, or nil.
+---@param defs dbdash.Column[]?
+---@return dbdash.Column?
+function M.def(defs, name)
+  for _, c in ipairs(defs or {}) do
+    if c.name == name then
+      return c
+    end
+  end
+end
+
 ---The column of a role (the first), or nil.
 ---@param resolved dbdash.ResolvedColumn[]
 ---@return dbdash.ResolvedColumn?

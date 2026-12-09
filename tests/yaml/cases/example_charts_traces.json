@@ -1,0 +1,84 @@
+{
+ "title": "Traces",
+ "description": "A trace's spans, a line each in tree order: its name indented by its depth, a bar from\nits start to its end, its duration; ▌ marks the critical path. See\n`:help dbdash-chart-traces`.\n\n**Keys**\n\n- `<CR>` on a span's line opens its details in a float: its kind, start, duration, tags\n  and events; `q` closes it.\n- `gh` on a span: its name and duration.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 1
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'a' AS id, NULL AS parent, 'GET /orders' AS op, 'web' AS svc,\n       '2026-11-30 10:00:00.000' AS start, 240 AS ms, 'ok' AS status,\n       NULL AS events, '{\"http.status\":\"200\"}' AS tags, 'server' AS kind\nUNION ALL SELECT 'b', 'a', 'auth', 'auth', '2026-11-30 10:00:00.010', 20, 'ok', NULL,\n       '{}', 'client'\nUNION ALL SELECT 'c', 'a', 'load orders', 'api', '2026-11-30 10:00:00.040', 180, 'ok',\n       NULL, '{}', 'internal'\nUNION ALL SELECT 'd', 'c', 'db query', 'db', '2026-11-30 10:00:00.050', 70, 'ERROR',\n       '[\"2026-11-30 10:00:00.100\"]', '{\"db.system\":\"postgresql\"}', 'client'\nUNION ALL SELECT 'e', 'c', 'cache get', 'cache', '2026-11-30 10:00:00.130', 60, 'ok',\n       NULL, '{}', 'client'\nUNION ALL SELECT 'f', 'a', 'audit', 'web', '2026-11-30 10:00:00.050', 10, 'ok', NULL,\n       '{}', 'internal'\n"
+   },
+   "show": {
+    "type": "traces",
+    "title": "spans: services, status, events, kind",
+    "description": "A span per row with its parent; the services color the bars (a legend under them).\n`status_column`'s ERROR makes `span.error`; `events_column`'s times are ◆ on the\nbars; `kind_column` follows the names. ▌ marks the critical path (Jaeger's).\n",
+    "span_id_column": "id",
+    "parent_column": "parent",
+    "name_column": "op",
+    "service_column": "svc",
+    "start_column": "start",
+    "duration_column": "ms",
+    "status_column": "status",
+    "events_column": "events",
+    "kind_column": "kind"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'a' AS id, NULL AS parent, 'GET /orders' AS op, 'web' AS svc,\n       '2026-11-30 10:00:00.000' AS start, 240 AS ms, 'ok' AS status,\n       NULL AS events, '{\"http.status\":\"200\"}' AS tags, 'server' AS kind\nUNION ALL SELECT 'b', 'a', 'auth', 'auth', '2026-11-30 10:00:00.010', 20, 'ok', NULL,\n       '{}', 'client'\nUNION ALL SELECT 'c', 'a', 'load orders', 'api', '2026-11-30 10:00:00.040', 180, 'ok',\n       NULL, '{}', 'internal'\nUNION ALL SELECT 'd', 'c', 'db query', 'db', '2026-11-30 10:00:00.050', 70, 'ERROR',\n       '[\"2026-11-30 10:00:00.100\"]', '{\"db.system\":\"postgresql\"}', 'client'\nUNION ALL SELECT 'e', 'c', 'cache get', 'cache', '2026-11-30 10:00:00.130', 60, 'ok',\n       NULL, '{}', 'client'\nUNION ALL SELECT 'f', 'a', 'audit', 'web', '2026-11-30 10:00:00.050', 10, 'ok', NULL,\n       '{}', 'internal'\n"
+   },
+   "show": {
+    "type": "traces",
+    "title": "filter, tags_column, matches_only",
+    "description": "`filter` keeps the spans of a service matching a regex (`service_op: \"=~\"`) that\ntook 50 ms or more, with a tag (`tags_column`, Grafana's span filters);\n`matches_only` shows only them (else they are marked `span.match`).\n",
+    "span_id_column": "id",
+    "parent_column": "parent",
+    "name_column": "op",
+    "service_column": "svc",
+    "start_column": "start",
+    "duration_column": "ms",
+    "tags_column": "tags",
+    "filter": {
+     "service": "^(db|cache)$",
+     "service_op": "=~",
+     "span": "audit",
+     "span_op": "!=",
+     "min_duration": 50,
+     "max_duration": 1000,
+     "tags": [
+      {
+       "key": "db.system",
+       "op": "=",
+       "value": "postgresql"
+      }
+     ]
+    },
+    "matches_only": true
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 't1' AS trace, 'a' AS id, '2026-11-30 10:00:00' AS start,\n       '2026-11-30 10:00:01.2' AS finish\nUNION ALL SELECT 't1', 'b', '2026-11-30 10:00:00.2', '2026-11-30 10:00:00.9'\nUNION ALL SELECT 't2', 'c', '2026-11-30 10:00:05', '2026-11-30 10:00:05.4'\n"
+   },
+   "show": {
+    "type": "traces",
+    "title": "trace_column, end_column, critical_path_only",
+    "description": "`trace_column` puts each trace under its header; `end_column` gives the ends as\ntimes. `critical_path_only` keeps only the critical path's spans.\n",
+    "trace_column": "trace",
+    "span_id_column": "id",
+    "start_column": "start",
+    "end_column": "finish",
+    "critical_path_only": true
+   }
+  }
+ ]
+}

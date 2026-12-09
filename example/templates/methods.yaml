@@ -43,6 +43,9 @@ panels:
         {% set c %}{% raw %}{{ 'ab'.islower() }} {{ 'AB'.isupper() }} {{ 'Ab Cd'.istitle() }} {{ 'a_1'.isidentifier() }} {{ 'é'.isascii() }}{% endraw %}{% endset %}{% set o %}{{ 'ab'.islower() }} {{ 'AB'.isupper() }} {{ 'Ab Cd'.istitle() }} {{ 'a_1'.isidentifier() }} {{ 'é'.isascii() }}{% endset %}{% do r.append([c, o]) %}
         {% set c %}{% raw %}{{ '{} {}'.format(1, 2) }} {{ '{a}'.format_map({'a': 3}) }}{% endraw %}{% endset %}{% set o %}{{ '{} {}'.format(1, 2) }} {{ '{a}'.format_map({'a': 3}) }}{% endset %}{% do r.append([c, o]) %}
         {{ rows(r) }}
+    columns:
+      template: { label: "template (as written)" }
+      result: { label: "result" }
     show:
       type: table
       title: "strings"
@@ -50,9 +53,6 @@ panels:
         Every `str` method: splitting and joining, replacing, searching, case,
         stripping, padding, partitioning, prefixes and suffixes, lines and tabs, the
         `is...` tests, formatting.
-      column_list:
-        - { column: template, alias: "template (as written)" }
-        - { column: result, alias: "result" }
 
   - query:
       sql: |
@@ -66,15 +66,15 @@ panels:
         {% set c %}{% raw %}{% set d = {'a': 1, 'b': 2} %}{{ d.popitem() }} {{ d }}{% endraw %}{% endset %}{% set o %}{% set d = {'a': 1, 'b': 2} %}{{ d.popitem() }} {{ d }}{% endset %}{% do r.append([c, o]) %}
         {% set c %}{% raw %}{% set d = {'a': 1} %}{% do d.clear() %}{{ d }}{% endraw %}{% endset %}{% set o %}{% set d = {'a': 1} %}{% do d.clear() %}{{ d }}{% endset %}{% do r.append([c, o]) %}
         {{ rows(r) }}
+    columns:
+      template: { label: "template (as written)" }
+      result: { label: "result" }
     show:
       type: table
       title: "mappings"
       description: |
         Every `dict` method: keys, values, items, get, copy, update, pop, setdefault,
         popitem, clear.
-      column_list:
-        - { column: template, alias: "template (as written)" }
-        - { column: result, alias: "result" }
 
   - query:
       sql: |
@@ -88,13 +88,13 @@ panels:
         {% set c %}{% raw %}{% set l = [3, 1, 2] %}{% do l.clear() %}{{ l }}{% endraw %}{% endset %}{% set o %}{% set l = [3, 1, 2] %}{% do l.clear() %}{{ l }}{% endset %}{% do r.append([c, o]) %}
         {% set c %}{% raw %}{{ (1, 2, 1).count(1) }} {{ (1, 2).index(2) }}{% endraw %}{% endset %}{% set o %}{{ (1, 2, 1).count(1) }} {{ (1, 2).index(2) }}{% endset %}{% do r.append([c, o]) %}
         {{ rows(r) }}
+    columns:
+      template: { label: "template (as written)" }
+      result: { label: "result" }
     show:
       type: table
       title: "lists and tuples"
       description: |
         Every `list` method (index, count, append, extend, insert, pop, remove, sort,
         copy, reverse, clear) and the `tuple` ones.
-      column_list:
-        - { column: template, alias: "template (as written)" }
-        - { column: result, alias: "result" }
 

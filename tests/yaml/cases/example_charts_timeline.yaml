@@ -1,0 +1,159 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Timeline: every option, one panel each (press K on a panel). After Grafana's state
+# timeline: the state of each thing over time, a row of blocks each; times as text in a
+# format and a zone, numbers as states by thresholds, marks at times.
+
+title: "Timeline"
+description: |
+  A timeline shows a row per thing (`series_column`), each cell in the color of the state
+  (`value_column`) the thing is in at that time (`x_column`). A state lasts until the
+  thing's next row. Times are shown in the machine's zone. See `:help dbdash-chart-timeline`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state
+        UNION ALL SELECT '2026-11-29 12:10', 'api', 'down'
+        UNION ALL SELECT '2026-11-29 12:50', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 09:00', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
+        UNION ALL SELECT '2026-11-29 16:30', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    show:
+      type: timeline
+      title: "states as series: series.<state> { color }, mark_lines"
+      description: |
+        Each state is a series: `series.down { color }` colors it, else the palette. ISO
+        times without a zone are UTC. A mark line at a time (`now` is the current time).
+      x_column: ts
+      series_column: svc
+      value_column: state
+      mark_lines:
+        - { value: "2026-11-29 15:00", label: deploy, class: danger }
+    style:
+      series.up: { color: DiagnosticOk }
+      series.degraded: { color: DiagnosticWarn }
+      series.down: { color: DiagnosticError }
+  - query:
+      sql: |
+        SELECT '2026-11-29 08:00' AS t, 'pump' AS unit, 12 AS bar
+        UNION ALL SELECT '2026-11-29 09:30', 'pump', 48
+        UNION ALL SELECT '2026-11-29 11:00', 'pump', 95
+        UNION ALL SELECT '2026-11-29 12:00', 'pump', 30
+        UNION ALL SELECT '2026-11-29 08:00', 'fan', 20
+        UNION ALL SELECT '2026-11-29 10:00', 'fan', 75
+        UNION ALL SELECT '2026-11-29 12:00', 'fan', 75
+    show:
+      type: timeline
+      title: "time_zone, thresholds, axes"
+      description: |
+        `time_zone` says where the times are from.
+        Numbers take the class of the threshold they reach as their state (else their own
+        text). `axes.x_axis` sets the range and the labels' format (os.date).
+      x_column: t
+      series_column: unit
+      value_column: bar
+      time_zone: "+01:00"
+      thresholds:
+        - { value: 40, class: warning }
+        - { value: 90, class: danger }
+      axes:
+        x_axis:
+          title: pressure
+          min_value: "2026-11-29 07:00"
+          max_value: "2026-11-29 13:00"
+          format: "%H:%M"
+          ticks: 4
+    style:
+      series.warning: { color: DiagnosticWarn }
+      series.danger: { color: DiagnosticError }
+      legend: { --position: bottom }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state
+        UNION ALL SELECT '2026-11-29 11:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 12:10', 'api', 'maintenance'
+        UNION ALL SELECT '2026-11-29 12:40', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 09:00', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    show:
+      type: timeline
+      title: "values in blocks, row { height }, merge: false"
+      description: |
+        The state is written in its blocks when it fits (Grafana's show values: auto);
+        `value { text-overflow: ellipsis }` writes it cut when it does not, `text-align`
+        places it, `display: none` hides it. `row { height: 3 }` gives each thing three
+        lines; `merge: false` keeps each row's span (api's two `up` rows), a column apart.
+      x_column: ts
+      series_column: svc
+      value_column: state
+      merge: false
+    style:
+      row: { height: 3 }
+      value: { text-overflow: ellipsis, text-align: left, font-weight: bold }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 200 AS code
+        UNION ALL SELECT '2026-11-29 11:30', 'api', 503
+        UNION ALL SELECT '2026-11-29 12:20', 'api', 200
+        UNION ALL SELECT '2026-11-29 09:00', 'web', 200
+        UNION ALL SELECT '2026-11-29 14:00', 'web', 429
+        UNION ALL SELECT '2026-11-29 15:30', 'web', 200
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 200
+        UNION ALL SELECT '2026-11-29 18:00', 'web', 200
+    show:
+      type: timeline
+      title: "mappings: values as states"
+      description: |
+        `mappings` turn values into states (Grafana value mappings): 200 is `OK`, 500..599
+        `server_error` with the class `danger`, 429 `throttled`; a state is named by its mapping's
+        text (else its class) and colored by `series.<state>`. `:help dbdash-chart-numbers`.
+      x_column: ts
+      series_column: svc
+      value_column: code
+      mappings:
+        - { value: 200, text: OK }
+        - { range: [500, 599], text: server_error, class: danger }
+        - { value: 429, text: throttled }
+    style:
+      series.OK: { color: DiagnosticOk }
+      series.server_error: { color: DiagnosticError }
+      series.throttled: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state
+        UNION ALL SELECT '2026-11-29 12:10', 'api', 'down'
+        UNION ALL SELECT '2026-11-29 12:50', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 09:00', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
+        UNION ALL SELECT '2026-11-29 16:30', 'db', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
+        UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    show:
+      type: timeline
+      title: "value { display: none }: colors only, the legend says which"
+      description: |
+        `value { display: none }` writes no state on the bars: what a color means is only in
+        the legend (here under the chart).
+      x_column: ts
+      series_column: svc
+      value_column: state
+    style:
+      series.up: { color: DiagnosticOk }
+      series.down: { color: DiagnosticError }
+      series.degraded: { color: DiagnosticWarn }
+      value: { display: none }
+      legend: { --position: bottom }

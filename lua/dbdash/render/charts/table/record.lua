@@ -81,8 +81,12 @@ function M.render(_, _, ctx)
     return { lines = {}, hl = {} }
   end
   local out = { lines = {}, hl = {}, hits = {} }
-  local cols = tnode.data.columns
   local headers = content.list(tnode, "header")
+  local cols = vim.deepcopy(tnode.data.columns)
+  local label = require("dbdash.render.charts.table.content").header_label
+  for c, col in ipairs(cols) do -- its name and its header's marks
+    col.label = label(col.label, headers[c])
+  end
   local rows = content.list(tnode, "row")
   -- the names' column: the longest name, at most a third of the panel
   local name_w = 1

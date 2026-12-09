@@ -31,7 +31,7 @@ style:
 
 panels:
   - query:
-      sql: SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried, abs(random() % 100) AS value
+      sql: SELECT strftime('%H:%M:%S', 'now') AS queried_utc, abs(random() % 100) AS value
     show:
       type: table
       title: "Queried every 5s"
@@ -50,8 +50,12 @@ panels:
       transform: |
         -- every item goes through here; the panel shows the latest once per period
         store.received = (store.received or 0) + 1
-        local item = vim.json.decode(rs)
-        return { { item = item.n, at = item.at, received = store.received } }
+        local item = vim.json.decode(rs:get(1, "raw")) -- the printed line
+        return {
+          columns = { { name = "item", type = "integer" }, { name = "at", type = "time" },
+                      { name = "received", type = "integer" } },
+          rows = { { item.n, item.at, store.received } },
+        }
     show:
       type: table
       title: "Sent every 300 ms, shown every 3s"
@@ -61,7 +65,7 @@ panels:
       interval: 3s
 
   - query:
-      sql: SELECT strftime('%H:%M:%S', 'now', 'localtime') AS queried
+      sql: SELECT strftime('%H:%M:%S', 'now') AS queried_utc
     show:
       type: table
       title: "Every 1m: with the others"

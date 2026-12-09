@@ -1,0 +1,114 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Chord: every option, one panel each (press K on a panel). After ECharts' chord: flows
+# between nodes round a ring.
+# Try: <CR> on a node focuses it (its links bright, the rest muted), gh its weights.
+
+title: "Chord"
+description: |
+  A chord diagram puts each node as an arc round a ring, as long as its flows in and out,
+  and each flow as a chord between its ends. The rows are a sankey's: a source, a target
+  and a value. See `:help dbdash-chart-chord`.
+
+  **Keys**
+
+  - `<CR>` on a node's arc or name focuses it: its chords keep their colors, the rest is
+    muted; `<CR>` again shows all.
+  - `gh` on a node: its flows in and out; `gy` copies its value.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30
+        UNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25
+        UNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10
+    show:
+      type: chord
+      title: "canvas (default): link-value"
+      description: |
+        Calls between services: each an arc as long as its calls in and out, each flow a
+        chord. `link-value { display: block }` writes each chord's calls.
+      source_column: src
+      target_column: dst
+      value_column: calls
+    style:
+      link-value: { display: block }
+  - query:
+      sql: |
+        SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30
+        UNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25
+        UNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10
+    show:
+      type: chord
+      title: "--start-angle, --angle, --direction, --pad-angle, --min-angle, canvas: quadrant"
+      description: |
+        The arcs from 3 o'clock (`--start-angle: 90`) counterclockwise over 300 degrees, 6
+        degrees apart, none under 20 (ECharts startAngle, endAngle, padAngle, minAngle).
+      source_column: src
+      target_column: dst
+      value_column: calls
+    style:
+      chart:
+        canvas: quadrant
+        --start-angle: 90
+        --angle: 300
+        --direction: counterclockwise
+        --pad-angle: 6
+        --min-angle: 20
+  - query:
+      sql: |
+        SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30
+        UNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25
+        UNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10
+    show:
+      type: chord
+      title: "--ring, --link-color: target, label inside, canvas: block"
+      description: |
+        A thicker ring (`--ring: 0.7`), chords in their targets' colors, the names inside
+        the ring.
+      source_column: src
+      target_column: dst
+      value_column: calls
+    style:
+      chart: { canvas: block, --ring: 0.7, --link-color: target }
+      label: { --position: inside }
+  - query:
+      sql: |
+        SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30
+        UNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25
+        UNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10
+    show:
+      type: chord
+      title: "canvas: halfblock"
+      description: |
+        On the halfblock canvas.
+      source_column: src
+      target_column: dst
+      value_column: calls
+    style:
+      chart: { canvas: halfblock }
+  - query:
+      sql: |
+        SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30
+        UNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25
+        UNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10
+    show:
+      type: chord
+      title: "canvas: ascii, label hidden"
+      description: |
+        On the ascii canvas, without the names (`label { display: none }`).
+      source_column: src
+      target_column: dst
+      value_column: calls
+    style:
+      chart: { canvas: ascii }
+      label: { display: none }

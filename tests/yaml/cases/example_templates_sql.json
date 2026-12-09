@@ -40,20 +40,18 @@
    "query": {
     "sql": "{% from 'parts/show.sql' import rows %}\n{% set r = [] %}\n{% set c %}{% raw %}{{ args.name | sql_quote }}{% endraw %}{% endset %}{% set o %}{{ args.name | sql_quote }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ args.name | sql_escape }}{% endraw %}{% endset %}{% set o %}{{ args.name | sql_escape }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ args.depts | sql_in }} {{ [] | sql_in }}{% endraw %}{% endset %}{% set o %}{{ args.depts | sql_in }} {{ [] | sql_in }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ args.column | sql_id }}{% endraw %}{% endset %}{% set o %}{{ args.column | sql_id }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}LIMIT {{ args.limit | sql_limit }}|{{ none | sql_limit }}{% endraw %}{% endset %}{% set o %}LIMIT {{ args.limit | sql_limit }}|{{ none | sql_limit }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ none | sql_quote }} {{ true | sql_quote }} {{ 2.5 | sql_quote }}{% endraw %}{% endset %}{% set o %}{{ none | sql_quote }} {{ true | sql_quote }} {{ 2.5 | sql_quote }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ sql_case({'n > 10': \"'big'\", 'n > 0': \"'small'\"}, \"'none'\") }}{% endraw %}{% endset %}{% set o %}{{ sql_case({'n > 10': \"'big'\", 'n > 0': \"'small'\"}, \"'none'\") }}{% endset %}{% do r.append([c, o]) %}\n{% set c %}{% raw %}{{ sql_concat('id-', 42) }}{% endraw %}{% endset %}{% set o %}{{ sql_concat('id-', 42) }}{% endset %}{% do r.append([c, o]) %}\n{{ rows(r) }}\n"
    },
+   "columns": {
+    "template": {
+     "label": "template (as written)"
+    },
+    "result": {
+     "label": "result"
+    }
+   },
    "show": {
     "type": "table",
     "title": "SQL filters and functions (the SQL they write)",
-    "description": "The filters and functions that write SQL for the panel's database (SQLite here):\nliterals (`sql_quote`, `sql_escape`), lists (`sql_in`), identifiers (`sql_id`),\nLIMIT values (`sql_limit`), `sql_case()` and `sql_concat()`. Each row is a\ntemplate as written and the SQL it gave.\n",
-    "column_list": [
-     {
-      "column": "template",
-      "alias": "template (as written)"
-     },
-     {
-      "column": "result",
-      "alias": "result"
-     }
-    ]
+    "description": "The filters and functions that write SQL for the panel's database (SQLite here):\nliterals (`sql_quote`, `sql_escape`), lists (`sql_in`), identifiers (`sql_id`),\nLIMIT values (`sql_limit`), `sql_case()` and `sql_concat()`. Each row is a\ntemplate as written and the SQL it gave.\n"
    }
   },
   {

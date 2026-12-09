@@ -27,7 +27,6 @@ local PANEL_ONLY = {
     title = true,
     subtitle = true,
     description = true,
-    column_list = true,
     x_label = true,
     y_label = true,
   },
@@ -38,6 +37,10 @@ local RETIRED = {
   show = {
     time_format = "times are a result's dates and datetimes: a query.transform makes "
       .. "other values so (:help dbdash-chart-time-axes)",
+    column_list = "a panel's columns are `columns: { <name>: { label, width, ... } }` "
+      .. "(alias is label; hidden: true leaves one out) (:help dbdash-columns)",
+    filters = "a column's filter is `columns: { <name>: { filter: args.<name> } }` "
+      .. "(:help dbdash-columns)",
   },
 }
 

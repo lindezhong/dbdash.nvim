@@ -1,0 +1,137 @@
+{
+ "title": "Violin",
+ "description": "A violin chart shows each category's values (`category_column`, `value_column`) as the\nshape of their density (a Gaussian kernel), mirrored, its median a line across it. See\n`:help dbdash-chart-violin`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\nUNION ALL\nSELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "vertical (default): a violin per category",
+    "description": "The bandwidth follows Silverman's rule of thumb; each violin is a series\n(`series:nth-child(N) { color }`), its median a line across it.\n",
+    "category_column": "service",
+    "value_column": "ms",
+    "axes": {
+     "y_axis": {
+      "title": "ms"
+     }
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\nUNION ALL\nSELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "horizontal: bandwidth, the box, median color",
+    "description": "`bandwidth` sets the kernel's width in the values' units (smaller: more detail);\n`box { display: block }` draws the line from the first to the third quartile;\n`median { color }` its color.\n",
+    "category_column": "service",
+    "value_column": "ms",
+    "bandwidth": 4,
+    "axes": {
+     "x_axis": {
+      "title": "ms",
+      "format": "{:.0f}"
+     }
+    }
+   },
+   "style": {
+    "chart": {
+     "renderer": "horizontal"
+    },
+    "box": {
+     "display": "block"
+    },
+    "median": {
+     "color": "DiagnosticWarn"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\nUNION ALL\nSELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n\nUNION ALL\nSELECT 'db', 40 + (i * 7) % 90 FROM n\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "ridgeline: one-sided hills, overlapping",
+    "description": "`chart { renderer: ridgeline }`: each category's density as a hill along a shared x\naxis, a band each from the top down, a lower hill over the one above it.\n",
+    "category_column": "service",
+    "value_column": "ms"
+   },
+   "style": {
+    "chart": {
+     "renderer": "ridgeline"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,\n       CASE WHEN i % 4 < 2 THEN 'cache hit' ELSE 'cache miss' END AS cache,\n       20 + abs(random() % 40) + (CASE WHEN i % 4 < 2 THEN 0 ELSE 60 END) AS ms\nFROM n\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "split_column, point { display }",
+    "description": "`split_column` gives each of its first two values a half of every violin, its own\ndensity (Plotly split violins): cache hits on the left, misses on the right.\n`point { display: block }` draws every value, jittered across; `side: positive`\nwould draw one half only.\n",
+    "category_column": "service",
+    "value_column": "ms",
+    "split_column": "cache"
+   },
+   "style": {
+    "point": {
+     "display": "block"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,\n       20 + abs(random() % 80) AS ms\nFROM n\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "side: positive",
+    "description": "`side: positive` draws the upper half of each violin only (Plotly `side`), a\ndensity plot per category.\n",
+    "category_column": "service",
+    "value_column": "ms",
+    "side": "positive"
+   },
+   "style": {
+    "chart": {
+     "renderer": "horizontal"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\nUNION ALL\nSELECT 'web', 90 + ((i * 17) % 30) FROM n WHERE i <= 20\n"
+   },
+   "show": {
+    "type": "violin",
+    "title": "scale_mode: count, span_mode: soft, mean",
+    "description": "`scale_mode: count` makes web (20 values) narrower than api (60); `span_mode: soft`\nlets the tails go two bandwidths past the values (Plotly scalemode, spanmode).\n`mean { display: block }` draws the mean as a dashed line (Plotly meanline).\n",
+    "category_column": "service",
+    "value_column": "ms",
+    "scale_mode": "count",
+    "span_mode": "soft"
+   },
+   "style": {
+    "mean": {
+     "display": "block",
+     "color": "DiagnosticWarn"
+    }
+   }
+  }
+ ]
+}

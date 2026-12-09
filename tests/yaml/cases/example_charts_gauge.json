@@ -1,0 +1,172 @@
+{
+ "title": "Gauge",
+ "description": "A gauge shows one value between `min` (default 0) and `max` (default 100). The value is\nthe first row of `value_column` (default: the first numeric column), or `reduce` of all\nrows, as in a stat. See `:help dbdash-chart-gauge`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5s"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 40 + abs(random() % 60) AS cpu\n"
+   },
+   "show": {
+    "type": "gauge",
+    "title": "arc (default): thresholds (notify), unit, label",
+    "description": "The arc fills from `min` to the value. `thresholds` give the bar and the value a class\n(>= 70 `warning`, >= 90 `danger`), which the default style colors; a step with\n`notify: true` also notifies once when the value rises to it.\n",
+    "value_column": "cpu",
+    "unit": "%",
+    "label": "all cores",
+    "thresholds": [
+     {
+      "value": 70,
+      "class": "warning"
+     },
+     {
+      "value": 90,
+      "class": "danger",
+      "notify": true
+     }
+    ]
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 40 + abs(random() % 60) AS cpu\n"
+   },
+   "show": {
+    "type": "gauge",
+    "title": "threshold { display: block }, --angle: 240",
+    "description": "The thresholds' bands on the arc's outer edge: where each step starts, whatever the\nvalue. `chart { --angle: 240 }` sweeps a horseshoe (180 by default, 360 a ring).\n",
+    "thresholds": [
+     {
+      "value": 70,
+      "class": "warning"
+     },
+     {
+      "value": 90,
+      "class": "danger"
+     }
+    ]
+   },
+   "style": {
+    "chart": {
+     "--angle": 240
+    },
+    "threshold": {
+     "display": "block"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 2 AS gb UNION ALL SELECT 3 UNION ALL SELECT 1.5\n"
+   },
+   "show": {
+    "type": "gauge",
+    "title": "bar: reduce, min, max, format, prefix",
+    "description": "One bar across the panel. `reduce: sum` adds the rows up; `min` and `max` set the\nrange, `format` and `prefix` write the value and the ends.\n",
+    "reduce": "sum",
+    "min": 0,
+    "max": 8,
+    "format": "{:.1f}",
+    "prefix": "~",
+    "unit": "GB",
+    "thresholds_below": true,
+    "thresholds": [
+     {
+      "value": 2,
+      "class": "danger"
+     }
+    ]
+   },
+   "style": {
+    "chart": {
+     "renderer": "bar"
+    },
+    "track": {
+     "content": "·"
+    },
+    "threshold": {
+     "display": "block"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT -30 + abs(random() % 60) AS drift, 40 + abs(random() % 50) AS cpu,\n       20 + abs(random() % 60) AS mem\n"
+   },
+   "show": {
+    "type": "gauge",
+    "title": "neutral, value_columns, pointer, --segments",
+    "description": "`value_columns` draws a gauge per value side by side (as a stat's). `neutral: 0`\nfills `drift`'s bar from zero to the value, either way (Grafana `neutral`);\n`pointer { display: block }` adds a needle, `chart { --segments: 5 }` splits the\narc in five.\n",
+    "value_columns": [
+     {
+      "column": "drift",
+      "min": -50,
+      "max": 50,
+      "neutral": 0
+     },
+     "cpu",
+     {
+      "column": "mem",
+      "label": "memory"
+     }
+    ],
+    "unit": "%"
+   },
+   "style": {
+    "pointer": {
+     "display": "block"
+    },
+    "chart": {
+     "--segments": 5
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT abs(random() % 100) AS load\n"
+   },
+   "show": {
+    "type": "gauge",
+    "title": "tick, tick-label, threshold-label, --ticks",
+    "description": "`tick` and `tick-label { display: block }` draw round values on the ring's edge and\ninside it (ECharts `axisTick`, `axisLabel`; `chart { --ticks }` about how many);\n`threshold-label { display: block }` writes the steps' values in their colors\n(Grafana `showThresholdLabels`).\n",
+    "thresholds": [
+     {
+      "value": 70,
+      "class": "warning"
+     },
+     {
+      "value": 90,
+      "class": "danger"
+     }
+    ]
+   },
+   "style": {
+    "tick": {
+     "display": "block"
+    },
+    "tick-label": {
+     "display": "block"
+    },
+    "threshold-label": {
+     "display": "block"
+    },
+    "threshold": {
+     "display": "block"
+    },
+    "chart": {
+     "--ticks": 5
+    }
+   }
+  }
+ ]
+}

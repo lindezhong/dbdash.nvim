@@ -1,6 +1,7 @@
 -- text chart: the result as plain text.
 local render = require("dbdash.render")
 local resultset = require("dbdash.db.resultset")
+local helpers = require("tests.helpers")
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()
 
@@ -41,7 +42,7 @@ T["level_column (a column, or auto), its class and color"] = function()
   })
   local out = render.render(
     r,
-    { type = "text", level_column = "lvl", column_list = { "msg" } },
+    { type = "text", level_column = "lvl", columns = helpers.columns({ "msg" }, r) },
     { width = 40 }
   )
   local by_row = {}
@@ -86,12 +87,12 @@ T["pretty_json indents a JSON line, keys in order"] = function()
   })
 end
 
-T["column_list, separator, cell.null content; tabs and CR"] = function()
+T["columns, separator, cell.null content; tabs and CR"] = function()
   local r = rs({ { "a", "string" }, { "b", "string" } }, { { "x\ty", "1" }, { vim.NIL, "2\r\n3" } })
   eq(
     lines(
       r,
-      { column_list = { "b", { column = "a" } }, separator = " | " },
+      { columns = helpers.columns({ "b", { column = "a" } }, r), separator = " | " },
       nil,
       { ["cell.null"] = { content = "-" } }
     ),
@@ -101,8 +102,12 @@ T["column_list, separator, cell.null content; tabs and CR"] = function()
       "3 | -",
     }
   )
-  local o = render.render(r, { type = "text", column_list = { "nope" } }, { width = 40 })
-  eq(o.lines[1], "column_list: no column 'nope' in the result")
+  local o = render.render(
+    r,
+    { type = "text", columns = helpers.columns({ "nope" }, r) },
+    { width = 40 }
+  )
+  eq(o.lines[1], "columns: no column 'nope' in the result")
 end
 
 T["long lines wrap by display width, or are cut with white-space: nowrap"] = function()

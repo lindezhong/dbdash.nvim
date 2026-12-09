@@ -1,9 +1,9 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
-# Table pages and filters (:help dbdash-chart-table): show.paging and show.filters name
-# arguments the table defines and its query reads. ]p / [p turn pages (3]p: three), f on a
-# cell filters its column by its value, / on a header asks for a column's filter, F empties
-# them; s on a header sorts the rows shown. The count runs with the query when a filter
+# Table pages and filters (:help dbdash-chart-table): show.paging and the columns' filter
+# name arguments the table defines and its query reads. ]p / [p turn pages (3]p: three), f
+# on a cell of a filtered column filters it by its value, / on its header asks for the
+# filter, F empties them; s on a sortable header sorts the rows shown. The count runs with the query when a filter
 # changes, not on a page turn. Rows changed since the last refresh are .changed (gh: the
 # value they had). A page is longer than a window: scrolled down, the header stays on the
 # winbar (the sticky header).
@@ -42,11 +42,19 @@ panels:
         LIMIT 40 OFFSET {{ (args.page - 1) * 40 }}
     edit:
       key: id # rows are the same row by their id (.changed)
+    columns:
+      id: {}
+      status: { filter: args.status }
+      region: { filter: args.region }
+      total: { sortable: true }
     show:
       title: "Orders"
       description: |
-        Forty a page: `]p` / `[p` turn pages; `f` on a status or a region filters by it, `F`
-        shows all; scroll down and the header stays on the winbar.
+        Forty a page: `]p` / `[p` turn pages; a column with a `filter` (⌕ on its header)
+        filters by the value under the cursor with `f`, by one typed with `/` on its header
+        (highlighted while set); `F` shows all. `s` on a `sortable` header sorts the page
+        (then the other way, then as queried). This table's style marks them ↕ (↑ ↓
+        sorted) and ▿ (`--sort-mark`, `--filter-mark`; the defaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.
       paging:
         page: args.page
         size: 40
@@ -56,6 +64,10 @@ panels:
           WHERE 1 = 1
           {% if args.status %} AND CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END = '{{ args.status }}'{% endif %}
           {% if args.region %} AND CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END = '{{ args.region }}'{% endif %}
-      filters:
-        status: args.status
-        region: args.region
+    style:
+      # a header's marks after its label: the defaults are ⇅ ▲ ▼ and ⌕
+      # (an author rule wins over the default sheet's: the sorted states are set too)
+      "header.sortable": { --sort-mark: "↕" }
+      "header[sort=asc]": { --sort-mark: "↑" }
+      "header[sort=desc]": { --sort-mark: "↓" }
+      "header.filterable": { --filter-mark: "▿" }

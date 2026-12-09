@@ -1,0 +1,120 @@
+{
+ "title": "Chord",
+ "description": "A chord diagram puts each node as an arc round a ring, as long as its flows in and out,\nand each flow as a chord between its ends. The rows are a sankey's: a source, a target\nand a value. See `:help dbdash-chart-chord`.\n\n**Keys**\n\n- `<CR>` on a node's arc or name focuses it: its chords keep their colors, the rest is\n  muted; `<CR>` again shows all.\n- `gh` on a node: its flows in and out; `gy` copies its value.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
+   },
+   "show": {
+    "type": "chord",
+    "title": "canvas (default): link-value",
+    "description": "Calls between services: each an arc as long as its calls in and out, each flow a\nchord. `link-value { display: block }` writes each chord's calls.\n",
+    "source_column": "src",
+    "target_column": "dst",
+    "value_column": "calls"
+   },
+   "style": {
+    "link-value": {
+     "display": "block"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
+   },
+   "show": {
+    "type": "chord",
+    "title": "--start-angle, --angle, --direction, --pad-angle, --min-angle, canvas: quadrant",
+    "description": "The arcs from 3 o'clock (`--start-angle: 90`) counterclockwise over 300 degrees, 6\ndegrees apart, none under 20 (ECharts startAngle, endAngle, padAngle, minAngle).\n",
+    "source_column": "src",
+    "target_column": "dst",
+    "value_column": "calls"
+   },
+   "style": {
+    "chart": {
+     "canvas": "quadrant",
+     "--start-angle": 90,
+     "--angle": 300,
+     "--direction": "counterclockwise",
+     "--pad-angle": 6,
+     "--min-angle": 20
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
+   },
+   "show": {
+    "type": "chord",
+    "title": "--ring, --link-color: target, label inside, canvas: block",
+    "description": "A thicker ring (`--ring: 0.7`), chords in their targets' colors, the names inside\nthe ring.\n",
+    "source_column": "src",
+    "target_column": "dst",
+    "value_column": "calls"
+   },
+   "style": {
+    "chart": {
+     "canvas": "block",
+     "--ring": 0.7,
+     "--link-color": "target"
+    },
+    "label": {
+     "--position": "inside"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
+   },
+   "show": {
+    "type": "chord",
+    "title": "canvas: halfblock",
+    "description": "On the halfblock canvas.\n",
+    "source_column": "src",
+    "target_column": "dst",
+    "value_column": "calls"
+   },
+   "style": {
+    "chart": {
+     "canvas": "halfblock"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
+   },
+   "show": {
+    "type": "chord",
+    "title": "canvas: ascii, label hidden",
+    "description": "On the ascii canvas, without the names (`label { display: none }`).\n",
+    "source_column": "src",
+    "target_column": "dst",
+    "value_column": "calls"
+   },
+   "style": {
+    "chart": {
+     "canvas": "ascii"
+    },
+    "label": {
+     "display": "none"
+    }
+   }
+  }
+ ]
+}

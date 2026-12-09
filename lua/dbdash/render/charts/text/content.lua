@@ -18,7 +18,8 @@ local nn = require("dbdash.util.null").nn
 
 function M.key(show)
   return {
-    show.column_list,
+    show.columns,
+    show.column_state,
     show.separator,
     show.reverse,
     show.highlight,
@@ -114,31 +115,18 @@ function M.pretty_json(text)
   return show(v, 0)
 end
 
----Column indexes to show: show.column_list (names, or { column = ... }) or all of them.
+---Column indexes to show: the panel's columns (columns.shown: those of `columns` first,
+---those hidden left out).
 local function columns(rs, show)
-  local list = nn(show.column_list)
-  if not list or #list == 0 then
-    local all = {}
-    for i = 1, #rs.columns do
-      all[i] = i
-    end
-    return all
-  end
-  local by_name = {}
-  for i, c in ipairs(rs.columns) do
-    by_name[c.name] = by_name[c.name] or i
-  end
   local out = {}
-  for _, spec in ipairs(list) do
-    local name = type(spec) == "table" and nn(spec.column) or spec
-    local i = by_name[tostring(name)]
-    if not i then
+  for _, c in ipairs(require("dbdash.columns").shown(show, rs)) do
+    if not c.index then
       require("dbdash.util.error").raise(
         "render",
-        ("column_list: no column '%s' in the result"):format(tostring(name))
+        ("columns: no column '%s' in the result"):format(c.name)
       )
     end
-    out[#out + 1] = i
+    out[#out + 1] = c.index
   end
   return out
 end

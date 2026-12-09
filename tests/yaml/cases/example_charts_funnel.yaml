@@ -1,0 +1,121 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Funnel: every renderer and option, one panel each (press K on a panel). After ECharts'
+# funnel: stages that narrow, a bar each, and the share each keeps.
+
+title: "Funnel"
+description: |
+  A funnel shows a stage per row (`label_column`), its bar as wide as its share of the
+  widest (`value_column`), with its value and its percentage. See
+  `:help dbdash-chart-funnel`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'Signups' AS stage, 640 AS users UNION ALL SELECT 'Visits', 1000
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "horizontal (default): sorted, percent of the first, format"
+      description: |
+        The stages from the largest (`sort: desc`, the default); each percentage is of the
+        first stage. `format` writes the values; each stage is a series (the palette's).
+      label_column: stage
+      value_column: users
+      format: "{:,}"
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "percent: previous, sort: none, colors"
+      description: |
+        `percent: previous` gives each stage's share of the one before it; `sort: none`
+        keeps the rows' order. `series:nth-child(N) { color }` colors a stage, `percent`
+        its percentage.
+      label_column: stage
+      value_column: users
+      percent: previous
+      sort: none
+    style:
+      "series:nth-child(1)": { color: "#5470c6" }
+      "series:nth-child(2)": { color: "#91cc75" }
+      "series:nth-child(3)": { color: "#fac858" }
+      "series:nth-child(4)": { color: "#ee6666" }
+      percent: { color: DbDashAxis }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "--align: left, --gap, percent: total"
+      description: |
+        `chart { --align: left }` lines the bars up on the left (proportional bars);
+        `--gap: 1` puts a blank line between the stages. `percent: total` gives each
+        stage's share of all of them.
+      label_column: stage
+      value_column: users
+      percent: total
+    style:
+      chart: { --align: left, --gap: 1 }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "vertical: --align: bottom"
+      description: |
+        The stages side by side, from left to right (ECharts orient: horizontal), the value
+        and percentage over each, the label under it; `--align: bottom` stands them on a
+        line (center by default, top).
+      label_column: stage
+      value_column: users
+      format: "{:,}"
+    style:
+      chart: { renderer: vertical, --align: bottom }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "min, max, --min-size, --max-size, connector"
+      description: |
+        `min: 0` and `max: 1000` map onto `--min-size: 0.1` and `--max-size: 0.9` of the
+        room (ECharts minSize, maxSize). `connector { display: block }` fills the `--gap`
+        lines between stages with a band from each bar to the next (Plotly connector).
+      label_column: stage
+      value_column: n
+      min: 0
+      max: 1000
+    style:
+      chart: { --gap: 1, --min-size: 0.1, --max-size: 0.9 }
+      connector: { display: block }
+  - query:
+      sql: |
+        SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640
+        UNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180
+    show:
+      type: funnel
+      title: "triangle: --base-ratio, --aspect, --text-position"
+      description: |
+        One trapezoid narrowing down, each stage a band whose area is its share (Plotly
+        funnelarea); `--base-ratio: 0.2` the bottom a fifth of the top, `--aspect: 0.5` twice
+        as wide as tall. `--text-position: none` would leave the texts out.
+      label_column: stage
+      value_column: n
+    style:
+      chart: { renderer: triangle, --base-ratio: 0.2, --aspect: 0.5, --text-position: inside }
+      percent: { display: none }

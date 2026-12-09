@@ -1,0 +1,97 @@
+{
+ "title": "Gantt",
+ "description": "A gantt chart shows a row per task (`label_column`), its bar from `start_column` to\n`end_column` on a time axis, in the machine's zone. See `:help dbdash-chart-gantt`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'design' AS task, date('now', '-20 days') AS starts,\n       date('now', '-12 days') AS ends, 'plan' AS phase\nUNION ALL SELECT 'build', date('now', '-14 days'), date('now', '+2 days'), 'make'\nUNION ALL SELECT 'test', date('now', '-3 days'), date('now', '+8 days'), 'make'\nUNION ALL SELECT 'release', date('now', '+8 days'), date('now', '+10 days'), 'ship'\n"
+   },
+   "show": {
+    "type": "gantt",
+    "title": "bars (default): series_column, now",
+    "description": "`series_column` groups the tasks: a group is a series (`series.<group> { color }`,\nelse the palette's), named in the legend. A mark line at `now`, today.\n",
+    "label_column": "task",
+    "start_column": "starts",
+    "end_column": "ends",
+    "series_column": "phase",
+    "mark_lines": [
+     {
+      "value": "now",
+      "label": "today",
+      "class": "danger"
+     }
+    ]
+   },
+   "style": {
+    "series.plan": {
+     "color": "DiagnosticInfo"
+    },
+    "series.make": {
+     "color": "DiagnosticWarn"
+    },
+    "series.ship": {
+     "color": "DiagnosticOk"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'design' AS task, '2026-11-02' AS starts, '2026-11-09' AS ends,\n       1.0 AS done, 'done' AS status\nUNION ALL SELECT 'build', '2026-11-07', '2026-11-20', 0.6, 'active'\nUNION ALL SELECT 'test', '2026-11-16', '2026-11-25', 0.1, 'crit'\nUNION ALL SELECT 'launch', '2026-11-26', '2026-11-26', NULL, NULL\n"
+   },
+   "show": {
+    "type": "gantt",
+    "title": "progress_column, status_column, a milestone",
+    "description": "`progress_column` (0 to 1) fills the done part of a bar (█, the rest ▒);\n`status_column` puts a class on each task: `task.done` and `task.crit` are styled by\ndefault, the others are yours. A task that ends when it starts is a milestone (◆).\n",
+    "label_column": "task",
+    "start_column": "starts",
+    "end_column": "ends",
+    "progress_column": "done",
+    "status_column": "status"
+   },
+   "style": {
+    "task.active": {
+     "color": "DiagnosticInfo"
+    },
+    "task progress": {
+     "color": "DiagnosticOk"
+    },
+    "task milestone": {
+     "color": "DiagnosticWarn"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'backup' AS job, '2026-11-29 01:00' AS s, '2026-11-29 02:30' AS e\nUNION ALL SELECT 'reindex', '2026-11-29 02:00', '2026-11-29 04:15'\nUNION ALL SELECT 'report', '2026-11-29 05:00', '2026-11-29 05:20'\n"
+   },
+   "show": {
+    "type": "gantt",
+    "title": "time_zone, axes",
+    "description": "Hours of one night, read in a zone (`time_zone`); `axes.x_axis` sets the range, the\nlabels' format and the axis title.\n",
+    "label_column": "job",
+    "start_column": "s",
+    "end_column": "e",
+    "time_zone": "+00:00",
+    "axes": {
+     "x_axis": {
+      "title": "night jobs",
+      "min_value": "2026-11-29 00:00",
+      "max_value": "2026-11-29 06:00",
+      "format": "%H:%M"
+     }
+    }
+   }
+  }
+ ]
+}

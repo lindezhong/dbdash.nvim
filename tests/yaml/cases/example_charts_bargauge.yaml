@@ -1,0 +1,109 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Bar gauge: every renderer and option, one panel each (press K on a panel). After
+# Grafana's bar gauge panel: a bar per row between min and max, colored by the thresholds
+# its value reaches, in three display modes, horizontal or vertical.
+
+title: "Bar gauge"
+description: |
+  A bar gauge shows one bar per row: `label_column` names it, `value_column` fills it from
+  `min` (default 0) to `max` (default the largest value). See `:help dbdash-chart-bargauge`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+  max: 100
+  unit: "%"
+  thresholds:
+    - { value: 70, class: warning }
+    - { value: 90, class: danger, notify: true }
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
+        UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    show:
+      type: bargauge
+      label_column: disk
+      value_column: used
+      title: "horizontal (default), --mode: basic: thresholds (notify)"
+      description: |
+        Each bar in the color of the step its value reaches (>= 70 `warning`, >= 90
+        `danger`); a step with `notify: true` notifies once when a row's value rises to it.
+  - query:
+      sql: |
+        SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
+        UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    show:
+      type: bargauge
+      label_column: disk
+      value_column: used
+      title: "--mode: gradient, sort, top"
+      description: |
+        Each part of a bar in the color of the step it is in. `sort: desc` puts the fullest
+        first, `top: 3` keeps three.
+      sort: desc
+      top: 3
+    style:
+      chart: { --mode: gradient }
+  - query:
+      sql: |
+        SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
+        UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    show:
+      type: bargauge
+      label_column: disk
+      value_column: used
+      title: "--mode: lcd, track { content }"
+      description: |
+        Lit cells in the colors of their steps, unlit cells in the track's.
+    style:
+      chart: { --mode: lcd }
+      track: { color: DbDashBorder }
+  - query:
+      sql: |
+        SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
+        UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    show:
+      type: bargauge
+      label_column: disk
+      value_column: used
+      title: "vertical: min, format, prefix, thresholds_below"
+      description: |
+        Columns from `min` at the bottom; `format` and `prefix` write the values;
+        `thresholds_below` makes the steps apply at or below their value (lower is worse).
+      min: 0
+      format: "{:.0f}"
+      prefix: "~"
+      thresholds_below: true
+      thresholds:
+        - { value: 40, class: warning }
+        - { value: 10, class: danger }
+    style:
+      chart: { renderer: vertical }
+      track: { content: "·" }
+  - query:
+      sql: |
+        SELECT 'api-gateway-eu-west' AS service, 72 AS cpu
+        UNION ALL SELECT 'billing-worker', 31 UNION ALL SELECT 'search-indexer', 93
+    show:
+      type: bargauge
+      title: "--name-placement: top, --value-mode: text"
+      description: |
+        `--name-placement: top` writes each long name on a line over its bar, which then
+        takes the whole width (Grafana namePlacement; `hidden` leaves names out).
+        `--value-mode: text` writes values in the plain value color, not their threshold's
+        (Grafana valueMode; `hidden` leaves them out).
+      label_column: service
+      value_column: cpu
+      max: 100
+      unit: percent
+      thresholds: [{ value: 80, class: danger }]
+    style:
+      chart: { --name-placement: top, --value-mode: text }

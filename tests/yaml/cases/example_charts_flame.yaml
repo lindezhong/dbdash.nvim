@@ -1,0 +1,125 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Flame: every renderer and option, one panel each (press K on a panel). After Brendan
+# Gregg's flame graph and Grafana's: a tree of values as stacked frames, each as wide as its
+# value, from folded stacks or from an adjacency list.
+# Try: <CR> on a frame drills into it, <BS> backs up, gh shows its path and value.
+
+title: "Flame"
+description: |
+  A flame graph shows a tree: each frame as wide as its value (its own and its children's),
+  its children above it. The rows are folded stacks (`path_column`, steps split by
+  `separator`) or an adjacency list (`id_column`, `parent_column`). See
+  `:help dbdash-chart-flame`.
+
+  **Keys**
+
+  - `<CR>` on a frame drills into it: it becomes the root, its frames fill the width; `<BS>`
+    goes back up a level (`<C-]>` drills too).
+  - `gh` on a frame: its path and value; `gy` copies the value.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main;write', 5
+        UNION ALL SELECT 'main', 10
+    show:
+      type: flame
+      title: "flame (default): folded stacks, format"
+      description: |
+        Each row a stack and its time; the same name's frames share a color (the palette's,
+        picked by the name). `format` writes the values.
+      path_column: stack
+      value_column: ms
+      format: "{:.0f} ms"
+  - query:
+      sql: |
+        SELECT 1 AS id, NULL AS parent, 'company' AS name, 0 AS people
+        UNION ALL SELECT 2, 1, 'engineering', 4 UNION ALL SELECT 3, 2, 'platform', 12
+        UNION ALL SELECT 4, 2, 'product', 9 UNION ALL SELECT 5, 1, 'sales', 7
+        UNION ALL SELECT 6, 5, 'emea', 5 UNION ALL SELECT 7, 1, 'support', 6
+    show:
+      type: flame
+      title: "icicle: an adjacency list, separator, colors"
+      description: |
+        The root at the top (`chart { renderer: icicle }`). Rows as `id_column` and
+        `parent_column` (empty: a root), named by `label_column`. `frame.<name> { color }`
+        colors a name's frames.
+      id_column: id
+      parent_column: parent
+      label_column: name
+      value_column: people
+    style:
+      chart: { renderer: icicle }
+      frame.engineering: { color: DiagnosticInfo }
+      value: { text-overflow: ellipsis }
+  - query:
+      sql: |
+        SELECT 'shop/orders/2026' AS path, 420 AS mb UNION ALL SELECT 'shop/orders/2025', 380
+        UNION ALL SELECT 'shop/users', 120 UNION ALL SELECT 'logs/app', 300
+        UNION ALL SELECT 'logs/audit', 90
+    show:
+      type: flame
+      title: "separator: paths of tables"
+      description: |
+        `separator: /` splits paths such as schema/table/partition; the root is "all".
+      path_column: path
+      value_column: mb
+      separator: /
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10
+    show:
+      type: flame
+      title: "chart { --color-by: self }"
+      description: |
+        `chart { --color-by: self }` colors each frame by its own value along the color
+        scale (`--color-scheme: reds`): the hot frames stand out (`value`: by its whole;
+        `name`, the default, a color per name).
+      path_column: stack
+      value_column: ms
+      unit: ms
+    style:
+      chart: { --color-by: self, --color-scheme: reds }
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10
+    show:
+      type: flame
+      title: "renderer: table"
+      description: |
+        `chart { renderer: table }` lists the functions (Grafana's flame graph table): a line
+        per name, its frames' own values (self) and wholes (total), the most self first.
+      path_column: stack
+      value_column: ms
+      unit: ms
+    style:
+      chart: { renderer: table }
+  - query:
+      sql: |
+        SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20
+        UNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15
+        UNION ALL SELECT 'main;gc', 10
+    show:
+      type: flame
+      title: "max_depth"
+      description: |
+        `max_depth: 2` draws two levels under the root; deeper frames are left out.
+      path_column: stack
+      value_column: ms
+      max_depth: 2

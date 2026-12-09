@@ -1,4 +1,5 @@
 {
+ "title": "Template macros",
  "description": "Macros in a file of their own (`macros/sql_helpers.sql`), imported into the query, and\n`query.autoescape`. See `:help dbdash-template-imports`.\n",
  "database": {
   "url": "sqlite:///:memory:"

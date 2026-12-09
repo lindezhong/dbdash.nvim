@@ -1,7 +1,7 @@
 -- A table's pages and filters (ARCHITECTURE.md#events): arguments its keys set and its
 -- query's template reads.
 --   show.paging:  { page: args.page, size: 50 | args.size, count: "<query>" }
---   show.filters: { <column>: args.<name> }
+--   a column's filter (columns: <column>: { filter: args.<name> })
 -- The table defines the arguments it names (a page an int, 1 the first; a size an int; a
 -- filter a string, empty: no filter) unless the panel or the config declares them.
 local nn = require("dbdash.util.null").nn
@@ -39,30 +39,11 @@ function M.paging(show)
   return { page = page, size = M.arg(size) or size, count = count }
 end
 
----show.filters, checked: { column, arg } in the columns' order. Raises a message.
+---The columns' filters: { column, arg } in the columns' order (show.columns: the panel's
+---columns).
 ---@return { column: string, arg: string }[]
 function M.filters(show)
-  local f = nn(show.filters)
-  if f == nil then
-    return {}
-  end
-  if type(f) ~= "table" or vim.islist(f) then
-    error("show.filters is a mapping of columns to arguments: { status: args.status }", 0)
-  end
-  local map = require("dbdash.util.map")
-  local cols = map.is_map(f) and map.keys(f) or vim.tbl_keys(f)
-  if not map.is_map(f) then
-    table.sort(cols)
-  end
-  local out = {}
-  for _, c in ipairs(cols) do
-    local name = M.arg(nn(f[c]))
-    if not name then
-      error(("show.filters.%s names an argument: args.<name>"):format(c), 0)
-    end
-    out[#out + 1] = { column = c, arg = name }
-  end
-  return out
+  return require("dbdash.columns").filters(nn(show.columns))
 end
 
 ---The pager's buttons of the page shown (rs.paging; `n` its rows): Prev ([disabled] on the
@@ -143,12 +124,11 @@ function M.note(pg)
   return text
 end
 
----The arguments the table defines (render/registry.lua `args`); none when show.paging or
----show.filters is wrong ([chart table] tells).
+---The arguments the table defines (render/registry.lua `args`); no page's when show.paging
+---is wrong ([chart table] tells).
 ---@return dbdash.ArgSpec[]
 function M.args(show)
   local ok, p = pcall(M.paging, show)
-  local okf, filters = pcall(M.filters, show)
   local out = {}
   if ok and p then
     out[#out + 1] = {
@@ -168,7 +148,7 @@ function M.args(show)
       }
     end
   end
-  for _, f in ipairs(okf and filters or {}) do
+  for _, f in ipairs(M.filters(show)) do
     out[#out + 1] = {
       name = f.arg,
       type = "string",

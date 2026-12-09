@@ -1,0 +1,49 @@
+{
+ "title": "Titles and status",
+ "description": "Panel titles: `show.title`, or \"Panel N\" when several panels have none. Each panel's\nstatus (its countdown here) goes on its title line, where setup `countdown_position`\nsays. See `:help dbdash-panels`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 3
+  },
+  "countdown": {
+   "display": "block",
+   "content": "next in {time}s"
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT strftime('%H:%M:%S', 'now') AS now_utc"
+   },
+   "show": {
+    "type": "table",
+    "title": "A panel with a long title",
+    "description": "Its title line: the title, ⓘ, then its countdown.",
+    "interval": "10s"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT abs(random() % 100) AS value"
+   },
+   "show": {
+    "type": "table",
+    "description": "No `show.title`: the second of three panels is \"Panel 2\".",
+    "interval": "15s"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT abs(random() % 1000) AS value"
+   },
+   "show": {
+    "type": "table",
+    "description": "No `show.title` either: \"Panel 3\".",
+    "interval": "20s"
+   }
+  }
+ ]
+}

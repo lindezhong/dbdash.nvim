@@ -1,8 +1,9 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # luastream:// - Lua whose output is the data (:help dbdash-luastream, dbdash-push).
+# - dbdash.emit(rs) passes one item: a result, as lua:// returns one (:help dbdash-result).
 # - print() / io.write() text is cut into items at database.options.delimiter (a newline by
-#   default); dbdash.emit(value) passes one item as it is (a table here).
+#   default); each is a result of one row: raw (the text) and stream ("stdout").
 # - Each item goes through query.transform one at a time (rs is the item); the panel shows
 #   new data at most once per show.interval (the first item of a period at once, the
 #   latest of the others at the next tick). When the code returns, the panel ends.
@@ -27,23 +28,25 @@ panels:
   - database: { url: "luastream://" }
     query:
       sql: |
-        -- One reading per second for a minute, as JSON lines.
+        -- One reading per second for a minute, each emitted as a result of one row.
         for i = 1, 60 do
-          print(vim.json.encode({ at = os.date("%H:%M:%S"), load = 40 + math.random(0, 30) }))
+          dbdash.emit({
+            columns = { { name = "at", type = "time" }, { name = "load", type = "integer" } },
+            rows = { { os.date("%H:%M:%S"), 40 + math.random(0, 30) } },
+          })
           dbdash.sleep(1000)
         end
       transform: |
-        -- Each item is one line; keep the last 30 readings in store to draw them.
+        -- Keep the last 30 readings in store to draw them.
         store.points = store.points or {}
-        table.insert(store.points, vim.json.decode(rs))
+        table.insert(store.points, rs.rows[1])
         while #store.points > 30 do table.remove(store.points, 1) end
-        return store.points
+        return { columns = rs.columns, rows = store.points }
     show:
       type: line
-      title: "print(): one reading per second"
+      title: "dbdash.emit(): one reading per second"
       description: |
-        One JSON row printed per second; the panel shows new data at most once per
-        `interval`.
+        One row emitted per second; the panel shows new data at most once per `interval`.
       x_column: at
       y_column: load
       interval: 2s
@@ -60,24 +63,27 @@ panels:
         for _ in io.lines("events.schema.yaml") do n = n + 1 end
         io.write("lines=" .. n .. ";")
         io.write("dir=" .. dbdash.cwd .. ";")
-        -- dbdash.emit: one item as it is, no cutting (the last item: the code ends).
-        dbdash.emit({ { key = "done", value = os.date("%H:%M:%S") } })
+        -- dbdash.emit: one result, no cutting (the last item: the code ends).
+        dbdash.emit({
+          columns = { { name = "key", type = "string" }, { name = "value", type = "string" } },
+          rows = { { "done", os.date("%H:%M:%S") } },
+        })
       transform: |
         store.rows = store.rows or {}
-        if type(rs) == "string" then
-          local k, v = rs:match("^(%w+)=(.*)$")
-          table.insert(store.rows, { key = k, value = v })
+        if rs:index("raw") then -- written text: "key=value"
+          table.insert(store.rows, { rs:get(1, "raw"):match("^(%w+)=(.*)$") })
         else
-          vim.list_extend(store.rows, rs) -- the emitted table
+          vim.list_extend(store.rows, rs.rows) -- the emitted result
         end
-        return { columns = { "key", "value" }, rows = vim.tbl_map(function(r)
-          return { r.key, r.value }
-        end, store.rows) }
+        return {
+          columns = { { name = "key", type = "string" }, { name = "value", type = "string" } },
+          rows = store.rows,
+        }
     show:
       type: table
       title: "io.write() with a delimiter, dbdash.emit(), cwd"
       description: |
-        `io.write()` with `delimiter: ";"`, `dbdash.emit()` for a value as it is, and `cwd`
+        `io.write()` with `delimiter: ";"`, `dbdash.emit()` for a result as it is, and `cwd`
         for `dbdash.cwd()`.
       interval: 1s
 
@@ -96,17 +102,20 @@ panels:
           dbdash.sleep(2000)
         end
       transform: |
-        local c = vim.json.decode(rs).celsius
+        -- a printed line: its text is rs:get(1, "raw")
+        local c = vim.json.decode(rs:get(1, "raw")).celsius
         local value = args.unit == "F" and c * 9 / 5 + 32 or c
-        if meta.run.kind == "callback" then
-          return { { value = value } }                  -- for the caller below
+        if meta.run.kind == "callback" then               -- for the caller below
+          return { columns = { { name = "value", type = "number" } }, rows = { { value } } }
         end
         -- the same item again, in the other unit
         local other = args.unit == "F" and "C" or "F"
         local again = dbdash.run({ unit = other }).rows[1][1]
-        return { columns = { "reading", "other unit" },
-                 rows = { { ("%.1f °%s"):format(value, args.unit),
-                            ("%.1f °%s"):format(again, other) } } }
+        return {
+          columns = { { name = "reading", type = "string" },
+                      { name = "other unit", type = "string" } },
+          rows = { { ("%.1f °%s"):format(value, args.unit), ("%.1f °%s"):format(again, other) } },
+        }
     show:
       type: table
       title: "dbdash.run(): the same item in the other unit"

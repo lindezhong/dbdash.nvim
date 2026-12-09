@@ -47,6 +47,9 @@ panels:
         {% set c %}{% raw %}{{ sql_case({'n > 10': "'big'", 'n > 0': "'small'"}, "'none'") }}{% endraw %}{% endset %}{% set o %}{{ sql_case({'n > 10': "'big'", 'n > 0': "'small'"}, "'none'") }}{% endset %}{% do r.append([c, o]) %}
         {% set c %}{% raw %}{{ sql_concat('id-', 42) }}{% endraw %}{% endset %}{% set o %}{{ sql_concat('id-', 42) }}{% endset %}{% do r.append([c, o]) %}
         {{ rows(r) }}
+    columns:
+      template: { label: "template (as written)" }
+      result: { label: "result" }
     show:
       type: table
       title: "SQL filters and functions (the SQL they write)"
@@ -55,9 +58,6 @@ panels:
         literals (`sql_quote`, `sql_escape`), lists (`sql_in`), identifiers (`sql_id`),
         LIMIT values (`sql_limit`), `sql_case()` and `sql_concat()`. Each row is a
         template as written and the SQL it gave.
-      column_list:
-        - { column: template, alias: "template (as written)" }
-        - { column: result, alias: "result" }
   - query:
       autoescape: true
       sql: |

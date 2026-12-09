@@ -310,7 +310,7 @@ T["fields of one chart cannot be top-level defaults"] = function()
     "show:\n  type: bar\n",
     "show:\n  title: T\n",
     "show:\n  x_column: a\n",
-    "show:\n  column_list: []\n",
+    "columns:\n  a: {}\n",
     "query:\n  sql: y\n",
     "query:\n  transform: y\n",
   }) do

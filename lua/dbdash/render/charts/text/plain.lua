@@ -1,7 +1,7 @@
 -- text/plain: the result as plain text, without a table. Each row is one piece of text:
 -- its cells joined by show.separator (" "), NULL as cell.null { content } (""); newlines
--- in a cell start new lines, tabs expand to 8-column stops. show.column_list picks and
--- orders the columns, show.reverse puts the last row first, show.highlight gives lines
+-- in a cell start new lines, tabs expand to 8-column stops. The panel's columns order them
+-- (hidden: left out), show.reverse puts the last row first, show.highlight gives lines
 -- that match a pattern a class.
 -- show.mode: markdown or code (code_language) highlight the rows as one text
 -- (charts/text/markup.lua; Grafana's text panel modes).

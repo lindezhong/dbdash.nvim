@@ -194,8 +194,17 @@ T["config: columns of a panel, checked by [chart] with the line"] = function()
   eq(e.message:find(":6:7: [chart] width is an integer of at least 1", 1, true) ~= nil, true)
   _, e = load(BASE .. "columns:\n  id: { role: x }\n")
   eq(e.message:find("[chart] chart type 'table' has no role 'x'", 1, true) ~= nil, true)
-  _, e = load(BASE .. "columns:\n  id: { filter: args.who }\n")
-  eq(e.message:find("unknown argument 'who' (this config has no args)", 1, true) ~= nil, true)
+  -- a table defines the argument of a filter (charts/table/paging.lua)
+  cfg = assert(load(BASE .. "columns:\n  id: { filter: args.who }\n"))
+  eq(
+    vim.tbl_contains(
+      vim.tbl_map(function(a)
+        return a.name
+      end, cfg.panels[1].visible_args),
+      "who"
+    ),
+    true
+  )
   _, e = load(BASE .. "columns:\n  id: { thresholds: 3 }\n")
   eq(e.message:find(":6:7: [chart] thresholds is a list", 1, true) ~= nil, true)
 end

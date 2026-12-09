@@ -1,0 +1,109 @@
+{
+ "title": "Bullet",
+ "description": "A bullet chart shows a row per measure: its value as a bar (`value_column`), its target\nas ┃ (`target_column`), over the bands of `ranges` (░ ▒ ▓). The rows share one scale,\n`min` to `max`: measures of one kind, or percentages of their goals. See\n`:help dbdash-chart-bullet`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'Revenue' AS kpi, 92 AS pct, 100 AS goal UNION ALL SELECT 'Profit', 61, 80\nUNION ALL SELECT 'Orders', 104, 90 UNION ALL SELECT 'Retention', 78, 85\n"
+   },
+   "show": {
+    "type": "bullet",
+    "title": "horizontal (default): ranges, targets, thresholds (notify)",
+    "description": "Each measure as a percentage of its plan; the bands are poor (to 60), fair (to 90)\nand good (to 120). `thresholds` color the bar and the value (>= 70 `warning`,\n>= 100 `success`); a step with `notify: true` notifies when a row rises to it.\n",
+    "label_column": "kpi",
+    "value_column": "pct",
+    "target_column": "goal",
+    "ranges": [
+     60,
+     90,
+     120
+    ],
+    "unit": "%",
+    "thresholds": [
+     {
+      "value": 70,
+      "class": "warning"
+     },
+     {
+      "value": 100,
+      "class": "success",
+      "notify": true
+     }
+    ]
+   },
+   "style": {
+    "range:nth-child(1)": {
+     "color": "DiagnosticError"
+    },
+    "range:nth-child(2)": {
+     "color": "DiagnosticWarn"
+    },
+    "range:nth-child(3)": {
+     "color": "DiagnosticOk"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'Q1' AS quarter, 310 AS sales, 300 AS target UNION ALL SELECT 'Q2', 280, 320\nUNION ALL SELECT 'Q3', 350, 330 UNION ALL SELECT 'Q4', 240, 360\n"
+   },
+   "show": {
+    "type": "bullet",
+    "title": "vertical: min, max, format, prefix",
+    "description": "Columns from `min` at the bottom to `max`; the target is ━. `format` and `prefix`\nwrite the values.\n",
+    "label_column": "quarter",
+    "value_column": "sales",
+    "target_column": "target",
+    "ranges": [
+     250,
+     320,
+     400
+    ],
+    "min": 0,
+    "max": 400,
+    "format": "{:,.0f}",
+    "prefix": "$"
+   },
+   "style": {
+    "chart": {
+     "renderer": "vertical"
+    },
+    "target": {
+     "color": "DiagnosticError"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'Revenue' AS kpi, 92 AS pct, 100 AS goal, 85 AS last_month\nUNION ALL SELECT 'Profit', 61, 80, 66 UNION ALL SELECT 'Orders', 104, 90, 104\n"
+   },
+   "show": {
+    "type": "bullet",
+    "title": "delta_reference: a column",
+    "description": "`delta_reference: last_month` writes each row's change from its own last_month after\nits value (`delta.up`, `.down`, `.same`; Plotly indicator delta.reference);\n`delta_mode: absolute` as an amount, not a percentage.\n",
+    "label_column": "kpi",
+    "value_column": "pct",
+    "target_column": "goal",
+    "ranges": [
+     60,
+     90,
+     120
+    ],
+    "unit": "%",
+    "delta_reference": "last_month",
+    "delta_mode": "absolute"
+   }
+  }
+ ]
+}

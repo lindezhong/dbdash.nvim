@@ -65,7 +65,7 @@ S["table cells: classes per column"] = function()
   }, { { "a", 20, 80 }, { "b", 150, 40 }, { "c", 900, 5 }, { "d", vim.NIL, vim.NIL } })
   local show = {
     type = "table",
-    column_list = {
+    columns = helpers.columns({
       "host",
       { column = "errors", thresholds = STEPS },
       {
@@ -73,7 +73,7 @@ S["table cells: classes per column"] = function()
         thresholds = { { value = 50, class = "warning" }, { value = 10, class = "danger" } },
         thresholds_below = true,
       },
-    },
+    }, rs),
   }
   helpers.golden("table/box/thresholds", render.render(rs, show, { width = 60, height = 20 }))
   local levels = T.levels(rs, show, require("dbdash.util.realm").new({}))
@@ -128,9 +128,9 @@ S["config reports invalid thresholds with their line"] = function()
     "query: { sql: SELECT 1 }",
     "show:",
     "  type: table",
-    "  column_list:",
-    "    - column: x",
-    "      thresholds: [{ class: danger }]",
+    "columns:",
+    "  x:",
+    "    thresholds: [{ class: danger }]",
   }, f)
   local _, err = require("dbdash.config").load(f)
   eq(assert(err).message:find("thresholds%[0%]: value must be a number") ~= nil, true)

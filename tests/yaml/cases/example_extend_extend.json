@@ -1,0 +1,37 @@
+{
+ "runtimepath": [
+  "."
+ ],
+ "title": "Extending dbdash",
+ "description": "A driver (`numbers://`: the rows `n = 1..N`) and a chart type (`progress`: a bar per row)\nwritten outside the plugin, in this config's own runtimepath. See `:help dbdash-extend`.\n",
+ "database": {
+  "url": "numbers://",
+  "options": {
+   "step": 7
+  }
+ },
+ "query": {
+  "sql": "{{ args.count }}",
+  "args": [
+   {
+    "name": "count",
+    "type": "int",
+    "default": 8
+   }
+  ]
+ },
+ "show": {
+  "type": "progress",
+  "title": "n x 7 out of 70",
+  "description": "`show.type: progress` (render/charts/progress/), its own `label_column`, `value_column`\nand `max`. lua/helpers.lua, a module of this config's runtimepath, says how many rows\nfit under it: {% lua %}return require(\"helpers\").fit(7, 70){% endlua %}.\n",
+  "label_column": "label",
+  "value_column": "value",
+  "max": 70,
+  "interval": "1h"
+ },
+ "style": {
+  "chart": {
+   "--track": "·"
+  }
+ }
+}

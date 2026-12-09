@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Forms (:help dbdash-chart-form): fields filled in with keys, checked as HTML checks them,
+# written by buttons to the panel's database (edit.table; rows found by edit.key). The
+# "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
+# query reads it and fills its fields.
+# Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
+# the table, <CR> to edit it on the right, or i / o / dd to edit the table itself (at once).
+
+title: "Tasks"
+description: |
+  A form adds tasks (`<CR>` edits a field, `<Space>` toggles, `<C-s>` writes); `<CR>` on a
+  task in the table opens it in the form beside it, to save or delete.
+
+  **Keys**
+
+  - `<Tab>` / `<S-Tab>` move between fields and buttons. `<CR>` (or `i`) on a field opens
+    its value in a float, in Insert mode: type it (`<CR>` a newline), then `<C-s>` keeps it
+    (or `<Esc>` then `<CR>`), `q` drops it. `<Space>` toggles a checkbox or takes the next
+    option.
+  - `<C-s>` (or the Add button) writes the task into the `tasks` table; the Tasks table
+    queries again. `<C-r>` (Clear) empties the form.
+  - On the Tasks table: `<CR>` on a task shows it in "Edit task N" on the right: Save writes
+    its fields, Delete asks first, then deletes it. `i` on a cell, `o` (a new task) and `dd`
+    (delete) write to the table at once.
+  - On the Tasks title line: Clear done (or `gx` anywhere) asks, then deletes the done
+    tasks; Export (or `ge`) exports the rows.
+
+database:
+  url: "sqlite://.form-example.db" # next to this file (a file: the writes stay)
+  options: { create: true }
+
+args:
+  - { name: id, type: int, default: 1, description: "The task the edit form shows." }
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - id: tasks
+    query:
+      sql: |
+        CREATE TABLE IF NOT EXISTS tasks (
+          id INTEGER PRIMARY KEY, task TEXT NOT NULL, kind TEXT, qty INTEGER,
+          price REAL, due TEXT, done INTEGER, note TEXT, room TEXT);
+        INSERT OR IGNORE INTO tasks VALUES
+          (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL, 'office');
+        SELECT id, task, kind, qty, due, done FROM tasks ORDER BY id
+    # edited in place too: e a cell, o a new row, dd deletes; each written at once
+    # (edit.autocommit, the default)
+    edit: { table: tasks, key: id, insert: true, delete: true }
+    show:
+      title: "Tasks"
+      description: |
+        Every task; `<CR>` on one edits it in the form beside it. Or edit it here: `i` a
+        cell, `o` a new task, `dd` deletes; each is written at once, then the table queries
+        again (a failed write: the row marked, `gh` on it tells why).
+      buttons: # on the title line: <CR> on one, or its accesskey
+        - label: Clear done
+          op: exec
+          stmt: "DELETE FROM tasks WHERE done = 1"
+          confirm: true
+          message: "Done tasks cleared."
+          accesskey: gx
+          tabindex: 2
+        - { label: Export, action: export }
+    keys:
+      "table row": { "<CR>": { set: { id: "{{ row.id }}" } } }
+
+  - id: add
+    edit: { table: tasks }
+    show:
+      type: form
+      title: "Add a task"
+      description: "Fields checked as HTML checks them; `<C-s>` adds the task."
+      fields:
+        - name: task
+          label: Task
+          required: true
+          maxlength: 40
+          placeholder: "what to do"
+          datalist: ["Call back", "Review the numbers"] # and what it wrote (<C-x><C-o>)
+        - name: kind
+          type: select
+          options:
+            - { group: Work, options: [work, meeting] }
+            - { group: Home, options: [{ value: home, label: "at home" }] }
+          default: work
+        - name: room # its options follow the kind (a query bound to it)
+          type: select
+          options:
+            query: |
+              WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),
+                ('meeting', 'Room 2'), ('home', 'kitchen'))
+              SELECT room FROM rooms WHERE kind = ? ORDER BY room
+            params: [kind]
+        - { name: qty, type: number, min: 1, step: 1, default: 1, tabindex: 1 }
+        - { name: price, type: number, min: 0, step: 0.01, default: 0, autocomplete: false }
+        - { name: total, type: output, value: "{{ fields.qty * fields.price }}" }
+        - type: fieldset
+          legend: When
+          fields:
+            - { name: due, type: date, min: "2026-01-01" }
+            - { name: done, type: checkbox, unchecked: 0 }
+        - { name: note, type: textarea, minlength: 3, hidden: "{{ fields.kind == 'meeting' }}" }
+        - name: tags
+          type: select
+          multiple: true
+          options: [urgent, later]
+          disabled: true # (shown, not written)
+        - { type: button, label: Add, op: insert, returning: { id: args.id } }
+        - { type: button, label: Clear, op: reset }
+      empty: "null"
+      after: { refresh: [tasks], message: "Added." }
+    style:
+      form: { grid-template-columns: 2 } # its fields in two columns
+
+  - id: edit
+    query:
+      sql: "SELECT id, task, qty, done FROM tasks WHERE id = {{ args.id }}"
+    edit: { table: tasks, key: id }
+    show:
+      type: form
+      title: "Edit task {{ args.id }}"
+      description: "The task the table picked: Save writes it back, Delete asks first."
+      fields:
+        - { name: id, type: hidden }
+        - { name: task, required: true, pattern: "\\S.*", title: "not blank" }
+        - { name: qty, type: range, min: 1, max: 10 }
+        - { name: done, type: checkbox }
+        - { type: button, label: Save, op: update }
+        - { type: button, label: Delete, op: delete, confirm: true }
+        - type: button
+          label: Done
+          op: exec
+          stmt: "UPDATE tasks SET done = 1 WHERE id = ?"
+          params: [id]
+      after: { refresh: [tasks], keep: true }

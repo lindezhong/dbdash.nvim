@@ -1,0 +1,203 @@
+{
+ "title": "Radar",
+ "description": "A radar chart shows a spoke per measure (`label_column`'s rows) and each series as a\npolygon through its values, from 0 at the center to `max` at the spokes' ends. See\n`:help dbdash-chart-radar`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b\nUNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75\nUNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "canvas (default): wide data, max",
+    "description": "A series per `y_columns` entry; `max: 100` is the scale's end on every spoke. The\nrings mark half and the whole of the scale.\n",
+    "label_column": "measure",
+    "y_columns": [
+     "model_a",
+     "model_b"
+    ],
+    "max": 100
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'cpu' AS metric, 'web' AS host, 0.7 AS load UNION ALL SELECT 'memory', 'web', 0.5\nUNION ALL SELECT 'disk', 'web', 0.3 UNION ALL SELECT 'network', 'web', 0.9\nUNION ALL SELECT 'cpu', 'db', 0.4 UNION ALL SELECT 'memory', 'db', 0.8\nUNION ALL SELECT 'disk', 'db', 0.9 UNION ALL SELECT 'network', 'db', 0.2\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "long data, --fill, rings and spokes, canvas",
+    "description": "Long data: `y_column` by `series_column`, a series per host. `series { --fill:\ntrue }` fills the polygons; `ring` and `spoke` are the grid (`display: none` hides\nthem); `chart { canvas: block }` draws with blocks.\n",
+    "label_column": "metric",
+    "y_column": "load",
+    "series_column": "host"
+   },
+   "style": {
+    "chart": {
+     "canvas": "block"
+    },
+    "series": {
+     "--fill": true
+    },
+    "spoke": {
+     "display": "none"
+    },
+    "label": {
+     "color": "DbDashText"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b\nUNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75\nUNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "chart { canvas: quadrant }",
+    "description": "The same radar on the quadrant canvas.\n",
+    "label_column": "measure",
+    "y_columns": [
+     "model_a",
+     "model_b"
+    ],
+    "max": 100
+   },
+   "style": {
+    "chart": {
+     "canvas": "quadrant"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b\nUNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75\nUNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "chart { canvas: halfblock }",
+    "description": "The same radar on the halfblock canvas.\n",
+    "label_column": "measure",
+    "y_columns": [
+     "model_a",
+     "model_b"
+    ],
+    "max": 100
+   },
+   "style": {
+    "chart": {
+     "canvas": "halfblock"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b\nUNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75\nUNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "chart { canvas: ascii }",
+    "description": "The same radar on the ascii canvas.\n",
+    "label_column": "measure",
+    "y_columns": [
+     "model_a",
+     "model_b"
+    ],
+    "max": 100
+   },
+   "style": {
+    "chart": {
+     "canvas": "ascii"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'speed (km/h)' AS m, 210 AS car UNION ALL SELECT 'range (km)', 520\nUNION ALL SELECT 'price (k$)', 42 UNION ALL SELECT 'seats', 5 UNION ALL SELECT 'rating', 4.2\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "axes_range: a range per spoke",
+    "description": "Measures of different units each get their range (ECharts `indicator`): `axes_range`\nentries by label, `{ label, min, max }`; the others go from 0 to `max` (or,\n`max_column`, each spoke's end from its row).\n",
+    "label_column": "m",
+    "y_columns": [
+     "car"
+    ],
+    "max": 5,
+    "axes_range": [
+     {
+      "label": "speed (km/h)",
+      "min": 100,
+      "max": 250
+     },
+     {
+      "label": "range (km)",
+      "max": 800
+     },
+     {
+      "label": "price (k$)",
+      "min": 20,
+      "max": 80
+     },
+     {
+      "label": "seats",
+      "min": 2,
+      "max": 9
+     }
+    ]
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'cpu' AS m, 3.2 AS used, 8 AS capacity UNION ALL SELECT 'memory', 24, 32\nUNION ALL SELECT 'disk', 410, 1000 UNION ALL SELECT 'net', 0.6, 1\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "max_column: each spoke's end from its row",
+    "description": "`max_column` takes each spoke's end from its row (each resource's capacity), so\neach spoke shows its use as a share of it.\n",
+    "label_column": "m",
+    "y_columns": [
+     "used"
+    ],
+    "max_column": "capacity"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'speed' AS measure, 80 AS model_a, 60 AS model_b\nUNION ALL SELECT 'power', 70, 90 UNION ALL SELECT 'range', 50, 75\nUNION ALL SELECT 'comfort', 90, 40 UNION ALL SELECT 'price', 60, 85\n"
+   },
+   "show": {
+    "type": "radar",
+    "title": "--grid-shape: circle, --rings, point, ring { --fill }",
+    "description": "`--grid-shape: circle` draws round rings (ECharts shape) and `--rings: 4` four of\nthem (splitNumber); `ring { --fill: true }` fills every other band (splitArea);\n`point { display: block }` marks each polygon's vertices.\n",
+    "label_column": "measure",
+    "y_columns": [
+     "model_a",
+     "model_b"
+    ],
+    "max": 100
+   },
+   "style": {
+    "chart": {
+     "--grid-shape": "circle",
+     "--rings": 4
+    },
+    "ring": {
+     "--fill": true
+    },
+    "point": {
+     "display": "block",
+     "content": "◆"
+    }
+   }
+  }
+ ]
+}

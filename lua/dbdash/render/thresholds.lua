@@ -1,4 +1,4 @@
--- Thresholds on values: show.thresholds of a value (stat, gauge, ...), column_list[].thresholds
+-- Thresholds on values: show.thresholds of a value (stat, gauge, ...), a column's thresholds
 -- of table columns, show.row_thresholds of table rows; what a chart type's thresholds reach
 -- is its `levels`. A list of { value, class, notify? } steps; a
 -- value at or above a step's value (at or below with thresholds_below) reaches it, and the

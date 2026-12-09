@@ -19,13 +19,13 @@
     "url": "luastream://"
    },
    "query": {
-    "sql": "-- One reading per second for a minute, as JSON lines.\nfor i = 1, 60 do\n  print(vim.json.encode({ at = os.date(\"%H:%M:%S\"), load = 40 + math.random(0, 30) }))\n  dbdash.sleep(1000)\nend\n",
-    "transform": "-- Each item is one line; keep the last 30 readings in store to draw them.\nstore.points = store.points or {}\ntable.insert(store.points, vim.json.decode(rs))\nwhile #store.points > 30 do table.remove(store.points, 1) end\nreturn store.points\n"
+    "sql": "-- One reading per second for a minute, each emitted as a result of one row.\nfor i = 1, 60 do\n  dbdash.emit({\n    columns = { { name = \"at\", type = \"time\" }, { name = \"load\", type = \"integer\" } },\n    rows = { { os.date(\"%H:%M:%S\"), 40 + math.random(0, 30) } },\n  })\n  dbdash.sleep(1000)\nend\n",
+    "transform": "-- Keep the last 30 readings in store to draw them.\nstore.points = store.points or {}\ntable.insert(store.points, rs.rows[1])\nwhile #store.points > 30 do table.remove(store.points, 1) end\nreturn { columns = rs.columns, rows = store.points }\n"
    },
    "show": {
     "type": "line",
-    "title": "print(): one reading per second",
-    "description": "One JSON row printed per second; the panel shows new data at most once per\n`interval`.\n",
+    "title": "dbdash.emit(): one reading per second",
+    "description": "One row emitted per second; the panel shows new data at most once per `interval`.\n",
     "x_column": "at",
     "y_column": "load",
     "interval": "2s"
@@ -40,13 +40,13 @@
     }
    },
    "query": {
-    "sql": "-- Count the lines of a file in cwd, written as items separated by \";\".\nlocal n = 0\nfor _ in io.lines(\"events.schema.yaml\") do n = n + 1 end\nio.write(\"lines=\" .. n .. \";\")\nio.write(\"dir=\" .. dbdash.cwd .. \";\")\n-- dbdash.emit: one item as it is, no cutting (the last item: the code ends).\ndbdash.emit({ { key = \"done\", value = os.date(\"%H:%M:%S\") } })\n",
-    "transform": "store.rows = store.rows or {}\nif type(rs) == \"string\" then\n  local k, v = rs:match(\"^(%w+)=(.*)$\")\n  table.insert(store.rows, { key = k, value = v })\nelse\n  vim.list_extend(store.rows, rs) -- the emitted table\nend\nreturn { columns = { \"key\", \"value\" }, rows = vim.tbl_map(function(r)\n  return { r.key, r.value }\nend, store.rows) }\n"
+    "sql": "-- Count the lines of a file in cwd, written as items separated by \";\".\nlocal n = 0\nfor _ in io.lines(\"events.schema.yaml\") do n = n + 1 end\nio.write(\"lines=\" .. n .. \";\")\nio.write(\"dir=\" .. dbdash.cwd .. \";\")\n-- dbdash.emit: one result, no cutting (the last item: the code ends).\ndbdash.emit({\n  columns = { { name = \"key\", type = \"string\" }, { name = \"value\", type = \"string\" } },\n  rows = { { \"done\", os.date(\"%H:%M:%S\") } },\n})\n",
+    "transform": "store.rows = store.rows or {}\nif rs:index(\"raw\") then -- written text: \"key=value\"\n  table.insert(store.rows, { rs:get(1, \"raw\"):match(\"^(%w+)=(.*)$\") })\nelse\n  vim.list_extend(store.rows, rs.rows) -- the emitted result\nend\nreturn {\n  columns = { { name = \"key\", type = \"string\" }, { name = \"value\", type = \"string\" } },\n  rows = store.rows,\n}\n"
    },
    "show": {
     "type": "table",
     "title": "io.write() with a delimiter, dbdash.emit(), cwd",
-    "description": "`io.write()` with `delimiter: \";\"`, `dbdash.emit()` for a value as it is, and `cwd`\nfor `dbdash.cwd()`.\n",
+    "description": "`io.write()` with `delimiter: \";\"`, `dbdash.emit()` for a result as it is, and `cwd`\nfor `dbdash.cwd()`.\n",
     "interval": "1s"
    }
   },
@@ -68,7 +68,7 @@
      }
     ],
     "sql": "-- A temperature every 2 seconds, in Celsius.\nfor i = 1, 600 do\n  print(vim.json.encode({ celsius = 15 + math.random(0, 100) / 10 }))\n  dbdash.sleep(2000)\nend\n",
-    "transform": "local c = vim.json.decode(rs).celsius\nlocal value = args.unit == \"F\" and c * 9 / 5 + 32 or c\nif meta.run.kind == \"callback\" then\n  return { { value = value } }                  -- for the caller below\nend\n-- the same item again, in the other unit\nlocal other = args.unit == \"F\" and \"C\" or \"F\"\nlocal again = dbdash.run({ unit = other }).rows[1][1]\nreturn { columns = { \"reading\", \"other unit\" },\n         rows = { { (\"%.1f °%s\"):format(value, args.unit),\n                    (\"%.1f °%s\"):format(again, other) } } }\n"
+    "transform": "-- a printed line: its text is rs:get(1, \"raw\")\nlocal c = vim.json.decode(rs:get(1, \"raw\")).celsius\nlocal value = args.unit == \"F\" and c * 9 / 5 + 32 or c\nif meta.run.kind == \"callback\" then               -- for the caller below\n  return { columns = { { name = \"value\", type = \"number\" } }, rows = { { value } } }\nend\n-- the same item again, in the other unit\nlocal other = args.unit == \"F\" and \"C\" or \"F\"\nlocal again = dbdash.run({ unit = other }).rows[1][1]\nreturn {\n  columns = { { name = \"reading\", type = \"string\" },\n              { name = \"other unit\", type = \"string\" } },\n  rows = { { (\"%.1f °%s\"):format(value, args.unit), (\"%.1f °%s\"):format(again, other) } },\n}\n"
    },
    "show": {
     "type": "table",

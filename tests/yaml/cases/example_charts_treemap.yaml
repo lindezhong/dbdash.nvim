@@ -1,0 +1,120 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Treemap: every option, one panel each (press K on a panel). After ECharts' and Plotly's
+# treemap: shares of a whole as rectangles as large as their values, grouped one level.
+# Try: <CR> on a box shows its group alone, <BS> backs up, gh shows its path and value.
+
+title: "Treemap"
+description: |
+  A treemap shows each row as a rectangle as large as its value (`value_column`), named
+  by `label_column`, laid out near square (the squarified algorithm). With `group_column`
+  the groups' rectangles come first, their rows inside. See `:help dbdash-chart-treemap`.
+
+  **Keys**
+
+  - `<CR>` on a box shows the group it is in alone (one level under the root at a time);
+    `<BS>` goes back up.
+  - `gh` on a box: its path and value; `gy` copies the value.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380
+        UNION ALL SELECT 'items', 210 UNION ALL SELECT 'audit', 160
+        UNION ALL SELECT 'users', 120 UNION ALL SELECT 'sessions', 90
+        UNION ALL SELECT 'refunds', 40 UNION ALL SELECT 'tags', 25
+    show:
+      type: treemap
+      title: "squarified (default): a rectangle per row"
+      description: |
+        Each row is a series (the palette's colors); its name and value are written on its
+        first line when they fit (`value { display: none }` hides them).
+      label_column: tbl
+      value_column: mb
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb, 'sales' AS schema UNION ALL SELECT 'events', 380, 'logs'
+        UNION ALL SELECT 'items', 210, 'sales' UNION ALL SELECT 'audit', 160, 'logs'
+        UNION ALL SELECT 'users', 120, 'core' UNION ALL SELECT 'sessions', 90, 'core'
+        UNION ALL SELECT 'refunds', 40, 'sales' UNION ALL SELECT 'tags', 25, 'core'
+    show:
+      type: treemap
+      title: "group_column, format, colors"
+      description: |
+        The groups' rectangles first, their rows inside, a group's in one color
+        (`series:nth-child(N)`, the legend names them). `format` writes the values;
+        `value { text-overflow: ellipsis }` writes a name cut when it does not fit.
+      label_column: tbl
+      value_column: mb
+      group_column: schema
+      format: "{:,} MB"
+    style:
+      "series:nth-child(1)": { color: "#5470c6" }
+      "series:nth-child(2)": { color: "#91cc75" }
+      "series:nth-child(3)": { color: "#fac858" }
+      value: { text-overflow: ellipsis }
+  - query:
+      sql: |
+        SELECT 'home/ann/photos' AS path, 400 AS mb UNION ALL SELECT 'home/ann/docs', 120
+        UNION ALL SELECT 'home/bob/music', 300 UNION ALL SELECT 'home/bob/code', 90
+        UNION ALL SELECT 'var/log', 150 UNION ALL SELECT 'var/cache', 60
+        UNION ALL SELECT 'etc', 8
+    show:
+      type: treemap
+      title: "path_column: a tree; group-label, --tiling, min_visible"
+      description: |
+        `path_column` makes a tree of any depth (split by `separator`, as a flame graph's;
+        or id_column and parent_column); each node's children are inside it,
+        `group-label { display: block }` writes a branch's name over them (ECharts
+        `upperLabel`). `chart { --tiling: binary }` lays them out by halves (d3's tilings:
+        squarify, binary, slice, dice, slice-dice); `min_visible: 10` leaves `etc` blank;
+        `max_depth` would stop at a level.
+      path_column: path
+      separator: /
+      value_column: mb
+      unit: MB
+      min_visible: 10
+    style:
+      group-label: { display: block }
+      chart: { --tiling: binary }
+  - query:
+      sql: |
+        SELECT 'all' AS id, '' AS parent, 1000 AS budget UNION ALL SELECT 'eng', 'all', 600
+        UNION ALL SELECT 'ops', 'all', 250 UNION ALL SELECT 'web', 'eng', 300
+        UNION ALL SELECT 'data', 'eng', 200
+    show:
+      type: treemap
+      title: "id_column, branch_values: total; --color-scheme"
+      description: |
+        `branch_values: total` reads a branch's row as its whole (Plotly `branchvalues`):
+        eng's 600 holds web and data, the rest its own. `chart { --color-scheme }` colors
+        each rectangle by its value, as a heat map's.
+      id_column: id
+      parent_column: parent
+      value_column: budget
+      branch_values: total
+      max_depth: 2
+    style:
+      chart: { --color-scheme: viridis }
+  - query:
+      sql: |
+        SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380
+        UNION ALL SELECT 'users', 120 UNION ALL SELECT 'tags', 25
+    show:
+      type: treemap
+      title: "sort: asc"
+      description: |
+        `sort: asc` lays the smallest out first (ECharts treemap sort; `none` keeps the rows'
+        order).
+      label_column: tbl
+      value_column: mb
+      sort: asc

@@ -1026,8 +1026,12 @@ function M.set_panel_args(d, p, values)
 end
 
 ---Sort panel `p`'s rows by `column` (a table's header): ascending, then descending, then as
----its config has them.
+---its config has them. Only a sortable column sorts (columns.<name>.sortable).
 function M.sort(d, p, column)
+  local def = require("dbdash.columns").def(p.cfg.columns, column)
+  if not (def and def.sortable) then
+    return M.warn(("column %s does not sort (columns.%s.sortable: true)"):format(column, column))
+  end
   local cur = p.style.sort
   local order = "asc" ---@type string?
   if type(cur) == "table" and cur.column == column then

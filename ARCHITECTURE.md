@@ -575,9 +575,10 @@ lua://, luastream:// emit        the code's result, checked (db/lua_result.lua) 
      type writes it (db/resultset.lua VALUES); anything else an error ──────────┘
   ─► Panel.state.result ─► commit ─► the chart's content (its type's parts) and its renderer:
      each reads the columns the show names, by name: x_column, y_columns, series_column (long
-     data), label_column, value_column, category_column, color_column, size_column,
-     column_list, ... (render/charts/lib/common.lua: C.col; a missing one is a render error
-     with the columns there are; C.num reads numbers, NULL and text that is none are left out)
+     data), label_column, value_column, category_column, color_column, size_column, ...
+     (render/charts/lib/common.lua: C.col; a missing one is a render error with the columns
+     there are; C.num reads numbers, NULL and text that is none are left out); a table's and
+     a text's, the panel's columns (columns.shown: show.columns, show.column_state)
 ```
 
 A panel's `columns` (`columns/init.lua`) are what its result's columns are to it, one model
@@ -829,10 +830,12 @@ border's title too) with their hit regions, so the status goes after them. Press
 is the global `press` (`view/form.press`): a form's fields when the panel is a form's,
 else none.
 
-A table's pages and filters are arguments: `paging` and `filters` name them (`args.page`,
-`args.status`), its keys set them and the panel queries again, its query's template reads
-them; `paging.count`, a query of the same arguments, runs when the others change (not on
-a page turn).
+A table's pages and filters are arguments: `paging` and its columns' `filter` name them
+(`args.page`, `args.status`), its keys set them and the panel queries again, its query's
+template reads them; `paging.count`, a query of the same arguments, runs when the others
+change (not on a page turn). What of a panel's columns depends on its arguments (a
+`hidden` template, a filter set) is `Panel:column_state()`, given to its show
+(`show.column_state`) at each commit.
 
 A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
 cells changed, rows added and deleted; its show gets them (`show.edits`), so its content

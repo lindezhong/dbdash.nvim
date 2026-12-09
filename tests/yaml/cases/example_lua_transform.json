@@ -1,4 +1,5 @@
 {
+ "title": "query.transform",
  "description": "`query.transform`: Lua that reshapes any database's result before it is shown. Runs\nLua, so it asks for trust first. See `:help dbdash-transform`.\n",
  "database": {
   "url": "sqlite:///:memory:"
@@ -13,24 +14,19 @@
    }
   ],
   "sql": "WITH RECURSIVE d(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM d WHERE i < 10)\nSELECT date('now', '-' || (10 - i) || ' days') AS day, abs(random() % 50000) AS cents\nFROM d\n",
-  "transform": "local out, total = {}, 0\nfor _, r in ipairs(rs.rows) do\n  local amount = r[2] / 100 * args.rate\n  total = total + amount\n  out[#out + 1] = { day = r[1]:sub(6), amount = amount, total = total }\nend\nreturn { columns = { \"day\", \"amount\", \"total\" }, rows = out }\n"
+  "transform": "local out, total = {}, 0\nfor _, r in ipairs(rs.rows) do\n  local amount = r[2] / 100 * args.rate\n  total = total + amount\n  out[#out + 1] = { r[1]:sub(6), amount, total }\nend\n-- a new column needs its type; the values are checked against it\nreturn {\n  columns = {\n    { name = \"day\", type = \"string\" },\n    { name = \"amount\", type = \"number\" },\n    { name = \"total\", type = \"number\" },\n  },\n  rows = out,\n}\n"
+ },
+ "columns": {
+  "amount": {
+   "label": "Amount"
+  },
+  "total": {
+   "label": "Running total"
+  }
  },
  "show": {
   "type": "table",
   "title": "Sales in dollars (transformed)",
-  "description": "The SQL returns cents; the transform turns them into dollars and adds a column. `rs`\nis the result as plain data, the return value is rows.\n",
-  "column_list": [
-   {
-    "column": "day"
-   },
-   {
-    "column": "amount",
-    "alias": "Amount"
-   },
-   {
-    "column": "total",
-    "alias": "Running total"
-   }
-  ]
+  "description": "The SQL returns cents; the transform turns them into dollars and adds a column. `rs`\nis the result, and the return value is a result too.\n"
  }
 }

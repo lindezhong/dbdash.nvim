@@ -1,6 +1,6 @@
 {
  "title": "MongoDB",
- "description": "MongoDB: aggregation pipelines, commands and the current operations. Needs\n`make it-up` (port 17017). See `:help dbdash-databases`.\n",
+ "description": "MongoDB: aggregation pipelines, commands and the current operations. Needs\n`make it-up` (port 17017). See `:help dbdash-databases`.\n\n**Keys**\n\n- The last panel writes: `i` on a value changes it, `o` adds a row, `dd` deletes one; each\n  is written at once and the panel queries again. An emptied table gets its first row\n  again.\n",
  "database": {
   "url": "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/admin?authSource=admin&readPreference=nearest"
  },
@@ -50,7 +50,7 @@
   {
    "query": {
     "sql": "{\"operation\": \"command\", \"command\": {\"serverStatus\": 1}}\n",
-    "transform": "-- rs.columns are the names, rs.rows[1] the one reply document.\nlocal s = rs.rows[1]\nlocal get = function(name)\n  for i, c in ipairs(rs.columns) do if c == name then return s[i] end end\nend\nlocal conn = get(\"connections\")\nreturn { { version = get(\"version\"), uptime_s = get(\"uptime\"),\n           connections = type(conn) == \"table\" and conn.current or conn } }\n"
+    "transform": "-- rs.rows[1] is the one reply document; rs:get(1, name) its field\nlocal conn = rs:get(1, \"connections\")\nreturn {\n  columns = { rs.columns[rs:index(\"version\")], rs.columns[rs:index(\"uptime\")],\n              { name = \"connections\", type = \"integer\" } },\n  rows = { { rs:get(1, \"version\"), rs:get(1, \"uptime\"),\n             type(conn) == \"table\" and conn.current or conn } },\n}\n"
    },
    "show": {
     "type": "table",
@@ -68,6 +68,26 @@
     "title": "$currentOp (what runs now)",
     "description": "`$currentOp` lists what the server is running now (this query included).\n",
     "interval": "10s"
+   }
+  },
+  {
+   "database": {
+    "url": "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/dbdash_demo?authSource=admin&readPreference=nearest"
+   },
+   "query": {
+    "sql": "{% lua %}\n  -- one note when the collection is empty (Lua: the config asks for trust)\n  local one = dbdash.exec('{\"collection\": \"notes\", \"operation\": \"find\", \"limit\": 1}')\n  if not one or #one.rows == 0 then -- (no documents: no columns, no result set)\n    dbdash.insert(\"notes\", { id = 1, body = \"first note\" })\n  end\n{% endlua %}\n{\"collection\": \"notes\", \"operation\": \"find\", \"projection\": {\"_id\": 0}, \"sort\": {\"id\": 1}}\n"
+   },
+   "edit": {
+    "table": "notes",
+    "key": "id",
+    "insert": true,
+    "delete": true
+   },
+   "show": {
+    "type": "table",
+    "title": "Writing (edit: i, o, dd, written at once)",
+    "description": "The `notes` collection of `dbdash_demo`, edited in place: `i` a field, `o` a new\ndocument, `dd` deletes; each is written at once (`insertOne`, `updateOne` with\n`$set`, `deleteOne`, found by `id` and the values read) in a transaction, then the\npanel queries again.\n",
+    "interval": "1h"
    }
   }
  ]

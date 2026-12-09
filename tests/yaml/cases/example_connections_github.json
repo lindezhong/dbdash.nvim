@@ -1,4 +1,5 @@
 {
+ "title": "GitHub API over HTTP",
  "description": "An HTTPS API as a data source: a GET of the GitHub releases of a repository, the JSON\nlist of objects shown as rows. Needs network. See `:help dbdash-http`.\n",
  "database": {
   "url": "https://api.github.com"
@@ -18,29 +19,22 @@
   ],
   "autoescape": true,
   "sql": "curl /repos/{{ args.repo }}/releases -G \\\n  -d per_page={{ args.count }} \\\n  -H 'Accept: application/vnd.github+json'\n",
-  "transform": "local out = {}\nfor _, r in ipairs(rs) do\n  local downloads = 0\n  for _, a in ipairs(r.assets or {}) do\n    downloads = downloads + (a.download_count or 0)\n  end\n  out[#out + 1] = {\n    release = r.tag_name,\n    published = (r.published_at or \"\"):sub(1, 10),\n    downloads = downloads,\n    prerelease = r.prerelease,\n  }\nend\nreturn { columns = { \"release\", \"published\", \"downloads\", \"prerelease\" }, rows = out }\n"
+  "transform": "local out = {}\nfor _, r in ipairs(rs:get(1, \"body\")) do -- the decoded JSON: a list of releases\n  local downloads = 0\n  for _, a in ipairs(r.assets or {}) do\n    downloads = downloads + (a.download_count or 0)\n  end\n  local published = type(r.published_at) == \"string\" and r.published_at:sub(1, 10)\n  out[#out + 1] = { r.tag_name, published or dbdash.null, downloads, r.prerelease }\nend\nreturn {\n  columns = {\n    { name = \"release\", type = \"string\" },\n    { name = \"published\", type = \"date\" },\n    { name = \"downloads\", type = \"integer\" },\n    { name = \"prerelease\", type = \"boolean\" },\n  },\n  rows = out,\n}\n"
+ },
+ "columns": {
+  "downloads": {
+   "label": "Downloads",
+   "sortable": true
+  },
+  "prerelease": {
+   "label": "Pre"
+  }
  },
  "show": {
   "args_show": true,
   "type": "table",
   "title": "GitHub releases",
-  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: a JSON list of\nobjects needs no transform; `column_list` picks and renames the fields. Change the\nrepository with `a`.\n",
-  "interval": "10m",
-  "column_list": [
-   {
-    "column": "release"
-   },
-   {
-    "column": "published"
-   },
-   {
-    "column": "downloads",
-    "alias": "Downloads"
-   },
-   {
-    "column": "prerelease",
-    "alias": "Pre"
-   }
-  ]
+  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform\npicks each release's fields, `columns` renames them (`s` on Downloads sorts).\nChange the repository with `a`.\n",
+  "interval": "10m"
  }
 }

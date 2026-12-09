@@ -5,11 +5,19 @@
 # redis-cli; replies become rows (INFO as section / key / value, HGETALL as field / value,
 # lists and sets one value per row, ...). For your own server: redis://[user]:pass@host:6379/0,
 # rediss:// for TLS.
+# The last panel writes a hash: HSET and HDEL, the values more arguments of the command.
+# Try: the last panel: i, o, dd write at once.
 
 title: "Redis"
 description: |
   Redis: one command per panel, replies turned into rows. Needs `make it-up` (port
   16379; 16380 with TLS). See `:help dbdash-databases`.
+
+  **Keys**
+
+  - The last panel writes: `i` on a value changes it, `o` adds a row, `dd` deletes one; each
+    is written at once and the panel queries again. An emptied table gets its first row
+    again.
 
 database:
   url: "redis://:dbdash_pw@127.0.0.1:16379/0"
@@ -35,9 +43,12 @@ panels:
         local keep = { used_memory = true, used_memory_peak = true, used_memory_rss = true }
         local out = {}
         for _, r in ipairs(rs.rows) do
-          if keep[r[2]] then out[#out + 1] = { metric = r[2], bytes = tonumber(r[3]) } end
+          if keep[r[2]] then out[#out + 1] = { r[2], tonumber(r[3]) } end
         end
-        return out
+        return {
+          columns = { { name = "metric", type = "string" }, { name = "bytes", type = "integer" } },
+          rows = out,
+        }
     show:
       type: bar
       title: "Memory (INFO memory)"
@@ -66,3 +77,23 @@ panels:
       description: |
         `CONFIG GET maxmemory*` over TLS (`rediss://`, port 16380).
       interval: 1m
+
+  - query:
+      sql: |
+        {% lua %}
+          -- one field when the hash is empty (Lua: the config asks for trust)
+          if (dbdash.exec("EXISTS dbdash_demo").rows[1] or {})[1] == 0 then
+            dbdash.exec("HSET dbdash_demo", { "greeting", "hello" })
+          end
+        {% endlua %}
+        HGETALL dbdash_demo
+    # a table named as a key is that hash (columns field and value); "*" would be the string keys
+    edit: { table: dbdash_demo, key: field, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing a hash (edit: i, o, dd, written at once)"
+      description: |
+        The hash `dbdash_demo`, edited in place: `i` a value, `o` a new field, `dd` deletes;
+        each is written at once (a script checks the value read, then writes), then the
+        panel queries again.
+      interval: 1h

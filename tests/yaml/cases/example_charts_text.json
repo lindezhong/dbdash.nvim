@@ -1,6 +1,6 @@
 {
  "title": "Text",
- "description": "A text chart shows the result without a table: each row is its cells joined by\n`separator`; newlines in a cell start new lines and long lines wrap. Good for\nlogs, messages and `lua://` output. See `:help dbdash-charts`.\n",
+ "description": "A text chart shows the result without a table: each row is its cells joined by\n`separator`; newlines in a cell start new lines and long lines wrap. Good for\nlogs, messages and `lua://` output. See `:help dbdash-charts`.\n\n**Keys**\n\n- On the \"level_column: auto\" panel: `]e` / `[e` move the cursor to the next / previous\n  error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a\n  message says which; lines under it are left out); `gd` turns the collapsing of repeated\n  lines off and on.\n",
  "database": {
   "url": "sqlite3:///:memory:"
  },
@@ -15,17 +15,19 @@
  "panels": [
   {
    "query": {
-    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12)\nSELECT strftime('%H:%M:%S', 'now', '-' || (12 - i) || ' minutes') AS at,\n       CASE WHEN i % 5 = 0 THEN 'ERROR' WHEN i % 3 = 0 THEN 'WARN ' ELSE 'INFO ' END AS level,\n       'request ' || i || ' served in ' || (i * 37 % 200) || ' ms' AS message\nFROM n\n"
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12)\nSELECT strftime('%H:%M:%S', 'now', '-' || (12 - i) || ' minutes') AS at,\n       CASE WHEN i % 5 = 0 THEN 'ERROR' WHEN i % 3 = 0 THEN 'WARN ' ELSE 'INFO ' END AS level,\n       'request ' || i || ' served in ' || (i * 37 % 200) || ' ms' AS message,\n       i AS n\nFROM n\n"
+   },
+   "columns": {
+    "level": {},
+    "at": {},
+    "n": {
+     "hidden": true
+    }
    },
    "show": {
     "type": "text",
-    "title": "separator, column_list",
-    "description": "`column_list` picks and orders the columns, `separator` joins them (default a space).\n",
-    "column_list": [
-     "at",
-     "level",
-     "message"
-    ],
+    "title": "separator, columns",
+    "description": "`columns` orders the columns (those it does not name follow, in the result's order;\n`hidden: true` leaves one out), `separator` joins them (default a space).\n",
     "separator": " │ "
    }
   },
@@ -121,6 +123,43 @@
     "cell.null": {
      "content": "(none)"
     }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT '2026-11-29 09:00:01 INFO server started' AS line\nUNION ALL SELECT '2026-11-29 09:00:05 WARN retry 1 of 3'\nUNION ALL SELECT '2026-11-29 09:00:06 WARN retry 2 of 3'\nUNION ALL SELECT '2026-11-29 09:00:07 WARN retry 3 of 3'\nUNION ALL SELECT '2026-11-29 09:00:08 ERROR gave up'\nUNION ALL SELECT '{\"event\":\"shutdown\",\"code\":1,\"tags\":[\"db\",\"net\"]}'\n"
+   },
+   "show": {
+    "type": "text",
+    "title": "level_column: auto, dedup: numbers, pretty_json",
+    "description": "`level_column: auto` finds each line's level word (Grafana's), its class colors it\n(`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses\nthe repeated retries, the count after them (×3). `pretty_json` indents a JSON line.\n`min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump\nbetween the errors, `gd` turns dedup off and on.\n",
+    "level_column": "auto",
+    "dedup": "numbers",
+    "min_level": "debug",
+    "pretty_json": true
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT '# Release 2.4' AS line\nUNION ALL SELECT ''\nUNION ALL SELECT 'The **query cache** is now *on* by default; see [the docs](https://example.org).'\nUNION ALL SELECT ''\nUNION ALL SELECT '- `max_rows` defaults to 5000'\nUNION ALL SELECT '- panels refresh on their own'\n"
+   },
+   "show": {
+    "type": "text",
+    "title": "mode: markdown",
+    "description": "`mode: markdown` highlights the rows as one markdown text with Neovim's treesitter\n(its highlights query), leaving out what it conceals: `**`, a link's address, a\ncode block's fences (Grafana's text panel, markdown mode).\n",
+    "mode": "markdown"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'local function greet(name)' AS line\nUNION ALL SELECT '  return \"hello, \" .. name -- a comment'\nUNION ALL SELECT 'end'\n"
+   },
+   "show": {
+    "type": "text",
+    "title": "mode: code, code_language",
+    "description": "`mode: code` highlights the rows as `code_language` (here lua) by its treesitter\nparser; without the parser they show as they are.\n",
+    "mode": "code",
+    "code_language": "lua"
    }
   }
  ]

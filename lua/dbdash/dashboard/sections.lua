@@ -7,7 +7,7 @@
 local M = {}
 
 ---Is a template's text true?
-local function truthy(s)
+function M.truthy(s)
   s = vim.trim(s)
   return s ~= "" and s ~= "false" and s ~= "False" and s ~= "0" and s ~= "none" and s ~= "None"
 end
@@ -22,7 +22,7 @@ local function is_hidden(d, v, specs, values)
     d.events:emit("dashboard:warning", d, "hidden: " .. (err and err.message or "?"))
     return false
   end
-  return truthy(out)
+  return M.truthy(out)
 end
 
 ---Evaluate what is hidden and closed: the elements' [open] and [hidden], each panel's

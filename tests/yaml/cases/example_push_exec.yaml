@@ -5,7 +5,8 @@
 #   interpreter  runs the script, given as its last argument (default ["sh", "-c"], on
 #                Windows ["cmd.exe", "/d", "/s", "/c"]; ["bash", "-c"], ["python3", "-c"]
 #                ...). Here Neovim runs it (modules/run.lua) so the example works everywhere.
-#   capture      stdout (default), stderr or both; each item knows its `stream`
+#   capture      stdout (default), stderr or both
+# Each item is a result of one row: raw (the line) and stream ("stdout" or "stderr").
 #   delimiter    what separates items (default a newline)
 #   ok_codes     exit codes that end normally (default [0]); others end with an error
 #   cwd          the working directory (default: this file's directory)
@@ -44,11 +45,13 @@ panels:
         end
       transform: |
         store.lines = store.lines or {}
-        table.insert(store.lines, 1, { at = os.date("%H:%M:%S"), stream = stream, line = rs })
+        table.insert(store.lines, 1, { os.date("%H:%M:%S"), rs:get(1, "stream"), rs:get(1, "raw") })
         while #store.lines > 10 do table.remove(store.lines) end
-        return { columns = { "at", "stream", "line" }, rows = vim.tbl_map(function(l)
-          return { l.at, l.stream, l.line }
-        end, store.lines) }
+        return {
+          columns = { { name = "at", type = "time" }, { name = "stream", type = "string" },
+                      { name = "line", type = "string" } },
+          rows = store.lines,
+        }
     show:
       type: table
       title: "stdout and stderr of a script"
@@ -76,9 +79,12 @@ panels:
       transform: |
         -- Each item is "key=value": collect them into rows.
         store.rows = store.rows or {}
-        local k, v = rs:match("^(%w+)=(.*)$")
+        local k, v = rs:get(1, "raw"):match("^(%w+)=(.*)$")
         table.insert(store.rows, { k, v })
-        return { columns = { "key", "value" }, rows = store.rows }
+        return {
+          columns = { { name = "key", type = "string" }, { name = "value", type = "string" } },
+          rows = store.rows,
+        }
     show:
       type: table
       title: "env, stdin, cwd, delimiter, ok_codes"

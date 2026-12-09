@@ -29,7 +29,7 @@
    },
    "query": {
     "sql": "-- Log lines (stdout) and warnings (stderr) for 30 seconds.\nfor i = 1, 30 do\n  if i % 7 == 0 then\n    io.stderr:write((\"disk %d%% full\\n\"):format(80 + i % 20))\n  else\n    io.write((\"job %d done in %d ms\\n\"):format(i, math.random(5, 90)))\n  end\n  io.stdout:flush()\n  vim.uv.sleep(1000)\nend\n",
-    "transform": "store.lines = store.lines or {}\ntable.insert(store.lines, 1, { at = os.date(\"%H:%M:%S\"), stream = stream, line = rs })\nwhile #store.lines > 10 do table.remove(store.lines) end\nreturn { columns = { \"at\", \"stream\", \"line\" }, rows = vim.tbl_map(function(l)\n  return { l.at, l.stream, l.line }\nend, store.lines) }\n"
+    "transform": "store.lines = store.lines or {}\ntable.insert(store.lines, 1, { os.date(\"%H:%M:%S\"), rs:get(1, \"stream\"), rs:get(1, \"raw\") })\nwhile #store.lines > 10 do table.remove(store.lines) end\nreturn {\n  columns = { { name = \"at\", type = \"time\" }, { name = \"stream\", type = \"string\" },\n              { name = \"line\", type = \"string\" } },\n  rows = store.lines,\n}\n"
    },
    "show": {
     "type": "table",
@@ -62,7 +62,7 @@
    },
    "query": {
     "sql": "-- Items separated by \"|\": the environment, stdin and the directory; exit code 2.\nio.write(\"env=\" .. os.getenv(\"GREETING\") .. \"|\")\nio.write(\"stdin=\" .. io.read(\"*a\") .. \"|\")\nio.write(\"cwd=\" .. vim.fn.fnamemodify(vim.uv.cwd(), \":t\") .. \"|\")\nos.exit(2)\n",
-    "transform": "-- Each item is \"key=value\": collect them into rows.\nstore.rows = store.rows or {}\nlocal k, v = rs:match(\"^(%w+)=(.*)$\")\ntable.insert(store.rows, { k, v })\nreturn { columns = { \"key\", \"value\" }, rows = store.rows }\n"
+    "transform": "-- Each item is \"key=value\": collect them into rows.\nstore.rows = store.rows or {}\nlocal k, v = rs:get(1, \"raw\"):match(\"^(%w+)=(.*)$\")\ntable.insert(store.rows, { k, v })\nreturn {\n  columns = { { name = \"key\", type = \"string\" }, { name = \"value\", type = \"string\" } },\n  rows = store.rows,\n}\n"
    },
    "show": {
     "type": "table",

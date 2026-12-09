@@ -146,7 +146,15 @@ function M.build(chart, rs, show)
     return nil
   end
   local parts = t.parts
-  local key = vim.json.encode(parts.key(show))
+  -- the show fields it depends on, unset ones null (a list of many unset fields is no
+  -- sparse array the encoder refuses)
+  local fields = parts.key(show)
+  for i = 1, table.maxn(fields) do
+    if fields[i] == nil then
+      fields[i] = vim.NIL
+    end
+  end
+  local key = vim.json.encode(fields)
   local built = chart.content
   if built and built.rs == rs and built.key == key and built.type == show.type then
     M.stats.skipped = M.stats.skipped + 1

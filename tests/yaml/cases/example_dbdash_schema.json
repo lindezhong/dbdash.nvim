@@ -2,7 +2,7 @@
  "$schema": "http://json-schema.org/draft-07/schema#",
  "$id": "dbdash.schema.yaml",
  "title": "dbdash.nvim dashboard",
- "description": "One dashboard: either a single chart (database / query / show) or several panels (panels). Top-level bare fields (interval, args, style) are dashboard-wide; the top-level database, query and show are the panels' defaults (without panels: the only panel). All appearance is in style sheets (style, panels[].style). See :help dbdash-config.",
+ "description": "One dashboard: a grid of panels (panels), or one panel written at the top level (database / query / show), drawn the same way. Top-level bare fields (interval, args, style) are dashboard-wide; the top-level database, query and show are the panels' defaults (without panels: the only panel). All appearance is in style sheets (style, panels[].style). See :help dbdash-config.",
  "type": "object",
  "if": {
   "required": [
@@ -11,6 +11,8 @@
  },
  "then": {
   "properties": {
+   "edit": false,
+   "columns": false,
    "query": {
     "properties": {
      "sql": false,
@@ -24,7 +26,6 @@
      "title": false,
      "subtitle": false,
      "description": false,
-     "column_list": false,
      "x_label": false,
      "y_label": false
     },
@@ -48,6 +49,17 @@
    "$ref": "#/definitions/query",
    "description": "The single chart's query; with panels, defaults of every panel's query (timeout, max_rows, autoescape)."
   },
+  "edit": {
+   "$ref": "#/definitions/edit",
+   "description": "How the single chart's changes are written."
+  },
+  "columns": {
+   "type": "object",
+   "description": "The panel's columns (:help dbdash-columns): a column's name, its definition; in order. The result's other columns are shown and cannot change.",
+   "additionalProperties": {
+    "$ref": "#/definitions/column"
+   }
+  },
   "show": {
    "$ref": "#/definitions/show",
    "description": "The single chart's show; with panels, defaults of every panel's show (interval, args_show, refresh_hidden, axes, ...), merged key by key."
@@ -56,9 +68,16 @@
    "$ref": "#/definitions/duration",
    "description": "A refresh of every panel at once: when it elapses every panel gets a new period and its own count starts again from there (:help dbdash-interval). Also the last default of show.interval (after the top-level show.interval). At least 1s."
   },
+  "runtimepath": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "Directories as Neovim runtimepath entries for this config only (:help dbdash-extend), relative to the config file (~ too); dir/* is every directory in dir with a lua/. Their modules, drivers and chart types come before Neovim's own; another config has none of them. Starting the config asks about their files once (again when one changes)."
+  },
   "title": {
    "type": "string",
-   "description": "The dashboard's title: on the header line above the charts, in notifications and :DbDashStatus, and meta.dashboard_title."
+   "description": "The dashboard's title: on the header line above the charts, in :DbDashStatus and the panel picker, and meta.dashboard_title."
   },
   "description": {
    "type": "string",
@@ -72,20 +91,509 @@
    }
   },
   "style": {
-   "$ref": "#/definitions/style",
+   "$ref": "#/definitions/style_link",
    "description": "The dashboard's style sheet (author origin): above setup({ style }), below a panel's own style. The grid is dashboard { grid-template-columns, ... }; see :help dbdash-css."
+  },
+  "keys": {
+   "$ref": "#/definitions/keys_link",
+   "description": "The dashboard's key sheet: above setup({ keys }), below a panel's own keys; see :help dbdash-keys."
+  },
+  "templates": {
+   "type": "object",
+   "description": "Panels (or groups) other entries make with use: \"#name\" (or \"file.yaml#name\" from another file); { slot: name, default } in one is the value with: gives.",
+   "additionalProperties": {
+    "type": "object"
+   }
   },
   "panels": {
    "type": "array",
    "minItems": 1,
    "description": "Charts in a CSS grid (style dashboard { grid-template-* }, panel { grid-* }).",
    "items": {
-    "$ref": "#/definitions/panel"
+    "$ref": "#/definitions/entry"
    }
   }
  },
  "additionalProperties": false,
  "definitions": {
+  "entry": {
+   "description": "A panel, a group, one made from a template, an embed.",
+   "oneOf": [
+    {
+     "$ref": "#/definitions/panel"
+    },
+    {
+     "$ref": "#/definitions/group"
+    },
+    {
+     "$ref": "#/definitions/use"
+    },
+    {
+     "$ref": "#/definitions/embed"
+    }
+   ]
+  },
+  "use": {
+   "type": "object",
+   "required": [
+    "use"
+   ],
+   "description": "An entry made from a template; its other fields over it.",
+   "properties": {
+    "use": {
+     "type": "string",
+     "pattern": "#",
+     "description": "A template: \"file.yaml#name\" or \"#name\" (this file)."
+    },
+    "with": {
+     "type": "object",
+     "description": "The template's slots: name -> value."
+    }
+   }
+  },
+  "embed": {
+   "type": "object",
+   "required": [
+    "embed"
+   ],
+   "additionalProperties": false,
+   "description": "A group of another dashboard's panels.",
+   "properties": {
+    "embed": {
+     "type": "string",
+     "description": "Its config file (relative to this one)."
+    },
+    "group": {
+     "type": "string",
+     "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+     "description": "The group's id (default: the file's name)."
+    },
+    "title": {
+     "type": "string",
+     "description": "Default: its title."
+    },
+    "collapsed": {
+     "type": "boolean"
+    },
+    "hidden": {
+     "type": [
+      "string",
+      "boolean"
+     ]
+    },
+    "style": {
+     "$ref": "#/definitions/style_link"
+    },
+    "keys": {
+     "$ref": "#/definitions/keys_link"
+    }
+   }
+  },
+  "style_link": {
+   "description": "A style sheet, a file of one, or a list merged in order.",
+   "oneOf": [
+    {
+     "$ref": "#/definitions/style"
+    },
+    {
+     "type": "string"
+    },
+    {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "$ref": "#/definitions/style"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "keys_link": {
+   "description": "A key sheet, a file of one, or a list merged in order.",
+   "oneOf": [
+    {
+     "$ref": "#/definitions/keys"
+    },
+    {
+     "type": "string"
+    },
+    {
+     "type": "array",
+     "items": {
+      "oneOf": [
+       {
+        "$ref": "#/definitions/keys"
+       },
+       {
+        "type": "string"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "group": {
+   "type": "object",
+   "description": "Panels under a title line that opens and closes.",
+   "required": [
+    "group",
+    "panels"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "group": {
+     "type": "string",
+     "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
+     "description": "Its id (the section element's #id)."
+    },
+    "title": {
+     "type": "string",
+     "description": "Its title (default: its id): a template over the arguments."
+    },
+    "collapsed": {
+     "type": "boolean",
+     "description": "Closed at first."
+    },
+    "hidden": {
+     "type": [
+      "string",
+      "boolean"
+     ],
+     "description": "A template over args: true hides it (no queries)."
+    },
+    "style": {
+     "$ref": "#/definitions/style_link"
+    },
+    "keys": {
+     "$ref": "#/definitions/keys_link"
+    },
+    "panels": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "$ref": "#/definitions/entry"
+     }
+    }
+   }
+  },
+  "button": {
+   "type": "object",
+   "description": "A button (a form's, a title line's) and what it does.",
+   "additionalProperties": false,
+   "properties": {
+    "label": {
+     "type": "string"
+    },
+    "tabindex": {
+     "type": "integer",
+     "description": "Its place in <Tab>'s order (positive ones first)."
+    },
+    "op": {
+     "enum": [
+      "insert",
+      "update",
+      "delete",
+      "exec",
+      "reset"
+     ],
+     "description": "What a button does (edit.table, edit.key)."
+    },
+    "stmt": {
+     "type": "string",
+     "description": "exec: a statement."
+    },
+    "params": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "exec: the fields bound to its placeholders."
+    },
+    "confirm": {
+     "type": "boolean",
+     "description": "Asked first: a dialog shows what it runs (the statement; with edit.handler its code and the changes it gets)."
+    },
+    "message": {
+     "type": "string",
+     "description": "The status after it."
+    },
+    "returning": {
+     "type": "object",
+     "description": "Returned columns to arguments: { id: args.id }.",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "set": {
+     "type": "object",
+     "description": "A link: arguments to set."
+    },
+    "open": {
+     "type": "string",
+     "description": "A link: a dashboard to open."
+    },
+    "args": {
+     "type": "object",
+     "description": "A link's arguments of open."
+    },
+    "url": {
+     "type": "string",
+     "description": "A link: a URL to open."
+    },
+    "action": {
+     "enum": [
+      "refresh",
+      "export",
+      "describe",
+      "show_sql",
+      "modify",
+      "show_args",
+      "reset"
+     ],
+     "description": "A global action the button runs."
+    },
+    "accesskey": {
+     "type": "string",
+     "description": "A key that presses it."
+    }
+   }
+  },
+  "form_query": {
+   "type": "object",
+   "required": [
+    "query"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "query": {
+     "type": "string",
+     "description": "Rows: a value, a label."
+    },
+    "params": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "The fields bound to its placeholders."
+    }
+   }
+  },
+  "form_item": {
+   "type": "object",
+   "description": "A form's field, output, fieldset or button.",
+   "properties": {
+    "type": {
+     "enum": [
+      "text",
+      "textarea",
+      "password",
+      "number",
+      "range",
+      "date",
+      "time",
+      "datetime-local",
+      "email",
+      "url",
+      "select",
+      "checkbox",
+      "radio",
+      "hidden",
+      "output",
+      "fieldset",
+      "button"
+     ],
+     "default": "text"
+    },
+    "name": {
+     "type": "string",
+     "description": "Its column; user[name], items[0][qty], tags[] nest."
+    },
+    "label": {
+     "type": "string"
+    },
+    "default": {
+     "description": "Its value at first."
+    },
+    "placeholder": {
+     "type": "string"
+    },
+    "readonly": {
+     "type": "boolean"
+    },
+    "tabindex": {
+     "type": "integer",
+     "description": "Its place in <Tab>'s order (positive ones first)."
+    },
+    "disabled": {
+     "type": "boolean",
+     "description": "Not written."
+    },
+    "required": {
+     "type": "boolean"
+    },
+    "min": {
+     "description": "A number, date or time at least."
+    },
+    "max": {
+     "description": "A number, date or time at most."
+    },
+    "step": {
+     "type": "number"
+    },
+    "minlength": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "maxlength": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pattern": {
+     "type": "string",
+     "description": "An ECMAScript regex of the whole value."
+    },
+    "title": {
+     "type": "string",
+     "description": "The pattern's message."
+    },
+    "hidden": {
+     "type": "string",
+     "description": "A template over fields: true hides it."
+    },
+    "multiple": {
+     "type": "boolean",
+     "description": "A select of several."
+    },
+    "unchecked": {
+     "description": "What an unchecked checkbox writes."
+    },
+    "options": {
+     "description": "A select's or radio's: values, { value, label }, { group, options }; or { query, params } (its rows: value, label).",
+     "oneOf": [
+      {
+       "type": "array"
+      },
+      {
+       "$ref": "#/definitions/form_query"
+      }
+     ]
+    },
+    "datalist": {
+     "description": "Values a field suggests: as options.",
+     "oneOf": [
+      {
+       "type": "array"
+      },
+      {
+       "$ref": "#/definitions/form_query"
+      }
+     ]
+    },
+    "autocomplete": {
+     "type": "boolean",
+     "description": "Values written before are suggested (default true)."
+    },
+    "value": {
+     "type": "string",
+     "description": "An output's: a template over fields."
+    },
+    "legend": {
+     "type": "string",
+     "description": "A fieldset's."
+    },
+    "fields": {
+     "type": "array",
+     "description": "A fieldset's items.",
+     "items": {
+      "$ref": "#/definitions/form_item"
+     }
+    },
+    "op": {
+     "enum": [
+      "insert",
+      "update",
+      "delete",
+      "exec",
+      "reset"
+     ],
+     "description": "What a button does (edit.table, edit.key)."
+    },
+    "stmt": {
+     "type": "string",
+     "description": "exec: a statement."
+    },
+    "params": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     },
+     "description": "exec: the fields bound to its placeholders."
+    },
+    "confirm": {
+     "type": "boolean",
+     "description": "Asked first: a dialog shows what it runs (the statement; with edit.handler its code and the changes it gets)."
+    },
+    "message": {
+     "type": "string",
+     "description": "The status after it."
+    },
+    "returning": {
+     "type": "object",
+     "description": "Returned columns to arguments: { id: args.id }.",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "set": {
+     "type": "object",
+     "description": "A link: arguments to set."
+    },
+    "open": {
+     "type": "string",
+     "description": "A link: a dashboard to open."
+    },
+    "args": {
+     "type": "object",
+     "description": "A link's arguments of open."
+    },
+    "url": {
+     "type": "string",
+     "description": "A link: a URL to open."
+    },
+    "action": {
+     "enum": [
+      "refresh",
+      "export",
+      "describe",
+      "show_sql",
+      "modify",
+      "show_args",
+      "reset"
+     ],
+     "description": "A global action the button runs."
+    },
+    "accesskey": {
+     "type": "string",
+     "description": "A key that presses it."
+    }
+   },
+   "additionalProperties": false
+  },
+  "span_op": {
+   "enum": [
+    "=",
+    "!=",
+    "=~",
+    "!~"
+   ],
+   "default": "=",
+   "description": "Equal, not equal, matching an ECMAScript regex, or not."
+  },
   "duration": {
    "description": "Seconds as a number, or a string with a unit: \"500ms\", \"30s\", \"5m\", \"1h\".",
    "oneOf": [
@@ -521,6 +1029,27 @@
      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$",
      "description": "Name of the panel for its local arguments on the command line (<id>.name=value); default its number (1, 2, ...)."
     },
+    "hidden": {
+     "type": [
+      "string",
+      "boolean"
+     ],
+     "description": "A template over args: true hides it (no queries)."
+    },
+    "repeat": {
+     "type": "string",
+     "description": "An argument: a copy of the panel per value (a list's items), each seeing its value as args.<name>, ids <id>_1, <id>_2, ..."
+    },
+    "tabindex": {
+     "type": "integer",
+     "default": 0,
+     "description": "The panel's place in the <Tab> order: above 0 first, by the value; 0 as the dashboard has them; negative: left out."
+    },
+    "accesskey": {
+     "type": "string",
+     "minLength": 1,
+     "description": "A key that puts the cursor on this panel (one panel's only); it is mapped before the key sheets."
+    },
     "database": {
      "$ref": "#/definitions/database",
      "description": "This panel's database; default the top-level database (replaced as a whole). A panel needs one of the two."
@@ -532,8 +1061,22 @@
      "$ref": "#/definitions/show"
     },
     "style": {
-     "$ref": "#/definitions/style",
+     "$ref": "#/definitions/style_link",
      "description": "This panel's style sheet (inline origin): its rules match only in this panel and win over the dashboard's (e.g. panel { grid-column: \"span 2\" }, chart { renderer: vertical })."
+    },
+    "keys": {
+     "$ref": "#/definitions/keys_link",
+     "description": "This panel's key sheet: its rules match only in this panel and win over the dashboard's."
+    },
+    "edit": {
+     "$ref": "#/definitions/edit"
+    },
+    "columns": {
+     "type": "object",
+     "description": "The panel's columns (:help dbdash-columns): a column's name, its definition; in order. The result's other columns are shown and cannot change.",
+     "additionalProperties": {
+      "$ref": "#/definitions/column"
+     }
     }
    }
   },
@@ -554,6 +1097,71 @@
       "label": {
        "type": "string",
        "description": "The legend label; series.<label> in style sheets."
+      },
+      "mark": {
+       "enum": [
+        "bar",
+        "line",
+        "area",
+        "point"
+       ],
+       "default": "bar",
+       "description": "combo: drawn as bars, a line, an area (a line filled down to zero, behind the bars) or points."
+      },
+      "stack_group": {
+       "type": "string",
+       "description": "area, line (stacked): the stack it is in, stacked on the others of it only (ECharts stack, Grafana stacking group)."
+      },
+      "scale": {
+       "enum": [
+        "linear",
+        "log"
+       ],
+       "default": "linear",
+       "description": "splom: the dimension's axis (Plotly axis.type)."
+      },
+      "order": {
+       "enum": [
+        "data",
+        "asc",
+        "desc"
+       ],
+       "default": "data",
+       "description": "parcats: its categories' order (categoryorder)."
+      },
+      "categories": {
+       "type": "array",
+       "items": {
+        "type": [
+         "string",
+         "number"
+        ]
+       },
+       "description": "parcats: these categories first, in this order (Plotly categoryarray)."
+      },
+      "transform": {
+       "enum": [
+        "negative"
+       ],
+       "description": "line, area: negative draws the series below zero (Grafana negative-Y, e.g. sent against received); its labels and legend keep its values."
+      },
+      "axis": {
+       "type": "string",
+       "pattern": "^y([2-9]|[1-9][0-9])?$",
+       "default": "y",
+       "description": "combo: on the left axis (y) or a right one (y2, y3, ...: axes.y2_axis, axes.y3_axis, ...; outwards in their order)."
+      },
+      "error_column": {
+       "type": "string",
+       "description": "line, bar: an error bar of ± this column's value at each point."
+      },
+      "error_low_column": {
+       "type": "string",
+       "description": "line, bar: how far an error bar goes below the value."
+      },
+      "error_high_column": {
+       "type": "string",
+       "description": "line, bar: how far it goes above."
       }
      }
     }
@@ -584,6 +1192,7 @@
    "type": "object",
    "properties": {
     "type": {
+     "description": "The chart type (:help dbdash-charts).",
      "enum": [
       "table",
       "line",
@@ -596,20 +1205,54 @@
       "pie",
       "scatter",
       "stat",
-      "text"
+      "gauge",
+      "bargauge",
+      "timeline",
+      "calendar",
+      "candlestick",
+      "waterfall",
+      "funnel",
+      "gantt",
+      "combo",
+      "bullet",
+      "status",
+      "treemap",
+      "radar",
+      "violin",
+      "flame",
+      "sunburst",
+      "tree",
+      "traces",
+      "contour",
+      "splom",
+      "parcats",
+      "chord",
+      "parallel",
+      "sankey",
+      "graph",
+      "text",
+      "form"
      ],
      "default": "table"
     },
     "title": {
-     "type": "string"
+     "type": "string",
+     "description": "The panel's title, on its title line with its ⓘ and its status: a template over the panel's arguments (\"Orders of {{ args.region }}\"), drawn again when they change. Without one: \"Panel N\" when the dashboard has several panels, no title when it has one."
     },
     "subtitle": {
      "type": "string",
      "description": "A muted line under the title (Chart.js subtitle)."
     },
+    "buttons": {
+     "type": "array",
+     "description": "Buttons on the title line (dbdash-buttons).",
+     "items": {
+      "$ref": "#/definitions/button"
+     }
+    },
     "description": {
      "type": "string",
-     "description": "This chart's description: a template (args, meta, as its query sees them; it cannot assign arguments) whose result is Markdown, shown by K / :DbDashDescribe; ⓘ after the panel's title (in a one-chart dashboard: in the header) says there is one. With panels, it belongs in each panel."
+     "description": "This chart's description: a template (args, meta, as its query sees them; it cannot assign arguments) whose result is Markdown, shown by K / :DbDashDescribe; ⓘ after the panel's title says there is one. With panels, it belongs in each panel."
     },
     "interval": {
      "$ref": "#/definitions/duration",
@@ -618,7 +1261,7 @@
     "refresh_hidden": {
      "type": "boolean",
      "default": false,
-     "description": "Keep refreshing this chart while the dashboard is not visible (paused, see dashboard.pause_hidden in setup): thresholds and errors still notify."
+     "description": "Keep querying this chart's database while the dashboard is not visible (paused, see dashboard.pause_hidden in setup; :help dbdash-pause): its results are recorded (history, meta.prev) and thresholds and errors notify, but the dashboard is not redrawn while hidden; the latest result is shown when it is visible again. Not for sources that send data: they always keep receiving and processing while hidden, and are not redrawn either until the dashboard is visible again."
     },
     "args_show": {
      "description": "Show argument values above this chart: true for the arguments its query reads (and its own query.args; not those with show: false), or a list of names.",
@@ -637,28 +1280,42 @@
     },
     "axes": {
      "type": "object",
+     "description": "The axes' titles, ranges, scales, ticks and numbers.",
      "properties": {
       "x_axis": {
        "$ref": "#/definitions/axis"
       },
       "y_axis": {
        "$ref": "#/definitions/axis"
+      },
+      "y2_axis": {
+       "$ref": "#/definitions/axis",
+       "description": "combo: the right axis, of the series with axis: y2."
+      }
+     },
+     "patternProperties": {
+      "^y([3-9]|[1-9][0-9])_axis$": {
+       "$ref": "#/definitions/axis",
+       "description": "combo: the further right axes (y3_axis, ...), of the series with that axis."
       }
      }
     },
     "stacked": {
-     "description": "area: stack the series (true), or stack them to 100% (percent); bar: segments on top of each other (true).",
+     "description": "pie (a stacked rose): false overlays the series' rings; area: stack the series (true), stack them to 100% (percent), or centered on zero (stream; ECharts themeRiver); bar: segments on top of each other (true), each bar to 100% (percent); combo: its bars on top of each other (true).",
      "oneOf": [
       {
        "type": "boolean"
       },
       {
-       "const": "percent"
+       "enum": [
+        "percent",
+        "stream"
+       ]
       }
      ]
     },
     "sort": {
-     "description": "table: order the rows (DataTables order): a column name, or { column, order: asc | desc }; NULLs last. bar, pie: asc or desc by value.",
+     "description": "table: order the rows (DataTables order): a column name, or { column, order: asc | desc }; NULLs last. bar, pie, bargauge: asc or desc by value; funnel, treemap, sunburst: desc (default), asc or none (the rows' order).",
      "oneOf": [
       {
        "type": "string"
@@ -682,23 +1339,130 @@
     "top": {
      "type": "integer",
      "minimum": 1,
-     "description": "bar: keep the first N bars (after sort); pie: the first N slices and one for the rest."
+     "description": "bar, bargauge: keep the first N bars (after sort); pie: the first N slices and one for the rest."
     },
     "other_label": {
      "type": "string",
      "description": "pie: the slice of what top leaves out (default \"Other\"; styled as series.other)."
     },
     "cumulative": {
-     "type": "boolean",
-     "description": "histogram: add the bins up."
+     "oneOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "enum": [
+        "increasing",
+        "decreasing"
+       ]
+      }
+     ],
+     "description": "histogram: add the bins up (true, increasing), or from the right (decreasing; Plotly cumulative.direction)."
+    },
+    "histfunc": {
+     "enum": [
+      "count",
+      "sum",
+      "avg",
+      "min",
+      "max"
+     ],
+     "default": "count",
+     "description": "histogram: a bin's height: the count of its values, or the sum, avg, min or max of y_column over its rows (Plotly histfunc); heatmap, contour with bins: a cell's, of value_column (default its sum, else the count)."
     },
     "normalize": {
      "enum": [
       "count",
       "percent",
-      "density"
+      "probability",
+      "density",
+      "probability_density"
      ],
-     "description": "histogram: counts, shares of all values, or density."
+     "description": "histogram: counts, shares of all values (percent, probability), per unit of the value (density), or both (Plotly histnorm); heatmap, contour with bins: the cells' (density: per unit of their area)."
+    },
+    "levels": {
+     "description": "contour: about N levels at nice values, or { start, end, step } (Plotly ncontours, contours.start / end / size).",
+     "oneOf": [
+      {
+       "type": "integer",
+       "minimum": 1
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "properties": {
+        "start": {
+         "type": "number"
+        },
+        "end": {
+         "type": "number"
+        },
+        "step": {
+         "type": "number",
+         "exclusiveMinimum": 0
+        }
+       }
+      }
+     ]
+    },
+    "constraint": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "value"
+     ],
+     "description": "contour: one boundary, the values that meet it filled (Plotly contours.type constraint): =, <, > a value, [] inside or ][ outside [a, b].",
+     "properties": {
+      "op": {
+       "enum": [
+        "=",
+        "<",
+        ">",
+        "[]",
+        "]["
+       ],
+       "default": "="
+      },
+      "value": {
+       "oneOf": [
+        {
+         "type": "number"
+        },
+        {
+         "type": "array",
+         "items": {
+          "type": "number"
+         },
+         "minItems": 2,
+         "maxItems": 2
+        }
+       ]
+      }
+     }
+    },
+    "connect_gaps": {
+     "type": "boolean",
+     "default": false,
+     "description": "contour: a missing cell from its neighbours (Plotly)."
+    },
+    "points": {
+     "enum": [
+      "outliers",
+      "suspected",
+      "all",
+      "none"
+     ],
+     "default": "outliers",
+     "description": "boxplot: outliers, those past 3 IQR marked (suspected), every value (all), or none and whiskers to the extremes (Plotly boxpoints)."
+    },
+    "quartile_method": {
+     "enum": [
+      "linear",
+      "exclusive",
+      "inclusive"
+     ],
+     "default": "linear",
+     "description": "boxplot: quartiles interpolated, or the medians of the halves without or with the median (Plotly quartilemethod)."
     },
     "whiskers": {
      "description": "boxplot: whiskers at 1.5 IQR (iqr, default), the extremes (minmax), or two percentiles ([5, 95]).",
@@ -723,11 +1487,23 @@
     },
     "scale_min": {
      "type": "number",
-     "description": "heatmap: the value at the low end of the colors (default the smallest value)."
+     "description": "heatmap, calendar: the value at the low end of the colors (default the smallest value)."
     },
     "scale_max": {
      "type": "number",
-     "description": "heatmap: the value at the high end of the colors (default the largest value)."
+     "description": "heatmap, calendar: the value at the high end of the colors (default the largest value)."
+    },
+    "scale_mid": {
+     "type": "number",
+     "description": "heatmap, calendar, bar: the middle of the colors, the range made even around it (Plotly zmid)."
+    },
+    "filter_min": {
+     "type": "number",
+     "description": "heatmap: cells below it left blank (Grafana)."
+    },
+    "filter_max": {
+     "type": "number",
+     "description": "heatmap: cells above it left blank (Grafana)."
     },
     "trend_line": {
      "const": "linear",
@@ -743,18 +1519,93 @@
      },
      "description": "bubble: smallest and largest radius, in canvas pixels."
     },
-    "span_gaps": {
-     "type": "boolean",
-     "default": true,
-     "description": "line, area: false: a NULL breaks the line (Chart.js spanGaps)."
+    "fill_between": {
+     "type": "array",
+     "description": "line, area: fill between two series (Grafana fillBelowTo), in the first one's color: [a, b], or several pairs [[a, b], ...]; series labels or columns.",
+     "items": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+         "type": "string"
+        }
+       }
+      ]
+     }
+    },
+    "sampling": {
+     "enum": [
+      "lttb",
+      "max",
+      "min",
+      "average"
+     ],
+     "description": "line, area: more points than the plot has pixel columns are sampled to about one a column (ECharts sampling): lttb (the shape's points), max, min or average of each bucket."
+    },
+    "nulls": {
+     "enum": [
+      "connect",
+      "gap",
+      "zero"
+     ],
+     "default": "connect",
+     "description": "line, area, bar: what a NULL value is: left out, the line going on (connect), a break in the line (gap; Chart.js spanGaps: false), or 0 (zero; a bar of 0). Grafana's null values."
     },
     "separator": {
      "type": "string",
-     "description": "text: between the cells of a row (default \" \")."
+     "description": "text: between the cells of a row (default \" \"); flame, sunburst, treemap: between the steps of path_column (default \";\")."
     },
     "reverse": {
      "type": "boolean",
      "description": "text: the last row first (newest on top)."
+    },
+    "level_column": {
+     "type": "string",
+     "description": "text: a column of log levels, or auto (the first level word in the line, Grafana's): the line's class (line.error, ...)."
+    },
+    "dedup": {
+     "enum": [
+      "exact",
+      "numbers",
+      "signature",
+      false
+     ],
+     "description": "text: consecutive repeated lines (exactly, numbers aside, or only their shape) in one, ×N (Grafana's dedup); false: none. gd turns it off and on (view state)."
+    },
+    "min_level": {
+     "enum": [
+      "trace",
+      "debug",
+      "info",
+      "warning",
+      "error",
+      "critical"
+     ],
+     "description": "text: the lines of a lower level (level_column) left out; gl steps it: info, warning, error, all (view state)."
+    },
+    "pretty_json": {
+     "type": "boolean",
+     "default": false,
+     "description": "text: a line that is JSON indented, its keys in order."
+    },
+    "mode": {
+     "enum": [
+      "plain",
+      "markdown",
+      "code"
+     ],
+     "default": "plain",
+     "description": "text: the rows as one text highlighted by treesitter, markdown or code_language (Grafana's text panel modes)."
+    },
+    "code_language": {
+     "type": "string",
+     "default": "plaintext",
+     "description": "text, mode code: the treesitter language."
     },
     "highlight": {
      "type": "array",
@@ -792,26 +1643,388 @@
      }
     },
     "x_label": {
-     "type": "string"
+     "type": "string",
+     "description": "The x axis' title (axes.x_axis.title)."
     },
     "y_label": {
-     "type": "string"
+     "type": "string",
+     "description": "The y axis' title (axes.y_axis.title)."
     },
     "x_column": {
-     "type": "string"
+     "type": "string",
+     "description": "The x values or categories (line, bar, scatter, ...)."
     },
     "y_column": {
-     "type": "string"
+     "type": "string",
+     "description": "The y values: one series (line, bar, scatter, ...)."
+    },
+    "open_column": {
+     "type": "string",
+     "description": "candlestick: the price at the start of each period."
+    },
+    "high_column": {
+     "type": "string",
+     "description": "candlestick: the highest price."
+    },
+    "low_column": {
+     "type": "string",
+     "description": "candlestick: the lowest price."
+    },
+    "close_column": {
+     "type": "string",
+     "description": "candlestick: the price at the end of each period."
+    },
+    "percent": {
+     "enum": [
+      "first",
+      "previous",
+      "total"
+     ],
+     "default": "first",
+     "description": "funnel: each stage's percentage of the first stage, of the one before it, or of all of them (Plotly's textinfo percent)."
+    },
+    "side": {
+     "enum": [
+      "both",
+      "positive",
+      "negative"
+     ],
+     "default": "both",
+     "description": "violin: both halves, or only the right / upper (positive) or the left / lower one (Plotly side)."
+    },
+    "split_column": {
+     "type": "string",
+     "description": "violin (vertical): its first two values each get a half of every violin (Plotly split violins)."
+    },
+    "bandwidth": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "description": "violin: the kernel density's bandwidth, in the values' units (default Silverman's rule of thumb)."
+    },
+    "scale_mode": {
+     "enum": [
+      "width",
+      "count"
+     ],
+     "default": "width",
+     "description": "violin: every violin as wide at its peak, or by how many values it has (Plotly scalemode)."
+    },
+    "span_mode": {
+     "enum": [
+      "hard",
+      "soft"
+     ],
+     "default": "hard",
+     "description": "violin: from its smallest to its largest value, or two bandwidths further (Plotly spanmode)."
+    },
+    "source_column": {
+     "type": "string",
+     "description": "sankey, graph: each row's link's source node (value_column its weight, else 1; a pair's rows add up)."
+    },
+    "path_column": {
+     "type": "string",
+     "description": "flame, sunburst, treemap: each row's path from the root (folded stacks: main;query;parse), its steps split by separator."
+    },
+    "id_column": {
+     "type": "string",
+     "description": "flame, sunburst, treemap: each row's id, with parent_column (an adjacency list) instead of path_column."
+    },
+    "parent_column": {
+     "type": "string",
+     "description": "flame, sunburst, treemap, tree: the id of each row's parent; empty for a root; traces: each span's parent span."
+    },
+    "branch_values": {
+     "enum": [
+      "remainder",
+      "total"
+     ],
+     "default": "remainder",
+     "description": "flame, sunburst, treemap: a branch's row value is its own, its children's added (remainder), or its whole (total; Plotly branchvalues)."
+    },
+    "max_depth": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "treemap: the deepest level laid out (deeper: whole); sunburst: the rings drawn; flame: the levels drawn under the root; tree: the levels shown, deeper ones collapsed."
+    },
+    "size_by_value": {
+     "type": "boolean",
+     "default": false,
+     "description": "tree (canvas renderers): each node a circle by its value's share of the root's (ECharts symbolSize)."
+    },
+    "min_visible": {
+     "type": "number",
+     "description": "treemap: a node of a smaller value is left blank (ECharts visibleMin)."
+    },
+    "group_column": {
+     "type": "string",
+     "description": "treemap: the group of each row: the groups' rectangles first, their rows inside (one level); graph: a node's group (of the first row it is the source of), a series each."
+    },
+    "from_column": {
+     "type": "string",
+     "description": "bar: where each bar starts (one series): a bar from it to the value, a range; as lollipops a dumbbell (a dot at each end)."
+    },
+    "target_column": {
+     "type": "string",
+     "description": "bullet: the target of each row (its ┃); sankey, graph: each row's link's target node."
+    },
+    "ranges": {
+     "type": "array",
+     "items": {
+      "type": "number"
+     },
+     "description": "bullet: the upper ends of the qualitative bands behind the bars (e.g. [60, 90, 120]: poor, fair, good)."
+    },
+    "progress_column": {
+     "type": "string",
+     "description": "gantt: the share of each task done, 0 to 1 (Highcharts completed)."
+    },
+    "status_column": {
+     "type": "string",
+     "description": "gantt: a class on each task (task.<status>; done and crit are styled by default, Mermaid's tags); traces: a span's status (error, ERROR or 2: span.error)."
+    },
+    "start_column": {
+     "type": "string",
+     "description": "gantt, traces: when a task or span starts (a time)."
+    },
+    "end_column": {
+     "type": "string",
+     "description": "gantt: when it ends; traces: a span's end, instead of duration_column (a time, not before its start)."
+    },
+    "span_id_column": {
+     "type": "string",
+     "description": "traces: each span's id."
+    },
+    "name_column": {
+     "type": "string",
+     "description": "traces: a span's operation."
+    },
+    "service_column": {
+     "type": "string",
+     "description": "traces: a span's service (the series: its color)."
+    },
+    "duration_column": {
+     "type": "string",
+     "description": "traces: a span's duration, in milliseconds."
+    },
+    "trace_column": {
+     "type": "string",
+     "description": "traces: a span's trace (each under a header)."
+    },
+    "kind_column": {
+     "type": "string",
+     "description": "traces: a span's kind."
+    },
+    "events_column": {
+     "type": "string",
+     "description": "traces: a JSON array of a span's events' times (◆)."
+    },
+    "tags_column": {
+     "type": "string",
+     "description": "traces: a JSON object of a span's tags (filter.tags)."
+    },
+    "filter": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "traces: the spans that match (span.match; Grafana spanFilters).",
+     "properties": {
+      "service": {
+       "type": "string"
+      },
+      "service_op": {
+       "$ref": "#/definitions/span_op"
+      },
+      "span": {
+       "type": "string",
+       "description": "A span's name."
+      },
+      "span_op": {
+       "$ref": "#/definitions/span_op"
+      },
+      "min_duration": {
+       "type": "number",
+       "description": "Milliseconds."
+      },
+      "max_duration": {
+       "type": "number",
+       "description": "Milliseconds."
+      },
+      "tags": {
+       "type": "array",
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "key"
+        ],
+        "properties": {
+         "key": {
+          "type": "string"
+         },
+         "op": {
+          "$ref": "#/definitions/span_op"
+         },
+         "value": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    },
+    "sort_paths": {
+     "enum": [
+      "forward",
+      "backward"
+     ],
+     "default": "forward",
+     "description": "parcats: the paths in a category by their categories from the first dimension on, or from the last (Plotly sortpaths)."
+    },
+    "matches_only": {
+     "type": "boolean",
+     "default": false,
+     "description": "traces: only the spans that match filter."
+    },
+    "critical_path_only": {
+     "type": "boolean",
+     "default": false,
+     "description": "traces: only the spans on the critical path."
+    },
+    "measure_column": {
+     "type": "string",
+     "description": "waterfall: `total` in it makes a row the total so far (a bar from base), `absolute` sets the total to y_column (Plotly's); other values (relative) change the total by y_column."
+    },
+    "base": {
+     "type": "number",
+     "default": 0,
+     "description": "waterfall: where the total starts (Plotly base)."
+    },
+    "text_info": {
+     "enum": [
+      "delta",
+      "final",
+      "initial"
+     ],
+     "default": "delta",
+     "description": "waterfall: a change's text: the change, the total after it (final) or before it (initial); a total's is its total."
+    },
+    "volume_column": {
+     "type": "string",
+     "description": "candlestick: the volume of each period, under the prices."
+    },
+    "overlay_columns": {
+     "type": "array",
+     "description": "candlestick: lines over the candles (moving averages; names or { column, label }), in the legend.",
+     "items": {
+      "oneOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "object",
+        "required": [
+         "column"
+        ],
+        "properties": {
+         "column": {
+          "type": "string"
+         },
+         "label": {
+          "type": "string"
+         }
+        }
+       }
+      ]
+     }
+    },
+    "color_by": {
+     "enum": [
+      "open",
+      "previous_close"
+     ],
+     "default": "open",
+     "description": "candlestick: a candle is up when it closes at or above its open, or its previous period's close (Grafana's color strategy)."
+    },
+    "series_column": {
+     "type": "string",
+     "description": "line, area, bar, radar: long data, the series of each row; timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color); histogram: a group per value, its bars side by side over the same bins; pie: the series of a stacked rose (circle, --rose)."
+    },
+    "merge": {
+     "description": "timeline: the same state in consecutive rows is one span (Grafana's merge equal consecutive values; default true); false keeps each row's. table: columns whose value shows once while the rows under it have it too (a column merges while the ones before it do).",
+     "oneOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
+    },
+    "zoom": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "from",
+      "to"
+     ],
+     "description": "line, area, scatter, bubble with a time x axis: the arguments of its range, which + and - (at the point under the cursor), < and > (half its length) and = (all) set; the query reads them. The chart defines them (strings, empty: the data's range).",
+     "properties": {
+      "from": {
+       "type": "string",
+       "pattern": "^args\\.[A-Za-z_][A-Za-z0-9_]*$",
+       "description": "The argument of the range's start: args.<name>."
+      },
+      "to": {
+       "type": "string",
+       "pattern": "^args\\.[A-Za-z_][A-Za-z0-9_]*$",
+       "description": "The argument of its end: args.<name>."
+      },
+      "format": {
+       "type": "string",
+       "default": "%Y-%m-%d %H:%M:%S",
+       "description": "How the times are written (os.date), time_zone's."
+      }
+     }
+    },
+    "range": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": [
+       "string",
+       "number"
+      ]
+     },
+     "description": "calendar: [from, to], the days shown (times as the column's, or now); default the data's."
+    },
+    "week_start": {
+     "enum": [
+      "monday",
+      "sunday"
+     ],
+     "default": "monday",
+     "description": "calendar: the first day of a week (the top row)."
+    },
+    "time_zone": {
+     "type": "string",
+     "description": "The time columns': the zone of times without one: UTC (default), an offset such as +08:00, or local (the machine's). Times are shown in the machine's zone."
     },
     "y_columns": {
      "type": "array",
+     "description": "Several series (line, area, bar, combo, radar), the dimensions (parallel, splom, parcats).",
      "items": {
       "$ref": "#/definitions/series"
      }
     },
     "mark_lines": {
      "type": "array",
-     "description": "Reference lines (ECharts markLine): a value, or mean / min / max of the data.",
+     "description": "Reference lines (ECharts markLine): a value, or mean / min / max of the data; tree (horizontal, vertical): a level, the root's 0.",
      "items": {
       "type": "object",
       "properties": {
@@ -832,7 +2045,7 @@
           "type": "string"
          }
         ],
-        "description": "A number, mean, min, max, or (x axis) a category."
+        "description": "A number, mean, min, max, or (x axis) a category; on a time axis a time, or now."
        },
        "axis": {
         "enum": [
@@ -863,23 +2076,41 @@
     },
     "value_column": {
      "type": "string",
-     "description": "histogram, boxplot, heatmap, pie; stat: the value (default the first numeric column)."
+     "description": "histogram, boxplot, heatmap, pie; stat and gauge: the value (default the first numeric column)."
     },
     "category_column": {
-     "type": "string"
+     "type": "string",
+     "description": "boxplot, violin: a box or violin per value of it."
     },
     "label_column": {
-     "type": "string"
+     "type": "string",
+     "description": "A name per row (pie, funnel, treemap, ...); scatter, bubble: a text right of each point."
     },
     "size_column": {
-     "type": "string"
+     "type": "string",
+     "description": "bubble, splom: each point's size; graph: a node's size (of the first row it is the source of; ECharts symbolSize)."
     },
     "color_column": {
-     "type": "string"
+     "type": "string",
+     "description": "scatter, bubble, parallel, splom, parcats: a series per value of this column (its color, the legend)."
     },
     "bins": {
-     "type": "integer",
-     "minimum": 1
+     "description": "histogram: how many bins (default Sturges' rule); heatmap: a 2D histogram of x_column and y_column (numbers), N bins each way or [nx, ny], each cell the sum of value_column or its rows' count.",
+     "oneOf": [
+      {
+       "type": "integer",
+       "minimum": 1
+      },
+      {
+       "type": "array",
+       "minItems": 2,
+       "maxItems": 2,
+       "items": {
+        "type": "integer",
+        "minimum": 1
+       }
+      }
+     ]
     },
     "bin_width": {
      "type": "number",
@@ -897,32 +2128,95 @@
     },
     "format": {
      "type": "string",
-     "description": "stat and pie: Python format of the values, e.g. \"{:,}\", \"{:.1f}\", \"{:.1%}\", \"{:.0f} ms\"."
+     "description": "Python format of the values (every type; the y axis' too), e.g. \"{:,}\", \"{:.1f}\", \"{:.1%}\", \"{:.0f} ms\"; it wins over unit."
     },
     "unit": {
-     "type": "string",
-     "description": "stat: text shown after the value."
+     "$ref": "#/definitions/unit"
+    },
+    "decimals": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20,
+     "description": "Decimals of the values (of the number a unit scales); default by the value's size."
     },
     "prefix": {
      "type": "string",
-     "description": "stat: text shown before the value, e.g. \"$\"."
+     "description": "Text before the values, e.g. \"$\"."
+    },
+    "no_value": {
+     "type": "string",
+     "default": "–",
+     "description": "The text of a missing value: NULL, or no rows (stat, gauge, bargauge; Grafana noValue)."
+    },
+    "mappings": {
+     "$ref": "#/definitions/mappings"
+    },
+    "legend_calcs": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/reducer"
+     },
+     "description": "line, area, scatter, bubble, bar, histogram, combo: each series' calculations in the legend (Grafana legend.calcs), e.g. [mean, max, lastNotNull]; in the values' number fields."
+    },
+    "hidden_series": {
+     "type": "array",
+     "items": {
+      "type": [
+       "string",
+       "number"
+      ]
+     },
+     "description": "line, area, scatter, bubble, bar, combo: the series turned off (series[hidden], their legend items .off, muted); <CR> on a legend's item turns its series off or on (view state)."
     },
     "label": {
      "type": "string",
-     "description": "stat: a muted line under the value."
+     "description": "stat and gauge: a muted line under the value."
     },
     "reduce": {
-     "enum": [
-      "first",
-      "last",
-      "mean",
-      "min",
-      "max",
-      "sum",
-      "count"
-     ],
+     "$ref": "#/definitions/reducer",
      "default": "first",
-     "description": "stat: which value of the rows (Grafana reduceOptions.calcs)."
+     "description": "stat and gauge: which value of the rows (Grafana reduceOptions.calcs)."
+    },
+    "min": {
+     "type": "number",
+     "default": 0,
+     "description": "gauge, bargauge, bullet: the value at the start of the bar; funnel: at the narrowest bar."
+    },
+    "max": {
+     "type": "number",
+     "description": "gauge, bargauge, bullet: the value at its end (more than min; a gauge's default is 100, the others' the largest value); radar: the scale's end on every spoke (default the largest value); funnel: the value at the widest bar."
+    },
+    "axes_range": {
+     "type": "array",
+     "description": "radar: a spoke's own range (ECharts indicator min / max), by its label, the others 0 to max; parallel: an axis' range, reverse its largest at the bottom (ECharts parallelAxis).",
+     "items": {
+      "type": "object",
+      "required": [
+       "label"
+      ],
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "min": {
+        "type": "number"
+       },
+       "max": {
+        "type": "number"
+       },
+       "reverse": {
+        "type": "boolean"
+       }
+      }
+     }
+    },
+    "color_by_column": {
+     "type": "string",
+     "description": "parallel, parcats: each line or path, scatter, bubble, splom: each point colored by its number along a color scale (Plotly line.color, marker.color)."
+    },
+    "max_column": {
+     "type": "string",
+     "description": "radar: each spoke's end, the column's value in its row."
     },
     "delta_mode": {
      "enum": [
@@ -930,7 +2224,38 @@
       "absolute"
      ],
      "default": "percent",
-     "description": "stat: the change as a percentage or an amount."
+     "description": "stat, bullet: the change as a percentage or amount."
+    },
+    "neutral": {
+     "type": "number",
+     "description": "gauge: the bar fills from it to the value, either way (Grafana neutral; default: from min)."
+    },
+    "delta_reference": {
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "stat: the change against this value, or a column's (reduced as the value is), instead of the previous refresh (Grafana percent change against a reference); bullet: each row's change from it, or from the column's value in the row."
+    },
+    "delta_colors": {
+     "enum": [
+      "standard",
+      "inverted",
+      "same"
+     ],
+     "default": "standard",
+     "description": "stat, bullet: the change's class: its own direction (standard), up and down swapped (inverted: a rise is bad), or same."
+    },
+    "text_mode": {
+     "enum": [
+      "auto",
+      "value",
+      "value_and_name",
+      "name",
+      "none"
+     ],
+     "default": "auto",
+     "description": "stat (Grafana textMode): auto (the value, the label under it), the value only, the name over the value, the name as the value, or none (the change and the sparkline only)."
     },
     "sparkline_length": {
      "type": "integer",
@@ -940,7 +2265,7 @@
     },
     "value_columns": {
      "type": "array",
-     "description": "stat: several values side by side, each a column name or { column, label, format, unit, prefix }.",
+     "description": "pie: wide data, a slice per column of the first row (names or { column, label }); stat, gauge: several values side by side, each a column name or { column, label, format, unit, decimals, prefix, no_value, ... } (the show's where not set).",
      "items": {
       "oneOf": [
        {
@@ -962,10 +2287,34 @@
           "type": "string"
          },
          "unit": {
-          "type": "string"
+          "$ref": "#/definitions/unit"
+         },
+         "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
          },
          "prefix": {
           "type": "string"
+         },
+         "no_value": {
+          "type": "string"
+         },
+         "mappings": {
+          "$ref": "#/definitions/mappings"
+         },
+         "delta_reference": {
+          "type": [
+           "number",
+           "string"
+          ]
+         },
+         "delta_colors": {
+          "enum": [
+           "standard",
+           "inverted",
+           "same"
+          ]
          }
         }
        }
@@ -974,67 +2323,172 @@
     },
     "thresholds": {
      "$ref": "#/definitions/thresholds",
-     "description": "stat: a class on the value by thresholds (value.<class> in style); notify: true notifies when the value rises to a step."
+     "description": "stat, gauge, bargauge: a class on the value by thresholds (value.<class>, a gauge's bar.<class>, in style); notify: true notifies when the value rises to a step."
     },
     "thresholds_below": {
      "type": "boolean",
      "default": false,
      "description": "Thresholds apply at or below their value (lower is worse)."
     },
-    "column_list": {
+    "mark_areas": {
      "type": "array",
-     "description": "Table (and text) columns to show, in order (all columns when omitted).",
+     "description": "line, area, scatter, bubble, bar, timeline, gantt: bands behind the data (ECharts markArea), mark-area.<class> { background-color }.",
      "items": {
-      "oneOf": [
-       {
+      "type": "object",
+      "properties": {
+       "from": {
+        "type": [
+         "number",
+         "string",
+         "null"
+        ],
+        "description": "Where it starts: a value, an x, a time or now."
+       },
+       "to": {
+        "type": [
+         "number",
+         "string",
+         "null"
+        ],
+        "description": "Where it ends (null: the axis' end)."
+       },
+       "axis": {
+        "enum": [
+         "x",
+         "y"
+        ],
+        "default": "y",
+        "description": "y: values; x: the x axis (times on time axes)."
+       },
+       "label": {
         "type": "string"
        },
-       {
-        "type": "object",
-        "required": [
-         "column"
-        ],
-        "properties": {
-         "column": {
-          "type": "string"
-         },
-         "alias": {
-          "type": "string"
-         },
-         "width": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Column width (cells wrap inside it)."
-         },
-         "height": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Most lines a cell takes; longer ends with …"
-         },
-         "align": {
-          "enum": [
-           "left",
-           "center",
-           "right"
-          ],
-          "description": "Text alignment (default: numbers right)."
-         },
-         "format": {
-          "type": "string",
-          "description": "Python format of numbers, e.g. \"{:,.2f}\", \"{:.1%}\"."
-         },
-         "thresholds": {
-          "$ref": "#/definitions/thresholds",
-          "description": "A class on the cells of this column by value (cell.<class> in style; notify works as for stat)."
-         },
-         "thresholds_below": {
-          "type": "boolean",
-          "default": false
-         }
+       "class": {
+        "type": "string"
+       }
+      }
+     }
+    },
+    "thresholds_style": {
+     "enum": [
+      "off",
+      "line",
+      "dashed",
+      "area",
+      "line+area",
+      "dashed+area",
+      "series"
+     ],
+     "default": "off",
+     "description": "line, area, scatter, bubble, bar: how the thresholds are drawn (Grafana's thresholds style): a line at each step, its band behind the data, or each value in its class color (series); threshold.<class> { color, background-color }."
+    },
+    "footer": {
+     "type": "array",
+     "items": {
+      "$ref": "#/definitions/reducer"
+     },
+     "description": "table: a line per reducer under the rows, each numeric column's (Grafana's table footer)."
+    },
+    "frozen_columns": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "table: a narrow window drops columns from the right, the first N kept."
+    },
+    "paging": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "page"
+     ],
+     "description": "table: its pages are arguments its query reads; ]p and [p turn them (:help dbdash-chart-table).",
+     "properties": {
+      "page": {
+       "type": "string",
+       "pattern": "^args\\.[A-Za-z_][A-Za-z0-9_]*$",
+       "description": "The argument of the page: args.<name>."
+      },
+      "size": {
+       "description": "Rows of a page (default 50), or an argument.",
+       "oneOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "string",
+         "pattern": "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
+        }
+       ]
+      },
+      "count": {
+       "type": "string",
+       "description": "A query of the same arguments: its first value is the rows of every page."
+      }
+     }
+    },
+    "fields": {
+     "type": "array",
+     "description": "form: its fields (:help dbdash-chart-form): each a type (text, textarea, password, number, range, date, time, datetime-local, email, url, select, checkbox, radio, hidden, output, fieldset, button) and its attributes.",
+     "items": {
+      "$ref": "#/definitions/form_item"
+     }
+    },
+    "empty": {
+     "enum": [
+      "null",
+      ""
+     ],
+     "description": "form: what an empty field writes (default null)."
+    },
+    "after": {
+     "type": "object",
+     "additionalProperties": false,
+     "description": "form: after a write (:help dbdash-chart-form).",
+     "properties": {
+      "refresh": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       },
+       "description": "Panels (ids) that query again."
+      },
+      "keep": {
+       "type": "boolean",
+       "description": "The values typed stay (default: the form again)."
+      },
+      "message": {
+       "type": "string",
+       "description": "The status line after a write."
+      }
+     }
+    },
+    "group_by": {
+     "description": "table: rows of the same value of a column together under a head row (its count, the group's reduce of each number column); za opens and closes one, zM and zR all.",
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "column"
+       ],
+       "properties": {
+        "column": {
+         "type": "string"
+        },
+        "reduce": {
+         "type": "string",
+         "description": "A reducer for the head's cells (default sum)."
+        },
+        "collapsed": {
+         "type": "boolean",
+         "description": "The groups start closed."
         }
        }
-      ]
-     }
+      }
+     ]
     }
    },
    "allOf": [
@@ -1045,7 +2499,8 @@
         "enum": [
          "line",
          "area",
-         "bar"
+         "bar",
+         "combo"
         ]
        }
       },
@@ -1098,7 +2553,8 @@
        "type": {
         "enum": [
          "histogram",
-         "boxplot"
+         "boxplot",
+         "violin"
         ]
        }
       },
@@ -1116,7 +2572,10 @@
      "if": {
       "properties": {
        "type": {
-        "const": "heatmap"
+        "enum": [
+         "heatmap",
+         "contour"
+        ]
        }
       },
       "required": [
@@ -1126,7 +2585,304 @@
      "then": {
       "required": [
        "x_column",
-       "y_column",
+       "y_column"
+      ],
+      "if": {
+       "not": {
+        "required": [
+         "bins"
+        ]
+       }
+      },
+      "then": {
+       "required": [
+        "value_column"
+       ]
+      }
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "gantt"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "label_column",
+       "start_column",
+       "end_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "traces"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "span_id_column",
+       "start_column"
+      ],
+      "anyOf": [
+       {
+        "required": [
+         "duration_column"
+        ]
+       },
+       {
+        "required": [
+         "end_column"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "flame",
+         "sunburst",
+         "tree"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "anyOf": [
+       {
+        "required": [
+         "path_column"
+        ]
+       },
+       {
+        "required": [
+         "id_column",
+         "parent_column"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "treemap"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "anyOf": [
+       {
+        "required": [
+         "label_column",
+         "value_column"
+        ]
+       },
+       {
+        "required": [
+         "path_column"
+        ]
+       },
+       {
+        "required": [
+         "id_column",
+         "parent_column"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "sankey",
+         "graph",
+         "chord"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "source_column",
+       "target_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "parallel",
+         "splom",
+         "parcats"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "y_columns"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "radar"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "label_column"
+      ],
+      "anyOf": [
+       {
+        "required": [
+         "y_column"
+        ]
+       },
+       {
+        "required": [
+         "y_columns"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "waterfall"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "x_column",
+       "y_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "candlestick"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "x_column",
+       "open_column",
+       "high_column",
+       "low_column",
+       "close_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "const": "calendar"
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "x_column",
+       "value_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "timeline",
+         "status"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "x_column",
+       "series_column",
+       "value_column"
+      ]
+     }
+    },
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "bargauge",
+         "funnel",
+         "bullet"
+        ]
+       }
+      },
+      "required": [
+       "type"
+      ]
+     },
+     "then": {
+      "required": [
+       "label_column",
        "value_column"
       ]
      }
@@ -1143,9 +2899,18 @@
       ]
      },
      "then": {
-      "required": [
-       "label_column",
-       "value_column"
+      "anyOf": [
+       {
+        "required": [
+         "label_column",
+         "value_column"
+        ]
+       },
+       {
+        "required": [
+         "value_columns"
+        ]
+       }
       ]
      }
     }
@@ -1175,6 +2940,122 @@
     }
    }
   },
+  "mappings": {
+   "type": "array",
+   "description": "Value mappings (Grafana's): the first entry that matches a value gives it a text (its whole text, no unit) and a class (on its element, before a threshold's; a timeline's or status' state is named by the text, else the class). Each entry matches by one of value, range, pattern or special.",
+   "items": {
+    "type": "object",
+    "properties": {
+     "value": {
+      "type": [
+       "number",
+       "string",
+       "boolean"
+      ],
+      "description": "This value (numbers match their text too)."
+     },
+     "range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "description": "A number in [from, to], both in it; null: open."
+     },
+     "pattern": {
+      "type": "string",
+      "description": "An ECMAScript regex a text matches; the text replaces the match ($1 .. $99 its groups, $& the match; Grafana's)."
+     },
+     "special": {
+      "enum": [
+       "null",
+       "nan",
+       "null+nan",
+       "true",
+       "false",
+       "empty"
+      ],
+      "description": "NULL, NaN, true, false, or an empty text."
+     },
+     "text": {
+      "type": "string",
+      "description": "The value's text."
+     },
+     "class": {
+      "type": "string",
+      "description": "The value's class."
+     }
+    },
+    "oneOf": [
+     {
+      "required": [
+       "value"
+      ]
+     },
+     {
+      "required": [
+       "range"
+      ]
+     },
+     {
+      "required": [
+       "pattern"
+      ]
+     },
+     {
+      "required": [
+       "special"
+      ]
+     }
+    ]
+   }
+  },
+  "reducer": {
+   "description": "A column's rows to one value (Grafana's reducers, NULLs ignored): first and last are the first / last row's; p1 .. p99 the value at that percentile; delta the sum of the rises (a fall is a counter reset), step the smallest difference between two values in a row, diffperc (last - first) in % of the first, logmin the smallest above zero; allValues and uniqueValues a list \"[a, b, c]\".",
+   "anyOf": [
+    {
+     "enum": [
+      "allIsNull",
+      "allIsZero",
+      "allValues",
+      "changeCount",
+      "count",
+      "countAll",
+      "delta",
+      "diff",
+      "diffperc",
+      "distinctCount",
+      "first",
+      "firstNotNull",
+      "last",
+      "lastNotNull",
+      "logmin",
+      "max",
+      "mean",
+      "median",
+      "min",
+      "range",
+      "step",
+      "stdDev",
+      "sum",
+      "uniqueValues",
+      "variance"
+     ]
+    },
+    {
+     "type": "string",
+     "pattern": "^p([1-9]|[1-9][0-9])$"
+    }
+   ]
+  },
+  "unit": {
+   "type": "string",
+   "description": "The values' unit (Grafana's): scaled to their size, e.g. bytes: 1536 is \"1.50 KiB\", ms: 1250 is \"1.25 s\". Listed ids: none, short, percent, percentunit, humidity, dB, ppm, sci, hex, locale; bytes, kbytes, decbytes, bits, decbits, bps, Bps, binBps; ns, µs, ms, s, m, h, d, dtdurationms, dtdurations, clockms, clocks; hertz, ops, reqps, rps, wps, iops, rpm; currencyUSD, currencyEUR, currencyGBP, currencyJPY, currencyCNY; celsius, fahrenheit, watt, kwatt, volt, amp, massg, lengthm, velocityms, pressurehpa. Custom: \"suffix:<s>\", \"prefix:<s>\", \"si:<s>\", \"count:<s>\", \"currency:<s>\"; any other text follows the value (\"users\": \"12 users\")."
+  },
   "axis": {
    "type": "object",
    "properties": {
@@ -1182,18 +3063,64 @@
      "type": "string"
     },
     "min_value": {
-     "type": "number"
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "Where the axis starts; on a time axis a time or now."
     },
     "max_value": {
-     "type": "number"
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "Where it ends; on a time axis a time or now."
     },
     "scale": {
      "enum": [
       "linear",
-      "log"
+      "log",
+      "symlog",
+      "time"
      ],
      "default": "linear",
-     "description": "log: one tick per power of ten (Chart.js type: logarithmic)."
+     "description": "log: one tick per power of ten (Chart.js type: logarithmic); symlog: log, but linear around zero up to linear_threshold, zero and negative values too (Grafana's); time: the x column holds times (Chart.js type: time; a date or datetime column is one without it), |dbdash-chart-time-axes|. Line, area, scatter, bubble."
+    },
+    "linear_threshold": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "default": 1,
+     "description": "symlog: where it stops being linear."
+    },
+    "reverse": {
+     "type": "boolean",
+     "default": false,
+     "description": "Draw the axis from its end: the largest value at the bottom (y) or the left (x); Chart.js reverse, ECharts inverse. Line, area, scatter, bubble."
+    },
+    "soft_min": {
+     "type": "number",
+     "description": "The axis reaches at least down to it, further when the data does (Chart.js suggestedMin; Grafana softMin)."
+    },
+    "soft_max": {
+     "type": "number",
+     "description": "And at least up to it (suggestedMax, softMax)."
+    },
+    "centered_zero": {
+     "type": "boolean",
+     "default": false,
+     "description": "Zero in the middle of the value axis (Grafana centeredZero)."
+    },
+    "placement": {
+     "enum": [
+      "auto",
+      "left",
+      "right",
+      "top",
+      "bottom",
+      "hidden"
+     ],
+     "default": "auto",
+     "description": "Where the axis goes (Grafana axisPlacement): a y axis left (auto) or right, an x axis at the bottom (auto) or top; hidden drops its ticks and title. Every type with axes."
     },
     "ticks": {
      "type": "integer",
@@ -1202,16 +3129,397 @@
     },
     "format": {
      "type": "string",
-     "description": "Python format, e.g. \"{:,.0f}\" or \"{:.1%}\"."
+     "description": "Python format, e.g. \"{:,.0f}\" or \"{:.1%}\"; on a time axis an os.date format, e.g. \"%H:%M\" (default by the ticks' step)."
+    },
+    "unit": {
+     "$ref": "#/definitions/unit",
+     "description": "The ticks' unit (a y axis: else the show's)."
+    },
+    "decimals": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20,
+     "description": "The ticks' decimals (a y axis: else the show's)."
+    },
+    "prefix": {
+     "type": "string",
+     "description": "Text before the ticks (a y axis: else the show's)."
     }
    }
   },
+  "keys": {
+   "type": "object",
+   "description": "A key sheet (:help dbdash-keys): selector -> { key: action }. A key works on the element under the cursor: from it up, the first element a rule of the key matches gives the action (the most specific rule there, then the later sheet). An action is a name (modify, show_args, refresh, reset, show_sql, export, describe, tooltip, focus_next, focus_prev; a dialog's close, yank, press; or a chart type's) or false (Vim's own key there).",
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": {
+     "$ref": "#/definitions/action"
+    }
+   }
+  },
+  "column": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "additionalProperties": false,
+   "description": "A column's definition (:help dbdash-columns).",
+   "properties": {
+    "label": {
+     "type": "string",
+     "description": "Its name as shown."
+    },
+    "type": {
+     "enum": [
+      "text",
+      "textarea",
+      "password",
+      "number",
+      "range",
+      "date",
+      "time",
+      "datetime-local",
+      "email",
+      "url",
+      "select",
+      "checkbox",
+      "radio"
+     ],
+     "description": "Its field type when edited (default: select with options, else by its logical type)."
+    },
+    "format": {
+     "type": "string",
+     "description": "Python format of numbers, e.g. \"{:,.2f}\"."
+    },
+    "unit": {
+     "$ref": "#/definitions/unit"
+    },
+    "decimals": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 20
+    },
+    "prefix": {
+     "type": "string"
+    },
+    "no_value": {
+     "type": "string",
+     "description": "The text of NULL cells (else cell.null { content })."
+    },
+    "mappings": {
+     "$ref": "#/definitions/mappings"
+    },
+    "thresholds": {
+     "$ref": "#/definitions/thresholds"
+    },
+    "thresholds_below": {
+     "type": "boolean",
+     "default": false
+    },
+    "options": {
+     "description": "Its values: values, { value, label }, { group, options }; or { query, params } (its rows: value, label).",
+     "oneOf": [
+      {
+       "type": "array"
+      },
+      {
+       "$ref": "#/definitions/form_query"
+      }
+     ]
+    },
+    "min": {
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "Its least value."
+    },
+    "max": {
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "Its greatest value."
+    },
+    "key": {
+     "type": "boolean",
+     "description": "Part of the key that finds a row."
+    },
+    "readonly": {
+     "type": "boolean"
+    },
+    "required": {
+     "type": "boolean"
+    },
+    "default": {
+     "description": "A new row's value (a template)."
+    },
+    "placeholder": {
+     "description": "A hint while it is empty."
+    },
+    "step": {
+     "oneOf": [
+      {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      {
+       "const": "any"
+      }
+     ]
+    },
+    "minlength": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "maxlength": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "pattern": {
+     "type": "string",
+     "description": "An ECMAScript regex of the whole value."
+    },
+    "title": {
+     "type": "string",
+     "description": "The pattern's message."
+    },
+    "datalist": {
+     "description": "Values it suggests: as options.",
+     "oneOf": [
+      {
+       "type": "array"
+      },
+      {
+       "$ref": "#/definitions/form_query"
+      }
+     ]
+    },
+    "multiple": {
+     "type": "boolean",
+     "description": "A select of several."
+    },
+    "unchecked": {
+     "description": "What an unchecked checkbox writes."
+    },
+    "autocomplete": {
+     "type": "boolean",
+     "description": "Values written before are suggested (default true)."
+    },
+    "disabled": {
+     "type": "boolean"
+    },
+    "tabindex": {
+     "type": "integer"
+    },
+    "hidden": {
+     "type": [
+      "boolean",
+      "string"
+     ],
+     "description": "true, or a template: not shown (its value is kept)."
+    },
+    "sortable": {
+     "type": "boolean",
+     "default": false,
+     "description": "s on its header sorts the rows."
+    },
+    "filter": {
+     "type": "string",
+     "pattern": "^args\\.[A-Za-z_][A-Za-z0-9_]*$",
+     "description": "args.<name>: the argument its filter sets."
+    },
+    "width": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Column width (cells wrap inside it)."
+    },
+    "height": {
+     "type": "integer",
+     "minimum": 1,
+     "description": "Most lines a cell takes; longer ends with …"
+    },
+    "align": {
+     "enum": [
+      "left",
+      "center",
+      "right"
+     ]
+    },
+    "display": {
+     "enum": [
+      "color-text",
+      "color-background",
+      "gauge",
+      "lcd-gauge",
+      "gradient-gauge",
+      "sparkline",
+      "json",
+      "pill"
+     ],
+     "description": "How its cells show."
+    }
+   }
+  },
+  "edit": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "What of the panel's rows may change and how its changes are written (:help dbdash-write).",
+   "properties": {
+    "table": {
+     "type": "string",
+     "minLength": 1,
+     "description": "The table its rows are of (schema.table)."
+    },
+    "key": {
+     "description": "The columns that are a unique key of its rows: a column or a list.",
+     "oneOf": [
+      {
+       "type": "string",
+       "minLength": 1
+      },
+      {
+       "type": "array",
+       "minItems": 1,
+       "items": {
+        "type": "string",
+        "minLength": 1
+       }
+      }
+     ]
+    },
+    "insert": {
+     "type": "boolean",
+     "default": true,
+     "description": "Rows may be added."
+    },
+    "delete": {
+     "type": "boolean",
+     "default": true,
+     "description": "Rows may be deleted."
+    },
+    "autocommit": {
+     "type": "boolean",
+     "default": true,
+     "description": "Each change (i, o, dd) is written at once. false: changes are staged (marked, u undoes) until <C-s> writes them in one transaction."
+    },
+    "confirm": {
+     "type": "boolean",
+     "default": false,
+     "description": "Asked first, as a button's confirm: before a write (each change at once, or <C-s>) a dialog shows what it runs (the statements and their values; with handler its code and the changes it gets). Cancel drops a change made to be written at once; staged ones stay staged."
+    },
+    "handler": {
+     "type": "string",
+     "description": "Lua given the changes (`changes`, a list of operations) that writes them instead of the database (a source that cannot write: lua://, http(s)://); dbdash.write(changes) writes them there. The config is trusted before it runs."
+    }
+   }
+  },
+  "action": {
+   "description": "What a key does (:help dbdash-keys): an action's name, false (Vim's own key there), or a link (:help dbdash-links), whose values are templates over the element under the cursor (node, row, args).",
+   "oneOf": [
+    {
+     "type": "string",
+     "minLength": 1
+    },
+    {
+     "const": false
+    },
+    {
+     "type": "object",
+     "required": [
+      "set"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "set": {
+       "type": "object",
+       "minProperties": 1,
+       "description": "Arguments of this dashboard to set.",
+       "additionalProperties": {
+        "type": [
+         "string",
+         "number",
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "open"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "open": {
+       "type": "string",
+       "minLength": 1,
+       "description": "A dashboard to open (relative to this config)."
+      },
+      "args": {
+       "type": "object",
+       "description": "Its arguments.",
+       "additionalProperties": {
+        "type": [
+         "string",
+         "number",
+         "boolean"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "required": [
+      "url"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "url": {
+       "type": "string",
+       "minLength": 1,
+       "description": "A URL to open (vim.ui.open)."
+      }
+     }
+    },
+    {
+     "type": "object",
+     "minProperties": 1,
+     "maxProperties": 1,
+     "not": {
+      "anyOf": [
+       {
+        "required": [
+         "set"
+        ]
+       },
+       {
+        "required": [
+         "open"
+        ]
+       },
+       {
+        "required": [
+         "url"
+        ]
+       }
+      ]
+     },
+     "description": "A chart type's action with its value."
+    }
+   ]
+  },
   "style": {
    "type": "object",
-   "description": "A style sheet (:help dbdash-css): selector -> properties, as in CSS.\n  Selectors:\n    an\nelement (dashboard, header, header-title, countdown, panel,\n  panel-title, args,\n    error,\nchart, title, subtitle, plot, axis, axis-title, label, legend,\n  legend-item,\n    grid,\nmark, series, point, bar, value, percent, unit, stat, delta,\n  sparkline,\n    table,\nheader, row, cell, rule, lines, line, line-number, outlier, mean,\n  ...; a\n    chart's\ncontent has one element per item: a row, a cell, a bar, a legend\n  item, ...),\n    #id,\n.class, [attr] / [attr=value],\n:nth-child(odd | even | N), :first-child, :last-child, descendants\n  (\"panel\n    title\"),\n::part(name) and comma lists. Later and more specific rules win;\n  style sheets\n    cascade\ndefault < setup({ style }) < the dashboard's style < a panel's style\n  < :DbDashStyle.",
+   "description": "A style sheet (:help dbdash-css): selector -> properties, as in CSS.\n  Selectors:\n    an\nelement (dashboard, header, header-title, countdown, panel,\n  panel-title, args,\n    error,\nchart, title, subtitle, plot, axis, axis-title, label, legend,\n  legend-item,\n    grid,\nmark, series, point, bar, value, percent, unit, stat, delta,\n  sparkline,\n    table,\nheader, row, cell, rule, lines, line, line-number, outlier, mean,\n  ...; a\n    chart's\ncontent has one element per item: a row, a cell, a bar, a legend\n  item, ...),\n    #id,\n.class, [attr] / [attr=value],\n:nth-child(odd | even | N), :first-child, :last-child, :focus (the\nelement under the cursor), :focus-within (it and its ancestors),\ndescendants\n  (\"panel\n    title\"),\n::part(name) and comma lists. Later and more specific rules win;\n  style sheets\n    cascade\ndefault < setup({ style }) < the dashboard's style < a panel's style\n  < :DbDashStyle.",
    "additionalProperties": {
     "type": "object",
     "additionalProperties": false,
+    "patternProperties": {
+     "^--[A-Za-z0-9_-]+$": {}
+    },
     "properties": {
      "color": {
       "$ref": "#/definitions/color",
@@ -1440,7 +3748,7 @@
       ]
      },
      "grid-column": {
-      "description": "panel: N, \"span M\" or \"N / span M\".",
+      "description": "panel: N, \"span M\", \"N / span M\" or \"N / -1\".",
       "oneOf": [
        {
         "type": "integer",
@@ -1448,7 +3756,7 @@
        },
        {
         "type": "string",
-        "pattern": "^(\\d+|span \\d+|\\d+ */ *span \\d+)$"
+        "pattern": "^(\\d+|span \\d+|\\d+ */ *span \\d+|\\d+ */ *-1)$"
        }
       ]
      },
@@ -1478,7 +3786,7 @@
       "type": "string",
       "description": "chart: the pixel canvas: braille (default), quadrant, block, halfblock, ascii."
      },
-     "curve": {
+     "--curve": {
       "enum": [
        "linear",
        "step",
@@ -1486,51 +3794,461 @@
        "step-after",
        "step-middle"
       ],
-      "description": "series: steps instead of slopes (Chart.js stepped)."
+      "description": "line, area: series: steps instead of slopes (Chart.js stepped)."
      },
-     "fill": {
+     "--fill": {
       "type": "boolean",
-      "description": "series: fill down to zero (lines)."
+      "description": "line, area: series: fill down to zero; radar: fill its polygon; radar ring: fill every other band."
      },
-     "hole": {
+     "--grid-shape": {
+      "enum": [
+       "polygon",
+       "circle"
+      ],
+      "default": "polygon",
+      "description": "chart (radar): rings through the spokes, or round."
+     },
+     "--rings": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 2,
+      "description": "chart (radar): how many rings the scale has."
+     },
+     "--hole": {
       "type": "number",
       "minimum": 0,
       "maximum": 0.9,
-      "description": "chart (pie circle): the hole, a fraction of the radius; 0.5+ shows the total."
+      "description": "chart (pie circle, sunburst): the hole, a fraction of the radius; a pie's of 0.5 and more shows the total."
      },
-     "angle": {
+     "--rose": {
       "enum": [
-       180,
-       360
+       "none",
+       "radius",
+       "area"
       ],
-      "description": "chart (pie circle): 180 draws the upper half."
+      "default": "none",
+      "description": "chart (pie circle): a Nightingale rose (ECharts roseType): the slices' angles equal, their radii (radius) or areas (area) following their values."
      },
-     "gap": {
+     "--radial-scale": {
+      "enum": [
+       "linear",
+       "log"
+      ],
+      "default": "linear",
+      "description": "chart (pie, a stacked rose): the radii's scale."
+     },
+     "--angle": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 360,
+      "description": "chart (pie circle, gauge arc, chord): how far it sweeps, in degrees; 180 the upper half, 240 a horseshoe, 360 the whole circle (a pie's and a chord's default; a gauge's is 180)."
+     },
+     "--pad-angle": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "chart (pie circle, chord): degrees between arcs."
+     },
+     "--min-angle": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "chart (pie circle, chord): an arc's least degrees."
+     },
+     "--pull": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0,
+      "description": "series (pie circle): moved out, of the radius."
+     },
+     "--min-size": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "chart (funnel): the share of the room min takes."
+     },
+     "--max-size": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1,
+      "description": "chart (funnel): the share of the room max takes."
+     },
+     "--base-ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.3,
+      "description": "chart (funnel triangle): the bottom's width."
+     },
+     "--aspect": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1,
+      "description": "chart (funnel triangle): height against width."
+     },
+     "--text-position": {
+      "enum": [
+       "inside",
+       "none"
+      ],
+      "default": "inside",
+      "description": "chart (funnel triangle): the stages' texts."
+     },
+     "--align": {
+      "enum": [
+       "center",
+       "left",
+       "right",
+       "top",
+       "bottom"
+      ],
+      "default": "center",
+      "description": "chart (funnel): where the stages' bars are (ECharts funnelAlign): left or right of horizontal ones, top or bottom of vertical ones."
+     },
+     "--mode": {
+      "enum": [
+       "basic",
+       "gradient",
+       "lcd"
+      ],
+      "default": "basic",
+      "description": "chart (bargauge): how bars are drawn (Grafana displayMode): in their threshold's color, in the color of each step, or as cells."
+     },
+     "--cell-width": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "description": "chart (status): a cell's share of its slot."
+     },
+     "--name-placement": {
+      "enum": [
+       "left",
+       "top",
+       "hidden"
+      ],
+      "default": "left",
+      "description": "chart (bargauge): where names go (Grafana)."
+     },
+     "--value-mode": {
+      "enum": [
+       "color",
+       "text",
+       "hidden"
+      ],
+      "default": "color",
+      "description": "chart (bargauge): how values show (Grafana)."
+     },
+     "--body": {
+      "enum": [
+       "solid",
+       "hollow"
+      ],
+      "default": "solid",
+      "description": "chart (candlestick): rising candles' bodies filled, or drawn as an outline."
+     },
+     "--cap": {
+      "type": "boolean",
+      "default": false,
+      "description": "wick (candlestick): a bar across its ends."
+     },
+     "--gap": {
       "type": "integer",
       "minimum": 0,
-      "description": "bar: columns or lines between categories."
+      "description": "bar, histogram: bar: columns or lines between categories; heatmap: cell: columns between cells."
      },
-     "position": {
+     "--position": {
       "enum": [
        "right",
        "bottom",
+       "top",
+       "left",
        "end",
-       "inside"
+       "inside",
+       "outside"
       ],
-      "description": "legend: right or bottom; value: end or inside the bar."
+      "description": "Charts with a legend: legend: right, bottom, top or left; bar, histogram: value: end or inside the bar; tree: label: right, left, top or bottom of its node; chord: label: outside or inside the ring."
      },
-     "color-scale": {
+     "--orient": {
+      "enum": [
+       "lr",
+       "rl",
+       "tb",
+       "bt"
+      ],
+      "description": "chart (tree): where the root is: left or right (horizontal), top or bottom (vertical; ECharts orient); bar pictorial: bt or tb for columns."
+     },
+     "--unit": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "chart (bar pictorial): a symbol's value."
+     },
+     "--repeat": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "chart (bar pictorial): the largest value's symbols."
+     },
+     "--symbol-gap": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 1,
+      "description": "chart (bar pictorial): blank cells between symbols."
+     },
+     "--clip": {
+      "type": "boolean",
+      "default": false,
+      "description": "chart (bar pictorial): the last symbol's part (◐)."
+     },
+     "--repeat-direction": {
+      "enum": [
+       "start",
+       "end"
+      ],
+      "default": "start",
+      "description": "chart (bar pictorial): the symbols from either end."
+     },
+     "--edge": {
+      "enum": [
+       "orthogonal",
+       "polyline"
+      ],
+      "default": "orthogonal",
+      "description": "chart (tree): edges with elbows, or straight."
+     },
+     "--fork": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.5,
+      "description": "chart (tree): where an elbow turns, of the way."
+     },
+     "--background": {
+      "type": "string",
+      "description": "bar: bar: its track, the rest of its lane, in ░."
+     },
+     "--min-length": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "bar: bar: a value's bar at least N cells (but 0)."
+     },
+     "--segments": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "chart (gauge): N segments, a gap between them."
+     },
+     "--ticks": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "chart (gauge): about how many ticks."
+     },
+     "--connect": {
+      "enum": [
+       "between",
+       "spanning"
+      ],
+      "default": "between",
+      "description": "waterfall: connector: between the bars or across them (Plotly connector.mode)."
+     },
+     "--color-by": {
+      "enum": [
+       "name",
+       "self",
+       "value"
+      ],
+      "default": "name",
+      "description": "chart (flame): frames by their name, or by their own value or their whole along the color scale."
+     },
+     "--link-color": {
+      "enum": [
+       "source",
+       "target"
+      ],
+      "default": "source",
+      "description": "chart (sankey, chord): a band in its source's or its target's color."
+     },
+     "--ring": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.95,
+      "default": 0.85,
+      "description": "chart (chord): the ring's inner edge, a share."
+     },
+     "--node-align": {
+      "enum": [
+       "justify",
+       "left",
+       "right"
+      ],
+      "default": "justify",
+      "description": "chart (sankey): the nodes' columns."
+     },
+     "--lines": {
+      "type": "boolean",
+      "default": false,
+      "description": "scatter, bubble: series: the points joined."
+     },
+     "--notched": {
+      "type": "boolean",
+      "default": false,
+      "description": "boxplot: chart: notches at the median."
+     },
+     "--sd": {
+      "type": "boolean",
+      "default": false,
+      "description": "boxplot: mean: its standard deviation."
+     },
+     "--arrow": {
+      "type": "boolean",
+      "default": false,
+      "description": "graph, tree: edge: an arrow before each target."
+     },
+     "--tiling": {
+      "enum": [
+       "squarify",
+       "binary",
+       "slice",
+       "dice",
+       "slice-dice"
+      ],
+      "default": "squarify",
+      "description": "chart (treemap): how children are laid out (d3's tilings)."
+     },
+     "--orientation": {
+      "enum": [
+       "horizontal",
+       "vertical"
+      ],
+      "default": "horizontal",
+      "description": "chart (stat): several values side by side, or one under the other (Grafana orientation)."
+     },
+     "--start-angle": {
+      "type": "number",
+      "description": "chart (pie circle, sunburst, chord): where the slices start, degrees clockwise from 12 o'clock (ECharts startAngle, Plotly rotation)."
+     },
+     "--direction": {
+      "enum": [
+       "clockwise",
+       "counterclockwise"
+      ],
+      "default": "clockwise",
+      "description": "chart (pie circle, sunburst, chord): which way."
+     },
+     "--dash": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "line, area: series: a dashed line, a dot every N; contour: line: the contour lines."
+     },
+     "--diagonal": {
+      "enum": [
+       "histogram",
+       "label",
+       "none"
+      ],
+      "default": "histogram",
+      "description": "chart (splom): what the diagonal's panels show."
+     },
+     "--half": {
+      "enum": [
+       "both",
+       "lower",
+       "upper"
+      ],
+      "default": "both",
+      "description": "chart (splom): the panels shown off the diagonal."
+     },
+     "--shape": {
+      "enum": [
+       "curve",
+       "linear"
+      ],
+      "default": "curve",
+      "description": "chart (parcats): the bands curved or straight."
+     },
+     "--bundle-colors": {
+      "type": "boolean",
+      "default": false,
+      "description": "chart (parcats): a color's paths together."
+     },
+     "--boundary-gap": {
+      "type": "number",
+      "minimum": 0,
+      "default": 0.05,
+      "description": "chart (area, stacked: stream): room over and under."
+     },
+     "--coloring": {
+      "enum": [
+       "fill",
+       "heatmap",
+       "lines",
+       "none"
+      ],
+      "default": "fill",
+      "description": "chart (contour): bands' colors, each cell's value's, the lines in their levels' colors, or none (Plotly contours.coloring)."
+     },
+     "--display-mode": {
+      "enum": [
+       "list",
+       "table"
+      ],
+      "default": "list",
+      "description": "legend: its entries in a line (list), or a table of their legend_calcs, a column each (Grafana's legend displayMode)."
+     },
+     "--sort": {
+      "type": "string",
+      "description": "legend: its entries by name or by one of legend_calcs (Grafana sortBy)."
+     },
+     "--sort-desc": {
+      "type": "boolean",
+      "default": false,
+      "description": "legend: --sort from the largest (Grafana sortDesc)."
+     },
+     "--sort-mark": {
+      "type": "string",
+      "description": "table: header: a mark after its label (.sortable ⇅, [sort=asc] ▲, [sort=desc] ▼; \"\" none)."
+     },
+     "--filter-mark": {
+      "type": "string",
+      "description": "table: header: a mark after its label (.filterable ⌕; \"\" none)."
+     },
+     "--color-scale": {
       "type": "array",
       "minItems": 1,
       "items": {
        "type": "string",
        "pattern": "^#[0-9a-fA-F]{6}$"
       },
-      "description": "chart (heatmap): the colors from low to high, \"#rrggbb\" (ECharts visualMap inRange.color)."
+      "description": "chart (heatmap, calendar, bar): the colors from low to high, \"#rrggbb\" (ECharts visualMap inRange.color)."
      },
-     "color-steps": {
+     "--color-scheme": {
+      "enum": [
+       "viridis",
+       "magma",
+       "plasma",
+       "inferno",
+       "cividis",
+       "turbo",
+       "blues",
+       "greens",
+       "reds",
+       "oranges",
+       "purples",
+       "greys",
+       "ylorrd",
+       "rdylgn",
+       "rdbu",
+       "spectral"
+      ],
+      "description": "chart (heatmap, calendar, bar): a named color scale (matplotlib's, ColorBrewer's); --color-scale wins over it."
+     },
+     "--color-reverse": {
+      "type": "boolean",
+      "default": false,
+      "description": "chart: the color scale from high to low."
+     },
+     "--color-steps": {
       "type": "array",
-      "description": "chart (heatmap): piecewise colors; a value takes the color of the highest step it reaches.",
+      "description": "chart (heatmap, calendar, bar): piecewise colors; a value takes the color of the highest step it reaches.",
       "items": {
        "type": "object",
        "required": [

@@ -1,0 +1,27 @@
+{
+ "title": "Sales by region",
+ "description": "Sales grouped by region: `<CR>` on a head row (\"▾ north (4)\") closes its group to that\nrow (\"▸\"), again opens it (`za` on any of its rows too); `zM` closes all, `zR` opens all.\nA city is shown once for its rows.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "panels": [
+  {
+   "id": "sales",
+   "query": {
+    "sql": "SELECT 'north' AS region, 'Oslo' AS city, 'March' AS month, 120 AS amount\nUNION ALL SELECT 'north', 'Oslo', 'April', 95\nUNION ALL SELECT 'north', 'Bergen', 'March', 40\nUNION ALL SELECT 'north', 'Bergen', 'April', 55\nUNION ALL SELECT 'south', 'Rome', 'March', 210\nUNION ALL SELECT 'south', 'Rome', 'April', 180\nUNION ALL SELECT 'south', 'Naples', 'April', 75\n"
+   },
+   "show": {
+    "title": "Sales",
+    "description": "A head per region: its rows and the sum of their amounts.",
+    "group_by": {
+     "column": "region",
+     "reduce": "sum",
+     "collapsed": false
+    },
+    "merge": [
+     "city"
+    ]
+   }
+  }
+ ]
+}

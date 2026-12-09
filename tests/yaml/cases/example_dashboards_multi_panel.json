@@ -29,6 +29,17 @@
   "countdown": {
    "display": "block",
    "content": "{time}s"
+  },
+  "panel:focus-within": {
+   "border-color": "DiagnosticInfo"
+  }
+ },
+ "keys": {
+  "dashboard": {
+   "gs": "show_sql"
+  },
+  "dialog": {
+   "<C-c>": "close"
   }
  },
  "panels": [
@@ -65,7 +76,14 @@
     "chart": {
      "renderer": "circle"
     }
-   }
+   },
+   "keys": {
+    "panel": {
+     "K": false
+    }
+   },
+   "accesskey": "gp",
+   "tabindex": 1
   },
   {
    "query": {
@@ -97,7 +115,8 @@
     "url": "https://api.github.com"
    },
    "query": {
-    "sql": "curl /repos/neovim/neovim/contributors -G -d per_page=8 \\\n  -H 'Accept: application/vnd.github+json'\n"
+    "sql": "curl /repos/neovim/neovim/contributors -G -d per_page=8 \\\n  -H 'Accept: application/vnd.github+json'\n",
+    "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"login\", type = \"string\" }, { name = \"contributions\", type = \"integer\" },\n})\n"
    },
    "show": {
     "type": "bar",

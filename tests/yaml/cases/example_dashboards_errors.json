@@ -1,6 +1,6 @@
 {
  "title": "Errors",
- "description": "A query that fails now and then, backing off, and a source that sends a bad item now and\nthen. The last good result stays on screen with the error above it. See\n`:help dbdash-errors`.\n",
+ "description": "A query that fails now and then, backing off, and a source that sends a bad item now and\nthen. The last good result stays on screen, the error in full under the panel's title.\nSee `:help dbdash-errors`.\n",
  "style": {
   "dashboard": {
    "grid-template-columns": 2
@@ -23,7 +23,7 @@
     "url": "sqlite:///:memory:"
    },
    "query": {
-    "sql": "{% if meta.refresh_count % 6 >= 3 %}\nSELECT * FROM table_that_does_not_exist\n{% else %}\nSELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now', 'localtime') AS at\n{% endif %}\n"
+    "sql": "{% if meta.refresh_count % 6 >= 3 %}\nSELECT * FROM table_that_does_not_exist\n{% else %}\nSELECT {{ meta.refresh_count }} AS refresh, strftime('%H:%M:%S', 'now') AS at_utc\n{% endif %}\n"
    },
    "show": {
     "type": "table",
@@ -37,12 +37,12 @@
     "url": "luastream://"
    },
    "query": {
-    "sql": "for i = 1, 600 do\n  if i % 5 == 0 then\n    print(\"not json \" .. i)     -- this item fails; the next ones go on\n  else\n    print(vim.json.encode({ { item = i, at = os.date(\"%H:%M:%S\") } }))\n  end\n  dbdash.sleep(1000)\nend\n"
+    "sql": "for i = 1, 600 do\n  if i % 5 == 0 then\n    dbdash.emit({ { item = i } })     -- not a result: this item fails; the next go on\n  else\n    dbdash.emit({\n      columns = { { name = \"item\", type = \"integer\" }, { name = \"at\", type = \"time\" } },\n      rows = { { i, os.date(\"%H:%M:%S\") } },\n    })\n  end\n  dbdash.sleep(1000)\nend\n"
    },
    "show": {
     "type": "table",
     "title": "Every fifth item is bad",
-    "description": "Without `query.transform` an item must be JSON rows: every fifth one is not, so it\nfails on its own and the source goes on.\n",
+    "description": "Every item must be a result (columns and rows): every fifth one is not, so it fails\non its own and the source goes on.\n",
     "interval": "1s"
    }
   }

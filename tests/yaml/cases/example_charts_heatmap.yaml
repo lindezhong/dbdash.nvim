@@ -45,16 +45,16 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "renderer: block, value { display: block }, format"
+      title: "renderer: block, value { display: block }, unit"
       description: |
         `chart { renderer: block }` gives every row its own line; `value { display: block }`
-        writes each value in its cell (black or white, whichever reads better), in the Python
-        `axes.y_axis.format`.
+        writes each value in its cell (black or white, whichever reads better), in the
+        show's `unit` (`reqps`: req/s) with no decimals.
       x_column: hour
       y_column: day
       value_column: requests
-      axes:
-        y_axis: { format: "{:.0f}" }
+      unit: reqps
+      decimals: 0
     style:
       chart: { renderer: block }
       value: { display: block }
@@ -67,9 +67,9 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "color-scale, scale_min, scale_max"
+      title: "--color-scale, scale_min, scale_max"
       description: |
-        Your own colors from low to high (`chart { color-scale }`, "#rrggbb" stops, ECharts
+        Your own colors from low to high (`chart { --color-scale }`, "#rrggbb" stops, ECharts
         `inRange.color`) over a fixed range of the data (`scale_min` / `scale_max`): values
         outside take the end colors.
       x_column: hour
@@ -78,7 +78,7 @@ panels:
       scale_min: 0
       scale_max: 60
     style:
-      chart: { renderer: block, color-scale: ["#1e2030", "#61afef", "#e5c07b", "#e06c75"] }
+      chart: { renderer: block, --color-scale: ["#1e2030", "#61afef", "#e5c07b", "#e06c75"] }
   - query:
       sql: |
         WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),
@@ -88,9 +88,9 @@ panels:
         FROM d, h
     show:
       type: heatmap
-      title: "color-steps (piecewise), legend { display: none }"
+      title: "--color-steps (piecewise), legend { display: none }"
       description: |
-        `chart { color-steps }` colors by thresholds instead of a gradient (ECharts piecewise
+        `chart { --color-steps }` colors by thresholds instead of a gradient (ECharts piecewise
         visualMap): a value takes the color of the highest step it reaches. `legend {
         display: none }` hides the scale.
       x_column: hour
@@ -99,8 +99,67 @@ panels:
     style:
       chart:
         renderer: block
-        color-steps:
+        --color-steps:
           - { value: 0, color: "#98c379" }
           - { value: 20, color: "#e5c07b" }
           - { value: 40, color: "#e06c75" }
       legend: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+        SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    show:
+      type: heatmap
+      title: "bins: a 2D histogram"
+      description: |
+        `bins: [10, 8]` bins the numbers of x_column and y_column (10 bins across, 8 up)
+        and counts the rows in each cell; with value_column each cell is its sum. Where a
+        scatter has too many points, the density shows.
+      x_column: kb
+      y_column: ms
+      bins: [10, 8]
+    style:
+      chart: { renderer: block }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
+        SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    show:
+      type: heatmap
+      title: "--color-scheme, --color-reverse"
+      description: |
+        `chart { --color-scheme }` picks a named scale (matplotlib's viridis, magma,
+        plasma, inferno, cividis, turbo; ColorBrewer's blues, greens, reds, oranges,
+        purples, greys, ylorrd, rdylgn, rdbu, spectral); `--color-reverse: true` runs it
+        from high to low (Plotly `reversescale`).
+      x_column: kb
+      y_column: ms
+      bins: [10, 8]
+    style:
+      chart: { renderer: block, --color-scheme: ylorrd, --color-reverse: true }
+  - query:
+      sql: |
+        WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6),
+             h(j) AS (SELECT 0 UNION ALL SELECT j + 1 FROM h WHERE j < 7)
+        SELECT 'day ' || i AS day, 'h' || (j * 3) AS hour,
+               ((i * 7 + j * 13) % 40) - 15 AS change
+        FROM d, h
+    show:
+      type: heatmap
+      title: "scale_mid, filter_min, y reverse, cell { --gap }"
+      description: |
+        `scale_mid: 0` puts 0 in the middle of a diverging scale (Plotly zmid);
+        `filter_min: -10`, `filter_max: 20` leave the cells outside them blank (Grafana
+        filterValues).
+        `axes.y_axis.reverse` turns the rows around; `cell { --gap: 1 }` keeps a blank
+        column between cells.
+      x_column: hour
+      y_column: day
+      value_column: change
+      scale_mid: 0
+      filter_min: -10
+      filter_max: 20
+      axes: { y_axis: { reverse: true } }
+    style:
+      chart: { renderer: block, --color-scheme: rdbu }
+      cell: { --gap: 1 }

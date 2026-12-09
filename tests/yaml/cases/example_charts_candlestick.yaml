@@ -1,0 +1,146 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Candlestick: every option, one panel each (press K on a panel). After ECharts'
+# candlestick: open, high, low and close per period, a candle each, rising and falling
+# candles in two colors.
+
+title: "Candlestick"
+description: |
+  A candlestick shows a candle per row: the wick from `low_column` to `high_column`, the
+  body from `open_column` to `close_column`, `candle.up` when it closes at or above its
+  open, `candle.down` below. See `:help dbdash-chart-candlestick`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL
+          SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19)
+        SELECT date('2026-11-01', '+' || n || ' days') AS day, o AS open,
+               max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,
+               min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,
+               o + ((n * 7) % 11) - 5 AS close
+        FROM d
+    show:
+      type: candlestick
+      title: "vertical (default): mark_lines, axes"
+      description: |
+        Days as times: their labels in the machine's zone, `axes.x_axis.format` an os.date
+        format. A mark line at the mean of the closes; `axes.y_axis` formats the prices.
+      x_column: day
+      open_column: open
+      high_column: high
+      low_column: low
+      close_column: close
+      mark_lines:
+        - { value: mean, label: mean, class: info }
+      axes:
+        x_axis: { format: "%d" }
+        y_axis: { title: USD, format: "{:.0f}" }
+  - query:
+      sql: |
+        SELECT '2026-11-01 09:00' AS t, 10 AS o, 14 AS h, 9 AS l, 13 AS c
+        UNION ALL SELECT '2026-11-01 10:00', 13, 15, 11, 11
+        UNION ALL SELECT '2026-11-01 11:00', 11, 12, 7, 8
+        UNION ALL SELECT '2026-11-01 12:00', 8, 13, 8, 12
+        UNION ALL SELECT '2026-11-01 13:00', 12, 16, 12, 15
+    show:
+      type: candlestick
+      title: "--body: hollow, time_zone"
+      description: |
+        Rising candles as an outline (`chart { --body: hollow }`), the colors of
+        `candle.up` / `candle.down`. `time_zone` says where the hours are from.
+      x_column: t
+      open_column: o
+      high_column: h
+      low_column: l
+      close_column: c
+      time_zone: "+01:00"
+    style:
+      chart: { --body: hollow }
+      candle.up: { color: "#26a69a" }
+      candle.down: { color: "#ef5350" }
+  - query:
+      sql: |
+        WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL
+          SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19)
+        SELECT date('2026-11-01', '+' || n || ' days') AS day, o AS open,
+               max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,
+               min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,
+               o + ((n * 7) % 11) - 5 AS close, 100 + (n * 37) % 90 AS volume
+        FROM d
+    show:
+      type: candlestick
+      title: "ohlc: volume_column, color_by, doji"
+      description: |
+        OHLC bars: the open a tick to the left, the close to the right. `volume_column`
+        draws the volume under the prices (`volume.up` / `.down`); `color_by:
+        previous_close` colors a period by its close against the one before.
+        `candle.doji` styles a period that closes where it opened.
+      x_column: day
+      open_column: open
+      high_column: high
+      low_column: low
+      close_column: close
+      volume_column: volume
+      color_by: previous_close
+    style:
+      chart: { renderer: ohlc }
+      candle.doji: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT 'Q1' AS q, 10 AS o, 14 AS h, 9 AS l, 13 AS c, 500 AS v
+        UNION ALL SELECT 'Q2', 13, 15, 11, 11, 800 UNION ALL SELECT 'Q3', 11, 12, 7, 8, 300
+        UNION ALL SELECT 'Q4', 8, 13, 8, 12, 650
+    show:
+      type: candlestick
+      title: "categories, candle { width }, wick { --cap }, volume off"
+      description: |
+        Quarters are not times: candles in row order. `candle { width: 3 }` widens the
+        bodies; `wick { --cap: true }` puts a bar across each wick's ends (Plotly
+        whiskerwidth); `volume { display: none }` hides the volume.
+      x_column: q
+      open_column: o
+      high_column: h
+      low_column: l
+      close_column: c
+      volume_column: v
+    style:
+      candle: { width: 3 }
+      wick: { --cap: true }
+      volume: { display: none }
+  - query:
+      sql: |
+        WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL
+          SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19),
+        p AS (
+          SELECT n, date('2026-11-01', '+' || n || ' days') AS day, o AS open,
+                 max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,
+                 min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,
+                 o + ((n * 7) % 11) - 5 AS close
+          FROM d)
+        SELECT day, open, high, low, close,
+               (SELECT avg(q.close) FROM p q WHERE q.n BETWEEN p.n - 4 AND p.n) AS ma5
+        FROM p
+    show:
+      type: candlestick
+      title: "overlay_columns: a moving average"
+      description: |
+        `overlay_columns` draws more columns as lines over the candles, through their
+        middles (here the 5-day moving average of the closes, computed in SQL); each is a
+        series in the legend (`series.<label> { color }`).
+      x_column: day
+      open_column: open
+      high_column: high
+      low_column: low
+      close_column: close
+      overlay_columns:
+        - { column: ma5, label: MA5 }

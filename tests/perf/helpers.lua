@@ -1,5 +1,7 @@
 -- Performance test helpers: medians of repeated runs, data of a given size for every chart
 -- type, and documents to render into (a dashboard-like tree: dashboard > panel > chart).
+local helpers = require("tests.helpers")
+
 local M = {}
 
 local css = require("dbdash.css")
@@ -91,14 +93,14 @@ M.SCENARIOS = {
     }, rows),
       {
         type = "table",
-        column_list = {
+        columns = helpers.columns({
           "name",
           { column = "a", thresholds = { { value = 900, class = "danger" } } },
           "b",
           "c",
           "d",
           "e",
-        },
+        }, nil),
       }
   end,
   text = function(n, seed)

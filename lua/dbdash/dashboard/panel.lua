@@ -301,7 +301,8 @@ end
 
 ---The effective show config (config file + :DbDashStyle overrides).
 function Panel:show_config()
-  if next(self.style) == nil and not self.edits then
+  local cs = self:column_state()
+  if next(self.style) == nil and not self.edits and not cs then
     return self.cfg.show
   end
   local show = vim.deepcopy(self.cfg.show)
@@ -309,7 +310,33 @@ function Panel:show_config()
     show[k] = v
   end
   show.edits = self.edits -- what is staged (dashboard/edits.lua)
+  show.column_state = cs
   return show
+end
+
+---What of its columns depends on the arguments (show.column_state): those a `hidden`
+---template hides, those filtered (their filter's argument not empty); nil when none do.
+---@return { hidden: table<string, boolean>, filtered: table<string, boolean> }?
+function Panel:column_state()
+  local args = require("dbdash.args")
+  local hidden, filtered, values = {}, {}, nil
+  local any = false
+  for _, c in ipairs(self.cfg.columns or {}) do
+    local tpl = c.hidden
+    if type(tpl) == "string" then
+      values = values or args.resolve_panel(self.cfg, self.d.arg_state)
+      local out = args.render(tpl, self.cfg.visible_args, values) -- (fails: shown)
+      hidden[c.name] = out ~= nil and require("dbdash.dashboard.sections").truthy(out)
+      any = true
+    end
+    if c.filter then
+      local spec = self:arg_spec(c.filter)
+      local v = spec and args.value(spec, self.d.arg_state)
+      filtered[c.name] = v ~= nil and v ~= vim.NIL and v ~= ""
+      any = true
+    end
+  end
+  return any and { hidden = hidden, filtered = filtered } or nil
 end
 
 ---A visible argument of the panel by name (a local one shadows a shared one).

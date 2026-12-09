@@ -116,6 +116,36 @@
      "color": "#98c379"
     }
    }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)\nSELECT 18 + abs(random() % 60) AS age, abs(random() % 200) AS spend FROM n\n"
+   },
+   "show": {
+    "type": "histogram",
+    "title": "histfunc: sum of y_column",
+    "description": "`histfunc: sum` makes each bin the sum of `y_column` over its rows instead of their\ncount (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.\n",
+    "value_column": "age",
+    "y_column": "spend",
+    "histfunc": "sum",
+    "bin_width": 10
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)\nSELECT CASE WHEN i % 3 = 0 THEN 'mobile' ELSE 'desktop' END AS device,\n       20 + abs(random() % 80) + (CASE WHEN i % 3 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\n"
+   },
+   "show": {
+    "type": "histogram",
+    "title": "series_column, normalize: probability, cumulative: decreasing",
+    "description": "`series_column` makes a group per device over the same bins, their bars side by\nside (Plotly's overlaid histograms). `normalize: probability` shows each bin's\nshare of its group (`density`, `probability_density` per unit of the value);\n`cumulative: decreasing` adds up from the right: the share at or above each bin.\n",
+    "value_column": "ms",
+    "series_column": "device",
+    "bin_width": 20,
+    "normalize": "probability",
+    "cumulative": "decreasing",
+    "decimals": 2
+   }
   }
  ]
 }

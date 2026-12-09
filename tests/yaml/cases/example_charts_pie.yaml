@@ -3,12 +3,18 @@
 # Pie chart: every renderer and option, one panel each (press K on a panel). After
 # Chart.js pie / doughnut and ECharts pie: a bar or a circle, a hole, a half circle,
 # sorting, the first N and "Other", colors, and what the legend shows.
+# Try: gh on a slice or a legend line, gy copies its value.
 
 title: "Pie chart"
 description: |
   A pie chart shows each row's share: `label_column` names the slices, `value_column`
   sizes them (positive values only). The default renderer is one proportional bar with a
   legend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a slice (or its legend's line): its label, value and share; `gy` copies the
+    value.
 
 database:
   url: "sqlite:///:memory:"
@@ -49,7 +55,7 @@ panels:
       type: pie
       title: "chart { renderer: circle, palette: tableau }"
       description: |
-        A round pie on a braille canvas, the legend beside it (`legend { position: bottom }`
+        A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`
         puts it under); `palette: tableau` instead of the colorscheme's colors.
       label_column: dept
       value_column: budget
@@ -62,16 +68,16 @@ panels:
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
     show:
       type: pie
-      title: "chart { hole }, format"
+      title: "chart { --hole }, format"
       description: |
-        `chart { hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js
+        `chart { --hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js
         `cutout`) and writes the total in it; `format` is the Python format of the values
         ("{:,} k").
       label_column: dept
       value_column: budget
       format: "{:,} k"
     style:
-      chart: { renderer: circle, hole: 0.6 }
+      chart: { renderer: circle, --hole: 0.6 }
   - query:
       sql: |
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
@@ -79,15 +85,15 @@ panels:
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
     show:
       type: pie
-      title: "chart { angle: 180 }, legend { position: bottom }"
+      title: "chart { --angle: 180 }, legend { --position: bottom }"
       description: |
-        `chart { angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a
-        gauge-like pie); `legend { position: bottom }` puts the legend under it.
+        `chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a
+        gauge-like pie); `legend { --position: bottom }` puts the legend under it.
       label_column: dept
       value_column: budget
     style:
-      chart: { renderer: circle, angle: 180 }
-      legend: { position: bottom }
+      chart: { renderer: circle, --angle: 180 }
+      legend: { --position: bottom }
   - query:
       sql: |
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
@@ -121,3 +127,70 @@ panels:
       "series.Engineering": { color: "#61afef" }
       "series.Sales": { color: "#98c379" }
       value: { display: none }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 40 AS visits UNION ALL SELECT 'Feb', 25
+        UNION ALL SELECT 'Mar', 60 UNION ALL SELECT 'Apr', 90
+        UNION ALL SELECT 'May', 55 UNION ALL SELECT 'Jun', 30
+    show:
+      type: pie
+      title: "circle, --rose: radius / area"
+      description: |
+        A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice
+        the same angle and a radius following its value; `--rose: area` makes the areas
+        follow the values (the radii their square roots).
+      label_column: month
+      value_column: visits
+    style:
+      chart: { renderer: circle, --rose: radius }
+  - query:
+      sql: |
+        SELECT 520 AS web, 310 AS app, 170 AS store
+    show:
+      type: pie
+      title: "value_columns: wide data; --start-angle, --direction"
+      description: |
+        `value_columns` makes a slice of each column of the first row (wide data, names or
+        `{ column, label }`). `chart { --start-angle: 90 }` starts the slices at 3 o'clock
+        (degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),
+        `--direction: counterclockwise` turns them the other way.
+      value_columns: [web, app, { column: store, label: retail }]
+    style:
+      chart: { renderer: circle, --start-angle: 90, --direction: counterclockwise }
+  - query:
+      sql: |
+        SELECT 'disk' AS cause, 46 AS incidents UNION ALL SELECT 'network', 31
+        UNION ALL SELECT 'deploy', 18 UNION ALL SELECT 'dns', 2 UNION ALL SELECT 'other', 1
+    show:
+      type: pie
+      title: "--angle: 300, --pad-angle, --min-angle, series { --pull }"
+      description: |
+        `--angle: 300` sweeps 300 degrees centered on the top; `--pad-angle: 3` leaves 3
+        degrees between slices and `--min-angle: 12` keeps the small ones visible
+        (ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the
+        largest slice out (Plotly pull).
+      label_column: cause
+      value_column: incidents
+    style:
+      chart: { renderer: circle, --angle: 300, --pad-angle: 3, --min-angle: 12 }
+      "series:nth-child(1)": { --pull: 0.15 }
+  - query:
+      sql: |
+        WITH d(dir, k) AS (VALUES ('N', 1), ('NE', 2), ('E', 3), ('SE', 4), ('S', 5),
+                                  ('SW', 6), ('W', 7), ('NW', 8))
+        SELECT dir, 'calm' AS wind, 2 + k % 3 AS days FROM d
+        UNION ALL SELECT dir, 'breeze', 1 + (k * 3) % 5 FROM d
+        UNION ALL SELECT dir, 'gale', (k * 2) % 4 FROM d
+    show:
+      type: pie
+      title: "a stacked rose: series_column, --rose, --radial-scale, ring"
+      description: |
+        A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it
+        out from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;
+        `ring { display: block }` draws its circles. `stacked: false` would overlay them.
+      label_column: dir
+      series_column: wind
+      value_column: days
+    style:
+      chart: { renderer: circle, --rose: radius, --radial-scale: log, --pad-angle: 4 }
+      ring: { display: block }

@@ -1,0 +1,130 @@
+{
+ "title": "Parallel categories",
+ "description": "Parallel categories put each dimension's categories in a column, as tall as their rows,\nand draw a band per combination from one dimension's category to the next's. See\n`:help dbdash-chart-parcats`.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)\nSELECT CASE i % 4 WHEN 0 THEN '1st' WHEN 1 THEN '2nd' WHEN 2 THEN '3rd' ELSE 'crew' END\n         AS class,\n       CASE (i * 7) % 2 WHEN 0 THEN 'male' ELSE 'female' END AS sex,\n       CASE WHEN i % 5 = 0 THEN 'child' ELSE 'adult' END AS age,\n       CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,\n       (i * 13) % 50 AS fare\nFROM n\n"
+   },
+   "show": {
+    "type": "parcats",
+    "title": "canvas (default): color_column, categories, order",
+    "description": "Each passenger's class, sex and age; a path per combination, colored by whether they\nsurvived. class lists its categories in a given order (`categories`), age sorted.\n",
+    "y_columns": [
+     {
+      "column": "class",
+      "categories": [
+       "1st",
+       "2nd",
+       "3rd",
+       "crew"
+      ]
+     },
+     "sex",
+     {
+      "column": "age",
+      "label": "age group",
+      "order": "asc"
+     }
+    ],
+    "color_column": "survived"
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)\nSELECT CASE i % 4 WHEN 0 THEN '1st' WHEN 1 THEN '2nd' WHEN 2 THEN '3rd' ELSE 'crew' END\n         AS class,\n       CASE (i * 7) % 2 WHEN 0 THEN 'male' ELSE 'female' END AS sex,\n       CASE WHEN i % 5 = 0 THEN 'child' ELSE 'adult' END AS age,\n       CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,\n       (i * 13) % 50 AS fare\nFROM n\n"
+   },
+   "show": {
+    "type": "parcats",
+    "title": "--shape: linear, --bundle-colors, sort_paths, canvas: quadrant",
+    "description": "Straight bands (`--shape: linear`); a color's paths together in each category\n(`--bundle-colors`); the paths sorted from the last dimension (`sort_paths: backward`).\n",
+    "y_columns": [
+     "class",
+     "sex",
+     "age"
+    ],
+    "color_column": "survived",
+    "sort_paths": "backward"
+   },
+   "style": {
+    "chart": {
+     "--shape": "linear",
+     "--bundle-colors": true,
+     "canvas": "quadrant"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)\nSELECT CASE i % 4 WHEN 0 THEN '1st' WHEN 1 THEN '2nd' WHEN 2 THEN '3rd' ELSE 'crew' END\n         AS class,\n       CASE (i * 7) % 2 WHEN 0 THEN 'male' ELSE 'female' END AS sex,\n       CASE WHEN i % 5 = 0 THEN 'child' ELSE 'adult' END AS age,\n       CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,\n       (i * 13) % 50 AS fare\nFROM n\n"
+   },
+   "show": {
+    "type": "parcats",
+    "title": "color_by_column, value_column, canvas: block",
+    "description": "Each path colored by its fare along a color scale; `value_column` counts each row by\nits fare instead of 1.\n",
+    "y_columns": [
+     "class",
+     "sex"
+    ],
+    "value_column": "fare",
+    "color_by_column": "fare"
+   },
+   "style": {
+    "chart": {
+     "canvas": "block",
+     "--color-scheme": "viridis"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)\nSELECT CASE i % 4 WHEN 0 THEN '1st' WHEN 1 THEN '2nd' WHEN 2 THEN '3rd' ELSE 'crew' END\n         AS class,\n       CASE (i * 7) % 2 WHEN 0 THEN 'male' ELSE 'female' END AS sex,\n       CASE WHEN i % 5 = 0 THEN 'child' ELSE 'adult' END AS age,\n       CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,\n       (i * 13) % 50 AS fare\nFROM n\n"
+   },
+   "show": {
+    "type": "parcats",
+    "title": "canvas: halfblock",
+    "description": "The same paths on the halfblock canvas.\n",
+    "y_columns": [
+     "class",
+     "age"
+    ],
+    "color_column": "survived"
+   },
+   "style": {
+    "chart": {
+     "canvas": "halfblock"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)\nSELECT CASE i % 4 WHEN 0 THEN '1st' WHEN 1 THEN '2nd' WHEN 2 THEN '3rd' ELSE 'crew' END\n         AS class,\n       CASE (i * 7) % 2 WHEN 0 THEN 'male' ELSE 'female' END AS sex,\n       CASE WHEN i % 5 = 0 THEN 'child' ELSE 'adult' END AS age,\n       CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,\n       (i * 13) % 50 AS fare\nFROM n\n"
+   },
+   "show": {
+    "type": "parcats",
+    "title": "canvas: ascii",
+    "description": "On the ascii canvas.\n",
+    "y_columns": [
+     "sex",
+     "age"
+    ]
+   },
+   "style": {
+    "chart": {
+     "canvas": "ascii"
+    }
+   }
+  }
+ ]
+}

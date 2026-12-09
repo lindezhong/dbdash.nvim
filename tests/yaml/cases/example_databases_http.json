@@ -32,26 +32,39 @@
    },
    "show": {
     "type": "table",
-    "title": "A JSON list of objects: rows as they are",
-    "description": "`curl /items` GETs `http://127.0.0.1:18080/items`; a JSON list of objects is shown as\nrows without a transform.\n",
+    "title": "The response as it is",
+    "description": "`curl /items` GETs `http://127.0.0.1:18080/items`. Without a transform the response\nis one row: status, headers, raw_headers, body and raw.\n",
+    "interval": "1m"
+   }
+  },
+  {
+   "query": {
+    "sql": "curl /items",
+    "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"name\", type = \"string\" }, { name = \"n\", type = \"integer\" },\n})\n"
+   },
+   "show": {
+    "type": "table",
+    "title": "A JSON list of objects as rows",
+    "description": "`dbdash.from_records(rs:get(1, \"body\"), columns)` takes each object's fields as the\ncolumns say, with their types.\n",
     "interval": "1m"
    }
   },
   {
    "query": {
     "sql": "curl /wrapped -G -d page=1",
-    "transform": "-- rs is the decoded body; response has status, headers, body and url.\nlocal out = {}\nfor _, it in ipairs(rs.data.items) do\n  out[#out + 1] = { name = it.name, n = it.n, total = rs.total, status = response.status }\nend\nreturn out\n"
+    "transform": "-- rs: the response's row; its body is the decoded JSON\nlocal body, out = rs:get(1, \"body\"), {}\nfor _, it in ipairs(body.data.items) do\n  out[#out + 1] = { it.name, it.n, body.total, rs:get(1, \"status\") }\nend\nreturn {\n  columns = { { name = \"name\", type = \"string\" }, { name = \"n\", type = \"integer\" },\n              { name = \"total\", type = \"integer\" }, { name = \"status\", type = \"integer\" } },\n  rows = out,\n}\n"
    },
    "show": {
     "type": "table",
     "title": "A wrapped list: query.transform takes it out",
-    "description": "`-G -d page=1` sends the data as URL parameters (`/wrapped?page=1`). The rows are\ninside `data.items`: `query.transform` takes them out, and reads `response.status`.\n",
+    "description": "`-G -d page=1` sends the data as URL parameters (`/wrapped?page=1`). The rows are\ninside `data.items`: `query.transform` takes them out, and reads the `status` column.\n",
     "interval": "1m"
    }
   },
   {
    "query": {
-    "sql": "curl -L /old"
+    "sql": "curl -L /old",
+    "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"name\", type = \"string\" }, { name = \"n\", type = \"integer\" },\n})\n"
    },
    "show": {
     "type": "table",
@@ -62,7 +75,8 @@
   },
   {
    "query": {
-    "sql": "curl -X POST /items \\\n  -H 'X-Request: dbdash' \\\n  --json '{\"limit\": 5}'\n"
+    "sql": "curl -X POST /items \\\n  -H 'X-Request: dbdash' \\\n  --json '{\"limit\": 5}'\n",
+    "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"name\", type = \"string\" }, { name = \"n\", type = \"integer\" },\n})\n"
    },
    "show": {
     "type": "table",
@@ -74,7 +88,8 @@
   {
    "query": {
     "autoescape": true,
-    "sql": "curl /items -G --data-urlencode q={{ args.q }}"
+    "sql": "curl /items -G --data-urlencode q={{ args.q }}",
+    "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"name\", type = \"string\" }, { name = \"n\", type = \"integer\" },\n})\n"
    },
    "show": {
     "type": "table",
@@ -87,7 +102,7 @@
   {
    "query": {
     "sql": "{% if meta.refresh_count == 1 %}curl /login -c .cookies.txt\n{%- else %}curl /whoami -b .cookies.txt -c .cookies.txt -b 'lang=zh'{% endif %}\n",
-    "transform": "-- The first refresh logs in (the server sets a cookie, written to .cookies.txt);\n-- later ones read it back and show what was sent.\nif response.url:find(\"/login\") then return { { cookie = \"(logged in; refresh with r)\" } } end\nreturn rs\n"
+    "transform": "-- The first refresh logs in (the server sets a cookie, written to .cookies.txt);\n-- later ones read it back and show what was sent.\nlocal cookie = { { name = \"cookie\", type = \"string\" } }\nif meta.refresh_count == 1 then\n  return { columns = cookie, rows = { { \"(logged in; refresh with r)\" } } }\nend\nreturn dbdash.from_records(rs:get(1, \"body\"), cookie)\n"
    },
    "show": {
     "type": "table",

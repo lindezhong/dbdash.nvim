@@ -1,8 +1,10 @@
 -- A table's content as DOM, like an HTML table:
---   table[paging][filters] > header[column] (one per column), row (one per result row, in
+--   table[paging][filters] > header[column][sort] (one per column shown: the panel's
+--           columns, those hidden left out; .sortable, .filterable, .filtered: its filter
+--           set; sort: asc or desc, the column sorted), row (one per result row, in
 --           show.sort order; the class of show.row_thresholds) > cell[column][value] (.null
---           for NULL, the
---           class of the column's thresholds; value: the value as read, as text)
+--           for NULL, .filterable, the class of the column's thresholds; value: the value as
+--           read, as text; a value of the column's options shows its label)
 -- A cell's data: { value (as read), name (its result column) }: links and edits use them.
 -- A cell whose value differs from the one the previous result had in its row (the row of
 -- the same edit.key, else at the same place) is .changed, its title the value it had (as
@@ -13,8 +15,8 @@
 -- A table with pages has its pager: button.prev and button.next (their <CR> turns the page;
 -- [disabled] on the first page, the last), drawn on its page line (paging.lua M.line).
 -- A row's title (its tooltip) is its cells, "column: text" a line each.
--- The table element keeps the columns' layout data (label, alignment, column_list width /
--- height, type); a cell's text is its formatted value (newlines kept: layout wraps or
+-- The table element keeps the columns' layout data (label, alignment, width / height,
+-- type); a cell's text is its formatted value (newlines kept: layout wraps or
 -- marks them), a NULL cell has no text (no_value, or cell.null { content }, gives it one).
 local content = require("dbdash.render.content")
 local T = require("dbdash.render.thresholds")
@@ -33,7 +35,8 @@ end
 ---The show fields the content depends on.
 function M.key(show)
   return {
-    show.column_list,
+    show.columns,
+    show.column_state,
     show.sort,
     show.row_thresholds,
     show.edit,
@@ -89,57 +92,65 @@ local function values_by_row(rs, rows, key)
   return out, ids
 end
 
----Columns to show: { index, name, label, width?, height?, align, number, ltype,
----thresholds?, below }; number is the column's lib/numbers spec, each field else the show's.
+---Columns to show (the panel's columns, columns.shown): { index, name, label, width?,
+---height?, align, number, ltype, thresholds?, below, options?, sortable, filter? }; number
+---is the column's lib/numbers spec, each field else the show's.
 function M.columns(rs, show)
   local N = require("dbdash.render.charts.lib.numbers")
   local base = N.spec(show)
   local cols = {}
-  local list = nn(show.column_list)
-  if list and #list > 0 then
-    for _, spec in ipairs(list) do
-      local name = type(spec) == "string" and spec or nn(spec.column)
-      if name then
-        local idx = rs:col_index(name)
-        local ltype = idx and rs.columns[idx].type
-        local t = type(spec) == "table"
-        cols[#cols + 1] = {
-          index = idx,
-          name = name,
-          label = t and nn(spec.alias) or name,
-          width = t and tonumber(nn(spec.width)) or nil,
-          height = t and tonumber(nn(spec.height)) or nil,
-          number = N.spec(t and spec or nil, base),
-          -- a cell display mode (Grafana's): gauge, lcd-gauge, gradient-gauge, sparkline,
-          -- json, pill, color-text (the default), color-background
-          display = t and nn(spec.display) or nil,
-          min = t and tonumber(nn(spec.min)) or nil,
-          max = t and tonumber(nn(spec.max)) or nil,
-          align = (t and nn(spec.align))
-            or ((t and tostring(nn(spec.display) or ""):find("gauge")) and "left")
-            or ((ltype and NUMERIC[ltype]) and "right" or "left"),
-          ltype = ltype,
-          thresholds = t and nn(spec.thresholds) and T.steps(
-            spec.thresholds,
-            nn(spec.thresholds_below) == true
-          ) or nil,
-          below = t and nn(spec.thresholds_below) == true,
-        }
-      end
-    end
-  else
-    for i, c in ipairs(rs.columns) do
-      cols[i] = {
-        index = i,
-        name = c.name,
-        label = c.name,
-        align = NUMERIC[c.type] and "right" or "left",
-        ltype = c.type,
-        number = base,
-      }
-    end
+  for _, c in ipairs(require("dbdash.columns").shown(show, rs)) do
+    local spec = c.def.raw
+    -- a cell display mode (Grafana's): gauge, lcd-gauge, gradient-gauge, sparkline, json,
+    -- pill, color-text (the default), color-background
+    local display = nn(spec.display)
+    local ltype = c.index and c.ltype or nil
+    local below = nn(spec.thresholds_below) == true
+    cols[#cols + 1] = {
+      index = c.index,
+      name = c.name,
+      label = c.label,
+      width = tonumber(nn(spec.width)),
+      height = tonumber(nn(spec.height)),
+      number = N.spec(spec, base),
+      display = display,
+      min = tonumber(nn(spec.min)),
+      max = tonumber(nn(spec.max)),
+      align = nn(spec.align)
+        or (display and display:find("gauge") and "left")
+        or (NUMERIC[ltype] and "right" or "left"),
+      ltype = ltype,
+      thresholds = nn(spec.thresholds) and T.steps(spec.thresholds, below) or nil,
+      below = below,
+      options = c.def.options,
+      sortable = c.def.sortable,
+      filter = c.def.filter,
+    }
   end
   return cols
+end
+
+---A header's text: its label and its marks (header { --sort-mark, --filter-mark }).
+---@param node dbdash.dom.Node?
+function M.header_label(label, node)
+  local cs = node and require("dbdash.css.style").get(node) or {}
+  local marks = {}
+  for _, k in ipairs({ "--sort-mark", "--filter-mark" }) do
+    local m = cs[k]
+    if type(m) == "string" and m ~= "" then
+      marks[#marks + 1] = m
+    end
+  end
+  return #marks > 0 and (label .. " " .. table.concat(marks)) or label
+end
+
+---The label of `v` among a column's options, or nil.
+local function option_label(col, v)
+  for _, o in ipairs(col.options or {}) do
+    if o.value == v or M.value_text(o.value) == M.value_text(v) then
+      return o.label
+    end
+  end
 end
 
 ---Each column's `rows` reduced by `id` (lib/reduce), written in its number spec; "" for
@@ -366,6 +377,9 @@ local function cell(b, row, col)
     return changed and (col.label .. ": " .. (old or "NULL") .. " → " .. shown) or nil
   end
   local function mark(classes)
+    if col.filter then -- (f: its value the filter)
+      classes[#classes + 1] = "filterable"
+    end
     if changed then
       classes[#classes + 1] = "changed"
     end
@@ -391,8 +405,11 @@ local function cell(b, row, col)
     }
   end
   local text = fmt(v, col.ltype, "", true)
+  local label = option_label(col, v)
   if mapped and mapped.text then
     text = mapped.text
+  elseif label then
+    text = label
   elseif n and N.custom(col.number) then
     text = N.text(n, col.number)
   end
@@ -502,7 +519,7 @@ local function table_attrs(show, g)
   if nn(show.paging) ~= nil then
     attrs.paging = ""
   end
-  if nn(show.filters) ~= nil then
+  if #require("dbdash.render.charts.table.paging").filters(show) > 0 then
     attrs.filters = ""
   end
   if g then -- [groups]: its keys to open and close them apply
@@ -613,8 +630,26 @@ function M.build(chart, rs, show)
       return button
     end
   )
+  local sort = nn(show.sort)
+  local sort_col = type(sort) == "table" and nn(sort.column) or sort
+  local sort_order = type(sort) == "table" and nn(sort.order) or "asc"
+  local filtered = (nn(show.column_state) or {}).filtered or {}
   content.children(tbl, "header", cols, function(col)
-    return { text = col.label, attrs = { column = col.label } }
+    local classes = {}
+    if col.sortable then
+      classes[#classes + 1] = "sortable"
+    end
+    if col.filter then
+      classes[#classes + 1] = "filterable"
+      if filtered[col.name] then
+        classes[#classes + 1] = "filtered"
+      end
+    end
+    return {
+      text = col.label,
+      classes = classes,
+      attrs = { column = col.label, sort = sort_col == col.name and sort_order or nil },
+    }
   end)
   local cells = {} -- each row's cells' fields
   content.children(tbl, "row", items, function(row)

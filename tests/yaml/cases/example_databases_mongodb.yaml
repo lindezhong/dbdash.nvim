@@ -6,12 +6,20 @@
 #   {"collection": ..., "operation": "find" | "aggregate" | "count" | "distinct" | "command",
 #    "filter", "projection", "sort", "limit", "pipeline", "field", "command", "flatten"}
 # "aggregate" without a collection runs on the database ($documents, $currentOp). Nested
-# documents become columns with "flatten": n levels (a.b).
+# documents become columns with "flatten": n levels (a.b). The last panel writes: insertOne,
+# updateOne ($set), deleteOne, in a transaction on the replica set.
+# Try: the last panel: i, o, dd write at once.
 
 title: "MongoDB"
 description: |
   MongoDB: aggregation pipelines, commands and the current operations. Needs
   `make it-up` (port 17017). See `:help dbdash-databases`.
+
+  **Keys**
+
+  - The last panel writes: `i` on a value changes it, `o` adds a row, `dd` deletes one; each
+    is written at once and the panel queries again. An emptied table gets its first row
+    again.
 
 database:
   url: "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/admin?authSource=admin&readPreference=nearest"
@@ -66,14 +74,14 @@ panels:
       sql: |
         {"operation": "command", "command": {"serverStatus": 1}}
       transform: |
-        -- rs.columns are the names, rs.rows[1] the one reply document.
-        local s = rs.rows[1]
-        local get = function(name)
-          for i, c in ipairs(rs.columns) do if c == name then return s[i] end end
-        end
-        local conn = get("connections")
-        return { { version = get("version"), uptime_s = get("uptime"),
-                   connections = type(conn) == "table" and conn.current or conn } }
+        -- rs.rows[1] is the one reply document; rs:get(1, name) its field
+        local conn = rs:get(1, "connections")
+        return {
+          columns = { rs.columns[rs:index("version")], rs.columns[rs:index("uptime")],
+                      { name = "connections", type = "integer" } },
+          rows = { { rs:get(1, "version"), rs:get(1, "uptime"),
+                     type(conn) == "table" and conn.current or conn } },
+        }
     show:
       type: table
       title: "command: serverStatus"
@@ -94,3 +102,26 @@ panels:
       description: |
         `$currentOp` lists what the server is running now (this query included).
       interval: 10s
+
+  - database:
+      url: "mongodb://dbdash:dbdash_pw@127.0.0.1:17017/dbdash_demo?authSource=admin&readPreference=nearest"
+    query:
+      sql: |
+        {% lua %}
+          -- one note when the collection is empty (Lua: the config asks for trust)
+          local one = dbdash.exec('{"collection": "notes", "operation": "find", "limit": 1}')
+          if not one or #one.rows == 0 then -- (no documents: no columns, no result set)
+            dbdash.insert("notes", { id = 1, body = "first note" })
+          end
+        {% endlua %}
+        {"collection": "notes", "operation": "find", "projection": {"_id": 0}, "sort": {"id": 1}}
+    edit: { table: notes, key: id, insert: true, delete: true }
+    show:
+      type: table
+      title: "Writing (edit: i, o, dd, written at once)"
+      description: |
+        The `notes` collection of `dbdash_demo`, edited in place: `i` a field, `o` a new
+        document, `dd` deletes; each is written at once (`insertOne`, `updateOne` with
+        `$set`, `deleteOne`, found by `id` and the values read) in a transaction, then the
+        panel queries again.
+      interval: 1h

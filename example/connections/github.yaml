@@ -50,19 +50,15 @@ query:
       rows = out,
     }
 
+columns:
+  downloads: { label: "Downloads", sortable: true }
+  prerelease: { label: "Pre" }
 show:
   args_show: true
   type: table
   title: "GitHub releases"
   description: |
-    The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: a JSON list of
-    objects needs no transform; `column_list` picks and renames the fields. Change the
-    repository with `a`.
+    The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform
+    picks each release's fields, `columns` renames them (`s` on Downloads sorts).
+    Change the repository with `a`.
   interval: 10m # unauthenticated GitHub API calls are limited to 60 an hour
-  column_list:
-    - column: release
-    - column: published
-    - column: downloads
-      alias: "Downloads"
-    - column: prerelease
-      alias: "Pre"

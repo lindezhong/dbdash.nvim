@@ -41,15 +41,12 @@ query:
       rows = out,
     }
 
+columns:
+  amount: { label: "Amount" }
+  total: { label: "Running total" }
 show:
   type: table
   title: "Sales in dollars (transformed)"
   description: |
     The SQL returns cents; the transform turns them into dollars and adds a column. `rs`
     is the result, and the return value is a result too.
-  column_list:
-    - column: day
-    - column: amount
-      alias: "Amount"
-    - column: total
-      alias: "Running total"

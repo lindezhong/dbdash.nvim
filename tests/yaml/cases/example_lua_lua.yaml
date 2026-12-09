@@ -1,17 +1,19 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
-# lua:// - the query is Lua code that returns rows. It sees the arguments as `args` and
-# helpers such as dbdash.system() (run a command without blocking the editor) and
-# dbdash.query() (query another database). dbdash asks whether you trust this file before
+# lua:// - the query is Lua code that returns a result: its columns, each a name and a
+# type, and its rows (:help dbdash-result). It sees the arguments as `args` and helpers
+# such as dbdash.system() (run a command without blocking the editor) and dbdash.query()
+# (query another database). dbdash asks whether you trust this file before
 # running it (once, and again after changes); see :help dbdash-lua.
 #
 # Like SQL, the code goes through the template first ({{ }}, {% %}, :help dbdash-templates);
 # values are inserted as written. Reading them from `args` inside Lua needs no quoting.
 # Try: :DbDashStart lua.yaml days=30 wave=false
 
+title: "Lua source"
 description: |
-  A `lua://` source: Lua code returns the rows; it sees the arguments, the template and
-  the `dbdash.*` helpers. Runs Lua, so it asks for trust first. See `:help dbdash-lua`.
+  A `lua://` source: Lua code returns the result (columns with types, and rows); it sees
+  the arguments, the template and the `dbdash.*` helpers. Runs Lua, so it asks for trust first. See `:help dbdash-lua`.
 
 database:
   url: "lua://"
@@ -43,8 +45,17 @@ query:
       rows[#rows + 1] = { os.date("%m-%d", t), load, host, i == 0 and dbdash.null or i }
       dbdash.checkpoint()                       -- let the editor run during long loops
     end
+    -- Each column has a name and a logical type; the values are checked against it.
     -- dbdash.null is NULL inside a row (nil would end a Lua list early).
-    return { columns = { "day", "load", "host", "days_ago" }, rows = rows }
+    return {
+      columns = {
+        { name = "day", type = "string" },
+        { name = "load", type = "number" },
+        { name = "host", type = "string" },
+        { name = "days_ago", type = "integer" },
+      },
+      rows = rows,
+    }
 
 show:
   args_show: true

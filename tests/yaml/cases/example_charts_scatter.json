@@ -1,6 +1,6 @@
 {
  "title": "Scatter plot",
- "description": "A scatter plot puts one point per row at (`x_column`, `y_column`); `color_column`\nsplits the points into groups, colored by `series.<group>` rules. See\n`:help dbdash-charts`.\n",
+ "description": "A scatter plot puts one point per row at (`x_column`, `y_column`); `color_column`\nsplits the points into groups, colored by `series.<group>` rules. See\n`:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -94,7 +94,7 @@
   },
   {
    "query": {
-    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30)\nSELECT power(10, (abs(random() % 400) / 100.0)) AS size_kb,\n       power(10, (abs(random() % 300) / 100.0)) AS ms\nFROM n\n"
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30)\n-- spread over decades: a digit times a random power of ten (arithmetic only)\nSELECT (1 + abs(random() % 900) / 100.0)\n         * (CASE abs(random() % 4) WHEN 0 THEN 1 WHEN 1 THEN 10 WHEN 2 THEN 100 ELSE 1000 END)\n         AS size_kb,\n       (1 + abs(random() % 900) / 100.0)\n         * (CASE abs(random() % 3) WHEN 0 THEN 1 WHEN 1 THEN 10 ELSE 100 END) AS ms\nFROM n\n"
    },
    "show": {
     "type": "scatter",
@@ -183,6 +183,46 @@
    "style": {
     "chart": {
      "canvas": "ascii"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 59)\nSELECT strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-' || abs(random() % 86400) || ' seconds')\n         AS at,\n       abs(random() % 1000) AS ms\nFROM n\n"
+   },
+   "show": {
+    "type": "scatter",
+    "title": "a time x axis: scale: time",
+    "description": "`axes.x_axis.scale: time` reads the x column's strings (SQLite's, ISO 8601) as times:\nthe points at their times, the ticks on round times of the machine's zone\n(`:help dbdash-chart-time-axes`).\n",
+    "x_column": "at",
+    "y_column": "ms",
+    "axes": {
+     "x_axis": {
+      "scale": "time"
+     }
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'mon' AS day, 120 AS requests, 80 AS ms, 0.2 AS errors\nUNION ALL SELECT 'tue', 340, 95, 0.4\nUNION ALL SELECT 'wed', 610, 140, 1.8\nUNION ALL SELECT 'thu', 450, 110, 0.9\nUNION ALL SELECT 'fri', 820, 210, 3.1\n"
+   },
+   "show": {
+    "type": "scatter",
+    "title": "label_column, color_by_column, series { --lines }",
+    "description": "`label_column` writes each point's day beside it; `color_by_column` colors each point\nby its error rate along a color scale (Plotly marker.color), the scale under the\nchart. `series { --lines: true }` joins the points in their order (Plotly mode\nlines+markers).\n",
+    "x_column": "requests",
+    "y_column": "ms",
+    "label_column": "day",
+    "color_by_column": "errors"
+   },
+   "style": {
+    "chart": {
+     "--color-scheme": "ylorrd"
+    },
+    "series": {
+     "--lines": true,
+     "--dash": 3
     }
    }
   }

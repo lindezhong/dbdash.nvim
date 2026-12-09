@@ -1,10 +1,12 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # query.transform - Lua that reshapes the query result before it is shown, for any
-# database (SQLite here). It gets rs (rs.columns, rs.types, rs.rows with nil for NULL)
-# and args, and returns rows like a lua:// query. Here: amounts in cents become dollars,
-# with a running total. dbdash asks whether you trust this file first (:help dbdash-lua).
+# database (SQLite here). It gets the result as rs (rs.columns, each a name and a type;
+# rs.rows, NULL as dbdash.null; rs:index(name), rs:get(row, name)) and args, and returns
+# a result the same way (:help dbdash-result). Here: amounts in cents become dollars, with
+# a running total. dbdash asks whether you trust this file first (:help dbdash-lua).
 
+title: "query.transform"
 description: |
   `query.transform`: Lua that reshapes any database's result before it is shown. Runs
   Lua, so it asks for trust first. See `:help dbdash-transform`.
@@ -27,19 +29,24 @@ query:
     for _, r in ipairs(rs.rows) do
       local amount = r[2] / 100 * args.rate
       total = total + amount
-      out[#out + 1] = { day = r[1]:sub(6), amount = amount, total = total }
+      out[#out + 1] = { r[1]:sub(6), amount, total }
     end
-    return { columns = { "day", "amount", "total" }, rows = out }
+    -- a new column needs its type; the values are checked against it
+    return {
+      columns = {
+        { name = "day", type = "string" },
+        { name = "amount", type = "number" },
+        { name = "total", type = "number" },
+      },
+      rows = out,
+    }
 
+columns:
+  amount: { label: "Amount" }
+  total: { label: "Running total" }
 show:
   type: table
   title: "Sales in dollars (transformed)"
   description: |
     The SQL returns cents; the transform turns them into dollars and adds a column. `rs`
-    is the result as plain data, the return value is rows.
-  column_list:
-    - column: day
-    - column: amount
-      alias: "Amount"
-    - column: total
-      alias: "Running total"
+    is the result, and the return value is a result too.

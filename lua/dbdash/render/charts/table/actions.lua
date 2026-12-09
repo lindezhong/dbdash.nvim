@@ -54,14 +54,17 @@ function M.prev_page(ev)
   turn(ev, -1)
 end
 
----The filter of a column (show.filters), or a warning.
+---The filter of a column (its columns.<name>.filter), or a warning.
 local function filter_of(ev, p, column)
   for _, f in ipairs(paging.filters(p.cfg.show)) do
     if f.column == column then
       return f
     end
   end
-  warn(ev, ("no filter for column %s (show.filters)"):format(tostring(column)))
+  warn(
+    ev,
+    ("column %s has no filter (columns.%s.filter)"):format(tostring(column), tostring(column))
+  )
 end
 
 ---Set filters (argument -> value), back to the first page.
@@ -85,7 +88,7 @@ function M.filter_by_value(ev)
   end
 end
 
----The result column of a header (its label may be an alias).
+---The result column of a header (its label may be another).
 local function header_column(ev)
   local h = ev.target
   if h.tag ~= "header" then
@@ -130,7 +133,7 @@ function M.clear_filters(ev)
     values[f.arg] = ""
   end
   if next(values) == nil then
-    return warn(ev, "this table has no filters (show.filters)")
+    return warn(ev, "this table has no filters (a column's filter)")
   end
   set_filters(ev, p, values)
 end

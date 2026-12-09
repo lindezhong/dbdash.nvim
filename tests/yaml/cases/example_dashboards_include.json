@@ -1,0 +1,62 @@
+{
+ "title": "Include",
+ "description": "A shared theme and keys, panels made from templates, and the Groups dashboard embedded\nas a group of its own. `gr` (from the shared keys) refreshes.\n\n**Keys**\n\n- `gr` (a key of the shared key sheet) refreshes; `<CR>` on the embedded Groups' line\n  closes or opens it, as in groups.yaml.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "style": [
+  "shared/theme.yaml",
+  {
+   "dashboard": {
+    "grid-template-columns": 3
+   }
+  }
+ ],
+ "keys": "shared/keys.yaml",
+ "templates": {
+  "note": {
+   "query": {
+    "sql": "SELECT 'made from this file''s template' AS note"
+   },
+   "show": {
+    "type": "text",
+    "title": {
+     "slot": "title",
+     "default": "Note"
+    },
+    "description": "A note."
+   }
+  }
+ },
+ "panels": [
+  {
+   "use": "shared/panels.yaml#kpi",
+   "with": {
+    "sql": "SELECT 1234 AS visits",
+    "title": "Visits"
+   }
+  },
+  {
+   "use": "shared/panels.yaml#kpi",
+   "with": {
+    "sql": "SELECT 2.5 AS seconds",
+    "title": "Load time",
+    "unit": "s"
+   }
+  },
+  {
+   "use": "#note",
+   "id": "note"
+  },
+  {
+   "embed": "groups.yaml",
+   "title": "Embedded: Groups",
+   "collapsed": false,
+   "style": {
+    "summary": {
+     "color": "DiagnosticOk"
+    }
+   }
+  }
+ ]
+}

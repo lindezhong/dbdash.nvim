@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Violin: every renderer and option, one panel each (press K on a panel). After Plotly's
+# violin and Vega-Lite's density: the spread of values per category as the shape of their
+# density, mirrored, with the median across it.
+
+title: "Violin"
+description: |
+  A violin chart shows each category's values (`category_column`, `value_column`) as the
+  shape of their density (a Gaussian kernel), mirrored, its median a line across it. See
+  `:help dbdash-chart-violin`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n
+    show:
+      type: violin
+      title: "vertical (default): a violin per category"
+      description: |
+        The bandwidth follows Silverman's rule of thumb; each violin is a series
+        (`series:nth-child(N) { color }`), its median a line across it.
+      category_column: service
+      value_column: ms
+      axes:
+        y_axis: { title: ms }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n
+    show:
+      type: violin
+      title: "horizontal: bandwidth, the box, median color"
+      description: |
+        `bandwidth` sets the kernel's width in the values' units (smaller: more detail);
+        `box { display: block }` draws the line from the first to the third quartile;
+        `median { color }` its color.
+      category_column: service
+      value_column: ms
+      bandwidth: 4
+      axes:
+        x_axis: { title: ms, format: "{:.0f}" }
+    style:
+      chart: { renderer: horizontal }
+      box: { display: block }
+      median: { color: DiagnosticWarn }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) * (CASE WHEN i % 3 = 0 THEN 2 ELSE 1 END) FROM n
+        UNION ALL
+        SELECT 'db', 40 + (i * 7) % 90 FROM n
+    show:
+      type: violin
+      title: "ridgeline: one-sided hills, overlapping"
+      description: |
+        `chart { renderer: ridgeline }`: each category's density as a hill along a shared x
+        axis, a band each from the top down, a lower hill over the one above it.
+      category_column: service
+      value_column: ms
+    style:
+      chart: { renderer: ridgeline }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+        SELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,
+               CASE WHEN i % 4 < 2 THEN 'cache hit' ELSE 'cache miss' END AS cache,
+               20 + abs(random() % 40) + (CASE WHEN i % 4 < 2 THEN 0 ELSE 60 END) AS ms
+        FROM n
+    show:
+      type: violin
+      title: "split_column, point { display }"
+      description: |
+        `split_column` gives each of its first two values a half of every violin, its own
+        density (Plotly split violins): cache hits on the left, misses on the right.
+        `point { display: block }` draws every value, jittered across; `side: positive`
+        would draw one half only.
+      category_column: service
+      value_column: ms
+      split_column: cache
+    style:
+      point: { display: block }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
+        SELECT CASE WHEN i % 2 = 0 THEN 'api' ELSE 'web' END AS service,
+               20 + abs(random() % 80) AS ms
+        FROM n
+    show:
+      type: violin
+      title: "side: positive"
+      description: |
+        `side: positive` draws the upper half of each violin only (Plotly `side`), a
+        density plot per category.
+      category_column: service
+      value_column: ms
+      side: positive
+    style:
+      chart: { renderer: horizontal }
+  - query:
+      sql: |
+        WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
+        SELECT 'api' AS service, 60 + (i * 13) % 50 + (CASE WHEN i % 7 = 0 THEN 40 ELSE 0 END) AS ms
+        FROM n
+        UNION ALL
+        SELECT 'web', 90 + ((i * 17) % 30) FROM n WHERE i <= 20
+    show:
+      type: violin
+      title: "scale_mode: count, span_mode: soft, mean"
+      description: |
+        `scale_mode: count` makes web (20 values) narrower than api (60); `span_mode: soft`
+        lets the tails go two bandwidths past the values (Plotly scalemode, spanmode).
+        `mean { display: block }` draws the mean as a dashed line (Plotly meanline).
+      category_column: service
+      value_column: ms
+      scale_mode: count
+      span_mode: soft
+    style:
+      mean: { display: block, color: DiagnosticWarn }

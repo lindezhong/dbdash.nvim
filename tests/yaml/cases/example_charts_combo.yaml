@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Combo: every option, one panel each (press K on a panel). After Chart.js mixed charts and
+# ECharts' series of several types: bars and lines over the same x axis, each series on
+# the left or the right y axis.
+# Try: gh on a bar or point, gy copies its value, <CR> on a legend's item turns its series
+#   off.
+
+title: "Combo"
+description: |
+  A combo chart draws each `y_columns` entry as bars (`mark: bar`, the default) or a line
+  (`mark: line`), on the left axis (`axis: y`) or the right one (`axis: y2`,
+  `axes.y2_axis`). See `:help dbdash-chart-combo`.
+
+  **Keys**
+
+  - `gh` on a bar or a point: its category, series and value; `gy` copies the value.
+  - `<CR>` on a legend's item turns its series (bars or line) off, muted in the legend;
+    again: on.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        SELECT 'Late' AS cause, 120 AS n, 0.40 AS share UNION ALL SELECT 'Damaged', 80, 0.67
+        UNION ALL SELECT 'Wrong', 45, 0.82 UNION ALL SELECT 'Lost', 30, 0.92
+        UNION ALL SELECT 'Other', 25, 1.00
+    show:
+      type: combo
+      title: "a Pareto chart: a line on the right axis, mark_lines"
+      description: |
+        The counts as bars on the left axis, their cumulative share as a line on the right
+        one (`axes.y2_axis`: title, range, format). A mark line at the mean of the left
+        axis' values.
+      x_column: cause
+      y_columns:
+        - { column: n, label: returns }
+        - { column: share, label: cumulative, mark: line, axis: y2 }
+      axes:
+        y_axis: { title: returns }
+        y2_axis: { title: share, min_value: 0, max_value: 1, format: "{:.0%}" }
+      mark_lines:
+        - { value: mean, label: mean, class: info }
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 40 AS web, 25 AS app, 70 AS goal UNION ALL SELECT 'Tue', 55, 30, 70
+        UNION ALL SELECT 'Wed', 35, 45, 70 UNION ALL SELECT 'Thu', 60, 20, 70
+        UNION ALL SELECT 'Fri', 50, 35, 70
+    show:
+      type: combo
+      title: "stacked bars and a line, bar { --gap }, colors"
+      description: |
+        `stacked: true` stacks the bars of each x value (the lines are not stacked);
+        `bar { --gap }` sets the blank columns between the x values;
+        `series:nth-child(N) { color }` colors a series.
+      x_column: day
+      y_columns:
+        - web
+        - app
+        - { column: goal, mark: line }
+      stacked: true
+    style:
+      bar: { --gap: 2 }
+      "series:nth-child(3)": { color: DiagnosticWarn }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 120 AS orders, 0.12 AS refund_rate, 900 AS p99
+        UNION ALL SELECT 'Feb', 150, 0.18, 1400 UNION ALL SELECT 'Mar', 90, 0.09, 2100
+        UNION ALL SELECT 'Apr', 130, 0.11, 1200
+    show:
+      type: combo
+      title: "axes y2, y3: several right axes"
+      description: |
+        A series' `axis` may be any of y2, y3, ... (Chart.js `yAxisID`): each is a right
+        axis, outwards in their order, with its own `axes.y3_axis` (title, range, format,
+        unit).
+      x_column: month
+      y_columns:
+        - orders
+        - { column: refund_rate, label: refunds, mark: line, axis: y2 }
+        - { column: p99, mark: line, axis: y3 }
+      axes:
+        y2_axis: { title: refunds, format: "{:.0%}" }
+        y3_axis: { title: p99, unit: ms }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, 120 AS orders, 300 AS visits, 90 AS target
+        UNION ALL SELECT 'Feb', 150, 340, 110 UNION ALL SELECT 'Mar', 90, 280, 130
+        UNION ALL SELECT 'Apr', 170, 390, 150
+    show:
+      type: combo
+      title: "mark: area, point"
+      description: |
+        A series' `mark` may be `area` (a line filled down to zero, behind the bars) or
+        `point` (its values without a line) besides `bar` and `line`.
+      x_column: month
+      y_columns:
+        - orders
+        - { column: visits, mark: area }
+        - { column: target, mark: point }

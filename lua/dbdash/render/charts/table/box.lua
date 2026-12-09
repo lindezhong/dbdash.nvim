@@ -7,7 +7,7 @@
 --   └────┴───────┘
 --
 -- The table is laid out from its DOM (charts/table/content.lua: table > header, row > cell,
--- built from the result with show.column_list, show.sort and the thresholds' classes);
+-- built from the result with the panel's columns, show.sort and the thresholds' classes);
 -- appearance is each element's computed style:
 --   table   border (rich: heavy header, light body), border-color, line-clamp (rows shown)
 --   header  color; header[column=name]
@@ -438,6 +438,8 @@ local function columns(tnode, row_nodes, header_nodes)
     col.height = col.height or cc.height
     col.header_group = header_nodes[c] and hl.group(style.get(header_nodes[c])) or nil
     col.header_node = header_nodes[c]
+    col.label =
+      require("dbdash.render.charts.table.content").header_label(col.label, col.header_node)
   end
   return cols
 end

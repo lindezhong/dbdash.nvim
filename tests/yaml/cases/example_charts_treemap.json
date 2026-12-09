@@ -1,0 +1,113 @@
+{
+ "title": "Treemap",
+ "description": "A treemap shows each row as a rectangle as large as its value (`value_column`), named\nby `label_column`, laid out near square (the squarified algorithm). With `group_column`\nthe groups' rectangles come first, their rows inside. See `:help dbdash-chart-treemap`.\n\n**Keys**\n\n- `<CR>` on a box shows the group it is in alone (one level under the root at a time);\n  `<BS>` goes back up.\n- `gh` on a box: its path and value; `gy` copies the value.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "show": {
+  "interval": "5m"
+ },
+ "style": {
+  "dashboard": {
+   "grid-template-columns": 2
+  }
+ },
+ "panels": [
+  {
+   "query": {
+    "sql": "SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380\nUNION ALL SELECT 'items', 210 UNION ALL SELECT 'audit', 160\nUNION ALL SELECT 'users', 120 UNION ALL SELECT 'sessions', 90\nUNION ALL SELECT 'refunds', 40 UNION ALL SELECT 'tags', 25\n"
+   },
+   "show": {
+    "type": "treemap",
+    "title": "squarified (default): a rectangle per row",
+    "description": "Each row is a series (the palette's colors); its name and value are written on its\nfirst line when they fit (`value { display: none }` hides them).\n",
+    "label_column": "tbl",
+    "value_column": "mb"
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'orders' AS tbl, 420 AS mb, 'sales' AS schema UNION ALL SELECT 'events', 380, 'logs'\nUNION ALL SELECT 'items', 210, 'sales' UNION ALL SELECT 'audit', 160, 'logs'\nUNION ALL SELECT 'users', 120, 'core' UNION ALL SELECT 'sessions', 90, 'core'\nUNION ALL SELECT 'refunds', 40, 'sales' UNION ALL SELECT 'tags', 25, 'core'\n"
+   },
+   "show": {
+    "type": "treemap",
+    "title": "group_column, format, colors",
+    "description": "The groups' rectangles first, their rows inside, a group's in one color\n(`series:nth-child(N)`, the legend names them). `format` writes the values;\n`value { text-overflow: ellipsis }` writes a name cut when it does not fit.\n",
+    "label_column": "tbl",
+    "value_column": "mb",
+    "group_column": "schema",
+    "format": "{:,} MB"
+   },
+   "style": {
+    "series:nth-child(1)": {
+     "color": "#5470c6"
+    },
+    "series:nth-child(2)": {
+     "color": "#91cc75"
+    },
+    "series:nth-child(3)": {
+     "color": "#fac858"
+    },
+    "value": {
+     "text-overflow": "ellipsis"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'home/ann/photos' AS path, 400 AS mb UNION ALL SELECT 'home/ann/docs', 120\nUNION ALL SELECT 'home/bob/music', 300 UNION ALL SELECT 'home/bob/code', 90\nUNION ALL SELECT 'var/log', 150 UNION ALL SELECT 'var/cache', 60\nUNION ALL SELECT 'etc', 8\n"
+   },
+   "show": {
+    "type": "treemap",
+    "title": "path_column: a tree; group-label, --tiling, min_visible",
+    "description": "`path_column` makes a tree of any depth (split by `separator`, as a flame graph's;\nor id_column and parent_column); each node's children are inside it,\n`group-label { display: block }` writes a branch's name over them (ECharts\n`upperLabel`). `chart { --tiling: binary }` lays them out by halves (d3's tilings:\nsquarify, binary, slice, dice, slice-dice); `min_visible: 10` leaves `etc` blank;\n`max_depth` would stop at a level.\n",
+    "path_column": "path",
+    "separator": "/",
+    "value_column": "mb",
+    "unit": "MB",
+    "min_visible": 10
+   },
+   "style": {
+    "group-label": {
+     "display": "block"
+    },
+    "chart": {
+     "--tiling": "binary"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'all' AS id, '' AS parent, 1000 AS budget UNION ALL SELECT 'eng', 'all', 600\nUNION ALL SELECT 'ops', 'all', 250 UNION ALL SELECT 'web', 'eng', 300\nUNION ALL SELECT 'data', 'eng', 200\n"
+   },
+   "show": {
+    "type": "treemap",
+    "title": "id_column, branch_values: total; --color-scheme",
+    "description": "`branch_values: total` reads a branch's row as its whole (Plotly `branchvalues`):\neng's 600 holds web and data, the rest its own. `chart { --color-scheme }` colors\neach rectangle by its value, as a heat map's.\n",
+    "id_column": "id",
+    "parent_column": "parent",
+    "value_column": "budget",
+    "branch_values": "total",
+    "max_depth": 2
+   },
+   "style": {
+    "chart": {
+     "--color-scheme": "viridis"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'orders' AS tbl, 420 AS mb UNION ALL SELECT 'events', 380\nUNION ALL SELECT 'users', 120 UNION ALL SELECT 'tags', 25\n"
+   },
+   "show": {
+    "type": "treemap",
+    "title": "sort: asc",
+    "description": "`sort: asc` lays the smallest out first (ECharts treemap sort; `none` keeps the rows'\norder).\n",
+    "label_column": "tbl",
+    "value_column": "mb",
+    "sort": "asc"
+   }
+  }
+ ]
+}

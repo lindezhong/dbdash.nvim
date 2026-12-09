@@ -1,0 +1,98 @@
+# yaml-language-server: $schema=../dbdash.schema.yaml
+#
+# Status: every option, one panel each (press K on a panel). After Grafana's status
+# history: the state of each thing at each time, a cell each, the value written in it.
+
+title: "Status"
+description: |
+  A status history shows a row per thing (`series_column`) and a cell per time
+  (`x_column`, each distinct time of the rows), in the color of the thing's state
+  (`value_column`) at that time; unlike a timeline, a state does not last until the next
+  row. Times are shown in the machine's zone. See `:help dbdash-chart-status`.
+
+database:
+  url: "sqlite:///:memory:"
+
+show:
+  interval: 5m
+
+style:
+  dashboard: { grid-template-columns: 2 }
+
+panels:
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM h WHERE n < 16)
+        SELECT printf('2026-11-29 %02d:00', n) AS ts, 'api' AS svc,
+               CASE WHEN n = 12 THEN 'down' ELSE 'up' END AS state FROM h
+        UNION ALL
+        SELECT printf('2026-11-29 %02d:00', n), 'db',
+               CASE WHEN n IN (11, 12) THEN 'slow' WHEN n = 16 THEN 'down' ELSE 'up' END FROM h
+    show:
+      type: status
+      title: "grid (default): states as series, values in cells"
+      description: |
+        Each state is a series: `series.down { color }` colors it. The state is written in
+        its cell when it fits (`value { display: none }` hides it).
+      x_column: ts
+      series_column: svc
+      value_column: state
+    style:
+      series.up: { color: DiagnosticOk }
+      series.slow: { color: DiagnosticWarn }
+      series.down: { color: DiagnosticError }
+  - query:
+      sql: |
+        WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 9)
+        SELECT date('2026-11-20', '+' || n || ' days') AS day, 'cpu' AS host,
+               (n * 37) % 100 AS load
+        FROM d
+        UNION ALL
+        SELECT date('2026-11-20', '+' || n || ' days'), 'disk', (n * 53) % 100
+        FROM d
+    show:
+      type: status
+      title: "thresholds, time_zone, row { height }, axes, --cell-width"
+      description: |
+        Numbers take the class of the threshold they reach as their state (else their own
+        text). `time_zone` says where the days are from; `axes.x_axis.format` writes
+        them; `row { height: 2 }` gives each thing two lines; `--cell-width: 1` leaves no gap
+        between cells (Grafana colWidth).
+      x_column: day
+      series_column: host
+      value_column: load
+      time_zone: "+01:00"
+      thresholds:
+        - { value: 50, class: warning }
+        - { value: 80, class: danger }
+      axes:
+        x_axis: { format: "%d", title: day of month }
+    style:
+      row: { height: 2 }
+      series.warning: { color: DiagnosticWarn }
+      series.danger: { color: DiagnosticError }
+      value: { text-overflow: ellipsis }
+      chart: { --cell-width: 1 }
+  - query:
+      sql: |
+        WITH RECURSIVE h(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM h WHERE n < 16)
+        SELECT printf('2026-11-29 %02d:00', n) AS ts, 'api' AS svc,
+               CASE WHEN n = 12 THEN 'down' ELSE 'up' END AS state FROM h
+        UNION ALL
+        SELECT printf('2026-11-29 %02d:00', n), 'db',
+               CASE WHEN n IN (11, 12) THEN 'slow' WHEN n = 16 THEN 'down' ELSE 'up' END FROM h
+    show:
+      type: status
+      title: "value { display: none }: colors only, the legend says which"
+      description: |
+        `value { display: none }` writes no state in the cells: what a color means is only in
+        the legend (here under the chart).
+      x_column: ts
+      series_column: svc
+      value_column: state
+    style:
+      series.up: { color: DiagnosticOk }
+      series.slow: { color: DiagnosticWarn }
+      series.down: { color: DiagnosticError }
+      value: { display: none }
+      legend: { --position: bottom }

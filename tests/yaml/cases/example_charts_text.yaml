@@ -3,12 +3,20 @@
 # Text: every option, one panel each (press K on a panel). The rows as plain text, like a
 # log viewer: separators, wrapping, alignment, line numbers, colored matches, newest
 # first, and a line limit.
+# Try (on a log panel): ]e / [e the next and previous error, gl the lowest level, gd dedup.
 
 title: "Text"
 description: |
   A text chart shows the result without a table: each row is its cells joined by
   `separator`; newlines in a cell start new lines and long lines wrap. Good for
   logs, messages and `lua://` output. See `:help dbdash-charts`.
+
+  **Keys**
+
+  - On the "level_column: auto" panel: `]e` / `[e` move the cursor to the next / previous
+    error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a
+    message says which; lines under it are left out); `gd` turns the collapsing of repeated
+    lines off and on.
 
 database:
   url: "sqlite3:///:memory:"        # sqlite3:// is the same as sqlite://
@@ -25,14 +33,19 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 12)
         SELECT strftime('%H:%M:%S', 'now', '-' || (12 - i) || ' minutes') AS at,
                CASE WHEN i % 5 = 0 THEN 'ERROR' WHEN i % 3 = 0 THEN 'WARN ' ELSE 'INFO ' END AS level,
-               'request ' || i || ' served in ' || (i * 37 % 200) || ' ms' AS message
+               'request ' || i || ' served in ' || (i * 37 % 200) || ' ms' AS message,
+               i AS n
         FROM n
+    columns:
+      level: {}
+      at: {}
+      n: { hidden: true }
     show:
       type: text
-      title: "separator, column_list"
+      title: "separator, columns"
       description: |
-        `column_list` picks and orders the columns, `separator` joins them (default a space).
-      column_list: [at, level, message]
+        `columns` orders the columns (those it does not name follow, in the result's order;
+        `hidden: true` leaves one out), `separator` joins them (default a space).
       separator: " │ "
   - query:
       sql: |
@@ -103,3 +116,53 @@ panels:
     style:
       line: { text-align: center }
       "cell.null": { content: "(none)" }
+  - query:
+      sql: |
+        SELECT '2026-11-29 09:00:01 INFO server started' AS line
+        UNION ALL SELECT '2026-11-29 09:00:05 WARN retry 1 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:06 WARN retry 2 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:07 WARN retry 3 of 3'
+        UNION ALL SELECT '2026-11-29 09:00:08 ERROR gave up'
+        UNION ALL SELECT '{"event":"shutdown","code":1,"tags":["db","net"]}'
+    show:
+      type: text
+      title: "level_column: auto, dedup: numbers, pretty_json"
+      description: |
+        `level_column: auto` finds each line's level word (Grafana's), its class colors it
+        (`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses
+        the repeated retries, the count after them (×3). `pretty_json` indents a JSON line.
+        `min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump
+        between the errors, `gd` turns dedup off and on.
+      level_column: auto
+      dedup: numbers
+      min_level: debug
+      pretty_json: true
+  - query:
+      sql: |
+        SELECT '# Release 2.4' AS line
+        UNION ALL SELECT ''
+        UNION ALL SELECT 'The **query cache** is now *on* by default; see [the docs](https://example.org).'
+        UNION ALL SELECT ''
+        UNION ALL SELECT '- `max_rows` defaults to 5000'
+        UNION ALL SELECT '- panels refresh on their own'
+    show:
+      type: text
+      title: "mode: markdown"
+      description: |
+        `mode: markdown` highlights the rows as one markdown text with Neovim's treesitter
+        (its highlights query), leaving out what it conceals: `**`, a link's address, a
+        code block's fences (Grafana's text panel, markdown mode).
+      mode: markdown
+  - query:
+      sql: |
+        SELECT 'local function greet(name)' AS line
+        UNION ALL SELECT '  return "hello, " .. name -- a comment'
+        UNION ALL SELECT 'end'
+    show:
+      type: text
+      title: "mode: code, code_language"
+      description: |
+        `mode: code` highlights the rows as `code_language` (here lua) by its treesitter
+        parser; without the parser they show as they are.
+      mode: code
+      code_language: lua

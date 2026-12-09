@@ -1,6 +1,6 @@
 {
  "title": "Bubble chart",
- "description": "A bubble chart is a scatter plot with sizes: (`x_column`, `y_column`) per row, the\ncircle's area by `size_column`, groups by `color_column`, a text by `label_column`.\nSee `:help dbdash-charts`.\n",
+ "description": "A bubble chart is a scatter plot with sizes: (`x_column`, `y_column`) per row, the\ncircle's area by `size_column`, groups by `color_column`, a text by `label_column`.\nSee `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },

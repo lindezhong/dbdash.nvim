@@ -1,0 +1,53 @@
+{
+ "title": "Orders",
+ "description": "237 orders, 40 a page: `]p` / `[p` turn pages, as `<CR>` on the buttons of the line under\nthe table does (\"[ ‹ Prev ]  page 1 of 6 (237 rows)  [ Next › ]\"; muted where there is\nno page), `f` on a status shows only that status (the count and pages follow),\n`/` on the status header asks for one, `F` shows all again, `s` on a header sorts the\npage. Scroll down: the header stays on the window's top line (the winbar) while the\ncursor is in it.\n",
+ "database": {
+  "url": "sqlite:///:memory:"
+ },
+ "panels": [
+  {
+   "id": "orders",
+   "query": {
+    "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237),\norders AS (\n  SELECT i AS id,\n         CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END AS status,\n         CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END AS region,\n         (i * 37) % 500 + 0.99 AS total\n  FROM n\n)\nSELECT * FROM orders\nWHERE 1 = 1\n{% if args.status %} AND status = '{{ args.status }}'{% endif %}\n{% if args.region %} AND region = '{{ args.region }}'{% endif %}\nORDER BY id\nLIMIT 40 OFFSET {{ (args.page - 1) * 40 }}\n"
+   },
+   "edit": {
+    "key": "id"
+   },
+   "columns": {
+    "id": {},
+    "status": {
+     "filter": "args.status"
+    },
+    "region": {
+     "filter": "args.region"
+    },
+    "total": {
+     "sortable": true
+    }
+   },
+   "show": {
+    "title": "Orders",
+    "description": "Forty a page: `]p` / `[p` turn pages; a column with a `filter` (⌕ on its header)\nfilters by the value under the cursor with `f`, by one typed with `/` on its header\n(highlighted while set); `F` shows all. `s` on a `sortable` header sorts the page\n(then the other way, then as queried). This table's style marks them ↕ (↑ ↓\nsorted) and ▿ (`--sort-mark`, `--filter-mark`; the defaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.\n",
+    "paging": {
+     "page": "args.page",
+     "size": 40,
+     "count": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237)\nSELECT count(*) FROM n\nWHERE 1 = 1\n{% if args.status %} AND CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END = '{{ args.status }}'{% endif %}\n{% if args.region %} AND CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END = '{{ args.region }}'{% endif %}\n"
+    }
+   },
+   "style": {
+    "header.sortable": {
+     "--sort-mark": "↕"
+    },
+    "header[sort=asc]": {
+     "--sort-mark": "↑"
+    },
+    "header[sort=desc]": {
+     "--sort-mark": "↓"
+    },
+    "header.filterable": {
+     "--filter-mark": "▿"
+    }
+   }
+  }
+ ]
+}

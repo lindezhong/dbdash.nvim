@@ -1,6 +1,6 @@
 {
  "title": "Table",
- "description": "A table shows the rows as they are: every column (or `column_list`), one row per result\nrow, long cells wrapping inside their column. See `:help dbdash-charts` and\n`:help dbdash-css`.\n",
+ "description": "A table shows the rows as they are: every column (those of `columns` first, in its\norder), one row per result row, long cells wrapping inside their column. See\n`:help dbdash-columns`, `:help dbdash-charts` and `:help dbdash-css`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -22,43 +22,43 @@
  "panels": [
   {
    "query": {
-    "sql": "SELECT datetime('now', 'localtime') AS current_time,\n       abs(random() % 100) AS load,\n       abs(random() % 1000) AS sales,\n       CASE abs(random() % 3) WHEN 0 THEN 'Active' WHEN 1 THEN 'Pending' ELSE 'Inactive' END AS status,\n       {{ args.team | sql_quote }} AS team\n"
+    "sql": "SELECT datetime('now') AS current_time, -- (UTC)\n       abs(random() % 100) AS load,\n       abs(random() % 1000) AS sales,\n       CASE abs(random() % 3) WHEN 0 THEN 'Active' WHEN 1 THEN 'Pending' ELSE 'Inactive' END AS status,\n       {{ args.team | sql_quote }} AS team,\n       abs(random() % 1000) AS session\n"
+   },
+   "columns": {
+    "current_time": {
+     "label": "Time (UTC)",
+     "width": 20
+    },
+    "load": {
+     "label": "Load %",
+     "sortable": true,
+     "thresholds": [
+      {
+       "value": 50,
+       "class": "warning"
+      },
+      {
+       "value": 90,
+       "class": "danger"
+      }
+     ]
+    },
+    "sales": {
+     "label": "Sales",
+     "sortable": true
+    },
+    "status": {
+     "label": "Status"
+    },
+    "session": {
+     "hidden": true
+    }
    },
    "show": {
     "type": "table",
-    "title": "column_list: alias, width, thresholds",
-    "description": "`column_list` picks the columns in order: `alias` renames the header, `width` fixes\nthe width, `thresholds` give a column's cells a class by value (>= 50 `warning`,\n>= 90 `danger`). The query reads the argument `team` (shown above the table by\n`args_show`); `countdown { display: block }` shows the time to the next refresh.\n",
-    "args_show": true,
-    "column_list": [
-     {
-      "column": "current_time",
-      "alias": "Time",
-      "width": 20
-     },
-     {
-      "column": "load",
-      "alias": "Load %",
-      "thresholds": [
-       {
-        "value": 50,
-        "class": "warning"
-       },
-       {
-        "value": 90,
-        "class": "danger"
-       }
-      ]
-     },
-     {
-      "column": "sales",
-      "alias": "Sales"
-     },
-     {
-      "column": "status",
-      "alias": "Status"
-     },
-     "team"
-    ]
+    "title": "columns: label, width, thresholds, sortable, hidden",
+    "description": "`columns` names the result's columns by their names: `label` is the header, `width`\nfixes the width, `thresholds` give a column's cells a class by value (>= 50\n`warning`, >= 90 `danger`), `sortable` lets `s` on its header sort the rows (⇅,\nthen ▲ / ▼), `hidden: true` leaves one out (its value is still the row's). The\nquery reads the argument `team` (shown above the table by `args_show`);\n`countdown { display: block }` shows the time to the next refresh.\n",
+    "args_show": true
    },
    "style": {
     "countdown": {
@@ -71,28 +71,27 @@
    "query": {
     "sql": "SELECT 'disk ' || n AS volume, abs(random() % 100) AS free_pct\nFROM (SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4)\n"
    },
+   "columns": {
+    "volume": {},
+    "free_pct": {
+     "label": "Free %",
+     "thresholds_below": true,
+     "thresholds": [
+      {
+       "value": 30,
+       "class": "warning"
+      },
+      {
+       "value": 10,
+       "class": "danger"
+      }
+     ]
+    }
+   },
    "show": {
     "type": "table",
     "title": "thresholds_below: lower is worse",
-    "description": "`thresholds_below: true` turns the steps around: a value at or below a step gets\nits class (free space under 30% `warning`, under 10% `danger`).\n",
-    "column_list": [
-     "volume",
-     {
-      "column": "free_pct",
-      "alias": "Free %",
-      "thresholds_below": true,
-      "thresholds": [
-       {
-        "value": 30,
-        "class": "warning"
-       },
-       {
-        "value": 10,
-        "class": "danger"
-       }
-      ]
-     }
-    ]
+    "description": "`thresholds_below: true` turns the steps around: a value at or below a step gets\nits class (free space under 30% `warning`, under 10% `danger`).\n"
    }
   },
   {
@@ -118,30 +117,104 @@
    "query": {
     "sql": "SELECT 'Widgets' AS product, 1234567.891 AS revenue, 0.1834 AS margin\nUNION ALL SELECT 'Gadgets', 98765.4, 0.0712\nUNION ALL SELECT 'Gizmos', 4321.0, -0.021\n"
    },
+   "columns": {
+    "product": {
+     "align": "center"
+    },
+    "revenue": {
+     "format": "{:,.2f}"
+    },
+    "margin": {
+     "format": "{:.1%}",
+     "align": "left"
+    }
+   },
    "show": {
     "type": "table",
-    "title": "column_list: format, align; cell[column=...] color",
-    "description": "`format` is a Python format for a numeric column (`{:,.2f}`, `{:.1%}`;\nDataTables `render`), `align` is its text-align (numbers are right-aligned by\ndefault); the rule `cell[column=\"revenue\"] { color }` colors a whole column (AG\nGrid `cellStyle`).\n",
-    "column_list": [
-     {
-      "column": "product",
-      "align": "center"
-     },
-     {
-      "column": "revenue",
-      "format": "{:,.2f}"
-     },
-     {
-      "column": "margin",
-      "format": "{:.1%}",
-      "align": "left"
-     }
-    ]
+    "title": "columns: format, align; cell[column=...] color",
+    "description": "`format` is a Python format for a numeric column (`{:,.2f}`, `{:.1%}`;\nDataTables `render`), `align` is its text-align (numbers are right-aligned by\ndefault); the rule `cell[column=\"revenue\"] { color }` colors a whole column (AG\nGrid `cellStyle`).\n"
    },
    "style": {
     "cell[column=\"revenue\"]": {
      "color": "#98c379"
     }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'orders' AS \"table\", 73400320 AS size, 12.5 AS scan_ms, 'idx_orders_date' AS idx\nUNION ALL SELECT 'events', 5368709120, 1830.2, NULL\nUNION ALL SELECT 'users', 524288, NULL, 'users_pkey'\n"
+   },
+   "columns": {
+    "table": {},
+    "size": {
+     "unit": "bytes"
+    },
+    "scan_ms": {
+     "label": "scan",
+     "no_value": "–"
+    },
+    "idx": {
+     "no_value": "(none)"
+    }
+   },
+   "show": {
+    "type": "table",
+    "title": "unit, decimals, no_value (show and columns)",
+    "description": "The show's `unit` and `decimals` apply to every numeric column (`ms`: 1830.2 is\n1.8 s); a column takes its own (`unit: bytes`: 5368709120 is 5.0 GiB).\n`no_value` is the text of a column's NULLs (else `cell.null { content }`).\n`:help dbdash-chart-numbers`.\n",
+    "unit": "ms",
+    "decimals": 1
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT '/api/orders' AS path, 200 AS code, 'true' AS cached\nUNION ALL SELECT '/api/users', 503, 'false'\nUNION ALL SELECT '/health', 200, NULL\nUNION ALL SELECT '/api/search', 429, 'false'\n"
+   },
+   "columns": {
+    "path": {
+     "mappings": [
+      {
+       "pattern": "^/api/(\\w+)",
+       "text": "api: $1"
+      }
+     ]
+    },
+    "code": {
+     "mappings": [
+      {
+       "value": 200,
+       "text": "OK",
+       "class": "success"
+      },
+      {
+       "range": [
+        500,
+        599
+       ],
+       "class": "danger"
+      }
+     ]
+    },
+    "cached": {
+     "mappings": [
+      {
+       "special": "true",
+       "text": "✓"
+      },
+      {
+       "special": "false",
+       "text": "✗"
+      },
+      {
+       "special": "null",
+       "text": "?"
+      }
+     ]
+    }
+   },
+   "show": {
+    "type": "table",
+    "title": "mappings: a cell's text and class",
+    "description": "`mappings` (a column's, else the show's) give cells a text and a class\n(Grafana value mappings; `cell.<class>` styles it): 500..599 are `danger`, 200 is\n`OK`; `special: true / false / null` map booleans' text and NULLs; a `pattern`'s text\nreplaces its match, `$1` its first group (`/api/users` is `api: users`).\n"
    }
   },
   {
@@ -222,17 +295,15 @@
    "query": {
     "sql": "SELECT 'Long text wraps inside its column; a word longer than the column is cut.' AS note,\n       'first line' || char(10) || 'second line' AS lines\n"
    },
+   "columns": {
+    "note": {
+     "height": 2
+    }
+   },
    "show": {
     "type": "table",
     "title": "wrapping; cell { width, height }, column height",
-    "description": "Long cells wrap at spaces (`cell { word-break: break-all }` breaks anywhere,\n`white-space: nowrap` keeps one line cut with \"…\"), newlines in a value start a new\nline. `cell { width, height }` limit every column, `column_list[].width` / `height`\none column; a cell still too long ends with `text-overflow` (\"…\").\n",
-    "column_list": [
-     {
-      "column": "note",
-      "height": 2
-     },
-     "lines"
-    ]
+    "description": "Long cells wrap at spaces (`cell { word-break: break-all }` breaks anywhere,\n`white-space: nowrap` keeps one line cut with \"…\"), newlines in a value start a new\nline. `cell { width, height }` limit every column, a column's `width` / `height`\nthat one; a cell still too long ends with `text-overflow` (\"…\").\n"
    },
    "style": {
     "cell": {
@@ -254,6 +325,122 @@
     "table": {
      "border": "none"
     }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'orders' AS \"table\", 120000 AS rows, 73.4 AS size_mb, 'sales' AS schema,\n       'the orders of the shop, one per checkout' AS comment\nUNION ALL SELECT 'users', 4800, 2.1, 'core', 'the accounts, one per sign-up'\nUNION ALL SELECT 'events', 2400000, 1290.5, 'logs', 'every click, kept for 90 days'\n"
+   },
+   "show": {
+    "type": "table",
+    "title": "footer, frozen_columns, row-number",
+    "description": "`footer: [sum, max]` adds a line per reducer under the rows (Grafana's table footer).\n`frozen_columns: 2` keeps the first two columns when a narrow window drops columns\nfrom the right; `row-number { display: block }` numbers the rows.\n",
+    "footer": [
+     "sum",
+     "max"
+    ],
+    "frozen_columns": 2
+   },
+   "style": {
+    "row-number": {
+     "display": "block"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT *, cpu AS load FROM (\n  SELECT 'web-1' AS host, 42 AS cpu, '3,5,4,8,6' AS trend, 'web, prod' AS tags,\n         '{\"zone\":\"eu\",\"rack\":7}' AS meta\n  UNION ALL SELECT 'db-1', 93, '9,9,8,9,10', 'db, prod', '{\"zone\":\"us\"}'\n  UNION ALL SELECT 'ci-1', 12, '1,0,2,1,0', 'ci', 'none')\n"
+   },
+   "columns": {
+    "host": {},
+    "cpu": {
+     "display": "gauge",
+     "min": 0,
+     "max": 100,
+     "unit": "percent",
+     "thresholds": [
+      {
+       "value": 90,
+       "class": "danger"
+      }
+     ]
+    },
+    "trend": {
+     "display": "sparkline"
+    },
+    "tags": {
+     "display": "pill"
+    },
+    "meta": {
+     "display": "json"
+    },
+    "load": {
+     "display": "color-background",
+     "thresholds": [
+      {
+       "value": 0,
+       "class": "success"
+      },
+      {
+       "value": 90,
+       "class": "danger"
+      }
+     ]
+    }
+   },
+   "show": {
+    "type": "table",
+    "title": "columns' display: gauge, sparkline, pill, json, color-background",
+    "description": "A column's `display` is how its cells show (Grafana's cell display modes): `gauge`\n(`lcd-gauge`, `gradient-gauge`) a bar from `min` to `max` before the value,\n`sparkline` numbers as ▁▃▆, `pill` each item of a list on a color, `json` indented,\n`color-background` the threshold class's color behind the text (`load` is the\nquery's copy of `cpu`: a column is shown once, as its definition says).\n"
+   }
+  },
+  {
+   "id": "people",
+   "database": {
+    "url": "sqlite://.table-example.db",
+    "options": {
+     "create": true
+    }
+   },
+   "query": {
+    "sql": "CREATE TABLE IF NOT EXISTS people (\n  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);\nINSERT OR IGNORE INTO people VALUES\n  (1, 'Alice', 'alice@example.com', 'admin'), (2, 'Bob', 'bob@example.com', 'viewer');\nSELECT id, name, email, role FROM people ORDER BY id\n"
+   },
+   "edit": {
+    "table": "people",
+    "key": "id"
+   },
+   "show": {
+    "type": "table",
+    "title": "chart { renderer: record }, edit",
+    "description": "Each row down the panel, a line per column: its name, then its value (psql's\nexpanded display; HTML's `<dl>`). A query of one row shows it without its\n`─[ n ]─` line: a record a link of another panel picks.\nOnly a way to draw the table: it edits as a table does. `i` on a value opens it in\nInsert mode (type as in any buffer, `<CR>` a newline; empty is NULL: a muted \"NULL\"\nshows); `<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q`\ndrops it. `o` adds a person, `dd` deletes the one under the cursor; the panel then\nqueries again, and the panel beside it shows the same rows.\n"
+   },
+   "style": {
+    "chart": {
+     "renderer": "record"
+    }
+   }
+  },
+  {
+   "id": "staged",
+   "database": {
+    "url": "sqlite://.table-example.db",
+    "options": {
+     "create": true
+    }
+   },
+   "query": {
+    "sql": "CREATE TABLE IF NOT EXISTS people (\n  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);\nSELECT id, name, email, role FROM people ORDER BY id\n"
+   },
+   "edit": {
+    "table": "people",
+    "key": "id",
+    "autocommit": false,
+    "confirm": true
+   },
+   "show": {
+    "type": "table",
+    "title": "edit.autocommit: false",
+    "description": "The same people, edited in steps: `i` on a cell, `o` (a new row) and `dd` (a row to\ndelete) only mark the table (a changed cell amber, a new row green, a deleted one\nred and struck through) and write nothing; `u` on a row undoes its change. While\nsomething is marked the panel does not refresh (its status: \"held: staged\"); `r`\nasks whether to discard the marks and refresh. `<C-s>` shows what it writes\n(`confirm: true`: the statements and their values); Write writes them all in one\ntransaction, then both panels query again, Cancel (or `q`) keeps them marked. A row\nchanged elsewhere meanwhile is a conflict: it stays marked, `gh` on it tells why.\n"
    }
   }
  ]

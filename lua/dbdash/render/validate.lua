@@ -2,8 +2,8 @@
 -- unset; render/charts/<type>/), the renderer, canvas and palette names in style sheets
 -- exist and the values of the chart types' custom properties parse, the arguments charts
 -- define (their type's `args`) are added to their panels', the actions key
--- sheets name exist, thresholds are valid
--- (show.thresholds and those of show.column_list entries). What only one chart type knows
+-- sheets name exist, thresholds are valid (show.thresholds), the panel's columns are
+-- right for its chart type (columns/init.lua). What only one chart type knows
 -- is its own validator's ([chart <type>], render/charts/<type>/validate.lua).
 local nn = require("dbdash.util.null").nn
 
@@ -68,28 +68,20 @@ local function actions(ctx, cfg, rules, path)
   end
 end
 
----show.thresholds and those of show.column_list entries.
+---show.thresholds (a column's are checked with its columns).
 local function thresholds(ctx, show, path)
-  local check = require("dbdash.render.thresholds").check
   if nn(show.thresholds) ~= nil then
-    local err = check(show.thresholds)
+    local err = require("dbdash.render.thresholds").check(show.thresholds)
     if err then
       ctx:fail(path .. ".thresholds", "%s", err)
     end
   end
-  for i, spec in ipairs(nn(show.column_list) or {}) do
-    if type(spec) == "table" and nn(spec.thresholds) ~= nil then
-      local err = check(spec.thresholds)
-      if err then
-        ctx:fail(("%s.column_list[%d].thresholds"):format(path, i - 1), "%s", err)
-      end
-    end
-  end
 end
 
----A panel's columns (columns/init.lua) for its chart type: p.columns, in order; their
----thresholds; the arguments their filters set.
-local function columns(ctx, cfg, p, t)
+---A panel's columns (columns/init.lua) for its chart type: p.columns, in order (and
+---show.columns: what its chart reads); their thresholds. (The arguments their filters set
+---are the chart's: a table defines them.)
+local function columns(ctx, p, t)
   local C = require("dbdash.columns")
   local path = p.prefix .. "columns"
   local ok, list = pcall(C.validate, p.raw.columns, path, p.show.type, t)
@@ -101,24 +93,14 @@ local function columns(ctx, cfg, p, t)
     error(e, 0)
   end
   p.columns = list
+  p.show.columns = list
   local check = require("dbdash.render.thresholds").check
-  local args = require("dbdash.args")
   for _, c in ipairs(list) do
     if nn(c.raw.thresholds) ~= nil then
       local err = check(c.raw.thresholds)
       if err then
         ctx:fail(c.path .. ".thresholds", "%s", err)
       end
-    end
-    if c.filter and #args.match(cfg.args, c.filter) == 0 then
-      local keys = args.keys(cfg.args)
-      ctx:fail(
-        c.path .. ".filter",
-        "unknown argument '%s'%s",
-        c.filter,
-        #keys > 0 and (" (known: " .. table.concat(keys, ", ") .. ")")
-          or " (this config has no args)"
-      )
     end
   end
 end
@@ -145,15 +127,16 @@ local M = {
       p.show.type = ctx:expect(path .. ".type", p.show.type, "string", true) or "table"
       local t = require("dbdash.render.registry").type(p.show.type, ctx.realm)
       if not t then
-        ctx:fail(path .. ".type", "unknown chart type '%s'", p.show.type)
-      elseif t.args then -- the arguments the chart defines (a table's page and filters)
+        return ctx:fail(path .. ".type", "unknown chart type '%s'", p.show.type)
+      end
+      columns(ctx, p, t)
+      if t.args then -- the arguments the chart defines (a table's page and filters)
         local bad = require("dbdash.args.validate").add_chart_args(cfg, p, t.args(p.show))
         if bad then
           ctx:fail(path, "%s", bad)
         end
       end
       thresholds(ctx, p.show, path)
-      columns(ctx, cfg, p, t)
       if nn(p.show.buttons) ~= nil then -- the title line's (render/buttons.lua)
         local B = require("dbdash.render.buttons")
         local ok, list = pcall(B.list, p.show.buttons, path .. ".buttons")

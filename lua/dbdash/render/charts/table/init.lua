@@ -6,6 +6,12 @@ local M = {
   renderers = { "box", "record" }, -- (record: a row down the panel, a line per column)
   -- its page and filters: arguments (charts/table/paging.lua)
   args = paging.args,
+  -- a header's marks (after its label; "" none): header { --sort-mark, --filter-mark }
+  properties = (function()
+    local syntax = require("dbdash.css.properties").syntax
+    local mark = { inherited = false, initial = "", parse = syntax.string, damage = "relayout" }
+    return { ["--sort-mark"] = mark, ["--filter-mark"] = mark }
+  end)(),
   paging = function(show)
     local ok, p = pcall(paging.paging, show)
     return ok and p or nil
@@ -15,20 +21,20 @@ local M = {
     local T = require("dbdash.render.thresholds")
     local nn = require("dbdash.util.null").nn
     local out = {}
-    for _, spec in ipairs(nn(show.column_list) or {}) do
-      if type(spec) == "table" and nn(spec.thresholds) and nn(spec.column) then
-        local below = nn(spec.thresholds_below) == true
-        local steps = T.steps(spec.thresholds, below)
-        local idx = rs:col_index(spec.column)
-        local best = { level = 0, below = below, column = spec.column }
+    for _, c in ipairs(nn(show.columns) or {}) do
+      local th = nn(c.raw.thresholds)
+      if th then
+        local below = nn(c.raw.thresholds_below) == true
+        local steps = T.steps(th, below)
+        local idx = rs:col_index(c.name)
+        local best = { level = 0, below = below, column = c.name }
         for _, row in ipairs(idx and rs.rows or {}) do
           local level, step = T.level(row[idx], steps, below)
           if level > best.level then
-            best =
-              { level = level, step = step, value = row[idx], below = below, column = spec.column }
+            best = { level = level, step = step, value = row[idx], below = below, column = c.name }
           end
         end
-        out[spec.column] = best
+        out[c.name] = best
       end
     end
     return out
@@ -39,9 +45,10 @@ local M = {
     -- its pager's buttons (on the page line)
     ["table[paging] button.next"] = { ["<CR>"] = "next_page" },
     ["table[paging] button.prev"] = { ["<CR>"] = "prev_page" },
+    -- (a column's filter: columns.<name>.filter; s: its sortable header)
     ["table[filters]"] = { F = "clear_filters" },
-    ["table[filters] cell"] = { f = "filter_by_value" },
-    ["table[filters] header"] = { ["/"] = "filter" },
+    ["table cell.filterable"] = { f = "filter_by_value" },
+    ["table header.filterable"] = { ["/"] = "filter" },
     ["table header"] = { s = "sort" },
     ["table[groups] row"] = { za = "toggle_group" },
     ["table[groups] row.group"] = { ["<CR>"] = "toggle_group" }, -- (its head, as a summary)
@@ -60,10 +67,16 @@ local M = {
   style = {
     ["table"] = { ["border-color"] = "DbDashBorder", border = "rich" },
     ["header"] = { color = "DbDashHeader" },
+    -- a header's marks after its label: its column sorts (s), is sorted, has a filter (/)
+    ["header.sortable"] = { ["--sort-mark"] = "⇅" },
+    ["header[sort=asc]"] = { ["--sort-mark"] = "▲" },
+    ["header[sort=desc]"] = { ["--sort-mark"] = "▼" },
+    ["header.filterable"] = { ["--filter-mark"] = "⌕" },
+    ["header.filtered"] = { color = "DbDashTitle" },
     ["rule"] = { display = "none" }, -- lines between table rows
     ["row-number"] = { display = "none", color = "DbDashMuted" }, -- a column of numbers
     ["footer"] = { color = "DbDashHeader" }, -- show.footer's lines
-    -- column_list display: color-background (the class's color behind the text), pill
+    -- a column's display: color-background (the class's color behind the text), pill
     ["cell.color-background.success"] = { ["background-color"] = "DiagnosticOk", color = "Normal" },
     ["cell.color-background.info"] = { ["background-color"] = "DiagnosticInfo", color = "Normal" },
     ["cell.color-background.warning"] = {

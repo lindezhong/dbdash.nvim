@@ -1,4 +1,4 @@
--- A table's pages and filters (show.paging, show.filters): arguments the table defines, its
+-- A table's pages and filters (show.paging, a column's filter): arguments the table defines, its
 -- keys set them and the panel queries again; the count query runs with the query, on its
 -- connection, when an argument but the page changed (and on a refresh). Its groups' keys,
 -- its sticky header.
@@ -40,7 +40,9 @@ local CONFIG = {
   "    page: args.page",
   "    size: 5",
   '    count: "SELECT count(*) FROM (' .. ROWS .. ')"',
-  "  filters: { kind: args.kind }",
+  "columns:",
+  "  i: { sortable: true }",
+  "  kind: { filter: args.kind }",
 }
 
 local function settled(d)
@@ -172,6 +174,72 @@ T["s on a header sorts by its column, then the other way, then as configured"] =
   eq(shown(), { "5", "4", "3", "2", "1" })
   press(d, "header", "i", "s", true)
   eq(shown(), { "1", "2", "3", "4", "5" })
+end
+
+T["header marks: sortable (⇅ ▲ ▼), filterable (⌕), filtered; s, / and f only there"] = function()
+  local d = start(CONFIG)
+  local function header(text)
+    for _, x in ipairs(d.hits) do
+      if x.node.tag == "header" and x.node.text == text then
+        return x.node
+      end
+    end
+  end
+  local i, kind = assert(header("i")), assert(header("kind"))
+  eq({ i:has_class("sortable"), i:has_class("filterable") }, { true, false })
+  eq({ kind:has_class("sortable"), kind:has_class("filterable") }, { false, true })
+  eq(buffer_has(d, "┃ i ⇅ ┃ kind ⌕ ┃"), true)
+  press(d, "header", "i", "s", true)
+  eq(assert(header("i")).attrs.sort, "asc")
+  eq(buffer_has(d, "┃ i ▲ ┃"), true)
+  press(d, "header", "i", "s", true)
+  eq(buffer_has(d, "┃ i ▼ ┃"), true)
+  press(d, "header", "i", "s", true)
+  -- not sortable: a warning, the rows as they were
+  local warned
+  local notify = vim.notify
+  vim.notify = function(msg)
+    warned = msg
+  end
+  press(d, "header", "kind", "s", true)
+  vim.notify = notify
+  eq(
+    tostring(warned):find("column kind does not sort (columns.kind.sortable: true)", 1, true) ~= nil,
+    true
+  )
+  eq(ids(d), { 1, 2, 3, 4, 5 })
+  -- f on a cell of the filtered column, and its header is .filtered
+  eq(assert(header("kind")):has_class("filtered"), false)
+  press(d, "cell", "even", "f")
+  eq(ids(d), { 2, 4, 6, 8, 10 })
+  eq(assert(header("kind")):has_class("filtered"), true)
+  -- f on a column without a filter is Vim's f (nothing changes)
+  press(d, "cell", "2", "f", true)
+  eq(ids(d), { 2, 4, 6, 8, 10 })
+end
+
+T["a hidden column: not shown, its value still the row's; a template over the arguments"] = function()
+  local lines = vim.deepcopy(CONFIG)
+  table.insert(lines, 3, "args: [ { name: wide, type: boolean, default: false } ]")
+  lines[#lines + 1] = "  n: { hidden: '{{ not args.wide }}' }"
+  lines[#lines + 1] = "  secret: { hidden: true }"
+  lines[5] = '  sql: "SELECT i, kind, i * 10 AS n, 0 AS secret FROM ('
+    .. ROWS
+    .. ') ORDER BY i LIMIT 5 OFFSET {{ (args.page - 1) * 5 }}"'
+  local d = start(lines)
+  local function headers()
+    local out = {}
+    local root = require("dbdash.render.content").root(d.panels[1].chart_node)
+    for _, h in ipairs(require("dbdash.render.content").list(root, "header")) do
+      out[#out + 1] = h.text
+    end
+    return out
+  end
+  eq(headers(), { "i", "kind" })
+  eq(d.panels[1].state.result.rows[1], { 1, "odd", 10, 0 })
+  require("dbdash.commands").set_panel_args(d, d.panels[1], { wide = true })
+  settled(d)
+  eq(headers(), { "i", "kind", "n" })
 end
 
 T["without paging and filters the table's keys are Vim's"] = function()

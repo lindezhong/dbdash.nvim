@@ -1,6 +1,6 @@
 {
  "title": "Pie chart",
- "description": "A pie chart shows each row's share: `label_column` names the slices, `value_column`\nsizes them (positive values only). The default renderer is one proportional bar with a\nlegend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.\n",
+ "description": "A pie chart shows each row's share: `label_column` names the slices, `value_column`\nsizes them (positive values only). The default renderer is one proportional bar with a\nlegend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a slice (or its legend's line): its label, value and share; `gy` copies the\n  value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -52,7 +52,7 @@
    "show": {
     "type": "pie",
     "title": "chart { renderer: circle, palette: tableau }",
-    "description": "A round pie on a braille canvas, the legend beside it (`legend { position: bottom }`\nputs it under); `palette: tableau` instead of the colorscheme's colors.\n",
+    "description": "A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`\nputs it under); `palette: tableau` instead of the colorscheme's colors.\n",
     "label_column": "dept",
     "value_column": "budget"
    },
@@ -69,8 +69,8 @@
    },
    "show": {
     "type": "pie",
-    "title": "chart { hole }, format",
-    "description": "`chart { hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js\n`cutout`) and writes the total in it; `format` is the Python format of the values\n(\"{:,} k\").\n",
+    "title": "chart { --hole }, format",
+    "description": "`chart { --hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js\n`cutout`) and writes the total in it; `format` is the Python format of the values\n(\"{:,} k\").\n",
     "label_column": "dept",
     "value_column": "budget",
     "format": "{:,} k"
@@ -78,7 +78,7 @@
    "style": {
     "chart": {
      "renderer": "circle",
-     "hole": 0.6
+     "--hole": 0.6
     }
    }
   },
@@ -88,18 +88,18 @@
    },
    "show": {
     "type": "pie",
-    "title": "chart { angle: 180 }, legend { position: bottom }",
-    "description": "`chart { angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a\ngauge-like pie); `legend { position: bottom }` puts the legend under it.\n",
+    "title": "chart { --angle: 180 }, legend { --position: bottom }",
+    "description": "`chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a\ngauge-like pie); `legend { --position: bottom }` puts the legend under it.\n",
     "label_column": "dept",
     "value_column": "budget"
    },
    "style": {
     "chart": {
      "renderer": "circle",
-     "angle": 180
+     "--angle": 180
     },
     "legend": {
-     "position": "bottom"
+     "--position": "bottom"
     }
    }
   },
@@ -138,6 +138,96 @@
     },
     "value": {
      "display": "none"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'Jan' AS month, 40 AS visits UNION ALL SELECT 'Feb', 25\nUNION ALL SELECT 'Mar', 60 UNION ALL SELECT 'Apr', 90\nUNION ALL SELECT 'May', 55 UNION ALL SELECT 'Jun', 30\n"
+   },
+   "show": {
+    "type": "pie",
+    "title": "circle, --rose: radius / area",
+    "description": "A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice\nthe same angle and a radius following its value; `--rose: area` makes the areas\nfollow the values (the radii their square roots).\n",
+    "label_column": "month",
+    "value_column": "visits"
+   },
+   "style": {
+    "chart": {
+     "renderer": "circle",
+     "--rose": "radius"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 520 AS web, 310 AS app, 170 AS store\n"
+   },
+   "show": {
+    "type": "pie",
+    "title": "value_columns: wide data; --start-angle, --direction",
+    "description": "`value_columns` makes a slice of each column of the first row (wide data, names or\n`{ column, label }`). `chart { --start-angle: 90 }` starts the slices at 3 o'clock\n(degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),\n`--direction: counterclockwise` turns them the other way.\n",
+    "value_columns": [
+     "web",
+     "app",
+     {
+      "column": "store",
+      "label": "retail"
+     }
+    ]
+   },
+   "style": {
+    "chart": {
+     "renderer": "circle",
+     "--start-angle": 90,
+     "--direction": "counterclockwise"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "SELECT 'disk' AS cause, 46 AS incidents UNION ALL SELECT 'network', 31\nUNION ALL SELECT 'deploy', 18 UNION ALL SELECT 'dns', 2 UNION ALL SELECT 'other', 1\n"
+   },
+   "show": {
+    "type": "pie",
+    "title": "--angle: 300, --pad-angle, --min-angle, series { --pull }",
+    "description": "`--angle: 300` sweeps 300 degrees centered on the top; `--pad-angle: 3` leaves 3\ndegrees between slices and `--min-angle: 12` keeps the small ones visible\n(ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the\nlargest slice out (Plotly pull).\n",
+    "label_column": "cause",
+    "value_column": "incidents"
+   },
+   "style": {
+    "chart": {
+     "renderer": "circle",
+     "--angle": 300,
+     "--pad-angle": 3,
+     "--min-angle": 12
+    },
+    "series:nth-child(1)": {
+     "--pull": 0.15
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH d(dir, k) AS (VALUES ('N', 1), ('NE', 2), ('E', 3), ('SE', 4), ('S', 5),\n                          ('SW', 6), ('W', 7), ('NW', 8))\nSELECT dir, 'calm' AS wind, 2 + k % 3 AS days FROM d\nUNION ALL SELECT dir, 'breeze', 1 + (k * 3) % 5 FROM d\nUNION ALL SELECT dir, 'gale', (k * 2) % 4 FROM d\n"
+   },
+   "show": {
+    "type": "pie",
+    "title": "a stacked rose: series_column, --rose, --radial-scale, ring",
+    "description": "A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it\nout from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;\n`ring { display: block }` draws its circles. `stacked: false` would overlay them.\n",
+    "label_column": "dir",
+    "series_column": "wind",
+    "value_column": "days"
+   },
+   "style": {
+    "chart": {
+     "renderer": "circle",
+     "--rose": "radius",
+     "--radial-scale": "log",
+     "--pad-angle": 4
+    },
+    "ring": {
+     "display": "block"
     }
    }
   }

@@ -411,8 +411,8 @@ they work and the section that tells them:
     <C-s> <C-r> submit, reset
 
 Searching: a dashboard is a buffer, so Vim's `/`, `n`, motions and `y`
-work in it as anywhere, on the text drawn. `/` on the header of a table
-with `filters` is the table's filter instead: rows a page does not show
+work in it as anywhere, on the text drawn. `/` on the header of a table's
+column with a `filter` is that filter instead: rows a page does not show
 are found by a filter (`/`, `f`), not by Vim's search.
 
                                                                  *dbdash-keys*
@@ -547,8 +547,8 @@ Where a field is written says what it applies to, with one chart or many:
   top-level default    sections: `database`; `query.timeout`, `max_rows`,
                        `autoescape`; `show.interval`, `args_show`,
                        `refresh_hidden`, `thresholds`, `axes`, ...
-  one panel only       `query.sql`, `transform`, `args`; `show.type`,
-                       `title`, `description`, `column_list`, the
+  one panel only       `query.sql`, `transform`, `args`; `columns`;
+                       `show.type`, `title`, `description`, the
                        `*_column` fields, `x_label`, `y_label`; a panel's
                        own `style`
 
@@ -879,8 +879,8 @@ are errors, reported with the line of the rule at fault. A rule added with
 
 Thresholds                                                 *dbdash-thresholds*
 
-`show.thresholds` (stat, gauge, bargauge, bullet), `thresholds` on a
-`column_list` entry (table) and `show.row_thresholds.steps` (table rows) give
+`show.thresholds` (stat, gauge, bargauge, bullet), a column's `thresholds`
+(|dbdash-columns|; table) and `show.row_thresholds.steps` (table rows) give
 values a class by steps; the
 most severe step reached wins: >yaml
   thresholds:
@@ -1045,9 +1045,11 @@ Elements                                                 *dbdash-css-elements*
                      (a violin's series > median, mean, box)
         row          a timeline's thing (height: its lines)
                      (waterfalls' bars: bar.increase, .decrease, .total)
-        table        > header[column] (one per column), row (one per
-                     result row; .<row threshold class>) > cell[column]
-                     [value] (.null, .<threshold class>, .changed);
+        table        > header[column] (one per column shown; .sortable,
+                     .filterable, .filtered; [sort=asc] or [sort=desc]:
+                     the column sorted), row (one per result row;
+                     .<row threshold class>) > cell[column][value] (.null,
+                     .<threshold class>, .changed, .filterable);
                      row-number, footer
         table        rows' classes: .group (.collapsed), .new, .deleted,
                      .error; cells': .dirty, .error, .merged
@@ -1205,6 +1207,8 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 (piecewise)
   --color-scheme                heatmap, calendar, bar: a named scale
   --color-reverse               heatmap, calendar, bar: the scale reversed
+  --sort-mark                   table: header: after its label (⇅ ▲ ▼)
+  --filter-mark                 table: header: after its label (⌕)
 A property that is none of these and does not start with -- is an error.
 
 The default sheet hides what is optional: countdowns, grid lines, point
@@ -1302,8 +1306,8 @@ left out.
   parallel   each row as a line across measures  y_columns
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
-  text       rows as lines of text               column_list
-  table      rows as a table                     column_list
+  text       rows as lines of text               (any)
+  table      rows as a table                     (any)
   form       fields one fills in and writes      fields
 
 Fields of every chart:
@@ -1411,14 +1415,13 @@ options):
             named by the text, else the class
 
 Without any of them a number is written short (1234567: "1.23M"). A
-`value_columns` entry (stat) and a `column_list` entry (table) take the
-same fields, each else the show's; so does the y axis (`axes.y_axis`;
-not mappings), while the x axis has its own: >yaml
+`value_columns` entry (stat) and a column's definition (|dbdash-columns|;
+table) take the same fields, each else the show's; so does the y axis
+(`axes.y_axis`; not mappings), while the x axis has its own: >yaml
     show: { type: stat, unit: bytes, decimals: 1 }      # 1536: 1.5 KiB
-    show:
-      type: table
-      unit: ms
-      column_list: [name, { column: size, unit: bytes, no_value: "n/a" }]
+    columns:
+      size: { unit: bytes, no_value: "n/a" }
+    show: { type: table, unit: ms }
     show:
       type: stat
       mappings:
@@ -3206,9 +3209,10 @@ query shows one line per row: >sql
   SELECT line FROM logs ORDER BY ts DESC LIMIT 100
 <>yaml
   show: { type: text, highlight: [{ pattern: ERROR, class: danger }] }
-<Fields:
+<The panel's `columns` (|dbdash-columns|) order the cells (those it does
+not name follow, in the result's order; `hidden` leaves one out, a
+template over the arguments: its show's `column_state`). Fields:
 
-  column_list    the columns, in order (default: all)
   separator      between the cells of a row (default a space)
   reverse        true: the last row first (newest on top)
   highlight      `[{ pattern, class }]`: lines that match a Vim regex get a
@@ -3235,9 +3239,9 @@ query shows one line per row: >sql
 Strings are shown as they are, newlines in a cell start new lines, NULL is
 `cell.null { content }` (default empty). Lines wider than the window wrap
 at spaces (`line { word-break: break-all }` anywhere, `white-space:
-nowrap` cuts them). The result must still be rows (|dbdash-result|): turn a
-string from `lua://` or HTTP into `{ { text = rs } }` with
-`query.transform` (|dbdash-transform|). Style: `line` (`.<class>`),
+nowrap` cuts them). An `exec://` line or an HTTP body is a row's column
+too (`raw`, `body`: |dbdash-result|); `hidden` leaves the others out.
+Style: `line` (`.<class>`),
 `line-number` (hidden by default), `cell.null`, `chart { line-clamp }`
 (the most lines shown). Renderer: `plain`.
 
@@ -3262,27 +3266,31 @@ The rows as a table (the default chart): >
 <Data: any rows: >sql
   SELECT name, age, city FROM people ORDER BY name
 <>yaml
-  show: { type: table, column_list: [name, { column: age, align: right }] }
-<Fields:
+  columns:
+    name: { sortable: true }
+    age: { align: right, filter: args.age }
+    id: { hidden: true }
+  show: { type: table }
+<Its columns are the panel's `columns` (|dbdash-columns|): those it names
+first, in its order, then the result's others; `hidden` leaves one out
+(its value is still the row's: links, `gh` and edits read it; a template
+is rendered over the panel's arguments each time it draws: with the
+filters set, its show's `column_state`). A column's
+`label` is its header, `width` fixes its width, `height` the most lines a
+cell takes, `align` left, center or right (numbers right by default),
+`format`, `unit`, `decimals`, `prefix` its numbers' text, else the show's
+(|dbdash-chart-numbers|), `no_value` the text of its NULLs (else
+`cell.null { content }`), `mappings` a text and a class for its values
+(else the show's), `options` the label of a value shown instead of it,
+`thresholds` a class on its cells (|dbdash-thresholds|), `display` how its
+cells show (Grafana's display modes): color-text (default),
+color-background (the class's color behind it), gauge, lcd-gauge,
+gradient-gauge (a bar before the value, from `min` to `max`, else 0 to the
+largest), sparkline (a JSON array or numbers apart by commas), json
+(indented), pill (each value of a comma list on a color). `sortable` lets
+`s` on its header sort the rows, `filter: args.<name>` gives it a filter.
+Fields:
 
-  column_list     the columns, in order (default: all): names or
-                  `{ column, alias, width, height, align, format, unit,
-                  decimals, prefix, no_value, mappings, thresholds,
-                  thresholds_below }`; `width` fixes a column's width,
-                  `height` the most lines a cell takes, `align` left,
-                  center or right (numbers right by default), `format`,
-                  `unit`, `decimals`, `prefix` its numbers' text, else the
-                  show's (|dbdash-chart-numbers|), `no_value` the text of
-                  its NULLs (else `cell.null { content }`), `mappings` a
-                  text and a class for its values (else the show's),
-                  `display` how its cells show (Grafana's display modes):
-                  color-text (default), color-background (the class's
-                  color behind it), gauge, lcd-gauge, gradient-gauge (a
-                  bar before the value, from `min` to `max`, else 0 to
-                  the largest), sparkline (a JSON array or numbers apart
-                  by commas), json (indented), pill (each value of a
-                  comma list on a color),
-                  `thresholds` a class on its cells (|dbdash-thresholds|)
   sort            order the rows: a column, or `{ column, order: asc |
                   desc }` (NULLs last; DataTables order)
   row_thresholds  `{ column, steps, below }`: a class on whole rows by one
@@ -3303,8 +3311,6 @@ The rows as a table (the default chart): >
                   without a count; <CR> on a button turns the page
                   (`table button.prev`, `.next`; `[disabled]`, muted, on
                   the first page and the last)
-  filters         `{ <column>: args.<name> }`: a filter of a column is an
-                  argument its query reads (empty: no filter)
   group_by        a column, or `{ column, reduce: sum, collapsed }`: rows
                   of the same value together, under a head row
                   (|dbdash-table-groups|)
@@ -3312,18 +3318,23 @@ The rows as a table (the default chart): >
                   under it have it too (a column merges while the ones
                   before it in the list do; HTML's rowspan)
 
-The table defines the arguments `paging` and `filters` name, the panel's
-own (|dbdash-arguments|): a page an int (1 the first), a size an int (50), a
-filter a string shown on the argument line; one the panel or the config
-declares is used instead (an int for a page). Keys: `]p` and `[p` turn
-pages (a count: that many; not past the last: the count's, else a page
-shorter than its size), `f` on a cell filters its column by its value,
-`/` on a header asks for its column's filter, `F` empties every filter (a
-filter goes back to the first page); `s` on a header sorts the rows shown
-by its column (ascending, descending, then as `sort` has them). The keys
-of pages and filters are the table's only where it has them
-(`table[paging]`, `table[filters]`). Example:
-`example/charts/table_paging.yaml`.
+The table defines the arguments `paging` and its columns' `filter` name,
+the panel's own (|dbdash-arguments|): a page an int (1 the first), a size
+an int (50), a filter a string shown on the argument line (empty: no
+filter; its query reads it); one the panel or the config declares is used
+instead (an int for a page). Keys: `]p` and `[p` turn pages (a count: that
+many; not past the last: the count's, else a page shorter than its size),
+`f` on a cell of a column with a filter filters it by its value, `/` on
+its header asks for the filter, `F` empties every filter (a filter goes
+back to the first page); `s` on the header of a `sortable` column sorts
+the rows shown by it (ascending, descending, then as `sort` has them; on
+another a warning). The keys of pages and filters are the table's only
+where it has them (`table[paging]`, `table header.filterable`, `table
+cell.filterable`, `table[filters]`). A header's marks follow its label:
+`header { --sort-mark }` (`⇅` on `.sortable`, `▲` and `▼` on `[sort=asc]`
+and `[sort=desc]`: the column sorted), `header { --filter-mark }` (`⌕` on
+`.filterable`); `header.filtered` (its filter set) is highlighted.
+Example: `example/charts/table_paging.yaml`.
 
 Long cells wrap inside their column; newlines in a value start a new line.
 When the window is narrower than the table, the widest text columns shrink

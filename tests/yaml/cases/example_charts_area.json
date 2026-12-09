@@ -1,6 +1,6 @@
 {
  "title": "Area chart",
- "description": "An area chart fills under each series: `x_column` and `y_columns` (or `y_column`,\n`series_column`). `stacked: true` piles the series up, `stacked: percent` scales every\nx to 100%. Colors are style rules: `series.<label> { color }` here, for every panel.\nSee `:help dbdash-charts` and `:help dbdash-css`.\n",
+ "description": "An area chart fills under each series: `x_column` and `y_columns` (or `y_column`,\n`series_column`). `stacked: true` piles the series up, `stacked: percent` scales every\nx to 100%. Colors are style rules: `series.<label> { color }` here, for every panel.\nSee `:help dbdash-charts` and `:help dbdash-css`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -176,6 +176,86 @@
    "style": {
     "chart": {
      "canvas": "ascii"
+    }
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 200 + abs(random() % 300) AS received,\n       50 + abs(random() % 150) AS sent\nFROM h\n"
+   },
+   "show": {
+    "type": "area",
+    "title": "y_columns' transform: negative",
+    "description": "`transform: negative` on a `y_columns` entry draws it below zero (Grafana's\nnegative-Y), so received and sent face each other; its legend and labels keep the\nvalues as they are.\n",
+    "x_column": "hour",
+    "y_columns": [
+     "received",
+     {
+      "column": "sent",
+      "transform": "negative"
+     }
+    ],
+    "unit": "decbytes",
+    "legend_calcs": [
+     "max"
+    ]
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 40 + abs(random() % 30) AS web_in,\n       20 + abs(random() % 20) AS api_in, 10 + abs(random() % 10) AS web_out,\n       5 + abs(random() % 10) AS api_out\nFROM h\n"
+   },
+   "show": {
+    "type": "area",
+    "title": "stacked, y_columns' stack_group",
+    "description": "With `stacked: true`, `stack_group` stacks a series on the others of its group only\n(ECharts `stack`): the inbound series make one stack, the outbound another.\n",
+    "x_column": "hour",
+    "stacked": true,
+    "y_columns": [
+     {
+      "column": "web_in",
+      "stack_group": "in"
+     },
+     {
+      "column": "api_in",
+      "stack_group": "in"
+     },
+     {
+      "column": "web_out",
+      "stack_group": "out"
+     },
+     {
+      "column": "api_out",
+      "stack_group": "out"
+     }
+    ]
+   }
+  },
+  {
+   "query": {
+    "sql": "WITH RECURSIVE d(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM d WHERE i < 30)\nSELECT i AS day, 20 + (i * 7) % 15 AS search, 10 + (i * 3) % 12 AS social,\n       5 + (i * 5) % 9 AS direct\nFROM d\n"
+   },
+   "show": {
+    "type": "area",
+    "title": "stacked: stream, series-label, --boundary-gap",
+    "description": "`stacked: stream` centers the stack on zero (a stream graph, ECharts themeRiver);\n`series-label { display: block }` writes each source where its band is widest;\n`--boundary-gap: 0.1` keeps a tenth of the height over and under it.\n",
+    "x_column": "day",
+    "y_columns": [
+     "search",
+     "social",
+     "direct"
+    ],
+    "stacked": "stream"
+   },
+   "style": {
+    "chart": {
+     "--boundary-gap": 0.1
+    },
+    "series-label": {
+     "display": "block"
+    },
+    "legend": {
+     "display": "none"
     }
    }
   }

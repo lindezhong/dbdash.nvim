@@ -46,6 +46,12 @@ style:                              # the style sheet of every panel (:help dbda
   # others to each panel's own refresh ({time} seconds, {clock} m:ss)
   "header countdown": { display: block, content: "all in {clock}" }
   countdown: { display: block, content: "{time}s" }
+  "panel:focus-within": { border-color: DiagnosticInfo } # the panel the cursor is in
+
+keys:                               # the key sheet (:help dbdash-keys): selector -> keys
+  dashboard: { gs: show_sql }       # gs too shows the query under the cursor
+  dialog: { "<C-c>": close }        # the floats (dialogs) close with <C-c> too; gh on a
+                                    # table row shows its cells whole (its tooltip)
 
 panels:
   - query:
@@ -79,6 +85,10 @@ panels:
       value_column: people
     style:
       chart: { renderer: circle }
+    keys:                           # this panel's own keys: K is Vim's own here
+      panel: { K: false }
+    accesskey: gp                   # gp puts the cursor on this panel
+    tabindex: 1                     # <Tab> comes here first
 
   - query:
       sql: |
@@ -106,11 +116,15 @@ panels:
   - database:                       # another data source: an HTTPS JSON API
       url: "https://api.github.com"
     query:
-      # A curl command: a GET with parameters (:help dbdash-http). The response is a list
-      # of flat records, which are rows as they are: no transform needed.
+      # A curl command: a GET with parameters (:help dbdash-http). The response's body is a
+      # list of records; the transform takes the two fields shown.
       sql: |
         curl /repos/neovim/neovim/contributors -G -d per_page=8 \
           -H 'Accept: application/vnd.github+json'
+      transform: |
+        return dbdash.from_records(rs:get(1, "body"), {
+          { name = "login", type = "string" }, { name = "contributions", type = "integer" },
+        })
     show:
       type: bar
       title: "Top Neovim contributors"

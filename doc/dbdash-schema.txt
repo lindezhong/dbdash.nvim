@@ -86,7 +86,6 @@ configs (|dbdash-examples|). Every field has a tag:
           title: false
           subtitle: false
           description: false
-          column_list: false
           x_label: false
           y_label: false
         patternProperties: { "_columns?$": false }
@@ -2661,16 +2660,6 @@ configs (|dbdash-examples|). Every field has a tag:
                 A query of the same arguments: its first value is the rows
                 of every page.
 <
-                                            *dbdash-schema-show.filters* >yaml
-        filters:
-          type: object
-          description: >-
-            table: a filter per column, an argument its query reads (empty:
-            none); f on a cell, / on a header set it, F empties them.
-          additionalProperties:
-            type: string
-            pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"
-<
                                              *dbdash-schema-show.fields* >yaml
         fields:
           type: array
@@ -2734,94 +2723,6 @@ configs (|dbdash-examples|). Every field has a tag:
                 collapsed:
                   type: boolean
                   description: "The groups start closed."
-<
-                                        *dbdash-schema-show.column_list* >yaml
-        column_list:
-          type: array
-          description: >-
-            Table (and text) columns to show, in order (all columns when
-            omitted).
-          items:
-            oneOf:
-              - type: string
-              - type: object
-                required: [column]
-                properties:
-<
-                                 *dbdash-schema-show.column_list.column* >yaml
-                  column: { type: string }
-<
-                                  *dbdash-schema-show.column_list.alias* >yaml
-                  alias: { type: string }
-<
-                                  *dbdash-schema-show.column_list.width* >yaml
-                  width:
-                    type: integer
-                    minimum: 1
-                    description: "Column width (cells wrap inside it)."
-<
-                                 *dbdash-schema-show.column_list.height* >yaml
-                  height:
-                    type: integer
-                    minimum: 1
-                    description: >-
-                      Most lines a cell takes; longer ends with …
-<
-                                  *dbdash-schema-show.column_list.align* >yaml
-                  align:
-                    enum: [left, center, right]
-                    description: "Text alignment (default: numbers right)."
-<
-                                 *dbdash-schema-show.column_list.format* >yaml
-                  format:
-                    type: string
-                    description: >-
-                      Python format of numbers, e.g. "{:,.2f}", "{:.1%}".
-<
-                                   *dbdash-schema-show.column_list.unit* >yaml
-                  unit: { $ref: "#/definitions/unit" }
-<
-                               *dbdash-schema-show.column_list.decimals* >yaml
-                  decimals: { type: integer, minimum: 0, maximum: 20 }
-<
-                                 *dbdash-schema-show.column_list.prefix* >yaml
-                  prefix: { type: string }
-<
-                               *dbdash-schema-show.column_list.no_value* >yaml
-                  no_value:
-                    type: string
-                    description: >-
-                      The text of NULL cells (else cell.null { content }).
-<
-                               *dbdash-schema-show.column_list.mappings* >yaml
-                  mappings: { $ref: "#/definitions/mappings" }
-<
-                                *dbdash-schema-show.column_list.display* >yaml
-                  display:
-                    enum: [color-text, color-background, gauge, lcd-gauge,
-                           gradient-gauge, sparkline, json, pill]
-                    default: color-text
-                    description: >-
-                      How its cells show (Grafana's cell display modes): a
-                      gauge bar before the value (min, max: its range),
-                      numbers as a sparkline, JSON indented, values as pills,
-                      the class's color behind the text.
-<
-                                    *dbdash-schema-show.column_list.min* >yaml
-                  min: { type: number, description: "A gauge's start." }
-<
-                                    *dbdash-schema-show.column_list.max* >yaml
-                  max: { type: number, description: "A gauge's end." }
-<
-                             *dbdash-schema-show.column_list.thresholds* >yaml
-                  thresholds:
-                    $ref: "#/definitions/thresholds"
-                    description: >-
-                      A class on the cells of this column by value
-                      (cell.<class> in style; notify works as for stat).
-<
-                       *dbdash-schema-show.column_list.thresholds_below* >yaml
-                  thresholds_below: { type: boolean, default: false }
       allOf:
         - if:
             properties: { type: { enum: [line, area, bar, combo] } }
@@ -3262,6 +3163,12 @@ configs (|dbdash-examples|). Every field has a tag:
         hidden:
           type: [boolean, string]
           description: "true, or a template: not shown (its value is kept)."
+<
+                                         *dbdash-schema-column.sortable* >yaml
+        sortable:
+          type: boolean
+          default: false
+          description: "s on its header sorts the rows."
 <
                                            *dbdash-schema-column.filter* >yaml
         filter:
@@ -3996,6 +3903,16 @@ configs (|dbdash-examples|). Every field has a tag:
             type: boolean
             default: false
             description: "legend: --sort from the largest (Grafana sortDesc)."
+          "--sort-mark":
+            type: string
+            description: >-
+              table: header: a mark after its label (.sortable ⇅, [sort=asc]
+              ▲, [sort=desc] ▼; "" none).
+          "--filter-mark":
+            type: string
+            description: >-
+              table: header: a mark after its label (.filterable ⌕; ""
+              none).
           "--color-scale":
             type: array
             minItems: 1

@@ -198,6 +198,8 @@ local SHARED = {
   args_show = true,
   edit = true, -- the panel's edit (dashboard/validate.lua sets it)
   edits = true, -- its staged edits (Panel:show_config: dashboard/edits.lua)
+  columns = true, -- the panel's columns (columns/init.lua: :help dbdash-columns)
+  column_state = true, -- what of them its arguments set (Panel:column_state)
   collapsed = true, -- a table's groups, a tree's nodes closed, the view's (p.style)
   root = true, -- a tree's node drilled into, the view's (lib/tree.lua: p.style)
   focus = true, -- a graph's node focused, the view's (lib/links.lua: p.style)
@@ -435,7 +437,7 @@ T["every schema field has a help tag that jumps to it"] = function()
     "dbdash-schema-def-show",
     "dbdash-schema-show.interval",
     "dbdash-schema-database.options.lib_path",
-    "dbdash-schema-show.column_list.alias",
+    "dbdash-schema-column.label",
     "dbdash-schema-query.sql",
   }) do
     eq({ t, help:find("*" .. t .. "* >yaml", 1, true) ~= nil }, { t, true })

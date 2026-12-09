@@ -104,6 +104,13 @@ query:
     ORDER BY created_at DESC
     LIMIT {{ args.limit | sql_limit }}
 
+columns:
+  id: { label: "ID" }
+  name: { label: "Name" }
+  age: { label: "Age", sortable: true }
+  department: { label: "Department" }
+  status: { label: "Status" }
+  created_at: { label: "Created" }
 show:
   args_show: true                    # show the argument values above the chart
   type: table
@@ -113,16 +120,3 @@ show:
     them above the table. Change them with `a`, or start with `:DbDashStart! ...` to be
     asked for each.
   interval: 30s
-  column_list:
-    - column: id
-      alias: "ID"
-    - column: name
-      alias: "Name"
-    - column: age
-      alias: "Age"
-    - column: department
-      alias: "Department"
-    - column: status
-      alias: "Status"
-    - column: created_at
-      alias: "Created"

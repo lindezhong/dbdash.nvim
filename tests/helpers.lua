@@ -295,6 +295,31 @@ function M.close_http_servers()
   http_servers = {}
 end
 
+---A show's columns (columns.validate) written as a list: names, or { column = name, ... }
+---(the definition's properties; alias is label). With `rs`, the result's columns not in the
+---list follow, hidden (only those listed are shown).
+---@return dbdash.Column[]
+function M.columns(list, rs)
+  local map = require("dbdash.util.map")
+  local m, seen = map.new(), {}
+  for _, item in ipairs(list) do
+    local name, def = item, {}
+    if type(item) == "table" then
+      def = vim.deepcopy(item)
+      name, def.column = def.column, nil
+      def.label, def.alias = def.label or def.alias, nil
+    end
+    map.set(m, name, def)
+    seen[name] = true
+  end
+  for _, c in ipairs(rs and rs.columns or {}) do
+    if not seen[c.name] then
+      map.set(m, c.name, { hidden = true })
+    end
+  end
+  return require("dbdash.columns").validate(m, "columns", "table", {})
+end
+
 ---Run `fn` with example/extend on the runtimepath (a driver and a chart type of the
 ---user's: ARCHITECTURE.md#extending), as a user's ~/.config/nvim would have them; then
 ---without it again.

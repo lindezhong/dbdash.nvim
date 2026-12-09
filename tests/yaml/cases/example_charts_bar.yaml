@@ -4,12 +4,19 @@
 # follow Chart.js / ECharts bars: horizontal or vertical, several series grouped or
 # stacked, widths and gaps, sorting, the first N, value labels, the baseline and
 # reference lines. Data options are in show, appearance in style (:help dbdash-css).
+# Try: gh on a bar, gy copies its value, <CR> on a legend's item turns its series off.
 
 title: "Bar chart"
 description: |
   A bar chart shows one value per category: `x_column` names the bars, `y_column` (or
   `y_columns`, or `series_column` for long data) gives their lengths. Horizontal by
   default; `chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.
+
+  **Keys**
+
+  - `gh` on a bar: its category, series and value in a float; `gy` copies the value.
+  - `<CR>` on a legend's item: its series is turned off (its segments gone, its item muted);
+    again: on. With every series off the axis and the legend stay.
 
 database:
   url: "sqlite:///:memory:"
@@ -99,17 +106,17 @@ panels:
         UNION ALL SELECT 'Food', 700, 650
     show:
       type: bar
-      title: "sort: desc, top: 4, value { position: inside }"
+      title: "sort: desc, top: 4, value { --position: inside }"
       description: |
         `sort` orders the bars by value (`asc` / `desc`; the total when stacked), `top` keeps
-        the first N (ECharts `dataZoom` without the zoom), `value { position: inside }`
+        the first N (ECharts `dataZoom` without the zoom), `value { --position: inside }`
         writes the value inside the end of the bar (ECharts `label.position: insideRight`).
       x_column: category
       y_column: sales
       sort: desc
       top: 4
     style:
-      value: { position: inside }
+      value: { --position: inside }
   - query:
       sql: |
         SELECT 'Electronics' AS category, 920 AS sales, 1100 AS target
@@ -118,15 +125,15 @@ panels:
         UNION ALL SELECT 'Food', 700, 650
     show:
       type: bar
-      title: "bar { width, gap }"
+      title: "bar { width, --gap }"
       description: |
-        `bar { width }` is the columns per bar and `gap` the columns between categories
+        `bar { width }` is the columns per bar and `--gap` the columns between categories
         (Chart.js `barThickness`, `categoryPercentage`); horizontal bars take them in lines.
       x_column: category
       y_column: sales
     style:
       chart: { renderer: vertical }
-      bar: { width: 2, gap: 4 }
+      bar: { width: 2, --gap: 4 }
   - query:
       sql: |
         SELECT 'Electronics' AS category, 920 AS sales, 1100 AS target
@@ -163,3 +170,194 @@ panels:
       y_column: delta
       axes:
         y_axis: { format: "{:.0f} pts" }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
+        UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
+        UNION ALL SELECT 'West', 60, 62
+    show:
+      type: bar
+      title: "lollipop: a stem to a dot"
+      description: |
+        `chart { renderer: lollipop }`: a stem from the axis to a dot at the value, a row
+        each; lighter than solid bars when there are many categories.
+      x_column: region
+      y_column: this_year
+    style:
+      chart: { renderer: lollipop }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
+        UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
+        UNION ALL SELECT 'West', 60, 62
+    show:
+      type: bar
+      title: "from_column: a dumbbell (lollipop), a range (vertical)"
+      description: |
+        `from_column` starts each bar at another value: lollipops become dumbbells (a dot
+        at each end, last year to this year); bars become ranges.
+      x_column: region
+      y_column: this_year
+      from_column: last_year
+    style:
+      chart: { renderer: lollipop }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 90 AS low, 120 AS high
+        UNION ALL SELECT 'South', 70, 95 UNION ALL SELECT 'East', 40, 95
+    show:
+      type: bar
+      title: "from_column, vertical: ranges"
+      x_column: region
+      y_column: high
+      from_column: low
+      description: |
+        Bars from `from_column` to the value: each region's range, low to high.
+    style:
+      chart: { renderer: vertical }
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 120 AS ms, 30 AS below, 60 AS above
+        UNION ALL SELECT 'Tue', 135, 20, 40 UNION ALL SELECT 'Wed', 110, 25, 70
+        UNION ALL SELECT 'Thu', 160, 50, 30
+    show:
+      type: bar
+      title: "error bars: error_low_column, error_high_column"
+      description: |
+        How far each bar's error bar goes below and above its value (the median from the
+        5th to the 95th percentile): ├──┤ on horizontal bars, ┬│┴ on vertical ones.
+      x_column: day
+      y_columns:
+        - { column: ms, label: latency, error_low_column: below, error_high_column: above }
+    style:
+      chart: { renderer: vertical }
+  - query:
+      sql: |
+        WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6)
+        SELECT date('now', '-' || (6 - i) || ' days') AS day, 20 + abs(random() % 60) AS orders
+        FROM d
+    show:
+      type: bar
+      title: "times as labels: axes.x_axis.scale: time, format"
+      description: |
+        On a time x axis (`axes.x_axis.scale: time`, or a date or datetime column) each bar
+        is labeled with its time in the machine's zone:
+        `axes.x_axis.format` (an os.date format, here `%a %d`), else by the smallest step
+        between the times (days: `%Y-%m-%d`).
+      x_column: day
+      y_columns: [orders]
+      axes:
+        x_axis: { scale: time, format: "%a %d" }
+    style:
+      chart: { renderer: vertical }
+  - query:
+      sql: |
+        SELECT 'Jan' AS month, -800 AS profit UNION ALL SELECT 'Feb', -150
+        UNION ALL SELECT 'Mar', 300 UNION ALL SELECT 'Apr', 1200
+    show:
+      type: bar
+      title: "axes.y_axis.centered_zero"
+      description: |
+        `centered_zero: true` puts zero in the middle of the value axis (Grafana
+        `centeredZero`), so gains and losses of a different size are drawn on the same
+        scale each side.
+      x_column: month
+      y_columns: [profit]
+      axes:
+        y_axis: { centered_zero: true }
+    style:
+      chart: { renderer: vertical }
+      value: { display: block }
+  - query:
+      sql: |
+        SELECT 'api' AS svc, 120 AS p99 UNION ALL SELECT 'db', 480 UNION ALL SELECT 'cache', 15
+        UNION ALL SELECT 'auth', 260
+    show:
+      type: bar
+      title: "thresholds_style: series, line"
+      description: |
+        `thresholds_style: series` colors each bar by its value's class (Grafana's color
+        from thresholds); `line+area` would draw the steps behind them instead.
+      x_column: svc
+      y_columns: [p99]
+      unit: ms
+      thresholds:
+        - { value: 0, class: success }
+        - { value: 200, class: warning }
+        - { value: 400, class: danger }
+      thresholds_style: series
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS web, 80 AS app, 40 AS store
+        UNION ALL SELECT 'South', 60, 90, 70 UNION ALL SELECT 'East', 30, 20, 110
+    show:
+      type: bar
+      title: "stacked: percent"
+      description: |
+        `stacked: percent` stacks each bar's segments as their shares of it, every bar to
+        100% (ECharts and Grafana percent stacking): the channels' mix per region.
+      x_column: region
+      y_columns: [web, app, store]
+      stacked: percent
+  - query:
+      sql: |
+        SELECT 'Mon' AS day, 12 AS errors UNION ALL SELECT 'Tue', 45 UNION ALL SELECT 'Wed', 8
+        UNION ALL SELECT 'Thu', 70 UNION ALL SELECT 'Fri', 30
+    show:
+      type: bar
+      title: "chart { --color-scale }: bars by value"
+      description: |
+        `chart { --color-scale }` colors each bar by its value along the colors, low to high,
+        as a heat map's (`--color-steps` piecewise; ECharts `visualMap`).
+      x_column: day
+      y_columns: [errors]
+    style:
+      chart: { renderer: vertical, --color-scale: ["#2e7d32", "#f9a825", "#c62828"] }
+  - query:
+      sql: |
+        SELECT 'disk' AS resource, 72 AS used UNION ALL SELECT 'memory', 45
+        UNION ALL SELECT 'cpu', 91 UNION ALL SELECT 'swap', 1
+    show:
+      type: bar
+      title: "bar { --background, --min-length }: tracks, the least length"
+      description: |
+        `bar { --background: <color> }` draws each bar's track, the rest of its lane, in ░
+        (ECharts `showBackground`); with `axes.y_axis.max_value` the tracks show the
+        whole. `--min-length: 2` draws a value's bar at least two cells long (ECharts
+        `barMinHeight`), so `swap`'s 1% shows.
+      x_column: resource
+      y_columns: [used]
+      unit: percent
+      axes:
+        y_axis: { min_value: 0, max_value: 100 }
+    style:
+      bar: { --background: DbDashMuted, --min-length: 2 }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
+        UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    show:
+      type: bar
+      title: "pictorial: --unit, --clip, --symbol-gap"
+      description: |
+        Rows of symbols (ECharts pictorialBar): a ■ per 10 stores (`--unit: 10`), the last
+        one's part as ◐ (`--clip`), no gap between them (`--symbol-gap: 0`).
+      x_column: region
+      y_column: stores
+    style:
+      chart: { renderer: pictorial, --unit: 10, --clip: true, --symbol-gap: 0 }
+      bar: { content: "■" }
+  - query:
+      sql: |
+        SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
+        UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    show:
+      type: bar
+      title: "pictorial: --orient: bt, --repeat, --repeat-direction"
+      description: |
+        Columns of symbols up from the bottom (`--orient: bt`), five for the largest value
+        (`--repeat: 5`); `--repeat-direction: end` starts them at the top.
+      x_column: region
+      y_column: stores
+    style:
+      chart: { renderer: pictorial, --orient: bt, --repeat: 5, --repeat-direction: end }
