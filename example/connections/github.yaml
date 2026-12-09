@@ -32,19 +32,23 @@ query:
       -H 'Accept: application/vnd.github+json'
   transform: |
     local out = {}
-    for _, r in ipairs(rs) do
+    for _, r in ipairs(rs:get(1, "body")) do -- the decoded JSON: a list of releases
       local downloads = 0
       for _, a in ipairs(r.assets or {}) do
         downloads = downloads + (a.download_count or 0)
       end
-      out[#out + 1] = {
-        release = r.tag_name,
-        published = (r.published_at or ""):sub(1, 10),
-        downloads = downloads,
-        prerelease = r.prerelease,
-      }
+      local published = type(r.published_at) == "string" and r.published_at:sub(1, 10)
+      out[#out + 1] = { r.tag_name, published or dbdash.null, downloads, r.prerelease }
     end
-    return { columns = { "release", "published", "downloads", "prerelease" }, rows = out }
+    return {
+      columns = {
+        { name = "release", type = "string" },
+        { name = "published", type = "date" },
+        { name = "downloads", type = "integer" },
+        { name = "prerelease", type = "boolean" },
+      },
+      rows = out,
+    }
 
 show:
   args_show: true

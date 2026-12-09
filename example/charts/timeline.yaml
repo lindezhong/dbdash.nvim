@@ -47,24 +47,23 @@ panels:
       series.down: { color: DiagnosticError }
   - query:
       sql: |
-        SELECT '29/11/2026 08:00' AS t, 'pump' AS unit, 12 AS bar
-        UNION ALL SELECT '29/11/2026 09:30', 'pump', 48
-        UNION ALL SELECT '29/11/2026 11:00', 'pump', 95
-        UNION ALL SELECT '29/11/2026 12:00', 'pump', 30
-        UNION ALL SELECT '29/11/2026 08:00', 'fan', 20
-        UNION ALL SELECT '29/11/2026 10:00', 'fan', 75
-        UNION ALL SELECT '29/11/2026 12:00', 'fan', 75
+        SELECT '2026-11-29 08:00' AS t, 'pump' AS unit, 12 AS bar
+        UNION ALL SELECT '2026-11-29 09:30', 'pump', 48
+        UNION ALL SELECT '2026-11-29 11:00', 'pump', 95
+        UNION ALL SELECT '2026-11-29 12:00', 'pump', 30
+        UNION ALL SELECT '2026-11-29 08:00', 'fan', 20
+        UNION ALL SELECT '2026-11-29 10:00', 'fan', 75
+        UNION ALL SELECT '2026-11-29 12:00', 'fan', 75
     show:
       type: timeline
-      title: "time_format, time_zone, thresholds, axes"
+      title: "time_zone, thresholds, axes"
       description: |
-        `time_format` reads the times (strftime), `time_zone` says where they are from.
+        `time_zone` says where the times are from.
         Numbers take the class of the threshold they reach as their state (else their own
         text). `axes.x_axis` sets the range and the labels' format (os.date).
       x_column: t
       series_column: unit
       value_column: bar
-      time_format: "%d/%m/%Y %H:%M"
       time_zone: "+01:00"
       thresholds:
         - { value: 40, class: warning }
@@ -72,8 +71,8 @@ panels:
       axes:
         x_axis:
           title: pressure
-          min_value: "29/11/2026 07:00"
-          max_value: "29/11/2026 13:00"
+          min_value: "2026-11-29 07:00"
+          max_value: "2026-11-29 13:00"
           format: "%H:%M"
           ticks: 4
     style:

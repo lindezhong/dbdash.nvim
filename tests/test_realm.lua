@@ -109,9 +109,10 @@ T["a config's modules: its Lua code requires them; another config does not see t
       "query:",
       "  sql: |",
       '    {% lua %}local h = require("helpers"){% endlua %}',
-      "    return { { x = require('helpers').f() } }",
-      -- with a transform, lua:// gives it the script's value as it is
-      "  transform: 'return { { x = rs[1].x, y = require(\"helpers\").f() } }'",
+      "    return { columns = { { name = 'x', type = 'unknown' } }, rows = { { require('helpers').f() } } }",
+      "  transform: |",
+      "    return { columns = { rs.columns[1], { name = 'y', type = 'string' } },",
+      "             rows = { { rs.rows[1][1], require('helpers').f() } } }",
     })
   end
   local a, b = start(lua_config("a")), start(lua_config("b"))
@@ -124,7 +125,7 @@ T["a config's modules: its Lua code requires them; another config does not see t
   -- a config without a runtimepath has no such module
   local c = assert(start(config("c", {
     "database: { url: 'lua://' }",
-    "query: { sql: \"return { { x = require('helpers').f() } }\" }",
+    "query: { sql: \"return { columns = { { name = 'x', type = 'string' } }, rows = { { require('helpers').f() } } }\" }",
   })))
   eq(
     tostring(c.panels[1].state.error and c.panels[1].state.error.message):find("helpers") ~= nil,
@@ -143,7 +144,7 @@ T["Neovim's runtimepath is the end of every realm; a config's own module hides o
     local d = assert(start(config("a", {
       "runtimepath: [ext]",
       "database: { url: 'lua://' }",
-      "query: { sql: \"return { { x = require('helpers').f(), y = require('rtp_only').f() } }\" }",
+      "query: { sql: \"return { columns = { { name = 'x', type = 'string' }, { name = 'y', type = 'string' } }, rows = { { require('helpers').f(), require('rtp_only').f() } } }\" }",
     })))
     eq(
       { d.panels[1].state.result.rows[1][1], d.panels[1].state.result.rows[1][2] },
@@ -276,7 +277,7 @@ T["trust: one question for the config and its directories, each recorded on its 
   local lua = {
     "runtimepath: [ext]",
     "database: { url: 'lua://' }",
-    "query: { sql: \"return { { x = require('helpers').f() } }\" }",
+    "query: { sql: \"return { columns = { { name = 'x', type = 'string' } }, rows = { { require('helpers').f() } } }\" }",
   }
   local path = config("a", lua)
   assert(start(path))
@@ -335,7 +336,7 @@ T["only lua/ is read: plugin/, ftplugin/ never run; Neovim's runtimepath stays"]
   local path = config("a", {
     "runtimepath: [ext]",
     "database: { url: 'lua://' }",
-    "query: { sql: \"return { { x = require('helpers').f() } }\" }",
+    "query: { sql: \"return { columns = { { name = 'x', type = 'string' } }, rows = { { require('helpers').f() } } }\" }",
   })
   assert(start(path))
   vim.cmd("edit " .. vim.fn.fnameescape(path))

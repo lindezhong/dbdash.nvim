@@ -305,11 +305,11 @@ end
 ---fails (on_end(err)) or is stopped; a driver with connect is queried on every tick of
 ---opts.wait_tick (once without it) and never ends by itself. handle:stop(reason) or
 ---opts.cancel stops the run: on_end gets a "cancelled" error.
----Every result goes to on_result(err, value, vars, tag) on the main loop, in order, before
----on_end: a query's error, or a value (a result set, a raw driver result, an item).
+---Every result goes to on_result(err, rs, tag) on the main loop, in order, before
+---on_end: a query's error, or a result set (a query's, or an item's).
 ---@param query string|fun(): string, any the query, or a function rendering it on each tick
 ---@param opts dbdash.db.QueryOpts
----@param on_result fun(err: table?, value: any, vars: table?, tag: any)
+---@param on_result fun(err: table?, rs: dbdash.db.ResultSet?, tag: any)
 ---@param on_end fun(err: dbdash.Error?)
 ---@return dbdash.db.RunHandle
 function M.run(raw_url, query, opts, on_result, on_end)
@@ -375,45 +375,25 @@ function M.run(raw_url, query, opts, on_result, on_end)
   end
   local max = require("dbdash.util.bytes").parse(defaults.current.max_record) or 1048576
   local lua_result = require("dbdash.db.lua_result")
-  local function emit(value, vars, tag)
+  local function emit(value, tag)
     if done then
       return
     end
     stats.items = stats.items + 1
+    -- every item is a result: a driver's (db/items.lua), or what Lua gave dbdash.emit()
+    local ok_rs, rs = pcall(lua_result.normalize, value, {
+      max_rows = opts.max_rows or defaults.current.max_rows,
+      phase = "query",
+    })
     local err
-    if not opts.raw and prep.driver and prep.driver.produce then
-      -- an item without query.transform: JSON rows (or one record)
-      local ok_rows, rows = pcall(function()
-        local v = value
-        if type(v) == "string" then
-          local okj = pcall(vim.json.decode, v)
-          if not okj then
-            dberr.raise(
-              "query",
-              ("the item is not JSON rows (%s); add query.transform to read it (:help dbdash-push)"):format(
-                vim.trim(v):sub(1, 60)
-              )
-            )
-          end
-          v = require("dbdash.util.json").decode(v)
-        end
-        if require("dbdash.util.map").is_map(v) and v.rows == nil then
-          v = { v } -- one record (a form, the parameters of a request)
-        end
-        local max_rows = opts.max_rows or defaults.current.max_rows
-        local rs = lua_result.normalize(v, { max_rows = max_rows, phase = "query", hint = true })
-        rs.item = value -- the item as it came (meta.prev.query)
-        return rs
-      end)
-      if ok_rows then
-        value = rows
-      else
-        err, value = rows, nil
-      end
+    if ok_rs then
+      value = rs
+    else
+      err, value = rs, nil
     end
     vim.schedule(function()
       if not token.cancelled then
-        on_result(err and dberr.wrap(err, driver_name) or nil, value, vars or {}, tag)
+        on_result(err and dberr.wrap(err, driver_name) or nil, value, tag)
       end
     end)
   end
@@ -423,7 +403,7 @@ function M.run(raw_url, query, opts, on_result, on_end)
     end
     vim.schedule(function()
       if not token.cancelled then
-        on_result(dberr.wrap(err, driver_name), nil, nil, tag)
+        on_result(dberr.wrap(err, driver_name), nil, tag)
       end
     end)
   end
@@ -441,9 +421,9 @@ function M.run(raw_url, query, opts, on_result, on_end)
     emit = emit,
     fail = fail,
     wait_tick = opts.wait_tick or one_tick,
-    writer = function(delimiter, vars)
+    writer = function(delimiter, stream)
       local write, flush = M.splitter(delimiter, max, function(piece)
-        emit(piece, vars)
+        emit(require("dbdash.db.items").text(piece, stream))
       end, stats)
       flushes[#flushes + 1] = flush
       return write

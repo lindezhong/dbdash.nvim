@@ -22,7 +22,7 @@ local function run(query, ticks)
     "sqlite:///:memory:",
     query,
     { wait_tick = wait, realm = realm() },
-    function(err, value, _, tag)
+    function(err, value, tag)
       results[#results + 1] =
         { err = err and err.message or nil, rows = value and value.rows, tag = tag }
       handle:report(err == nil) -- the consumer took it: the next tick may query

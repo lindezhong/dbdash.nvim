@@ -1589,14 +1589,6 @@ definitions:
           - type: string
           - type: array
             items: { type: string }
-      time_format:
-        type: string
-        description: >-
-          timeline, status, calendar, candlestick, gantt, and line,
-          area, bar, scatter, bubble with a time x axis (set, it is
-          one): how strings of the time columns are read, a strftime
-          format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default
-          ISO 8601. Numbers are seconds since the epoch.
       zoom:
         type: object
         additionalProperties: false
@@ -1634,9 +1626,9 @@ definitions:
       time_zone:
         type: string
         description: >-
-          The time columns' (time_format's types): the zone of times
-          without one: UTC (default), an offset such as +08:00, or
-          local (the machine's). Times are shown in the machine's zone.
+          The time columns': the zone of times without one: UTC
+          (default), an offset such as +08:00, or local (the machine's).
+          Times are shown in the machine's zone.
       y_columns:
         type: array
         description: >-

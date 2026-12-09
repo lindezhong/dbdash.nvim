@@ -378,9 +378,10 @@ db.run(url, query, opts, on_result, on_end) → handle { stop, report, stats, st
   common: ${NAME} → db.driver(scheme, opts.realm) → db.validate (URL, options)
           → parse_url
           cancel token, on_stop cleanups, error wrapping, stats, back to the main loop;
-          without query.transform an item becomes rows (JSON rows, or one record)
-  produce(info, query, ctx)       exec, luastream, webhook: ctx.emit(value, vars),
-                                  ctx.writer(delimiter) cut into items, ctx.set_status,
+          every item is checked as a result (db/lua_result.lua)
+  produce(info, query, ctx)       exec, luastream, webhook: ctx.emit(rs),
+                                  ctx.writer(delimiter, stream) cut into items (each a
+                                  result of raw, stream: db/items.lua), ctx.set_status,
                                   ctx.on_stop; the run ends when it returns
   connect: db/driver.producer     sqlite, postgres, mysql, mssql, cassandra, mongodb, redis,
                                   http, lua; the loop:
@@ -545,7 +546,7 @@ the interval.
 on_result → Panel:on_result: queued (setup push.max_queue, unlimited by default)
           → Panel:consume: one task, in order, one result at a time
               a query's result: query.transform (rendered with the query), rows check
-              an item: query.transform rendered for it (or the item as JSON rows)
+              an item: query.transform rendered for it (or the item as it is)
           → Panel:settle: the run's record, then the state: its result or its error, its
               run and prev (`panel:state`, changed.result / changed.error);
               handle:report(ok) tells the source how it went
@@ -557,15 +558,18 @@ on_result → Panel:on_result: queued (setup push.max_queue, unlimited by defaul
 ```
 
 Between the sources and the charts there is one shape, a result set (`db/resultset.lua`:
-`columns`, `types`, `rows`); no source knows a chart and no chart knows a source:
+`columns`, each `{ name, type, db_type? }`, and `rows`, NULL as `vim.NIL`); no source knows
+a chart and no chart knows a source:
 
 ```
-SQL, Redis, MongoDB, Cassandra   the driver returns a result set ───────────────┐
-lua://, http(s)://, a push item  query.transform (Lua, optional): reshapes the  │
-                                 value ─► the rows check: { columns, rows } by  ├─► a result set
-                                 position or by name, or records; anything else │   (each column's
-                                 an error that says what was found ─────────────┘   type: its first
-                                                                                    non-NULL value)
+SQL, Redis, MongoDB, Cassandra   the driver's result set (its types) ───────────┐
+http(s)://, webhook://, exec://  fixed columns, one row each (db/items.lua):    │
+                                 status, headers, raw_headers, body, raw / a    │
+                                 request's / raw, stream                        ├─► a result set
+lua://, luastream:// emit        the code's result, checked (db/lua_result.lua) │
+  ─► query.transform (Lua, optional): gets a copy (rs:index, rs:get), returns a │
+     result, checked: each column a name and a logical type, each value as its  │
+     type writes it (db/resultset.lua VALUES); anything else an error ──────────┘
   ─► Panel.state.result ─► commit ─► the chart's content (its type's parts) and its renderer:
      each reads the columns the show names, by name: x_column, y_columns, series_column (long
      data), label_column, value_column, category_column, color_column, size_column,
@@ -1044,8 +1048,10 @@ lua/dbdash/
   db/                      db.run, the drivers' interface and base (types, driver, how
                            dialects are made, the checks they share), writing (write),
                            drivers
-                           (drivers/<name>/: the driver, its checks, its files), results,
-                           the Lua of queries (lua_env)
+                           (drivers/<name>/: the driver, its checks, its files), results
+                           (resultset: the structure and each type's values; items: the
+                           fixed columns of what is not a table; lua_result: the check of
+                           what Lua returns), the Lua of queries (lua_env)
   template/                the Jinja2 engine and its SQL filters
   net/, crypto/, yaml/     sockets, TLS, HTTP, OpenAPI; cryptography; YAML
   util/                    errors, JSON, UTF-8, numbers, units, time, shell, URLs, events, the Lua

@@ -102,7 +102,8 @@ function M.encode_pairs(t)
 end
 
 ---Read the response head; returns status, reason, headers (lower-case names, repeated
----headers joined with ", "), set_cookie (every Set-Cookie value).
+---headers joined with ", "), set_cookie (every Set-Cookie value), raw ({ name, value } as
+---they came).
 local function read_head(sock)
   while true do
     local line = sock:read_until("\r\n"):sub(1, -3)
@@ -110,7 +111,7 @@ local function read_head(sock)
     if not status then
       dberr.raise("query", ("not an HTTP response: %q"):format(line:sub(1, 80)))
     end
-    local headers, set_cookie = {}, {}
+    local headers, set_cookie, raw = {}, {}, {}
     while true do
       local h = sock:read_until("\r\n"):sub(1, -3)
       if h == "" then
@@ -118,6 +119,7 @@ local function read_head(sock)
       end
       local name, value = h:match("^([^:]+):%s*(.-)%s*$")
       if name then
+        raw[#raw + 1] = { name = name, value = value }
         name = name:lower()
         if name == "set-cookie" then
           set_cookie[#set_cookie + 1] = value
@@ -127,7 +129,7 @@ local function read_head(sock)
     end
     status = tonumber(status)
     if status >= 200 or status == 101 then
-      return status, reason, headers, set_cookie
+      return status, reason, headers, set_cookie, raw
     end
     -- 1xx (100 Continue, 103 Early Hints): another head follows.
   end
@@ -243,7 +245,7 @@ local function send_once(req, url, o)
       end
     end
     sock:write(table.concat(lines, "\r\n") .. "\r\n\r\n" .. (req.body or ""))
-    local status, reason, headers, set_cookie = read_head(sock)
+    local status, reason, headers, set_cookie, raw_headers = read_head(sock)
     if o.jar then
       o.jar:store(set_cookie, url)
     end
@@ -258,6 +260,7 @@ local function send_once(req, url, o)
       status = status,
       reason = reason,
       headers = headers,
+      raw_headers = raw_headers,
       body = body,
       url = M.format_url(url),
     }
@@ -313,6 +316,35 @@ function M.request(req, o)
     end
     hop = hop + 1
   end
+end
+
+-- Bodies ---------------------------------------------------------------------------------
+
+local TEXT = {
+  ["application/xml"] = true,
+  ["application/javascript"] = true,
+  ["application/x-ndjson"] = true,
+  ["application/yaml"] = true,
+  ["application/sql"] = true,
+}
+
+---The media type of a Content-Type, lower case without parameters ("" without one).
+function M.media_type(content_type)
+  return ((content_type or ""):match("^%s*([^;%s]+)") or ""):lower()
+end
+
+---How a body of `content_type` is decoded: "json" (JSON), "form" (form fields), "string"
+---(text, and a body without a Content-Type) or "bytes".
+function M.body_kind(content_type)
+  local mt = M.media_type(content_type)
+  if mt == "application/json" or mt:match("%+json$") then
+    return "json"
+  elseif mt == "application/x-www-form-urlencoded" then
+    return "form"
+  elseif mt == "" or mt:match("^text/") or mt:match("%+xml$") or TEXT[mt] then
+    return "string"
+  end
+  return "bytes"
 end
 
 return M

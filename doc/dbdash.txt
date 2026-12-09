@@ -1428,17 +1428,15 @@ Time axes                                            *dbdash-chart-time-axes*
 The x axis of a timeline, a status history and a gantt chart, the days of a
 calendar and the periods of a candlestick are times; so is the x axis of a
 line, area, bar, scatter and bubble chart when its column is a date or a
-datetime, `time_format` is set, or `axes.x_axis.scale` is `time` (Chart.js
-type: time; SQLite's times are strings): the points are at their times, a
-bar's label is its time (`axes.x_axis.format`, else by the smallest step
-between them). Their column holds times:
-numbers are seconds since the epoch, strings are ISO 8601 ("2026-11-29",
-"2026-11-29 12:00", "2026-11-29T12:00:00.5+08:00"), or read with
-`time_format`, a strftime format: %Y %y %m %d %e %H %M %S %f (fractions of a
-second) %j %b %B (month names) %z (a zone) %T (%H:%M:%S) %%. A row whose time
-cannot be read is left out.
+datetime, or `axes.x_axis.scale` is `time` (Chart.js type: time; SQLite's
+times are strings): the points are at their times, a bar's label is its
+time (`axes.x_axis.format`, else by the smallest step between them). Their
+column holds times: numbers are seconds since the epoch, strings are dates
+and datetimes as a result writes them (|dbdash-result|: "2026-11-29",
+"2026-11-29 12:00:00", "2026-11-29T12:00:00.5+08:00"). Times written some
+other way are made so by `query.transform`. A row whose time cannot be read
+is left out.
 
-  time_format  how strings are read (default ISO 8601)
   time_zone    the zone of strings without one: UTC (default), an offset
                (+08:00, -0530) or local (the machine's); zone names such
                as Asia/Shanghai are not supported (use an offset)
@@ -2128,7 +2126,7 @@ one row per change (long data): >sql
 time of the data (or `axes.x_axis.max_value`). Fields:
 
   x_column, series_column, value_column   the rows (all required)
-  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  time_zone                the zone of the times (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
   mappings          values as states: a mapping's text, else its class
@@ -2172,7 +2170,7 @@ row is its own cell, a column per distinct time of the rows (in order, a
 blank column between); when they do not fit, the latest show. Fields:
 
   x_column, series_column, value_column   the cells (all required)
-  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  time_zone                the zone of the times (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
   mappings          values as states: a mapping's text, else its class
@@ -2209,7 +2207,7 @@ GitHub contribution graph; the colors do not show here): >
 day 8 hours east). When the weeks do not fit, the latest ones show. Fields:
 
   x_column, value_column   the days (both required)
-  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  time_zone                the zone of the times (|dbdash-chart-time-axes|)
   range          `[from, to]`: the days shown (times, or `now`; default the
                  data's)
   week_start     monday (default) or sunday: the top row
@@ -2259,7 +2257,7 @@ Fields:
   x_column       the periods (required)
   open_column, high_column, low_column, close_column   the prices
                  (required; a row without all four as numbers is left out)
-  time_format, time_zone   how the times are read
+  time_zone                the zone of the times
   axes           `x_axis.format` (os.date), `y_axis` (title, min_value,
                  max_value, format), |dbdash-chart-axes|
   mark_lines     price levels: numbers, or mean / min / max of the closes
@@ -2413,7 +2411,7 @@ ends before it starts, is left out. Fields:
                  rest ▒ (Highcharts completed)
   status_column  a class on each task: `task.<status>` (Mermaid's tags:
                  `done` and `crit` are styled by default)
-  time_format, time_zone   how the times are read (|dbdash-chart-time-axes|)
+  time_zone                the zone of the times (|dbdash-chart-time-axes|)
   axes.x_axis    title, min_value, max_value, format, ticks
   mark_lines     lines at times (`now`: today, as a column of ┆ over the
                  empty cells)
@@ -4306,29 +4304,64 @@ How each database signs in is in its section: |dbdash-sqlite|,
 
 Result format                                                 *dbdash-result*
 
-Every query, of any database, ends with a check that its result is rows
-(after `query.transform`, |dbdash-transform|). SQL databases, Redis, MongoDB
-and Cassandra return rows already. A `lua://` script, an HTTP response (its
-decoded JSON) and a transform must have one of these shapes, written here
-in Lua (in JSON: arrays and objects): >lua
-  -- columns and rows by position
-  { columns = { "a", "b" }, rows = { { 1, "x" }, { 2, "y" } } }
-  -- columns and rows by name
-  { columns = { "a", "b" }, rows = { { a = 1, b = "x" } } }
-  -- records: a list of objects; columns sorted by name,
-  -- or in the order of a `columns` list next to them
-  { { a = 1, b = "x" }, { a = 2, b = "y" } }
-<Without `columns`, rows by position get the names c1, c2, ... A missing
-value, nil, `dbdash.null` or JSON null is NULL. Each column's type follows
-its first non-NULL value: integer, number, boolean, string, or json for a
-table (shown as JSON). `query.max_rows` keeps the first rows.
+Every source gives the same thing, a result: its columns, each a name and a
+logical type, and its rows, a value per column. In Lua: >lua
+  {
+    columns = {
+      { name = "day", type = "date", db_type = "DATE" },
+      { name = "amount", type = "decimal" },
+    },
+    rows = { { "2026-12-01", "12.50" }, { "2026-12-02", dbdash.null } },
+    truncated = false,   -- (optional) rows were left out (query.max_rows)
+    warnings = {},       -- (optional) messages about the result
+  }
+<`db_type` is the database's own name of the type (optional). NULL is
+`dbdash.null` (nil would end a Lua list early). Databases give results of
+their rows; the other sources give fixed columns, one row each:
 
-Anything else is an error with what was found, e.g. "the result is not rows
-(got string)" or "the result is an object (data, total), not rows"; for a
-query without a transform it adds "add query.transform to reshape it". So
-in JSON `[{"a": 1}]` and `{"columns": ["a"], "rows": [[1]]}` show directly,
-while `{"data": [...]}`, a number or text need a transform, e.g.
-`return rs.data` or `return { { text = rs } }`.
+  http(s)://    status (integer), headers, raw_headers, body, raw
+  webhook://    method, path (string), params, headers, raw_headers, body,
+                raw: one per request, or per piece of a streamed body
+  exec://       raw (the line), stream ("stdout" or "stderr")
+  luastream://  print() and io.write() text as exec://'s; dbdash.emit(rs)
+                and `lua://` give the result their code makes
+
+`raw` is the text as it came (a body before it is decoded); `headers` has
+lower-case names, repeated ones joined with ", ", and `raw_headers` lists
+`{ name, value }` as they came. `body` is decoded by its Content-Type:
+JSON and forms are json (form fields by name, a list for a repeated one),
+text is a string (so is a body without a Content-Type), anything else
+bytes. `query.transform` makes rows of them (|dbdash-transform|);
+without one they show as they are.
+
+What a script returns (`lua://`, `dbdash.emit()`, `query.transform`) is
+checked: each column a name and one of the types below, each row a value
+per column, each value as its type writes it:
+
+  integer    a Lua integer; past 2^53 its digits as a string
+  number     a Lua number
+  decimal    a numeric string ("12.50", "-1", "1e3", "NaN")
+  boolean    true or false
+  string     a string
+  bytes      a string of bytes
+  date       "YYYY-MM-DD"
+  time       "HH:MM:SS", fractions and a zone may follow; hours may pass
+             24 or be negative (a duration)
+  datetime   "YYYY-MM-DD HH:MM:SS" (or T), fractions and a zone ("Z",
+             "+08", "+08:00", "+0800") may follow
+  uuid       "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+  json       any value (objects, lists, numbers, ...)
+  array      a list
+  null       only NULL
+  unknown    anything
+
+Anything else is an error saying where, e.g. "row 2, column 1 (day):
+"09/12/2026" is not a date value: "YYYY-MM-DD"", "row 1 has more values
+than the 2 columns" or "the result is not { columns, rows } (got a list)".
+`query.max_rows` keeps the first rows. A database's own types follow its
+driver: SQLite's are its declared types, else the values' (integers and
+reals together are numbers); a column whose values are not all of its type
+is unknown, with a warning.
 
 Lua queries and transforms                                        *dbdash-lua*
 
@@ -4341,17 +4374,24 @@ Lua too (|dbdash-template-lua|): >yaml
     sql: |
       local rows = {}
       for i = 1, args.days do
-        rows[i] = { os.date("%m-%d", os.time() - i * 86400), i * i }
+        rows[i] = { os.date("%Y-%m-%d", os.time() - i * 86400), i * i }
       end
-      return { columns = { "day", "n" }, rows = rows }
+      return {
+        columns = { { name = "day", type = "date" },
+                    { name = "n", type = "integer" } },
+        rows = rows,
+      }
 
   # any database:
   query:
-    sql: SELECT day, amount FROM sales
+    sql: SELECT day, cents FROM sales
     transform: |
       local out = {}
       for _, r in ipairs(rs.rows) do out[#out + 1] = { r[1], r[2] / 100 } end
-      return { columns = { "day", "amount_usd" }, rows = out }
+      return {
+        columns = { rs.columns[1], { name = "usd", type = "number" } },
+        rows = out,
+      }
 <
 Both go through the template like SQL (|dbdash-templates|; values are
 inserted as written, and `transform` never autoescapes), so reading the
@@ -4365,22 +4405,23 @@ plus:
                         read-only
   store                 the panel's own table, kept while the dashboard
                         runs (|dbdash-store|)
-  rs, response          (transform) the query result, see
+  rs                    (transform) the query's result, see
                         |dbdash-transform|
   dbdash.system(cmd, opts)  run a command (a string through `sh -c` or
                         `cmd /c`, or a list) and wait without blocking;
                         returns { code, stdout, stderr }
-  dbdash.query(url, query, opts)  run a query on any database; returns a
-                        result set (`columns` with `name`, `rows`); with
-                        `opts.raw = true` a `lua://` or `http(s)://` query
-                        returns its raw value and the HTTP response
+  dbdash.query(url, query, opts)  run a query on any source; returns its
+                        result (|dbdash-result|), as `rs` is
   dbdash.sleep(ms)      wait without blocking
   dbdash.checkpoint()   let the editor run during a long computation
   dbdash.run(args)      run this panel's query again with other arguments
                         and return its rows (|dbdash-callback|)
   dbdash.insert, update, delete, exec, write   write through the panel's
                         database (|dbdash-write|)
-  dbdash.null           NULL in returned rows (nil works too)
+  dbdash.null           NULL in a result's rows
+  dbdash.from_records(list, columns)  a result from a list of records:
+                        each column's value is the field of its name (a
+                        missing one is NULL), the columns say the types
   dbdash.safe(s)        (templates) output s as is, even with autoescape
 
 example/lua_globals.lua declares these names for lua-language-server: add its
@@ -4398,7 +4439,7 @@ when the dashboard is started again (it is not saved in sessions): >lua
                                                              *dbdash-callback*
 `dbdash.run(args)` runs the panel's whole pipeline again (`query.sql`
 template, query, `query.transform`, rows check) with `args` merged over the
-current arguments, and returns the rows as `{ columns, types, rows }`; every
+current arguments, and returns its result (as `rs` is); every
 Lua of the panel can call it. In a push panel (|dbdash-push|) there is no
 query to run: it takes the current item again through `query.transform`
 with those arguments. In that run `meta.run.kind` is "callback"
@@ -4424,9 +4465,13 @@ the refresh and its callbacks run the query for 7, 14, 28 and 56 days (with
   -- the refresh: one row per level of its life
   local out = {}
   for _, r in ipairs(meta.runs) do
-    out[#out + 1] = { depth = r.depth, days = r.args.days }
+    out[#out + 1] = { r.depth, r.args.days }
   end
-  return out
+  return {
+    columns = { { name = "depth", type = "integer" },
+                { name = "days", type = "integer" } },
+    rows = out,
+  }
 <
 A callback is not a refresh: no new rows on screen, no history, and
 `refresh_count`, `meta.prev` and `meta.prev_ok` do not change. It runs
@@ -4438,8 +4483,8 @@ refresh counts from 0) or nesting deeper than `lua.max_callback_depth`
 (|dbdash-runs|): `meta.run.parent_id` is its caller, `meta.run.refresh_id`
 its refresh, and the caller finds it in `meta.runs`.
 
-A `lua://` query returns rows (|dbdash-result|), or any value that its
-`query.transform` turns into rows. Errors name the config file and line; a
+A `lua://` query returns a result (|dbdash-result|), checked; its
+`query.transform` gets it as `rs`. Errors name the config file and line; a
 script still running at the query timeout, or when its refresh is cancelled
 (|dbdash-cancel|), is stopped (loops that never call a function may only stop
 then). Blocking calls such as `vim.fn.system()` freeze
@@ -4477,35 +4522,30 @@ directories. A config cannot skip it itself.
 
 Transforms                                                  *dbdash-transform*
 
-Every query, of any database, goes the same way: the query, then
-`query.transform` if the config has one, then the rows check
-(|dbdash-result|). Results of SQL databases pass as they are; a `lua://`
-script, an HTTP response or an item of a push source (|dbdash-push|) may be
-anything, and the transform makes rows of it. The transform is Lua
+Every query, of any source, goes the same way: the query, then
+`query.transform` if the config has one, then the check of the result
+(|dbdash-result|). The transform gets the source's result and returns a
+result: it converts, adds, changes and removes data, and adapts what a
+source gives as it is (an HTTP body, a line of a script) to rows. It is Lua
 (|dbdash-lua|: template, globals, helpers, trust) and sees:
 
-  rs         SQL and the other databases: the result as plain data,
-             `rs.columns` (names), `rs.types`, `rs.rows` (lists, nil for
-             NULL); `lua://`: what the script returned; `http(s)://`: the
-             response body, decoded when it is JSON (null becomes nil in
-             objects and `dbdash.null` in lists), else the text
-             push sources: one item (text, or the value `dbdash.emit()` or
-             a request gave)
-  response   (`http(s)://`) `{ status, reason, headers, body, url }`:
-             header names in lower case, `body` the raw text, `url` the
-             final URL after redirects
-  stream     (`exec://`) "stdout" or "stderr" (|dbdash-exec|)
-  params     (`webhook://`) `{ path, query, header, cookie }` and
-  request    `{ method, path, operation_id, content_type, headers }`
-             (|dbdash-webhook|)
+  rs         the result (|dbdash-result|), a copy: `rs.columns` (each
+             `{ name, type, db_type }`), `rs.rows` (NULL is
+             `dbdash.null`), `rs.truncated`, `rs.warnings`;
+             `rs:index(name)` the position of a column,
+             `rs:get(row, name)` a value
   args, meta the dashboard arguments and metadata (assigning `args.x`
              sets it, |dbdash-assign-args|)
   store      the panel's table (|dbdash-store|)
   dbdash.*   the helpers, `dbdash.run()` too (|dbdash-callback|)
 
-It returns rows in one of the shapes of |dbdash-result|; its errors (and a
-value that is not rows) are reported with the phase "transform" and the
-config file and line.
+It returns a result: `rs` itself (changed or not keeps its types), or a new
+one. A column it adds needs its type: >lua
+  table.insert(rs.columns, { name = "usd", type = "number" })
+  for _, r in ipairs(rs.rows) do r[#r + 1] = r[2] / 100 end
+  return rs
+<What it returns is checked (|dbdash-result|); its errors are reported
+with the phase "transform" and the config file and line.
 
 HTTP                                                             *dbdash-http*
 
@@ -4523,11 +4563,10 @@ its URL is a path, joined to the URL's: >yaml
         -G --data-urlencode q={{ args.keyword }} \
         --json '{"limit": 20}' -L
     transform: |
-      local out = {}
-      for _, it in ipairs(rs.data.items) do
-        out[#out + 1] = { name = it.name, n = it.count }
-      end
-      return out
+      return dbdash.from_records(rs:get(1, "body").data.items, {
+        { name = "name", type = "string" },
+        { name = "count", type = "integer" },
+      })
 <
 The command is read the way a shell reads it: '...' is literal, "..." takes
 \" \\ \$ \`, $'...' takes C escapes (\n \t \' \xHH \uHHHH), a backslash
@@ -4605,12 +4644,11 @@ data files are only read.
 (`tls=verify-full`, see |dbdash-tls|); `tls=require`, `pin` or -k relax
 that.
 
-The response body is the query's result: JSON (by Content-Type, or text
-that starts with `[` or `{` when there is none) is decoded, anything else
-stays text. It is then checked as rows (|dbdash-result|): a JSON list of
-objects or `{"columns": [...], "rows": [...]}` shows directly; other JSON
-and text need `query.transform`, which also gets `response`
-(|dbdash-transform|).
+The response is the query's result, one row (|dbdash-result|): `status`,
+`headers`, `raw_headers`, `body` (decoded by its Content-Type: JSON and
+forms are json, text a string, anything else bytes) and `raw` (the body's
+text). `query.transform` makes rows of the body (|dbdash-transform|):
+`rs:get(1, "body")`; without one the response shows as it is.
 
 A response other than 2xx is an error showing the status, the URL and the
 start of the body (401 and 403 count as authentication errors); a redirect
@@ -4631,17 +4669,18 @@ instead of being queried on an interval. All three work the same way:
   sending faster than `query.transform` takes the items makes it grow; with
   `push.max_queue` set, a full queue drops the oldest). One consumer takes
   them in order, one at a time, each a run of kind "push" (|dbdash-runs|):
-  `query.transform` gets the item as `rs` (text, or the value `dbdash.emit()`
-  or a request gave), plus `stream`, `params` or `request` where the source
-  gives them, and returns rows. Without a transform an item must be JSON
-  rows (|dbdash-result|). `store`, `meta.prev`, `meta.prev_ok` and
+  each item is a result (|dbdash-result|: a line's `raw` and `stream`, a
+  request's row, or the result `dbdash.emit()` gave), `query.transform`
+  gets it as `rs` and returns a result; without a transform it shows as
+  it is. `store`, `meta.prev`, `meta.prev_ok` and
   `meta.refresh_count` follow each item; `dbdash.run(args)` runs the
   transform on the same item with other arguments (|dbdash-callback|).
 - The panel shows new data at most once per `show.interval`
   (|dbdash-interval|): the first item of a period at once, the latest of the
   others at the next one. A hidden dashboard keeps taking items and draws
   when it is shown again.
-- A failed item (its transform failed, or it is not rows) shows its error;
+- A failed item (its transform failed, or it is not a result) shows its
+  error;
   the source goes on and the next item replaces it.
 - The source starts with the dashboard, and again with `r`, |:DbDashRestart|
   and changed arguments (`query.sql` is rendered then, with the arguments of
@@ -4659,8 +4698,9 @@ queued, dropped and cut, and the requests a webhook refused.
 Lua stream                                                  *dbdash-luastream*
 
 `luastream://`: `query.sql` is Lua, like |dbdash-lua|, whose output is the
-data: text written with `print()` or `io.write()` is cut into items, and
-`dbdash.emit(value)` passes one item as it is (a table, for example). A value
+data: text written with `print()` or `io.write()` is cut into items (each a
+result of `raw` and `stream`, as |dbdash-exec|'s lines), and
+`dbdash.emit(rs)` passes one result (|dbdash-result|), checked. A result
 the code returns is the last item; it ends when the code returns. >yaml
   database:
     url: "luastream://"
@@ -4699,8 +4739,9 @@ is in `database.options`: >yaml
 <
 The script is the interpreter's last argument (`["python3", "-c"]`,
 `["pwsh", "-Command"]` and `["nvim", "--clean", "-l", "run.lua"]` work too).
-Each item knows its `stream` ("stdout" or "stderr"; the two are separate
-pipes, so lines of one may come before earlier lines of the other). An exit
+Each item is a result of one row: `raw` (the line) and `stream` ("stdout"
+or "stderr"; the two are separate pipes, so lines of one may come before
+earlier lines of the other). An exit
 code not in `ok_codes` ends the panel with an error showing the code and the
 end of stderr. Stopping sends SIGTERM, and SIGKILL after 2 seconds.
 Arguments written into the script (`{{ args.file }}`) are text in it: quote
@@ -4770,19 +4811,21 @@ Schemas are JSON Schema 2020-12 (OpenAPI 3.1's; formats date-time, date,
 time, email, uri, uuid, ipv4, ipv6 and hostname are checked, `pattern` is
 an ECMA-262 regular expression).
 
-Items, by the request body's media type:
+Each item is a result of one row (|dbdash-result|): `method`, `path`,
+`params` (`{ path, query, header, cookie }`, converted), `headers` and
+`raw_headers` (without the credential headers), `body` and `raw` (the
+body's text). The items, by the request body's media type:
 
   application/x-ndjson, application/jsonl, application/json-seq,
   text/plain, text/csv, text/event-stream (and options.stream_types)
                cut at the delimiter: one item per piece, each checked
-               against the schema (JSON ones decoded)
-  other JSON   the decoded body is one item
-  forms        the fields are one item (a mapping)
-  no body      the parameters are one item (a mapping)
-
-`query.transform` also gets `params` (`{ path, query, header, cookie }`,
-converted) and `request` (`{ method, path, operation_id, content_type,
-headers }` without the credential headers). A request that does not fit gets
+               against the schema; `body` is the decoded JSON (json) or
+               the text (string)
+  other JSON   one item; `body` the decoded body (json)
+  forms        one item; `body` the fields by name (json)
+  other types  one item; `body` the text (string) or bytes
+  no body      one item; `body` is NULL (the parameters are in `params`)
+ A request that does not fit gets
 an `application/problem+json` reply and gives no items: 400 (what and
 where), 401 (with WWW-Authenticate), 403, 404, 405 (with Allow), 408, 413,
 415. When a streamed body has a bad item, the items before it are kept.

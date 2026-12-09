@@ -72,14 +72,13 @@ panels:
         UNION ALL SELECT 'report', '2026-11-29 05:00', '2026-11-29 05:20'
     show:
       type: gantt
-      title: "time_format, time_zone, axes"
+      title: "time_zone, axes"
       description: |
         Hours of one night, read in a zone (`time_zone`); `axes.x_axis` sets the range, the
         labels' format and the axis title.
       label_column: job
       start_column: s
       end_column: e
-      time_format: "%Y-%m-%d %H:%M"
       time_zone: "+00:00"
       axes:
         x_axis:

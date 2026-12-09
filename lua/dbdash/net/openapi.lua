@@ -1062,15 +1062,21 @@ function Api:route(req, hidden)
     }, 0)
   end
   local params = self:parameters(op, req, path_values)
-  local headers = {}
+  local headers, raw_headers = {}, {}
   for k, v in pairs(req.headers) do
     if not hidden[k] then
       headers[k] = v
     end
   end
+  for _, h in ipairs(req.raw_headers or {}) do
+    if not hidden[h.name:lower()] then
+      raw_headers[#raw_headers + 1] = h
+    end
+  end
   local request = {
     method = req.method,
     path = req.path,
+    raw_headers = raw_headers,
     operation_id = op.id,
     content_type = req.headers["content-type"],
     headers = headers,
@@ -1090,17 +1096,6 @@ function Api:credential_headers()
   return hidden
 end
 
----The parameters as one mapping (an item of a request without a body).
-local function params_item(params)
-  local m = map.new()
-  for _, where in ipairs({ "path", "query", "header", "cookie" }) do
-    for k, v in map.pairs(params[where]) do
-      map.set(m, k, v)
-    end
-  end
-  return m
-end
-
 ---Raise 400 when `value` does not match the media type's schema.
 function Api:check_value(media, mdoc, value, what)
   if media.schema == nil then
@@ -1113,7 +1108,7 @@ function Api:check_value(media, mdoc, value, what)
 end
 
 ---A streaming body: cut at the delimiter (o.split), each piece an item (decoded JSON for
----stream-json), validated.
+---stream-json, else its text), validated. emit(value, type, raw) each.
 function Api:read_stream(kind, ct, media, mdoc, read_body, o, emit)
   local delimiter = ct == "application/json-seq" and "\30" or o.delimiter
   local n = 0
@@ -1128,21 +1123,22 @@ function Api:read_stream(kind, ct, media, mdoc, read_body, o, emit)
       value = v
     end
     self:check_value(media, mdoc, value, "item " .. n)
-    emit(value)
+    emit(value, kind == "stream-json" and "json" or "string", piece)
   end)
   read_body(write, o.max_body)
   flush()
 end
 
----A whole body: JSON decoded, a form's fields, the parts of multipart, else the text;
----validated; one item.
+---A whole body: JSON decoded, a form's fields, the parts of multipart (json), else the text
+---(string) or bytes by its Content-Type; validated; one item: emit(value, type, raw).
 function Api:read_whole(kind, content_type, media, mdoc, read_body, o, emit)
   local parts = {}
   read_body(function(data)
     parts[#parts + 1] = data
   end, o.max_body)
   local body = table.concat(parts)
-  local value
+  local value, vtype
+  vtype = "json"
   if kind == "json" then
     local v, err = M.decode_json(body)
     if v == nil and err then
@@ -1155,14 +1151,15 @@ function Api:read_whole(kind, content_type, media, mdoc, read_body, o, emit)
     value = self:multipart(body, content_type, media, mdoc)
   else
     value = body
+    vtype = require("dbdash.net.http").body_kind(content_type) == "bytes" and "bytes" or "string"
   end
   self:check_value(media, mdoc, value, "request body")
-  emit(value)
+  emit(value, vtype, body)
 end
 
----The items of a request (emit(value) each): its body by media type, or its parameters
----when there is none.
-function Api:read_items(op, req, params, read_body, o, emit)
+---The items of a request (emit(value, type, raw) each): its body by media type, or one
+---without a body (NULL) when there is none.
+function Api:read_items(op, req, read_body, o, emit)
   local has_body = (tonumber(req.headers["content-length"] or "0") or 0) > 0
     or (req.headers["transfer-encoding"] or ""):lower():find("chunked", 1, true) ~= nil
   if not op.body or not has_body then
@@ -1171,7 +1168,7 @@ function Api:read_items(op, req, params, read_body, o, emit)
     elseif op.body and op.body.required == true then
       bad(400, "a request body is required")
     end
-    emit(params_item(params))
+    emit(vim.NIL, "json", "")
     return
   end
   local content_type = req.headers["content-type"]
@@ -1206,7 +1203,8 @@ local function accepted(op, count)
 end
 
 ---@class dbdash.net.openapi.HandleOpts
----@field emit fun(value: any, vars: { params: table, request: table }) one item
+---@field emit fun(item: { request: table, params: table, body: any, type: string, raw: string })
+---  one item: the request, its parameters, a body (decoded), its logical type and its text
 ---@field split fun(delimiter: string, on_piece: fun(piece: string)): function, function
 ---  a body cut into pieces: write(data), flush()
 ---@field max_body integer
@@ -1215,9 +1213,9 @@ end
 ---@field hidden table<string, boolean> headers not passed on (Api:credential_headers)
 
 ---Handle a request (net/http_server's handler, after its own checks): the operation, its
----authorization and parameters, the items of its body (o.emit each, with `params` and
----`request`). Returns the response, or nil and the rejection { http_status, detail,
----headers } (detail says how many items came before it).
+---authorization and parameters, the items of its body (o.emit each). Returns the
+---response, or nil and the rejection { http_status, detail, headers } (detail says how
+---many items came before it).
 ---@param o dbdash.net.openapi.HandleOpts
 ---@return table? response, table? rejection
 function Api:handle(req, read_body, o)
@@ -1231,11 +1229,10 @@ function Api:handle(req, read_body, o)
     end
     error(err, 0)
   end
-  local vars = { params = params, request = request }
   local count = 0
-  ok, err = pcall(self.read_items, self, op, req, params, read_body, o, function(value)
+  ok, err = pcall(self.read_items, self, op, req, read_body, o, function(value, t, raw)
     count = count + 1
-    o.emit(value, vars)
+    o.emit({ request = request, params = params, body = value, type = t, raw = raw })
   end)
   if not ok then
     if type(err) == "table" and err.http_status then

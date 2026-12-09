@@ -83,12 +83,25 @@ panels:
                {{ h.bump() }} AS module
       transform: |
         store.transform = (store.transform or 0) + 1
-        return { { block = rs.rows[1][1], module = rs.rows[1][2], transform = store.transform } }
+        return {
+          columns = {
+            { name = "block", type = "unknown" },
+            { name = "module", type = "unknown" },
+            { name = "transform", type = "unknown" },
+          },
+          rows = { { rs.rows[1][1], rs.rows[1][2], store.transform } },
+        }
   - database: { url: "lua://" }
     query:
       sql: |
         store.script = (store.script or 0) + 1
-        return { { script = store.script, block = store.block } }
+        return {
+          columns = {
+            { name = "script", type = "unknown" },
+            { name = "block", type = "unknown" },
+          },
+          rows = { { store.script, store.block or dbdash.null } },
+        }
 ]]
   )
   local p1, p2 = d.panels[1], d.panels[2]
@@ -99,13 +112,13 @@ panels:
   eq({ cell(p1, 1, 1), cell(p1, 1, 2), cell(p1, 1, 3) }, { 3, 3, 3 })
   -- panel 2 has its own store: no `block` from panel 1
   again(p2)
-  eq({ cell(p2, 1, 1), cell(p2, 1, 2) }, { 2, nil })
+  eq({ cell(p2, 1, 1), cell(p2, 1, 2) }, { 2, vim.NIL })
 end
 
 T["store: empty again when the dashboard is started again"] = function()
   local text = [[
 database: { url: "lua://" }
-query: { sql: "store.n = (store.n or 0) + 1; return { { n = store.n } }" }
+query: { sql: "store.n = (store.n or 0) + 1; return { columns = { { name = 'n', type = 'unknown' } }, rows = { { store.n } } }" }
 ]]
   local d, path = start("again", text)
   again(d.panels[1])
@@ -128,8 +141,8 @@ query:
            {{ 1 if meta.prev is none or meta.prev.error is none else 0 }} AS ok
   transform: |
     local r = rs.rows[1]
-    local pq = meta.prev_ok and meta.prev_ok.query.columns[1] or "none"
-    return { columns = { "doubled", "prev_doubled", "prev_raw", "ok", "prev_query_col" },
+    local pq = meta.prev_ok and meta.prev_ok.query.columns[1].name or "none"
+    return { columns = { { name = "doubled", type = "unknown" }, { name = "prev_doubled", type = "unknown" }, { name = "prev_raw", type = "unknown" }, { name = "ok", type = "unknown" }, { name = "prev_query_col", type = "unknown" } },
              rows = { { r[1] * 2, r[2], r[3], r[4], pq } } }
 ]]
   )
@@ -149,12 +162,16 @@ query:
   sql: |
     store.n = (store.n or 0) + 1
     if store.n == 2 then error("boom") end
-    return { { n = store.n, prev = meta.prev_ok and meta.prev_ok.result.rows[1][2] or 0, -- (err, n, prev)
-               err = meta.prev and meta.prev.error or "" } }
+    return {
+      columns = { { name = "err", type = "string" }, { name = "n", type = "integer" },
+                  { name = "prev", type = "integer" } },
+      rows = { { meta.prev and meta.prev.error or "", store.n,
+                 meta.prev_ok and meta.prev_ok.result.rows[1][2] or 0 } },
+    }
 ]]
   )
   local p = d.panels[1]
-  eq(p.state.result.rows[1], { "", 1, 0 }) -- columns sorted: err, n, prev
+  eq(p.state.result.rows[1], { "", 1, 0 }) -- (err, n, prev)
   again(p)
   eq(p.state.error ~= nil, true)
   again(p)
@@ -172,9 +189,9 @@ T["show.refresh_hidden: keeps refreshing while the dashboard is paused"] = funct
 database: { url: "lua://" }
 show: { interval: 1s }
 panels:
-  - query: { sql: "return { { x = 1 } }" }
+  - query: { sql: "return { columns = { { name = 'x', type = 'integer' } }, rows = { { 1 } } }" }
     show: { refresh_hidden: true }
-  - query: { sql: "return { { x = 2 } }" }
+  - query: { sql: "return { columns = { { name = 'x', type = 'integer' } }, rows = { { 2 } } }" }
 ]]
   )
   local p1, p2 = d.panels[1], d.panels[2]
@@ -199,9 +216,9 @@ T["show.refresh_hidden: with the global refresh, while paused only those panels 
 database: { url: "lua://" }
 interval: 1s
 panels:
-  - query: { sql: "return { { x = 1 } }" }
+  - query: { sql: "return { columns = { { name = 'x', type = 'integer' } }, rows = { { 1 } } }" }
     show: { refresh_hidden: true }
-  - query: { sql: "return { { x = 2 } }" }
+  - query: { sql: "return { columns = { { name = 'x', type = 'integer' } }, rows = { { 2 } } }" }
 ]]
   )
   local p1, p2 = d.panels[1], d.panels[2]
@@ -234,7 +251,14 @@ query:
       return "'-'"
     {% endlua %} AS chain
   transform: |
-    return { columns = { "n", "depth", "chain" }, rows = { rs.rows[1] } }
+    return {
+      columns = {
+        { name = "n", type = "unknown" },
+        { name = "depth", type = "unknown" },
+        { name = "chain", type = "unknown" },
+      },
+      rows = { rs.rows[1] },
+    }
 ]]
   )
   local p = d.panels[1]
@@ -258,20 +282,33 @@ panels:
       args: [{ name: k, type: int, default: 1 }]
       sql: |
         {% import 'm.lua' as m %}
-        return { { v = {{ args.k }} * 7, via_module = {{ m.twice() if meta.run.depth == 0 else 0 }} } }
+        return {
+          columns = {
+            { name = "v", type = "unknown" },
+            { name = "via_module", type = "unknown" },
+          },
+          rows = { { {{ args.k }} * 7, {{ m.twice() if meta.run.depth == 0 else 0 }} } },
+        }
       transform: |
         local via_transform = meta.run.depth == 0 and dbdash.run({ k = 3 }).rows[1][1] or 0
-        return { { v = rs[1].v, via_module = rs[1].via_module, via_transform = via_transform } }
+        return {
+          columns = {
+            { name = "v", type = "unknown" },
+            { name = "via_module", type = "unknown" },
+            { name = "via_transform", type = "unknown" },
+          },
+          rows = { { rs.rows[1][1], rs.rows[1][2], via_transform } },
+        }
   - query:
       args: [{ name: k, type: int, default: 1 }]
       sql: |
-        if meta.run.depth == 0 then return { { v = dbdash.run({ k = 5 }).rows[1][1] } } end
-        return { { v = args.k * 11 } }
+        if meta.run.depth == 0 then return { columns = { { name = "v", type = "unknown" } }, rows = { { dbdash.run({ k = 5 }).rows[1][1] } } } end
+        return { columns = { { name = "v", type = "unknown" } }, rows = { { args.k * 11 } } }
 ]]
   )
   local p1, p2 = d.panels[1], d.panels[2]
   assert(p1.state.result, p1.state.error and sched.format_error(p1.state.error))
-  -- columns sorted: v, via_module, via_transform
+  -- (v, via_module, via_transform)
   eq(p1.state.result.rows[1], { 7, 14, 21 })
   eq(p2.state.result.rows[1][1], 55)
 end
@@ -281,7 +318,7 @@ T["dbdash.run(): the depth and total limits fail the refresh"] = function()
     "loop",
     [[
 database: { url: "lua://" }
-query: { sql: "dbdash.run(); return {}" }
+query: { sql: "dbdash.run(); return { columns = {}, rows = {} }" }
 ]]
   )
   local p = d.panels[1]
@@ -304,7 +341,7 @@ query: { sql: "dbdash.run(); return {}" }
     "wide",
     [[
 database: { url: "lua://" }
-query: { sql: "if meta.run.depth < 5 then for _ = 1, 3 do dbdash.run() end end; return { { c = meta.run.depth } }" }
+query: { sql: "if meta.run.depth < 5 then for _ = 1, 3 do dbdash.run() end end; return { columns = { { name = 'c', type = 'unknown' } }, rows = { { meta.run.depth } } }" }
 ]]
   )
   p = d.panels[1]
@@ -321,7 +358,7 @@ query: { sql: "if meta.run.depth < 5 then for _ = 1, 3 do dbdash.run() end end; 
     "fits",
     [[
 database: { url: "lua://" }
-query: { sql: "if meta.run.depth < 2 then for _ = 1, 3 do dbdash.run() end end; return { { c = 1 } }" }
+query: { sql: "if meta.run.depth < 2 then for _ = 1, 3 do dbdash.run() end end; return { columns = { { name = 'c', type = 'integer' } }, rows = { { 1 } } }" }
 ]]
   )
   p = d.panels[1]
@@ -338,7 +375,7 @@ T["dbdash.run(): unknown arguments and wrong types are errors"] = function()
 database: { url: "lua://" }
 query:
   args: [{ name: n, type: int }]
-  sql: "if meta.run.depth == 0 then dbdash.run({ {{ 'nope' if true }} = 1 }) end; return {}"
+  sql: "if meta.run.depth == 0 then dbdash.run({ {{ 'nope' if true }} = 1 }) end; return { columns = {}, rows = {} }"
 ]]
   )
   eq(
@@ -353,7 +390,7 @@ query:
 database: { url: "lua://" }
 query:
   args: [{ name: n, type: int }]
-  sql: "if meta.run.depth == 0 then dbdash.run({ n = 'x' }) end; return {}"
+  sql: "if meta.run.depth == 0 then dbdash.run({ n = 'x' }) end; return { columns = {}, rows = {} }"
 ]]
   )
   eq(
@@ -372,7 +409,7 @@ database: { url: "lua://" }
 query:
   timeout: 1s
   sql: |
-    if meta.run.depth > 0 then return { { x = 1 } } end
+    if meta.run.depth > 0 then return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } } end
     dbdash.run()
     while true do end
 ]]
@@ -390,7 +427,7 @@ query:
   timeout: 1s
   sql: |
     dbdash.sleep(300)
-    return { { x = 1 } }
+    return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }
 ]]
   )
   -- Another task waits in guarded code past its deadline while this (interpreted) code
@@ -443,7 +480,7 @@ query:
     local r = rs.rows[1]
     local seen = args.n
     args.tag = "t" .. args.n
-    return { columns = { "before", "in_block", "after_block", "module", "after_module", "transform" },
+    return { columns = { { name = "before", type = "unknown" }, { name = "in_block", type = "unknown" }, { name = "after_block", type = "unknown" }, { name = "module", type = "unknown" }, { name = "after_module", type = "unknown" }, { name = "transform", type = "unknown" } },
              rows = { { r[1], r[2], r[3], r[4], r[5], seen } } }
 ]]
   )
@@ -481,7 +518,14 @@ query:
     {% set args.ids = [4, 5] %}
     SELECT {{ args.n }} AS n, {{ args.ids | length }} AS ids
   transform: |
-    return { columns = { "n", "lua_n", "ids" }, rows = { { rs.rows[1][1], args.n, #args.ids } } }
+    return {
+      columns = {
+        { name = "n", type = "unknown" },
+        { name = "lua_n", type = "unknown" },
+        { name = "ids", type = "unknown" },
+      },
+      rows = { { rs.rows[1][1], args.n, #args.ids } },
+    }
 ]]
   )
   local p = d.panels[1]
@@ -502,15 +546,21 @@ query:
   sql: |
     if meta.run.depth == 0 then
       local inner = dbdash.run().rows[1][1]
-      return { { n = args.n, inner = inner } }
+      return {
+        columns = {
+          { name = "n", type = "unknown" },
+          { name = "inner", type = "unknown" },
+        },
+        rows = { { args.n, inner } },
+      }
     end
     args.n = 50
-    return { { n = args.n } }
+    return { columns = { { name = "n", type = "unknown" } }, rows = { { args.n } } }
 ]]
   )
   local p = d.panels[1]
   assert(p.state.result, p.state.error and sched.format_error(p.state.error))
-  eq(p.state.result.rows[1], { 50, 1 }) -- columns: inner, n; the refresh's own n is still 1
+  eq(p.state.result.rows[1], { 1, 50 }) -- (n, inner): the refresh's own n is still 1
   local a = require("dbdash.args")
   eq(a.value(a.find(d.cfg.args, "n"), d.arg_state), 50)
 end
@@ -524,9 +574,9 @@ args: [{ name: region, default: EU }]
 panels:
   - query:
       args: [{ name: region, default: US }]
-      sql: "args.region = 'CN'; return { { r = args.region } }"
-  - query: { sql: "return { { r = args.region } }" }
-  - query: { sql: "args.region = 'JP'; return { { r = args.region } }" }
+      sql: "args.region = 'CN'; return { columns = { { name = 'r', type = 'unknown' } }, rows = { { args.region } } }"
+  - query: { sql: "return { columns = { { name = 'r', type = 'unknown' } }, rows = { { args.region } } }" }
+  - query: { sql: "args.region = 'JP'; return { columns = { { name = 'r', type = 'unknown' } }, rows = { { args.region } } }" }
 ]]
   )
   local a = require("dbdash.args")
@@ -603,7 +653,7 @@ T["assigning args: unknown names, wrong types, the whole args or meta are errors
   eq(
     err_of(
       "e7",
-      "database: { url: 'lua://' }\nquery:\n  args: [{ name: n, type: int }]\n  sql: \"args.n = 'x'; return {}\"\n"
+      "database: { url: 'lua://' }\nquery:\n  args: [{ name: n, type: int }]\n  sql: \"args.n = 'x'; return { columns = {}, rows = {} }\"\n"
     ):find("argument 'n' is an int, got a string", 1, true) ~= nil,
     true
   )
@@ -630,25 +680,39 @@ query:
     if meta.run.depth > 0 then
       local start = args.days
       args.days = 10
-      return { { start = start, after = args.days } }
+      return {
+        columns = {
+          { name = "start", type = "unknown" },
+          { name = "after", type = "unknown" },
+        },
+        rows = { { start, args.days } },
+      }
     end
     local copy = %s
     copy.days = 14
     local r = dbdash.run(copy).rows[1]
-    return { { caller = args.days, copy = copy.days, cb_start = r[2], cb_after = r[1] } }
+    return {
+      columns = {
+        { name = "caller", type = "unknown" },
+        { name = "copy", type = "unknown" },
+        { name = "cb_start", type = "unknown" },
+        { name = "cb_after", type = "unknown" },
+      },
+      rows = { { args.days, copy.days, r[1], r[2] } },
+    }
 ]]):format(copy_expr)
     )
     local p = d.panels[1]
     assert(p.state.result, p.state.error and sched.format_error(p.state.error))
     local a = require("dbdash.args")
-    -- columns sorted: caller, cb_after, cb_start, copy
+    -- (caller, copy, cb_start, cb_after)
     return p.state.result.rows[1], a.value(a.find(d.cfg.args, "days"), d.arg_state)
   end
   local row, kept = run_case("deep", "vim.deepcopy(args)")
-  eq({ row, kept }, { { 0, 10, 14, 14 }, 10 })
+  eq({ row, kept }, { { 0, 14, 14, 10 }, 10 })
   -- the same table: the caller assigned 14 itself, applied after the callback's 10
   row, kept = run_case("same", "args")
-  eq({ row, kept }, { { 14, 10, 14, 14 }, 14 })
+  eq({ row, kept }, { { 14, 14, 14, 10 }, 14 })
 end
 
 -- The callback case of :help dbdash-assign-args, edge by edge. Scripts log what they see
@@ -669,7 +733,7 @@ query:
   sql: |
     store.log = store.log or {}
 %s
-    return { { ok = 1 } }
+    return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } }
 ]]):format(body:gsub("\n", "\n    "):gsub("^", "    "))
   )
   local p = d.panels[1]
@@ -692,13 +756,20 @@ query:
     local copy = vim.deepcopy(args)
     copy.days = 14
     local r = dbdash.run(copy).rows[1]
-    return { { caller = args.days, copy = copy.days, callback_query = r[1] } }
+    return {
+      columns = {
+        { name = "caller", type = "unknown" },
+        { name = "copy", type = "unknown" },
+        { name = "callback_query", type = "unknown" },
+      },
+      rows = { { args.days, copy.days, r[1] } },
+    }
 ]]
   )
   local p = d.panels[1]
   assert(p.state.result, p.state.error and sched.format_error(p.state.error))
-  -- columns sorted by name: callback_query, caller, copy
-  eq(p.state.result.rows[1], { 10, 0, 14 })
+  -- (caller, copy, callback_query)
+  eq(p.state.result.rows[1], { 0, 14, 10 })
   eq(kept(d), 10)
 end
 
@@ -714,12 +785,27 @@ query:
     if meta.run.depth > 0 then
       local before = args.days
       args.days = 10
-      return { { used = rs.rows[1][1], before = before, after = args.days } }
+      return {
+        columns = {
+          { name = "used", type = "unknown" },
+          { name = "before", type = "unknown" },
+          { name = "after", type = "unknown" },
+        },
+        rows = { { rs.rows[1][1], before, args.days } },
+      }
     end
     local copy = vim.deepcopy(args)
     copy.days = 14
     local r = dbdash.run(copy).rows[1]  -- after, before, used
-    return { { caller = args.days, cb_used = r[3], cb_before = r[2], cb_after = r[1] } }
+    return {
+      columns = {
+        { name = "caller", type = "unknown" },
+        { name = "cb_used", type = "unknown" },
+        { name = "cb_before", type = "unknown" },
+        { name = "cb_after", type = "unknown" },
+      },
+      rows = { { args.days, r[3], r[2], r[1] } },
+    }
 ]]
   )
   local p = d.panels[1]
@@ -733,7 +819,7 @@ T["callback case: a callback that does not assign changes nothing kept"] = funct
   local d, p, log = lua_case(
     "cb_noassign",
     [[
-if meta.run.depth > 0 then table.insert(store.log, args.days); return { { ok = 1 } } end
+if meta.run.depth > 0 then table.insert(store.log, args.days); return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 dbdash.run({ days = 14 })
 table.insert(store.log, args.days)]]
   )
@@ -748,7 +834,7 @@ T["callback case: the caller assigned before calling; the callback starts from i
   local d, _, log = lua_case(
     "cb_before",
     [[
-if meta.run.depth > 0 then table.insert(store.log, args.days); return { { ok = 1 } } end
+if meta.run.depth > 0 then table.insert(store.log, args.days); return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 args.days = 5
 dbdash.run()
 dbdash.run({ days = 14 })]]
@@ -762,7 +848,7 @@ T["callback case: the caller assigns the same argument after the callback; it wi
   local d, _, log = lua_case(
     "cb_after",
     [[
-if meta.run.depth > 0 then args.days = 10; return { { ok = 1 } } end
+if meta.run.depth > 0 then args.days = 10; return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 dbdash.run({ days = 14 })
 table.insert(store.log, args.days)
 args.days = 3
@@ -776,7 +862,7 @@ T["callback case: the same table (copy = args); the caller's 14 wins over the ca
   local d, _, log = lua_case(
     "cb_same",
     [[
-if meta.run.depth > 0 then table.insert(store.log, args.days); args.days = 10; return { { ok = 1 } } end
+if meta.run.depth > 0 then table.insert(store.log, args.days); args.days = 10; return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 local copy = args
 copy.days = 14
 dbdash.run(copy)
@@ -793,7 +879,7 @@ T["callback case: two callbacks in one refresh; the second starts from the calle
 if meta.run.depth > 0 then
   table.insert(store.log, args.days)
   if args.days == 14 then args.days = 10 end
-  return { { ok = 1 } }
+  return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } }
 end
 local copy = vim.deepcopy(args)
 copy.days = 14
@@ -813,13 +899,13 @@ T["callback case: nested callbacks; each level keeps its own values"] = function
 if meta.run.depth == 2 then
   table.insert(store.log, "2:" .. args.days)
   args.days = 20
-  return { { ok = 1 } }
+  return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } }
 end
 if meta.run.depth == 1 then
   table.insert(store.log, "1:" .. args.days)
   dbdash.run({ days = args.days + 1 })
   table.insert(store.log, "1:" .. args.days)
-  return { { ok = 1 } }
+  return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } }
 end
 dbdash.run({ days = 14 })
 table.insert(store.log, "0:" .. args.days)]]
@@ -832,7 +918,7 @@ T["callback case: assignments before a failure are kept, within the failing code
   local d, p = lua_case(
     "cb_fail_after",
     [[
-if meta.run.depth > 0 then args.days = 10; return { { ok = 1 } } end
+if meta.run.depth > 0 then args.days = 10; return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 dbdash.run()
 error("later")]]
   )
@@ -852,7 +938,7 @@ T["callback case: assigning the current value keeps nothing; R resets an assignm
   local d, p = lua_case(
     "cb_same_value",
     [[
-if meta.run.depth > 0 then args.days = 14; return { { ok = 1 } } end
+if meta.run.depth > 0 then args.days = 14; return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 dbdash.run({ days = 14 })
 args.days = 0]]
   )
@@ -861,7 +947,7 @@ args.days = 0]]
   local d2 = lua_case(
     "cb_reset",
     [[
-if meta.run.depth > 0 then args.days = 10; return { { ok = 1 } } end
+if meta.run.depth > 0 then args.days = 10; return { columns = { { name = "ok", type = "integer" } }, rows = { { 1 } } } end
 dbdash.run()]]
   )
   eq(kept(d2), 10)
@@ -894,7 +980,13 @@ query:
       entry.runs = meta.runs
       if meta.refresh_count == %d then error("fail " .. meta.refresh_count) end
     end
-    return { { n = args.n, count = meta.refresh_count } }
+    return {
+      columns = {
+        { name = "n", type = "unknown" },
+        { name = "count", type = "unknown" },
+      },
+      rows = { { args.n, meta.refresh_count } },
+    }
 ]]):format(fail or -1)
   )
   return d, d.panels[1]
@@ -924,7 +1016,7 @@ T["run records: the refresh and its callback, ids, kinds, parents, times"] = fun
   -- its data: rendered sql, query result, result (what dbdash.run() returned)
   eq(type(done.sql), "string")
   eq(done.result, refresh.callback_result)
-  eq(done.result.rows[1], { 1, 10 }) -- columns: count, n
+  eq(done.result.rows[1], { 10, 1 }) -- (n, count)
 end
 
 T["run records: meta.prev is the last refresh, finished, with its data"] = function()
@@ -978,13 +1070,13 @@ query:
       dbdash.run()
       pcall(dbdash.run, { })  -- a second one, at depth 1 it calls once more
       store.runs = meta.runs
-      return { { x = 1 } }
+      return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }
     end
     if meta.run.depth == 1 and meta.runs[#meta.runs].kind == "callback" and #meta.runs == 3 then
       dbdash.run()
     end
     if meta.run.depth == 2 then error("deep") end
-    return { { x = meta.run.depth } }
+    return { columns = { { name = "x", type = "unknown" } }, rows = { { meta.run.depth } } }
 ]]
   )
   local p = d.panels[1]
@@ -1072,8 +1164,15 @@ T["meta.callback, prev_query, prev_result and prev_error are gone (meta.run, pre
 database: { url: "lua://" }
 query:
   sql: |
-    return { { cb = tostring(meta.callback), pq = tostring(meta.prev_query),
-               pr = tostring(meta.prev_result), pe = tostring(meta.prev_error) } }
+    return {
+      columns = {
+        { name = "cb", type = "unknown" },
+        { name = "pq", type = "unknown" },
+        { name = "pr", type = "unknown" },
+        { name = "pe", type = "unknown" },
+      },
+      rows = { { tostring(meta.callback), tostring(meta.prev_query), tostring(meta.prev_result), tostring(meta.prev_error) } },
+    }
 ]]
   )
   eq(d.panels[1].state.result.rows[1], { "nil", "nil", "nil", "nil" })
@@ -1103,16 +1202,17 @@ query:
     if meta.run.kind == "callback" then
       return rs
     end
-    local out = {}
+    local out = { columns = { { name = "days", type = "integer" }, { name = "depth", type = "integer" } },
+                  rows = {} }
     for _, r in ipairs(meta.runs) do
-      out[#out + 1] = { depth = r.depth, days = r.args.days }
+      out.rows[#out.rows + 1] = { r.args.days, r.depth }
     end
     return out
 ]]
   )
   local p = d.panels[1]
   assert(p.state.result, p.state.error and sched.format_error(p.state.error))
-  -- columns sorted by name: days, depth
+  -- (days, depth)
   eq(p.state.result.rows, { { 7, 0 }, { 14, 1 }, { 28, 2 }, { 56, 3 } })
 end
 

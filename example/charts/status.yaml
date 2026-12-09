@@ -44,24 +44,23 @@ panels:
   - query:
       sql: |
         WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 9)
-        SELECT strftime('%d/%m/%Y', '2026-11-20', '+' || n || ' days') AS day, 'cpu' AS host,
+        SELECT date('2026-11-20', '+' || n || ' days') AS day, 'cpu' AS host,
                (n * 37) % 100 AS load
         FROM d
         UNION ALL
-        SELECT strftime('%d/%m/%Y', '2026-11-20', '+' || n || ' days'), 'disk', (n * 53) % 100
+        SELECT date('2026-11-20', '+' || n || ' days'), 'disk', (n * 53) % 100
         FROM d
     show:
       type: status
-      title: "thresholds, time_format, time_zone, row { height }, axes, --cell-width"
+      title: "thresholds, time_zone, row { height }, axes, --cell-width"
       description: |
         Numbers take the class of the threshold they reach as their state (else their own
-        text). `time_format` and `time_zone` read the days; `axes.x_axis.format` writes
+        text). `time_zone` says where the days are from; `axes.x_axis.format` writes
         them; `row { height: 2 }` gives each thing two lines; `--cell-width: 1` leaves no gap
         between cells (Grafana colWidth).
       x_column: day
       series_column: host
       value_column: load
-      time_format: "%d/%m/%Y"
       time_zone: "+01:00"
       thresholds:
         - { value: 50, class: warning }

@@ -623,7 +623,7 @@ panels:
       args: [{ name: region, default: US }, { name: limit, type: int, default: 5 }]
     show: { title: Orders }
   - database: { url: "lua://" }
-    query: { sql: "return { { h = {{ args.hours }} } }" }
+    query: { sql: "return { columns = { { name = 'h', type = 'unknown' } }, rows = { { {{ args.hours }} } } }" }
     show: { title: Hours }
 ]]
 
@@ -957,6 +957,8 @@ T[":DbDashExport: register, named register, file, overwrite with !"] = function(
 end
 
 T["export key picks a format; with panels the one under the cursor"] = function()
+  -- (its GitHub panel's transform is Lua; trust: test_trust.lua)
+  child.lua([[require("dbdash").setup({ lua = { confirm = false } })]])
   child.cmd("DbDashStart " .. ROOT .. "/example/dashboards/multi_panel.yaml")
   child.lua([[_G.wait_for(function()
     local d = require("dbdash.dashboard").list()[1]
@@ -1114,10 +1116,10 @@ end
 
 T[":DbDashTrust allows, denies and forgets a config without the question"] = function()
   setup_child()
-  vim.fn.writefile(
-    { "database: { url: 'lua://' }", "query: { sql: 'return { { x = 1 } }' }" },
-    dir .. "/l.yaml"
-  )
+  vim.fn.writefile({
+    "database: { url: 'lua://' }",
+    'query: { sql: \'return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }\' }',
+  }, dir .. "/l.yaml")
   child.lua([[
     local trust = require("dbdash.trust")
     os.remove(trust.file())
@@ -1149,7 +1151,7 @@ T["lua:// dashboards: template, args, chart; errors point at the YAML line"] = f
     "  sql: |",
     "    local rows = {}",
     "    for i = 1, {{ args.n }} do rows[i] = { 'k' .. i, i * args.n } end",
-    "    return { columns = { 'k', 'v' }, rows = rows }",
+    "    return { columns = { { name = 'k', type = 'unknown' }, { name = 'v', type = 'unknown' } }, rows = rows }",
     "show: { type: table, title: Lua board }",
   }, dir .. "/lua.yaml")
   child.lua([[require("dbdash").setup({ lua = { confirm = false } })]]) -- trust: test_trust.lua
@@ -1197,7 +1199,7 @@ T["query.transform: shown by :DbDashShowSQL, exported as transformed"] = functio
     "query:",
     "  sql: SELECT 'a' AS k, 2 AS v",
     "  transform: |",
-    "    return { { k = rs.rows[1][1], v = rs.rows[1][2] * 10 } }",
+    "    return { columns = { { name = 'k', type = 'unknown' }, { name = 'v', type = 'unknown' } }, rows = { { rs.rows[1][1], rs.rows[1][2] * 10 } } }",
     "show: { type: table }",
   }, dir .. "/tf.yaml")
   child.lua([[require("dbdash").setup({ lua = { confirm = false } })]]) -- trust: test_trust.lua
@@ -1212,7 +1214,7 @@ T["query.transform: shown by :DbDashShowSQL, exported as transformed"] = functio
     "SELECT 'a' AS k, 2 AS v",
     "",
     "-- query.transform",
-    "return { { k = rs.rows[1][1], v = rs.rows[1][2] * 10 } }",
+    "return { columns = { { name = 'k', type = 'unknown' }, { name = 'v', type = 'unknown' } }, rows = { { rs.rows[1][1], rs.rows[1][2] * 10 } } }",
   })
 end
 

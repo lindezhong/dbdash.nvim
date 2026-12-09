@@ -46,8 +46,9 @@ end
 local TRANSFORM = {
   "  transform: |",
   "    local out = {}",
-  "    for _, r in ipairs(rs.rows) do out[#out + 1] = { k = r[1], v = r[2] * args.f } end",
-  "    return { columns = { 'k', 'v' }, rows = out }",
+  "    for _, r in ipairs(rs.rows) do out[#out + 1] = { r[1], r[2] * args.f } end",
+  "    return { columns = { { name = 'k', type = 'string' }, { name = 'v', type = 'integer' } },",
+  "             rows = out }",
 }
 
 local function board(url, sql)
@@ -78,7 +79,7 @@ T["template in the transform; errors point at the YAML line"] = function()
     "  args: [{ name: f, type: int, default: 3 }]",
     "  sql: SELECT 5 AS n",
     "  transform: |",
-    "    return { { n = rs.rows[1][1] * {{ args.f }} } }",
+    "    return { columns = { { name = 'n', type = 'unknown' } }, rows = { { rs.rows[1][1] * {{ args.f }} } } }",
   })
   eq(p.state.result.rows, { { 15 } })
   eq(notes, {}) -- a successful refresh does not notify
@@ -101,31 +102,56 @@ T["template in the transform; errors point at the YAML line"] = function()
   )
 end
 
-T["rs gives names, types and rows with nil for NULL"] = function()
+T["rs is the result set: columns with types, dbdash.null, rs:index and rs:get"] = function()
   local p = run("shape", {
     "database: { url: 'sqlite:///:memory:' }",
     "query:",
-    "  sql: SELECT 1 AS a, NULL AS b",
+    "  sql: SELECT 1 AS a, NULL AS b, DATE('2026-12-09') AS d",
     "  transform: |",
-    "    return { { cols = table.concat(rs.columns, ','), t = rs.types[1], b_is_nil = rs.rows[1][2] == nil } }",
+    "    local names = {}",
+    "    for _, c in ipairs(rs.columns) do names[#names + 1] = c.name .. ':' .. c.type end",
+    "    return {",
+    "      columns = { { name = 'cols', type = 'string' }, { name = 'b_null', type = 'boolean' },",
+    "                  { name = 'i', type = 'integer' }, { name = 'd', type = 'string' } },",
+    "      rows = { { table.concat(names, ','), rs.rows[1][2] == dbdash.null, rs:index('d'),",
+    "                 rs:get(1, 'd') } },",
+    "    }",
   })
-  eq(p.state.result.rows, { { true, "a,b", "integer" } })
+  eq(p.state.error, nil)
+  eq(p.state.result.rows, { { "a:integer,b:null,d:string", true, 3, "2026-12-09" } })
+  -- returning rs keeps its types; a new column needs its own
+  p = run("keep", {
+    "database: { url: 'sqlite:///:memory:' }",
+    "query:",
+    "  sql: SELECT 1.5 AS m, NULL AS b",
+    "  transform: |",
+    "    table.insert(rs.columns, { name = 'x', type = 'integer' })",
+    "    for _, r in ipairs(rs.rows) do r[#r + 1] = 7 end",
+    "    return rs",
+  })
+  eq(p.state.error, nil)
+  eq(
+    vim.tbl_map(function(c)
+      return c.name .. ":" .. c.type
+    end, p.state.result.columns),
+    { "m:number", "b:null", "x:integer" }
+  )
+  eq(p.state.result.rows, { { 1.5, vim.NIL, 7 } })
 end
 
-T["lua:// and http(s):// give the transform their raw value; rows are checked after it"] = function()
-  -- lua://: the script's value as is (not rows), reshaped by the transform
-  local p = run("raw_lua", {
+T["every source's transform gets a result set; what it returns is checked"] = function()
+  -- lua://: the script returns a result set; the transform reshapes it
+  local p = run("lua_rs", {
     "database: { url: 'lua://' }",
     "query:",
-    "  sql: 'return { data = { 3, 4 } }'",
+    [[  sql: 'return { columns = { { name = "n", type = "integer" } }, rows = { { 3 }, { 4 } } }']],
     "  transform: |",
-    "    local out = {}",
-    "    for _, n in ipairs(rs.data) do out[#out + 1] = { n = n * 2 } end",
-    "    return out",
+    "    for _, r in ipairs(rs.rows) do r[1] = r[1] * 2 end",
+    "    return rs",
   })
   eq(p.state.error, nil)
   eq(p.state.result.rows, { { 6 }, { 8 } })
-  -- http: rs is the decoded body, response the status/headers/body
+  -- http: one row of status, headers, raw_headers, body, raw
   local base = h.http_server(function()
     local body = '{"items":[{"name":"a","count":2}]}'
     return "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nX-Page: 1\r\nContent-Length: "
@@ -139,44 +165,35 @@ T["lua:// and http(s):// give the transform their raw value; rows are checked af
     "  sql: curl items",
     "  transform: |",
     "    local out = {}",
-    "    for _, it in ipairs(rs.items) do",
-    "      out[#out + 1] = { name = it.name, n = it.count, page = response.headers['x-page'], status = response.status }",
+    "    for _, it in ipairs(rs:get(1, 'body').items) do",
+    "      local h = rs:get(1, 'headers')",
+    "      out[#out + 1] = { it.name, it.count, h['x-page'], rs:get(1, 'status') }",
     "    end",
-    "    return { columns = { 'name', 'n', 'page', 'status' }, rows = out }",
+    "    return {",
+    "      columns = { { name = 'name', type = 'string' }, { name = 'n', type = 'integer' },",
+    "                  { name = 'page', type = 'string' }, { name = 'status', type = 'integer' } },",
+    "      rows = out,",
+    "    }",
   })
   eq(p.state.error, nil)
   eq(p.state.result.rows, { { "a", 2, "1", 200 } })
-  -- the transform's value is checked as rows too
+  -- the transform's value is checked
   p = run("http_bad", {
     ("database: { url: %q }"):format(base),
     "query:",
     "  sql: curl",
-    "  transform: 'return rs.items[1].name'",
+    [[  transform: 'return rs:get(1, "body").items']],
   })
+  local msg = "the result is not { columns, rows } (got a list) (:help dbdash-result)"
   eq(p.state.error.phase, "transform")
-  eq(p.state.error.message, "the result is not rows (got string)")
+  eq(p.state.error.message, msg)
   eq(notes[#notes].level, vim.log.levels.ERROR)
-  eq(
-    notes[#notes].msg:match("http_bad%.yaml: (.*)$"),
-    "transform error: the result is not rows (got string)"
-  )
-  -- without a transform the response itself is checked, with a hint
+  eq(notes[#notes].msg:match("http_bad%.yaml: (.*)$"), "transform error: " .. msg)
+  -- without a transform the response is shown as it is
   p = run("http_plain", { ("database: { url: %q }"):format(base), "query: { sql: curl }" })
-  eq(p.state.error.phase, "query")
-  eq(
-    p.state.error.message:find(
-      "the result is an object (items), not rows; add query.transform",
-      1,
-      true
-    ) ~= nil,
-    true
-  )
-  eq(notes[#notes].level, vim.log.levels.ERROR)
-  eq(
-    notes[#notes].msg:match("http_plain%.yaml: (.*)$"),
-    "http query error: the result is an object (items), not rows; add query.transform to reshape it (:help dbdash-transform)"
-  )
-  eq(#notes, 2) -- one per failing dashboard; the successful ones did not notify
+  eq(p.state.error, nil)
+  eq(p.state.result.rows[1][1], 200)
+  eq(#notes, 1) -- one per failing dashboard; the successful ones did not notify
 end
 
 T["http: cookies the server sets reach the next refresh through the -c / -b file"] = function()
@@ -245,11 +262,13 @@ for _, db in ipairs(DATABASES) do
       "query:",
       ("  sql: %q"):format(db[3]),
       "  transform: |",
-      "    return { { columns = #rs.columns, rows = #rs.rows, first = rs.columns[1] } }",
+      "    return { columns = { { name = 'columns', type = 'integer' }, { name = 'rows', type = 'integer' },",
+      "                         { name = 'first', type = 'string' } },",
+      "             rows = { { #rs.columns, #rs.rows, rs.columns[1].name } } }",
     })
     eq(p.state.error, nil)
     eq(p.state.result.columns[1].name, "columns")
-    eq(p.state.result.rows[1][1] >= 1 and p.state.result.rows[1][3] >= 1, true)
+    eq(p.state.result.rows[1][1] >= 1 and p.state.result.rows[1][2] >= 1, true)
   end
 end
 

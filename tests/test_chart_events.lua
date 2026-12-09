@@ -229,7 +229,7 @@ T["zoom: + - < > = set the arguments of a time axis' range (show.zoom)"] = funct
     "  type: line",
     "  x_column: ts",
     "  y_columns: [v]",
-    "  time_format: '%Y-%m-%d %H:%M:%S'",
+    "  axes: { x_axis: { scale: time } }",
     "  zoom: { from: args.from, to: args.to }",
   }, "zoom")
   local p = d.panels[1]

@@ -23,43 +23,71 @@ local function json(body, extra)
   )
 end
 
-T["a JSON list of records is rows without a transform"] = function()
+---The value of `name` in the response's row.
+local function col(rs, name)
+  for i, c in ipairs(rs.columns) do
+    if c.name == name then
+      return rs.rows[1][i], c.type
+    end
+  end
+end
+
+T["a response is one row: status, headers, raw_headers, body, raw"] = function()
   local base, seen = server(function()
-    return json('[{"name":"a","n":1},{"name":"b","n":null}]')
+    return json('[{"name":"a","n":1},{"name":"b","n":null}]', { "X-Total: 1", "x-total: 2" })
   end)
   local rs = h.ok(base .. "/v1/items", "curl")
-  eq({ rs.columns[1].name, rs.columns[2].name }, { "n", "name" })
-  eq(rs.rows, { { 1, "a" }, { vim.NIL, "b" } })
+  eq(
+    vim.tbl_map(function(c)
+      return { c.name, c.type }
+    end, rs.columns),
+    {
+      { "status", "integer" },
+      { "headers", "json" },
+      { "raw_headers", "json" },
+      { "body", "json" },
+      { "raw", "string" },
+    }
+  )
+  eq(#rs.rows, 1)
+  eq(col(rs, "status"), 200)
+  -- headers: lower-case names, repeated ones joined; raw_headers: as they came
+  eq(col(rs, "headers")["x-total"], "1, 2")
+  eq(vim.list_slice(col(rs, "raw_headers"), 3, 4), {
+    { name = "X-Total", value = "1" },
+    { name = "x-total", value = "2" },
+  })
+  -- JSON null is dbdash.null, in objects too
+  eq(col(rs, "body"), { { name = "a", n = 1 }, { name = "b", n = vim.NIL } })
+  eq(col(rs, "raw"), '[{"name":"a","n":1},{"name":"b","n":null}]')
   eq(
     { seen[1].method, seen[1].target, seen[1].headers.host },
     { "GET", "/v1/items", base:match("//(.*)") }
   )
 end
 
-T["other shapes need query.transform; the raw value keeps the response"] = function()
-  local base = server(function()
-    return json('{"data":{"items":[{"k":"x","v":2}]}}', { "X-Total: 1" })
-  end)
-  local r = h.query(base, "curl")
-  eq(r.err.phase, "query")
+T["the body's type is its Content-Type's: json, form fields, text, bytes"] = function()
+  local function body_of(ctype, body)
+    local base = server(function()
+      local hs = { "Content-Length: " .. #body }
+      if ctype then
+        table.insert(hs, 1, "Content-Type: " .. ctype)
+      end
+      return response("200 OK", hs, body)
+    end)
+    local rs = h.ok(base, "curl")
+    local v, t = col(rs, "body")
+    return { t, v, (col(rs, "raw")) }
+  end
+  eq(body_of("application/problem+json", '{"a":1}'), { "json", { a = 1 }, '{"a":1}' })
   eq(
-    r.err.message,
-    "the result is an object (data), not rows; add query.transform to reshape it (:help dbdash-transform)"
+    body_of("application/x-www-form-urlencoded", "a=1&b=x%20y&a=2"),
+    { "json", { a = { "1", "2" }, b = "x y" }, "a=1&b=x%20y&a=2" }
   )
-  local raw = h.ok(base, "curl", { raw = true }) ---@type any (a raw result)
-  eq(require("dbdash.db.lua_result").is_raw(raw), true)
-  eq(raw.value.data.items[1].k, "x")
-  eq({ raw.vars.response.status, raw.vars.response.headers["x-total"] }, { 200, "1" })
-  -- text responses stay strings
-  base = server(function()
-    return response("200 OK", { "Content-Type: text/plain", "Content-Length: 5" }, "hello")
-  end)
-  eq((h.ok(base, "curl", { raw = true }) --[[@as any]]).value, "hello")
-  eq(
-    h.query(base, "curl").err.message
-      :find("the result is not rows (got string); add query.transform", 1, true) ~= nil,
-    true
-  )
+  eq(body_of("text/plain; charset=utf-8", "hello"), { "string", "hello", "hello" })
+  eq(body_of("application/xml", "<a/>"), { "string", "<a/>", "<a/>" })
+  eq(body_of(nil, "[1]"), { "string", "[1]", "[1]" }) -- no Content-Type: text, not sniffed
+  eq(body_of("image/png", "\137PNG"), { "bytes", "\137PNG", "\137PNG" })
 end
 
 T["curl: method, path, query, headers, JSON body, form, -G, -u"] = function()
@@ -124,11 +152,11 @@ T["bodies: chunked, close-delimited, slow chunks, 1xx first"] = function()
       '6;ext=1\r\n: 1},{\r\n7\r\n"a": 2}\r\n1\r\n]\r\n0\r\nX-Trailer: y\r\n\r\n',
     }
   end)
-  eq(h.ok(base, "curl").rows, { { 1 }, { 2 } })
+  eq(col(h.ok(base, "curl"), "body"), { { a = 1 }, { a = 2 } })
   base = server(function()
     return { 'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n[{"a":', "3}]" }
   end)
-  eq(h.ok(base, "curl").rows, { { 3 } })
+  eq(col(h.ok(base, "curl"), "body"), { { a = 3 } })
 end
 
 T["errors: HTTP status, auth status, invalid JSON, compressed"] = function()
@@ -177,7 +205,7 @@ T["Basic auth from the URL; redirects keep it on the same host only"] = function
   end)
   local authed = base:gsub("^http://", "http://us%%40er:p%%3Aw@")
   local rs = h.ok(authed .. "/start", "curl -L")
-  eq(rs.rows, { { "other" } })
+  eq(col(rs, "body"), { { where = "other" } })
   eq(seen[1].headers.authorization, "Basic " .. vim.base64.encode("us@er:p:w"))
   eq(seen[2].headers.authorization ~= nil, true)
   eq(seen_other[1].headers.authorization, nil) -- another host

@@ -61,8 +61,8 @@ query:
     dbdash.sleep(30)
     store.busy = false
     store.seen = store.seen or {}
-    table.insert(store.seen, rs)
-    return { { n = tonumber(rs), kind = meta.run.kind, prev = meta.prev and meta.prev.kind or "" } }
+    table.insert(store.seen, rs:get(1, "raw"))
+    return { columns = { { name = "n", type = "unknown" }, { name = "kind", type = "unknown" }, { name = "prev", type = "unknown" } }, rows = { { tonumber(rs:get(1, 'raw')), meta.run.kind, meta.prev and meta.prev.kind or "" } } }
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
@@ -73,36 +73,37 @@ show: { type: table, interval: 1s }
     true
   )
   eq(p.store.seen, { "1", "2", "3", "4", "5" })
-  eq(rows(p), { { "push", 5, "push" } }) -- (columns by name: kind, n, prev)
+  eq(rows(p), { { 5, "push", "push" } }) -- (n, kind, prev)
   eq({ p.stream.received, p.stream.processed, p.refresh_count }, { 5, 5, 5 })
   eq(p.state.source, "ended")
   eq(p.state.error, nil)
 end
 
-T["without query.transform an item must be JSON rows"] = function()
+T["without query.transform an item is shown as it comes"] = function()
   local d = start([=[
 database: { url: "luastream://" }
 query:
   sql: |
-    print('[{"a": 1, "b": "x"}]')
-    print('{"columns": ["c"], "rows": [[2]]}')
+    print('[{"a": 1}]')
+    dbdash.emit({ columns = { { name = "c", type = "integer" } }, rows = { { 2 } } })
 show: { type: table, interval: 1s }
 ]=])
   local p = d.panels[1]
   wait(function()
     return p.ended
   end)
+  -- a printed line: its text (raw) and stream; an emitted result: as it is
   eq({ p.state.result.columns[1].name, rows(p) }, { "c", { { 2 } } })
   d = start([[
 database: { url: "luastream://" }
-query: { sql: "print('not json')" }
+query: { sql: "print('[1]')" }
 show: { type: table, interval: 1s }
 ]])
   p = d.panels[1]
   wait(function()
     return p.ended
   end)
-  eq(sched.format_error(p.state.error):find("add query.transform", 1, true) ~= nil, true)
+  eq(rows(p), { { "[1]", "stdout" } })
 end
 
 T["drawing: at most once per interval, only when something is new"] = function()
@@ -111,7 +112,7 @@ database: { url: "luastream://" }
 query:
   sql: |
     for i = 1, 40 do print(i) dbdash.sleep(25) end
-  transform: "return { { n = tonumber(rs) } }"
+  transform: "return { columns = { { name = 'n', type = 'unknown' } }, rows = { { tonumber(rs:get(1, 'raw')) } } }"
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
@@ -173,7 +174,7 @@ args: [ { name: word, default: one } ]
 query:
   sql: |
     print("{{ args.word }}") while true do dbdash.sleep(50) end
-  transform: "return { { w = rs } }"
+  transform: "return { columns = { { name = 'w', type = 'unknown' } }, rows = { { rs:get(1, 'raw') } } }"
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
@@ -202,16 +203,16 @@ args: [ { name: x, type: int, default: 1 } ]
 query:
   sql: "print('a') print('b')"
   transform: |
-    if meta.run.kind == "callback" then return { { v = rs .. args.x } } end
+    if meta.run.kind == "callback" then return { columns = { { name = "v", type = "unknown" } }, rows = { { rs:get(1, 'raw') .. args.x } } } end
     local other = dbdash.run({ x = 2 })
-    return { { item = rs, callback = other.rows[1][1], parent = meta.run.kind } }
+    return { columns = { { name = "item", type = "unknown" }, { name = "callback", type = "unknown" }, { name = "parent", type = "unknown" } }, rows = { { rs:get(1, 'raw'), other.rows[1][1], meta.run.kind } } }
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
   wait(function()
     return p.ended
   end)
-  eq(rows(p), { { "b2", "b", "push" } })
+  eq(rows(p), { { "b", "b2", "push" } }) -- (item, callback, parent)
 end
 
 T["a full queue drops the oldest items"] = function()
@@ -227,8 +228,8 @@ query:
   transform: |
     dbdash.sleep(50)
     store.seen = store.seen or {}
-    table.insert(store.seen, tonumber(rs))
-    return { { n = tonumber(rs) } }
+    table.insert(store.seen, tonumber(rs:get(1, 'raw')))
+    return { columns = { { name = "n", type = "unknown" } }, rows = { { tonumber(rs:get(1, 'raw')) } } }
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
@@ -245,7 +246,7 @@ database: { url: "luastream://" }
 query:
   sql: |
     for i = 1, 6 do print(i) dbdash.sleep(100) end
-  transform: "return { { n = tonumber(rs) } }"
+  transform: "return { columns = { { name = 'n', type = 'unknown' } }, rows = { { tonumber(rs:get(1, 'raw')) } } }"
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]
@@ -312,7 +313,7 @@ T["webhook: requests become items of the panel; its header says where it listens
 database: { url: "webhook://127.0.0.1:0/in" }
 query:
   sql: ""
-  transform: "return { { got = rs, method = request.method } }"
+  transform: "return { columns = { { name = 'got', type = 'unknown' }, { name = 'method', type = 'unknown' } }, rows = { { rs:get(1, 'body'), rs:get(1, 'method') } } }"
 show: { type: table, interval: 1s }
 ]])
   local p = d.panels[1]

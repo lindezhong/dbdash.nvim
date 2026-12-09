@@ -170,7 +170,7 @@ query:
     local i = 0
     while true do
       i = i + 1
-      print(vim.json.encode({ { n = i } }))
+      dbdash.emit({ columns = { { name = "n", type = "integer" } }, rows = { { i } } })
       dbdash.sleep(100)
     end
 show:

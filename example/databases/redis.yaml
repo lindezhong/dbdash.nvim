@@ -43,9 +43,12 @@ panels:
         local keep = { used_memory = true, used_memory_peak = true, used_memory_rss = true }
         local out = {}
         for _, r in ipairs(rs.rows) do
-          if keep[r[2]] then out[#out + 1] = { metric = r[2], bytes = tonumber(r[3]) } end
+          if keep[r[2]] then out[#out + 1] = { r[2], tonumber(r[3]) } end
         end
-        return out
+        return {
+          columns = { { name = "metric", type = "string" }, { name = "bytes", type = "integer" } },
+          rows = out,
+        }
     show:
       type: bar
       title: "Memory (INFO memory)"

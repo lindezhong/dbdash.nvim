@@ -186,14 +186,14 @@ panels:
         FROM n
     show:
       type: scatter
-      title: "a time x axis: time_format"
+      title: "a time x axis: scale: time"
       description: |
-        `time_format` (a strftime format) reads the x column's strings as times, and makes it
-        a time axis: the points at their times, the ticks on round times of the machine's
-        zone (`:help dbdash-chart-time-axes`).
+        `axes.x_axis.scale: time` reads the x column's strings (SQLite's, ISO 8601) as times:
+        the points at their times, the ticks on round times of the machine's zone
+        (`:help dbdash-chart-time-axes`).
       x_column: at
       y_column: ms
-      time_format: "%Y-%m-%dT%H:%M:%SZ"
+      axes: { x_axis: { scale: time } }
   - query:
       sql: |
         SELECT 'mon' AS day, 120 AS requests, 80 AS ms, 0.2 AS errors

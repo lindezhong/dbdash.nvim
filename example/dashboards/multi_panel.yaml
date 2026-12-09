@@ -116,11 +116,15 @@ panels:
   - database:                       # another data source: an HTTPS JSON API
       url: "https://api.github.com"
     query:
-      # A curl command: a GET with parameters (:help dbdash-http). The response is a list
-      # of flat records, which are rows as they are: no transform needed.
+      # A curl command: a GET with parameters (:help dbdash-http). The response's body is a
+      # list of records; the transform takes the two fields shown.
       sql: |
         curl /repos/neovim/neovim/contributors -G -d per_page=8 \
           -H 'Accept: application/vnd.github+json'
+      transform: |
+        return dbdash.from_records(rs:get(1, "body"), {
+          { name = "login", type = "string" }, { name = "contributions", type = "integer" },
+        })
     show:
       type: bar
       title: "Top Neovim contributors"

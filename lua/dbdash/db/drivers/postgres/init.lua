@@ -375,6 +375,9 @@ function Conn:startup(info)
     info.application_name,
     "client_encoding",
     "UTF8",
+    -- dates and times as YYYY-MM-DD HH:MM:SS whatever the server's setting (dbdash-result)
+    "DateStyle",
+    "ISO",
   }
   if info.params.options then
     vim.list_extend(params, { "options", info.params.options })

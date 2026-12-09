@@ -82,12 +82,8 @@ end
 ---the same moment): `also.results[i]` each one's result set, or { error }.
 ---@param also { stmts: string[], results: table[] }
 function Query:also(c, also, exec_opts)
-  local lua_result = require("dbdash.db.lua_result")
   for i, stmt in ipairs(also.stmts) do
     local ok, rs = pcall(c.execute, c, stmt, exec_opts)
-    if ok and lua_result.is_raw(rs) then
-      ok, rs = pcall(lua_result.normalize, rs, { max_rows = exec_opts.max_rows, phase = "query" })
-    end
     also.results[i] = ok and rs or { error = dberr.wrap(rs, self.driver.name) }
     if self.done then
       return
@@ -96,7 +92,7 @@ function Query:also(c, also, exec_opts)
 end
 
 ---Inside a task: credentials, connect, execute, close (or stop the server when a read or
----write timed out: the query may still run there); the result as rows unless opts.raw.
+---write timed out: the query may still run there); the result set.
 function Query:run(query, exec_opts, opts)
   local started = vim.uv.hrtime()
   require("dbdash.db.credentials").fill(self.info, opts.password_cmd)
@@ -129,10 +125,6 @@ function Query:run(query, exec_opts, opts)
   end
   if type(query) == "function" then
     return rs
-  end
-  local lua_result = require("dbdash.db.lua_result")
-  if lua_result.is_raw(rs) and not opts.raw then
-    rs = lua_result.normalize(rs, { max_rows = exec_opts.max_rows, phase = "query", hint = true })
   end
   rs.elapsed_ms = (vim.uv.hrtime() - started) / 1e6
   return rs
@@ -290,7 +282,7 @@ function M.producer(driver)
           if err then
             ctx.fail(err, tag)
           else
-            ctx.emit(rs, nil, tag)
+            ctx.emit(rs, tag)
           end
         end
         -- a run of one tick has no next query to wait for

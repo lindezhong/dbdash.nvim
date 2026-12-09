@@ -2160,16 +2160,6 @@ configs (|dbdash-examples|). Every field has a tag:
             - type: array
               items: { type: string }
 <
-                                        *dbdash-schema-show.time_format* >yaml
-        time_format:
-          type: string
-          description: >-
-            timeline, status, calendar, candlestick, gantt, and line,
-            area, bar, scatter, bubble with a time x axis (set, it is
-            one): how strings of the time columns are read, a strftime
-            format (%Y %y %m %d %e %H %M %S %f %j %b %B %z %T %%); default
-            ISO 8601. Numbers are seconds since the epoch.
-<
                                                *dbdash-schema-show.zoom* >yaml
         zoom:
           type: object
@@ -2220,9 +2210,9 @@ configs (|dbdash-examples|). Every field has a tag:
         time_zone:
           type: string
           description: >-
-            The time columns' (time_format's types): the zone of times
-            without one: UTC (default), an offset such as +08:00, or
-            local (the machine's). Times are shown in the machine's zone.
+            The time columns': the zone of times without one: UTC
+            (default), an offset such as +08:00, or local (the machine's).
+            Times are shown in the machine's zone.
 <
                                           *dbdash-schema-show.y_columns* >yaml
         y_columns:

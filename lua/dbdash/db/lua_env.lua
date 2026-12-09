@@ -18,7 +18,7 @@ M.helpers = vim.tbl_extend("force", {}, sandbox.helpers, {
   ---@param url string
   ---@param query string
   ---@param opts table? max_rows, timeout, options
-  ---   raw = true: the raw result of lua:// / http(s):// instead of rows (value, response)
+  ---@return table rs the result set, as scripts get one (db/lua_result.lua to_lua)
   query = function(url, query, opts)
     -- Cancelling the code that runs this (its refresh) cancels the query too.
     opts = vim.tbl_extend(
@@ -27,13 +27,9 @@ M.helpers = vim.tbl_extend("force", {}, sandbox.helpers, {
       opts or {},
       { cancel = (opts or {}).cancel or M.current_cancel() }
     )
-    local rs = require("dbdash.db").query_async(url, query, opts)
-    local lua_result = require("dbdash.db.lua_result")
-    if lua_result.is_raw(rs) then
-      local raw = rs ---@type any (a raw result: value, vars)
-      return raw.value, raw.vars.response
-    end
-    return rs
+    return require("dbdash.db.lua_result").to_lua(
+      require("dbdash.db").query_async(url, query, opts)
+    )
   end,
 })
 

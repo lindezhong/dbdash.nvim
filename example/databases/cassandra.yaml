@@ -52,9 +52,12 @@ panels:
         local count = {}
         for _, r in ipairs(rs.rows) do count[r[1]] = (count[r[1]] or 0) + 1 end
         local out = {}
-        for k, n in pairs(count) do out[#out + 1] = { keyspace = k, tables = n } end
-        table.sort(out, function(a, b) return a.tables > b.tables end)
-        return out
+        for k, n in pairs(count) do out[#out + 1] = { k, n } end
+        table.sort(out, function(a, b) return a[2] > b[2] end)
+        return {
+          columns = { { name = "keyspace", type = "string" }, { name = "tables", type = "integer" } },
+          rows = out,
+        }
     show:
       type: bar
       title: "Tables per keyspace"

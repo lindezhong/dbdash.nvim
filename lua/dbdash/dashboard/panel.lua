@@ -344,7 +344,6 @@ function Panel:query_opts(run)
     password_cmd = self.cfg.database.password_cmd,
     source = vim.fn.fnamemodify(self.d.path, ":~:."),
     line = q.sql_line,
-    raw = q.transform ~= nil, -- the transform gets the raw result; checked after it
     -- curl -c writes a cookie file: allowed when the config was trusted for it
     allow_writes = self.d.writes_trusted == true,
     -- failures in a row back off (db/driver.lua); a restarted run goes on counting
@@ -565,8 +564,8 @@ function Panel:start()
     fields.source, fields.error = feed.state, NONE
   end
   self:set(fields)
-  feed.handle = db.run(self.cfg.database.url, query, o, function(err, v, vars, run)
-    self:on_result(gen, err, v, vars, run)
+  feed.handle = db.run(self.cfg.database.url, query, o, function(err, v, run)
+    self:on_result(gen, err, v, run)
   end, function(err)
     self:on_end(gen, err)
   end)
@@ -631,7 +630,7 @@ end
 -- The consumer --------------------------------------------------------------------------
 
 ---A result of the run (on the main loop): queued, then taken by the consumer.
-function Panel:on_result(gen, err, value, vars, run)
+function Panel:on_result(gen, err, value, run)
   local feed = self.feed
   if gen ~= self.gen or not feed or feed.stopped then
     return
@@ -642,7 +641,7 @@ function Panel:on_result(gen, err, value, vars, run)
     table.remove(feed.queue, 1)
     feed.dropped = feed.dropped + 1
   end
-  feed.queue[#feed.queue + 1] = { err = err, value = value, vars = vars, run = run }
+  feed.queue[#feed.queue + 1] = { err = err, value = value, run = run }
   self:consume(gen, feed)
 end
 
@@ -660,7 +659,7 @@ function Panel:consume(gen, feed)
       local run = item.run or (item.err and self.current) or nil
       if not run then -- an item of a source that sends data
         run = self:new_run(nil, nil, "push")
-        run.item = { value = item.value, vars = item.vars }
+        run.item = { value = item.value }
         self.refresh_count = (self.refresh_count or 0) + 1 -- meta.refresh_count
       end
       local err, rs = item.err, nil
@@ -699,28 +698,20 @@ function Panel:pipeline(run)
   return self:apply_transform(run, rs)
 end
 
----query.transform on a result, and the rows check. Inside a task. A query's result: the
----transform rendered with the query; an item of a source that sends data: the transform
----rendered for it (without one, db.run made the item rows already).
+---query.transform on a result (a query's, or an item's of a source that sends data), and
+---the check of what it returns. Inside a task.
 ---@param run dbdash.Run
-function Panel:apply_transform(run, value)
+---@param rs dbdash.db.ResultSet
+function Panel:apply_transform(run, rs)
   local q = self.cfg.query
   local lua_result = require("dbdash.db.lua_result")
   local started = vim.uv.hrtime()
-  local rs = value
   if run.item then
     run.record.sql = self.feed and self.feed.sql
-    -- the item as it came (rows made from it keep it as .item)
-    local raw = type(value) == "table" and value.item
-    run.record.query = raw ~= nil and raw or value
     run.code = run:render_transform()
-    if run.code then
-      rs = lua_result.raw(value, run.item.vars)
-    end
-  else
-    -- the query's own result (before query.transform): rows as Lua data, or the raw value
-    run.record.query = lua_result.is_raw(rs) and rs.value or lua_result.to_lua(rs)
   end
+  -- the query's own result (before query.transform)
+  run.record.query = lua_result.to_lua(rs)
   if run.code then
     local out = M.transform(run.code, rs, {
       source = vim.fn.fnamemodify(self.d.path, ":~:."),
@@ -742,18 +733,12 @@ function Panel:apply_transform(run, value)
   return rs
 end
 
----Run query.transform on a query result and check its value as rows. `rs` is a result set
----(given to the script as plain data) or a driver's raw result (given as is, with the
----driver's extra variables such as http's `response`). Inside a util.async task.
+---Run query.transform on a result set (given to the script as `rs`: db/lua_result.lua
+---to_lua) and check what it returns. Inside a util.async task.
 ---@return dbdash.db.ResultSet
 function M.transform(code, rs, o)
   local lua_result = require("dbdash.db.lua_result")
-  local vars
-  if lua_result.is_raw(rs) then
-    vars = vim.tbl_extend("force", {}, rs.vars, { rs = rs.value })
-  else
-    vars = { rs = lua_result.to_lua(rs) }
-  end
+  local vars = { rs = lua_result.to_lua(rs) }
   local value = require("dbdash.db.lua_env").run(code, {
     phase = "transform",
     source = o.source,
@@ -859,7 +844,7 @@ end
 ---@param run dbdash.Run?
 function Panel:write_opts(run)
   local o = self:query_opts(run)
-  o.raw, o.interval, o.backoff, o.failures = nil, nil, nil, nil
+  o.interval, o.backoff, o.failures = nil, nil, nil
   return o
 end
 

@@ -502,7 +502,6 @@ dbdash-schema-show.text_mode	dbdash-schema.txt	/*dbdash-schema-show.text_mode*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*
 dbdash-schema-show.thresholds_below	dbdash-schema.txt	/*dbdash-schema-show.thresholds_below*
 dbdash-schema-show.thresholds_style	dbdash-schema.txt	/*dbdash-schema-show.thresholds_style*
-dbdash-schema-show.time_format	dbdash-schema.txt	/*dbdash-schema-show.time_format*
 dbdash-schema-show.time_zone	dbdash-schema.txt	/*dbdash-schema-show.time_zone*
 dbdash-schema-show.title	dbdash-schema.txt	/*dbdash-schema-show.title*
 dbdash-schema-show.top	dbdash-schema.txt	/*dbdash-schema-show.top*

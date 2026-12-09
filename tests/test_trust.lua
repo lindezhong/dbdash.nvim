@@ -49,7 +49,10 @@ local function write(name, lines)
   return path
 end
 
-local LUA = { "database: { url: 'lua://' }", "query: { sql: 'return { { x = 1 } }' }" }
+local LUA = {
+  "database: { url: 'lua://' }",
+  'query: { sql: \'return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }\' }',
+}
 local TRANSFORM = {
   "database: { url: 'sqlite:///:memory:' }",
   "query:",
@@ -394,7 +397,9 @@ T["the same .lua helper works in query.sql and query.transform"] = function()
     "    SELECT {{ h.twice(args.n) }} AS n, '{{ h.tag() }}' AS tag",
     "  transform: |",
     "    {% import 'h.lua' as h %}",
-    "    return { { sql_n = rs.rows[1][1], sql_tag = rs.rows[1][2], lua_n = {{ h.twice(args.n) }}, lua_tag = '{{ h.tag() }}' } }",
+    "    return { columns = { { name = 'sql_n', type = 'unknown' }, { name = 'sql_tag', type = 'unknown' },",
+    "      { name = 'lua_n', type = 'unknown' }, { name = 'lua_tag', type = 'string' } },",
+    "      rows = { { rs.rows[1][1], rs.rows[1][2], {{ h.twice(args.n) }}, '{{ h.tag() }}' } } }",
   })
   answer = "allow"
   local p = run(path)

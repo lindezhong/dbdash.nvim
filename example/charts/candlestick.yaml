@@ -47,23 +47,22 @@ panels:
         y_axis: { title: USD, format: "{:.0f}" }
   - query:
       sql: |
-        SELECT '01.11.2026 09:00' AS t, 10 AS o, 14 AS h, 9 AS l, 13 AS c
-        UNION ALL SELECT '01.11.2026 10:00', 13, 15, 11, 11
-        UNION ALL SELECT '01.11.2026 11:00', 11, 12, 7, 8
-        UNION ALL SELECT '01.11.2026 12:00', 8, 13, 8, 12
-        UNION ALL SELECT '01.11.2026 13:00', 12, 16, 12, 15
+        SELECT '2026-11-01 09:00' AS t, 10 AS o, 14 AS h, 9 AS l, 13 AS c
+        UNION ALL SELECT '2026-11-01 10:00', 13, 15, 11, 11
+        UNION ALL SELECT '2026-11-01 11:00', 11, 12, 7, 8
+        UNION ALL SELECT '2026-11-01 12:00', 8, 13, 8, 12
+        UNION ALL SELECT '2026-11-01 13:00', 12, 16, 12, 15
     show:
       type: candlestick
-      title: "--body: hollow, time_format, time_zone"
+      title: "--body: hollow, time_zone"
       description: |
         Rising candles as an outline (`chart { --body: hollow }`), the colors of
-        `candle.up` / `candle.down`. `time_format` and `time_zone` read the hours.
+        `candle.up` / `candle.down`. `time_zone` says where the hours are from.
       x_column: t
       open_column: o
       high_column: h
       low_column: l
       close_column: c
-      time_format: "%d.%m.%Y %H:%M"
       time_zone: "+01:00"
     style:
       chart: { --body: hollow }

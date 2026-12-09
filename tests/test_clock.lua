@@ -22,7 +22,7 @@ T["own and top-level deadlines at the same moment: one query"] = function()
   vim.fn.writefile({
     "database: { url: 'lua://' }",
     "interval: 2s",
-    "query: { sql: 'return { { x = 1 } }' }",
+    'query: { sql: \'return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }\' }',
     "show: { type: table, interval: 1s }",
   }, f)
   require("dbdash.view.dashboard").start(f, { no_show = true })

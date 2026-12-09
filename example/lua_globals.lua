@@ -19,14 +19,17 @@ store = {}
 ---The helpers of Lua code.
 ---@class dbdash.LuaHelpers
 ---@field null userdata NULL in results (vim.NIL)
----@field query fun(url: string, query: string, opts: table?): any, table? run a query on any
----  database: its rows (opts.raw: the raw value and, for http, the response)
+---@field query fun(url: string, query: string, opts: table?): table run a query on any
+---  source: its result (:help dbdash-result)
 ---@field system fun(cmd: string|string[], opts: table?): { code: integer, stdout: string, stderr: string } run a
 ---  command without blocking the editor
 ---@field sleep fun(ms: integer) wait without blocking the editor
 ---@field checkpoint fun() let the editor run (long loops)
 ---@field safe fun(s: any): table templates: output s as is, even with autoescape
----@field run fun(args: table?): table run the panel's pipeline again with other arguments
----@field emit fun(value: any)? luastream://: one item
+---@field run fun(args: table?): table run the panel's pipeline again with other arguments;
+---  its result
+---@field emit fun(rs: table)? luastream://: one item, a result
+---@field from_records fun(records: table[], columns: table[]): table a result from records:
+---  each column's value is the field of its name (a missing one is NULL)
 ---@field cwd string? luastream://: the working directory
 dbdash = {}

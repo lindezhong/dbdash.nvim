@@ -38,7 +38,11 @@ panels:
           },
         })
         local row = r[2].rows[1]
-        return { { id = row[1], body = row[2], written = r[2].affected } }
+        return {
+          columns = { { name = "id", type = "integer" }, { name = "body", type = "string" },
+                      { name = "written", type = "integer" } },
+          rows = { { row[1], row[2], r[2].affected } },
+        }
     show:
       title: "Notes"
       description: "A row inserted with its values bound, returned by `RETURNING`."
@@ -52,7 +56,16 @@ panels:
           { id = 1, task = "Write the report", done = false },
           { id = 2, task = "Review the numbers", done = true },
         }
-        return store.items
+        -- the items, kept by name in the store, as a result
+        local rows = {}
+        for i, it in ipairs(store.items) do
+          rows[i] = { it.id, it.task, it.done }
+        end
+        return {
+          columns = { { name = "id", type = "integer" }, { name = "task", type = "string" },
+                      { name = "done", type = "boolean" } },
+          rows = rows,
+        }
     # lua:// cannot write: its changes go to the panel's store
     edit:
       table: items # (what the changes name; a cell changed is .changed after)

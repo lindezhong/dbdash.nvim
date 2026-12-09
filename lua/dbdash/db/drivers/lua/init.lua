@@ -1,6 +1,6 @@
 -- lua:// "database": query.sql is Lua code (after the template), run inside the query task.
--- Its return value is the raw result: rows (see db/lua_result.lua), directly or after
--- query.transform. It can use args and the dbdash.* helpers (see db/lua_env.lua). Configs
+-- Its return value is the result: a result set's structure (:help dbdash-result, checked by
+-- db/lua_result.lua). It can use args and the dbdash.* helpers (see db/lua_env.lua). Configs
 -- with Lua need the user's trust (:help dbdash-lua).
 local M = {
   name = "lua",
@@ -29,7 +29,7 @@ function Conn:execute(code, opts)
     max_rows = opts.max_rows,
     cancel = opts.cancel, -- cancelling the query stops the script
   })
-  return require("dbdash.db.lua_result").raw(value)
+  return require("dbdash.db.lua_result").normalize(value, { max_rows = opts.max_rows })
 end
 
 function Conn:close() end

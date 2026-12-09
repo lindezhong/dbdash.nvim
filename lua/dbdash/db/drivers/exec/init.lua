@@ -67,8 +67,8 @@ function M.produce(info, script, ctx)
   for k, v in pairs(o.env or {}) do
     env[k] = tostring(v)
   end
-  local out = o.capture ~= "stderr" and ctx.writer(o.delimiter, { stream = "stdout" }) or nil
-  local err_w = o.capture ~= "stdout" and ctx.writer(o.delimiter, { stream = "stderr" }) or nil
+  local out = o.capture ~= "stderr" and ctx.writer(o.delimiter, "stdout") or nil
+  local err_w = o.capture ~= "stdout" and ctx.writer(o.delimiter, "stderr") or nil
   local tail = {} -- the last lines of stderr, for the error message
   local partial = ""
   local function keep_tail(data)

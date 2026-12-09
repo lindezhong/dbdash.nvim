@@ -51,8 +51,11 @@ panels:
         store.refreshes = (store.refreshes or 0) + 1
         local orders = rs.rows[1][1]
         local prev = meta.prev_ok and meta.prev_ok.result.rows[1][1] or orders
-        return { columns = { "orders", "change", "refreshes" },
-                 rows = { { orders, orders - prev, store.refreshes } } }
+        return {
+          columns = { rs.columns[1], { name = "change", type = "integer" },
+                      { name = "refreshes", type = "integer" } },
+          rows = { { orders, orders - prev, store.refreshes } },
+        }
     show:
       type: table
       title: "Orders, change since the last refresh"
@@ -68,8 +71,11 @@ panels:
       transform: |
         if meta.run.kind == "callback" then return rs end   -- the callback's rows, as they are
         local wider = dbdash.run({ days = args.days * 2 }).rows[1]
-        return { columns = { "days", "orders", "days_2x", "orders_2x" },
-                 rows = { { rs.rows[1][1], rs.rows[1][2], wider[1], wider[2] } } }
+        return {
+          columns = { rs.columns[1], rs.columns[2], { name = "days_2x", type = "integer" },
+                      { name = "orders_2x", type = "integer" } },
+          rows = { { rs.rows[1][1], rs.rows[1][2], wider[1], wider[2] } },
+        }
     show:
       type: table
       title: "Twice as long: from query.transform"
@@ -110,9 +116,12 @@ panels:
         while #store.history > 20 do
           table.remove(store.history, 1)
         end
-        return { columns = { "at", "orders" }, rows = vim.tbl_map(function(h)
-          return { h.at, h.orders }
-        end, store.history) }
+        return {
+          columns = { { name = "at", type = "time" }, rs.columns[1] },
+          rows = vim.tbl_map(function(h)
+            return { h.at, h.orders }
+          end, store.history),
+        }
     show:
       type: line
       title: "History kept in store (last 20 refreshes)"
@@ -130,16 +139,23 @@ panels:
         -- A refresh with two callbacks; the table lists the previous refresh's life
         -- (meta.prev_runs): its records, with ids, callers and times (the current life on
         -- the first refresh, still running).
-        if meta.run.kind == "callback" then return { { days = args.days } } end
+        local days = { columns = { { name = "days", type = "integer" } }, rows = { { args.days } } }
+        if meta.run.kind == "callback" then return days end
         dbdash.run({ days = args.days })
         dbdash.run({ days = args.days * 2 })
         local short = function(id) return id and id:sub(1, 8) .. "…" .. id:sub(-4) or "" end
         local rows = {}
         for _, r in ipairs(meta.prev_runs or meta.runs) do
           rows[#rows + 1] = { short(r.id), r.kind, r.depth, short(r.parent_id), r.args.days,
-                              r.elapsed_ms or "", r.ok == nil and "…" or tostring(r.ok) }
+                              r.elapsed_ms or dbdash.null, r.ok == nil and "…" or tostring(r.ok) }
         end
-        return { columns = { "id", "kind", "depth", "parent", "days", "ms", "ok" }, rows = rows }
+        local c = {}
+        for _, n in ipairs({ "id:string", "kind:string", "depth:integer", "parent:string",
+                             "days:integer", "ms:number", "ok:string" }) do
+          local name, type = n:match("(.*):(.*)")
+          c[#c + 1] = { name = name, type = type }
+        end
+        return { columns = c, rows = rows }
     show:
       type: table
       title: "Run records of the previous refresh (meta.prev_runs)"
@@ -159,13 +175,17 @@ panels:
           dbdash.run({ days = args.days * 2 })
         end
         if meta.run.kind == "callback" then
-          return { { days = args.days } }
+          return { columns = { { name = "days", type = "integer" } }, rows = { { args.days } } }
         end
         local rows = {}
         for _, r in ipairs(meta.runs) do
           rows[#rows + 1] = { r.depth, r.kind, r.args.days, r.ok == nil and "…" or tostring(r.ok) }
         end
-        return { columns = { "depth", "kind", "days", "ok" }, rows = rows }
+        return {
+          columns = { { name = "depth", type = "integer" }, { name = "kind", type = "string" },
+                      { name = "days", type = "integer" }, { name = "ok", type = "string" } },
+          rows = rows,
+        }
     show:
       type: table
       title: "Callbacks of callbacks, stopped at meta.run.depth 3"

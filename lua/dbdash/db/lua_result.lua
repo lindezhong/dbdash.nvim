@@ -1,172 +1,158 @@
--- Every query goes: driver -> query.transform (if any) -> rows check (normalize). Drivers
--- of SQL-like databases return result sets, which pass the check as they are; lua:// and
--- http(s):// return raw values (M.raw) that must have one of these shapes, directly or
--- after the transform:
---   { columns = { "a", "b" }, rows = { { 1, "x" }, ... } }   rows by position
---   { columns = { "a", "b" }, rows = { { a = 1, b = "x" } } } rows by name
---   { { a = 1, b = "x" }, ... }                                 records (columns sorted by
---                                                               name unless `columns` is given)
---   a result set (e.g. from dbdash.query)                       used as is
--- nil values are NULL; column types follow the first non-NULL value.
+-- Every query goes: driver -> query.transform (if any) -> rows check (normalize). There is
+-- one result structure (:help dbdash-result), a result set's:
+--   { columns = { { name = "day", type = "date", db_type = "DATE" }, ... },
+--     rows = { { "2026-12-01", 12 }, { "2026-12-02", dbdash.null } },
+--     truncated = false, warnings = {} }
+-- Drivers return result sets: a database's rows, and fixed columns for what is not a table
+-- (db/items.lua: an HTTP response, a request, a line of text). lua:// and luastream://
+-- code return them itself. A script gets a result set as a copy of it (M.to_lua, with
+-- rs:index(name) and rs:get(row, name)); what it returns is checked: each column a name
+-- and a logical type, each row a value per column (NULL: dbdash.null), each value as its
+-- type writes it (db/resultset.lua VALUES).
 local resultset = require("dbdash.db.resultset")
 local dberr = require("dbdash.util.error")
 
 local M = {}
 
-local NULL = resultset.NULL
-
-local HINT = "; add query.transform to reshape it (:help dbdash-transform)"
-
 ---@return any (it raises: `x or fail(...)` keeps x's type)
 local function fail(o, msg, ...)
-  dberr.raise(o.phase or "query", msg:format(...) .. (o.hint and HINT or ""))
+  dberr.raise(o.phase or "query", msg:format(...) .. " (:help dbdash-result)")
 end
 
-local RawMT = {}
+local PlainMT = {}
 
----A driver's raw result (a script's return value, a decoded HTTP body) with the extra
----variables query.transform gets besides `rs` (e.g. `response`).
----@param value any
----@param vars table?
-function M.raw(value, vars)
-  return setmetatable({ value = value, vars = vars or {} }, RawMT)
-end
-
-function M.is_raw(v)
-  return getmetatable(v) == RawMT
-end
-
-local function logical(v)
-  local t = type(v)
-  if t == "number" then
-    return v == math.floor(v) and "integer" or "number"
-  elseif t == "boolean" then
-    return "boolean"
-  elseif t == "string" then
-    return "string"
-  elseif t == "table" then
-    return "json"
+---The position of a column by name (the first of the name), or nil.
+local function index(self, name)
+  for i, c in ipairs(self.columns) do
+    if c.name == name then
+      return i
+    end
   end
-  return "unknown"
+end
+---The value of row `r` in the column named `name` (nil when there is no such column).
+local function get(self, r, name)
+  local i = index(self, name)
+  local row = self.rows[r]
+  if i and row then
+    return row[i]
+  end
+end
+PlainMT.__index = { index = index, get = get }
+
+local function where(r, c, name)
+  return ("row %d, column %d (%s)"):format(r, c, tostring(name))
 end
 
-local function is_record(row)
-  return type(row) == "table" and not vim.islist(row) and next(row) ~= nil
+---The columns of a returned result, checked: a list of { name, type, db_type? }.
+---@return dbdash.db.Column[]
+local function columns_of(o, cols)
+  if type(cols) ~= "table" or not vim.islist(cols) then
+    fail(o, "the result has no columns: { columns = { { name, type }, ... }, rows = { ... } }")
+  end
+  local out = {}
+  for i, c in ipairs(cols) do
+    if type(c) ~= "table" or type(c.name) ~= "string" or c.name == "" then
+      fail(o, "column %d is not { name = <string>, type = <logical type> }", i)
+    end
+    if not resultset.VALUES[c.type] then
+      local names = vim.tbl_keys(resultset.VALUES)
+      table.sort(names)
+      fail(
+        o,
+        "column %d (%s): type %s is not a logical type (%s)",
+        i,
+        c.name,
+        vim.inspect(c.type),
+        table.concat(names, ", ")
+      )
+    end
+    out[i] = { name = c.name, type = c.type, db_type = c.db_type }
+  end
+  return out
+end
+
+---The rows of a returned result, checked against its columns; at most `max` of them.
+---@return any[][] rows, boolean truncated
+local function rows_of(o, rows, columns, max)
+  if type(rows) ~= "table" or not vim.islist(rows) then
+    fail(o, "the result's rows must be a list of rows (lists of values)")
+  end
+  local n = #columns
+  local out = {}
+  for r, row in ipairs(rows) do
+    if r > max then
+      return out, true
+    end
+    if type(row) ~= "table" then
+      fail(o, "row %d is a %s, not a list of values", r, type(row))
+    end
+    if row[n + 1] ~= nil then
+      fail(o, "row %d has more values than the %d columns", r, n)
+    end
+    for c = 1, n do
+      local v = row[c]
+      if v == nil then
+        fail(o, "%s: no value (NULL is dbdash.null)", where(r, c, columns[c].name))
+      end
+      local t = columns[c].type
+      if not resultset.valid(t, v) then
+        fail(
+          o,
+          "%s: %s is not a %s value: %s",
+          where(r, c, columns[c].name),
+          vim.inspect(v, { newline = " ", indent = "" }),
+          t,
+          resultset.WRITTEN[t] or t
+        )
+      end
+    end
+    out[r] = row
+  end
+  return out, false
 end
 
 ---@param v any the script's return value
----@param o { max_rows: integer?, phase: string?, hint: boolean? }? hint: suggest query.transform
+---@param o { max_rows: integer?, phase: string? }?
 ---@return dbdash.db.ResultSet
 function M.normalize(v, o)
   o = o or {}
-  if M.is_raw(v) then
-    v = v.value
-  end
   if resultset.is(v) then
     return v
   end
-  if type(v) ~= "table" then
-    fail(o, "the result is not rows (got %s)", v == vim.NIL and "null" or type(v))
+  if type(v) ~= "table" or vim.islist(v) or v.rows == nil then
+    local got = type(v) ~= "table" and (v == vim.NIL and "null" or type(v))
+      or vim.islist(v) and "a list"
+      or "an object without rows"
+    fail(o, "the result is not { columns, rows } (got %s)", got)
   end
-  local names, rows
-  if v.rows ~= nil then
-    if type(v.rows) ~= "table" then
-      fail(o, "rows must be a list")
-    end
-    names, rows = v.columns, v.rows
-  else
-    names, rows = v.columns, v -- records, optionally with columns = { ... } for the order
-    local keys = {}
-    for k in pairs(v) do
-      if type(k) ~= "number" and k ~= "columns" then
-        keys[#keys + 1] = tostring(k)
-      end
-    end
-    if #keys > 0 then
-      table.sort(keys)
-      fail(
-        o,
-        "the result is an object (%s), not rows",
-        table.concat(vim.list_slice(keys, 1, 5), ", ")
-      )
-    end
+  local columns = columns_of(o, v.columns)
+  local rows, truncated = rows_of(o, v.rows, columns, o.max_rows or math.huge)
+  local warnings = {}
+  for _, w in ipairs(type(v.warnings) == "table" and v.warnings or {}) do
+    warnings[#warnings + 1] = tostring(w)
   end
-  if names ~= nil and type(names) ~= "table" then
-    fail(o, "columns must be a list of names")
-  end
-  local first = rows[1]
-  if names == nil then
-    if is_record(first) then
-      names = vim.tbl_keys(first)
-      table.sort(names, function(a, b)
-        return tostring(a) < tostring(b)
-      end)
-    elseif type(first) == "table" then
-      names = {}
-      for i = 1, #first do
-        names[i] = "c" .. i
-      end
-    else
-      names = {}
-    end
-  end
-  for i, n in ipairs(names) do
-    names[i] = tostring(n)
-  end
-  local max = o.max_rows or math.huge
-  local out, truncated = {}, false
-  for r, row in ipairs(rows) do
-    if r > max then
-      truncated = true
-      break
-    end
-    if type(row) ~= "table" then
-      fail(o, "row %d is a %s, not a table", r, type(row))
-    end
-    local by_name = is_record(row)
-    local cells = {}
-    for i, n in ipairs(names) do
-      local x
-      if by_name then
-        x = row[n]
-      else
-        x = row[i]
-      end
-      cells[i] = x == nil and NULL or x
-    end
-    out[r] = cells
-  end
-  local columns = {}
-  for i, n in ipairs(names) do
-    local t = "unknown"
-    for _, row in ipairs(out) do
-      if row[i] ~= NULL then
-        t = logical(row[i])
-        break
-      end
-    end
-    columns[i] = { name = n, type = t }
-  end
-  return resultset.new(columns, out, { truncated = truncated })
+  return resultset.new(columns, rows, {
+    truncated = truncated or v.truncated == true,
+    warnings = warnings,
+  })
 end
 
----A result set as plain Lua data for a script: { columns, types, rows } with nil for NULL.
+---A result set as a script gets it (query.transform, meta.prev): a copy of its structure,
+---the same values (NULL: dbdash.null), with rs:index(name).
 function M.to_lua(rs)
-  local names, types, rows = {}, {}, {}
+  local columns, rows = {}, {}
   for i, c in ipairs(rs.columns) do
-    names[i], types[i] = c.name, c.type
+    columns[i] = { name = c.name, type = c.type, db_type = c.db_type }
   end
   for r, row in ipairs(rs.rows) do
-    local copy = {}
-    for i = 1, #names do
-      local x = row[i]
-      if x ~= NULL then
-        copy[i] = x
-      end
-    end
-    rows[r] = copy
+    rows[r] = { unpack(row, 1, #rs.columns) }
   end
-  return { columns = names, types = types, rows = rows }
+  return setmetatable({
+    columns = columns,
+    rows = rows,
+    truncated = rs.truncated == true,
+    warnings = vim.list_extend({}, rs.warnings or {}),
+  }, PlainMT)
 end
 
 return M

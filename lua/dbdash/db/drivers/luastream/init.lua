@@ -1,7 +1,8 @@
 -- luastream:// push source: query.sql is Lua code (after the template), like lua://, whose
--- output is the data: print() and io.write() text is cut into items at the delimiter, and
--- dbdash.emit(value) passes one item as it is (:help dbdash-luastream). It ends when the
--- code returns (a value it returns is the last item).
+-- output is the data: print() and io.write() text is cut into items at the delimiter (each
+-- a result of raw and stream, as exec://'s lines: db/items.lua), and dbdash.emit(rs) passes
+-- one result (:help dbdash-luastream). It ends when the code returns (a result it returns
+-- is the last item).
 --
 -- database.options.cwd is the code's directory: Lua runs inside Neovim, so instead of
 -- changing the process's directory, io.open / io.lines / dofile / loadfile resolve relative
@@ -88,7 +89,7 @@ end
 function M.produce(info, code, ctx)
   local o = options.check("luastream", info.options, SPEC, { delimiter = "\n" })
   local cwd = options.dir("luastream", o.cwd, ctx.base_dir)
-  local write = ctx.writer(o.delimiter, {})
+  local write = ctx.writer(o.delimiter, "stdout")
   local lua_env = require("dbdash.db.lua_env")
   local g = ctx.lua or {}
   local base = g.helpers or lua_env.helpers

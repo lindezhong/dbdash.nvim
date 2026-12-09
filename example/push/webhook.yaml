@@ -50,18 +50,24 @@ panels:
                   description: pong
                   content: { application/json: { example: { pong: true } } }
       transform: |
-        -- rs: the item, here the query parameters, converted by their schemas (n is a
+        -- rs: the request, one row of method, path, params, headers, raw_headers, body
+        -- and raw; here no body: the query parameters, converted by their schemas (n is a
         -- number, tags a list, defaults filled in)
+        local q = rs:get(1, "params").query
         store.rows = store.rows or {}
-        table.insert(store.rows, 1, { os.date("%H:%M:%S"), rs.user, rs.n, table.concat(rs.tags or {}, ",") })
+        table.insert(store.rows, 1, { os.date("%H:%M:%S"), q.user, q.n, table.concat(q.tags or {}, ",") })
         while #store.rows > 10 do table.remove(store.rows) end
-        return { columns = { "at", "user", "n", "tags" }, rows = store.rows }
+        return {
+          columns = { { name = "at", type = "time" }, { name = "user", type = "string" },
+                      { name = "n", type = "integer" }, { name = "tags", type = "string" } },
+          rows = store.rows,
+        }
     show:
       type: table
       title: "GET, no token (:8765)"
       interval: 1s
       description: |
-        A **GET without a token**: no body, so the query parameters are the item, checked
+        A **GET without a token**: no body; its query parameters (in `params`) are checked
         and converted by the document (`n` must be a number, `tags` is a comma list,
         missing ones take their defaults). It listens on 127.0.0.1 only, so it may go
         without a token. Send some:
@@ -132,20 +138,25 @@ panels:
             apikey: { type: apiKey, in: header, name: X-API-Key } # X-API-Key: <key>
             basic: { type: http, scheme: basic }                 # Authorization: Basic (curl -u)
       transform: |
-        -- rs: one item; params: { path, query, header, cookie }; request: method, path,
-        -- operation_id, content_type, headers (without credentials).
+        -- rs: one item, a row of method, path, params ({ path, query, header, cookie }),
+        -- headers (without credentials), raw_headers, body (decoded) and raw (its text).
+        local body, params = rs:get(1, "body"), rs:get(1, "params")
         store.events = store.events or {}
         local what
-        if request.operation_id == "logs" then
-          what = rs
+        if type(body) == "string" then -- a log line (text/x-log)
+          what = body
         else
-          what = ("%s %s%s"):format(rs.user, rs.action, rs.amount and (" " .. rs.amount) or "")
+          what = ("%s %s%s"):format(body.user, body.action, body.amount and (" " .. body.amount) or "")
         end
-        local from = params.path.source or request.operation_id
+        local from = params.path.source or rs:get(1, "path"):match("[^/]+$")
         local region = params.cookie.region or ""
         table.insert(store.events, 1, { os.date("%H:%M:%S"), from, region, what })
         while #store.events > 10 do table.remove(store.events) end
-        return { columns = { "at", "from", "region", "event" }, rows = store.events }
+        return {
+          columns = { { name = "at", type = "time" }, { name = "from", type = "string" },
+                      { name = "region", type = "string" }, { name = "event", type = "string" } },
+          rows = store.events,
+        }
     show:
       type: table
       title: "POST, with a token (:8766)"

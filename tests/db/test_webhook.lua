@@ -60,15 +60,19 @@ components:
 local function start(url, doc, options)
   local st = { items = {} }
   st.handle = db.run(url, doc or DOC, {
-    raw = true, -- the items as they come
     realm = realm(),
     options = options or { tokens = { bearer = "s3cret" } },
     base_dir = vim.fn.getcwd(),
     on_status = function(s)
       st.status = s
     end,
-  }, function(_, v, vars)
-    st.items[#st.items + 1] = { value = v, vars = vars }
+  }, function(_, rs)
+    -- an item: one row of the request's columns, by name
+    local row = {}
+    for i, c in ipairs(rs.columns) do
+      row[c.name] = rs.rows[1][i]
+    end
+    st.items[#st.items + 1] = { rs = rs, value = row.body, row = row }
   end, function(err)
     st.ended, st.err = true, err
   end)
@@ -191,20 +195,41 @@ T["items by media type, with params and request"] = function()
   local v = vim.tbl_map(function(it)
     return plain(it.value)
   end, st.items)
-  eq(v, { { id = 1 }, { id = 2, amt = 3.5 }, { { id = 3 }, { id = 4 } }, { id = 5 }, { n = 7 } })
-  local vars = st.items[1].vars
-  eq(plain(vars.params), {
+  -- a request without a body: NULL (its parameters are in params)
+  eq(v, { { id = 1 }, { id = 2, amt = 3.5 }, { { id = 3 }, { id = 4 } }, { id = 5 }, vim.NIL })
+  eq(plain(st.items[5].row.params.query), { n = 7 })
+  local types = vim.tbl_map(function(it)
+    return { it.rs.columns[6].type, it.row.raw }
+  end, st.items)
+  eq(types, {
+    { "json", '{"id": 1}' },
+    { "json", '{"id": 2, "amt": 3.5}' },
+    { "json", '[{"id": 3}, {"id": 4}]' },
+    { "json", "id=5" },
+    { "json", "" },
+  })
+  local row = st.items[1].row
+  eq(
+    vim.tbl_map(function(c)
+      return c.name
+    end, st.items[1].rs.columns),
+    { "method", "path", "params", "headers", "raw_headers", "body", "raw" }
+  )
+  eq(plain(row.params), {
     path = { shop = "bj" },
     query = { limit = 5 },
     header = { ["X-Source"] = "erp" },
     cookie = {},
   })
-  eq(
-    { vars.request.method, vars.request.path, vars.request.operation_id, vars.request.content_type },
-    { "POST", "/api/orders/bj", "push_orders", "application/x-ndjson" }
-  )
-  eq(vars.request.headers.authorization, nil) -- credentials are not passed on
-  eq(vars.request.headers["x-source"], "erp")
+  eq({ row.method, row.path }, { "POST", "/api/orders/bj" })
+  -- credentials are not passed on, in either form
+  eq(row.headers.authorization, nil)
+  eq(row.headers["x-source"], "erp")
+  local names = vim.tbl_map(function(h)
+    return h.name
+  end, row.raw_headers)
+  eq(vim.tbl_contains(names, "X-Source"), true)
+  eq(vim.tbl_contains(names, "Authorization"), false)
 end
 
 T["rejections are problem+json: 400 401 404 405 413 415"] = function()
@@ -307,6 +332,7 @@ T["without a document: POST or PUT of anything at the URL's path"] = function()
     end, st.items)),
     { "a", "b", { x = 1 } }
   )
+  eq({ st.items[1].rs.columns[6].type, st.items[3].rs.columns[6].type }, { "string", "json" })
 end
 
 T["chunked bodies, slow requests and the connection limit"] = function()

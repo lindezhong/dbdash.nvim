@@ -123,24 +123,38 @@ local function cell(tag, raw, ltype)
   return v
 end
 
+---The type of a column without a declared type (an expression): its values' storage
+---classes; integers with reals are numbers, other mixes unknown.
+local function class_type(res, i)
+  local seen = {}
+  for _, row in ipairs(res.rows) do
+    local tag = row[2 * i - 1]
+    if tag ~= "N" then
+      seen[CLASS_TYPE[tag]] = true
+    end
+  end
+  local types = vim.tbl_keys(seen)
+  if #types == 0 then
+    return "null"
+  elseif #types == 1 then
+    return types[1]
+  elseif #types == 2 and seen.integer and seen.number then
+    return "number"
+  end
+  return "unknown"
+end
+
 ---@param res table decoded worker result
 ---@return dbdash.db.ResultSet
 local function build(res)
   local ncol = #res.columns
   local columns = {}
   for i, c in ipairs(res.columns) do
-    local lt = M.decl_type(c.decltype)
-    if not lt then -- no declared type (expressions): use the first non-NULL storage class
-      lt = "null"
-      for _, row in ipairs(res.rows) do
-        local tag = row[2 * i - 1]
-        if tag ~= "N" then
-          lt = CLASS_TYPE[tag]
-          break
-        end
-      end
-    end
-    columns[i] = { name = c.name, type = lt, db_type = c.decltype ~= "" and c.decltype or nil }
+    columns[i] = {
+      name = c.name,
+      type = M.decl_type(c.decltype) or class_type(res, i),
+      db_type = c.decltype ~= "" and c.decltype or nil,
+    }
   end
   local rows = {}
   for r, row in ipairs(res.rows) do
@@ -150,7 +164,13 @@ local function build(res)
     end
     rows[r] = out
   end
-  return resultset.new(columns, rows, { truncated = res.truncated, affected = res.affected })
+  -- SQLite's types are the values': a column with values not of its declared type
+  local warnings = resultset.settle(columns, rows)
+  return resultset.new(
+    columns,
+    rows,
+    { truncated = res.truncated, affected = res.affected, warnings = warnings }
+  )
 end
 
 ---Resolve relative and ~ paths against the config directory.

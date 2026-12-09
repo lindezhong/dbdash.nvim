@@ -432,7 +432,8 @@ function M.to_resultset(docs, flatten_levels, truncated)
   for c, name in ipairs(names) do
     columns[c] = { name = name, type = ltypes[c] or "null", db_type = dbtypes[c] }
   end
-  return resultset.new(columns, rows, { truncated = truncated })
+  local warnings = resultset.settle(columns, rows) -- documents: a field's types may differ
+  return resultset.new(columns, rows, { truncated = truncated, warnings = warnings })
 end
 
 -- Queries ---------------------------------------------------------------------------------

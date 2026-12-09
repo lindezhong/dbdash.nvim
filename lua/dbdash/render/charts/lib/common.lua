@@ -88,23 +88,20 @@ end
 
 local TIME_TYPES = { date = true, datetime = true }
 
----Whether column `i` is a time axis': a date or datetime column, show.time_format, or
----axes.x_axis.scale: time (Chart.js type: time; strings such as SQLite's).
+---Whether column `i` is a time axis': a date or datetime column, or axes.x_axis.scale:
+---time (Chart.js type: time; strings such as SQLite's, numbers since the epoch).
 function M.is_time(rs, i, show)
   local xa = nn((nn(show.axes) or {}).x_axis) or {}
-  return TIME_TYPES[rs.columns[i].type] == true
-    or nn(show.time_format) ~= nil
-    or nn(xa.scale) == "time"
+  return TIME_TYPES[rs.columns[i].type] == true or nn(xa.scale) == "time"
 end
 
----Seconds since the epoch of a time cell (util/time: show.time_format, show.time_zone),
----or nil.
+---Seconds since the epoch of a time cell (util/time: show.time_zone), or nil.
 ---@return number?
 function M.time_of(v, show)
   if v == nil or v == vim.NIL then
     return nil
   end
-  return (require("dbdash.util.time").parse(v, nn(show.time_format), nn(show.time_zone)))
+  return (require("dbdash.util.time").parse(v, nn(show.time_zone)))
 end
 
 ---Labels of the `n` times (nil: ""), in the machine's zone: axes.x_axis.format (os.date), else

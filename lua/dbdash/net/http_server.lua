@@ -99,12 +99,13 @@ local function read_head(sock)
   if not method then
     http_error(400, "malformed request line")
   end
-  local headers = {}
+  local headers, raw_headers = {}, {}
   for i = 2, #lines do
     local name, value = lines[i]:match("^([!#$%%&'*+.^_`|~%w-]+):[ \t]*(.-)[ \t]*$")
     if not name then
       http_error(400, "malformed header line")
     end
+    raw_headers[#raw_headers + 1] = { name = name, value = value }
     name = name:lower()
     headers[name] = headers[name] and (headers[name] .. ", " .. value) or value
   end
@@ -116,6 +117,7 @@ local function read_head(sock)
     query = query,
     version = version,
     headers = headers,
+    raw_headers = raw_headers,
   }
 end
 

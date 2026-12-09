@@ -221,7 +221,7 @@ local function ltype(v)
   return "string"
 end
 
----Build a ResultSet; column types come from the first non-NULL value.
+---Build a ResultSet; column types come from the values (resultset.settle).
 local function build(names, rows, max_rows)
   local truncated = #rows > max_rows
   while #rows > max_rows do
@@ -245,7 +245,8 @@ local function build(names, rows, max_rows)
       end
     end
   end
-  return resultset.new(columns, rows, { truncated = truncated })
+  local warnings = resultset.settle(columns, rows)
+  return resultset.new(columns, rows, { truncated = truncated, warnings = warnings })
 end
 
 ---Pairs from a RESP3 map or a flat RESP2 array.

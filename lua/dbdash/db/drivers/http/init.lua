@@ -1,6 +1,6 @@
 -- http(s):// "database": query.sql is a curl command describing the request (after the
--- template; net/curl.lua); the response body is the query's result, a raw value that
--- query.transform reshapes or that is checked as rows directly (db/lua_result.lua).
+-- template; net/curl.lua); the response is the query's result: one row of status, headers,
+-- raw_headers, body and raw (db/items.lua), that query.transform reshapes.
 -- :help dbdash-http.
 --
 --   curl -X POST /search -H 'X-Token: t' -b .cookies.txt -c .cookies.txt --json '{...}' -L
@@ -149,23 +149,37 @@ local function cookie_jar_path(name, info, opts)
   return vim.fs.joinpath(info.base_dir, name)
 end
 
----Decode a response body: JSON (by Content-Type, or when it looks like JSON and no type is
----given) becomes Lua data, null becoming NULL; anything else stays a string.
+---The response body by its Content-Type (db/items.lua): decoded JSON or form fields, text,
+---or bytes; and its logical type.
+---@return any body, string type the logical type: json, string or bytes
 function M.decode_body(res)
-  local ctype = (res.headers["content-type"] or ""):lower()
-  local json = ctype:find("json", 1, true) ~= nil
-    or (ctype == "" and res.body:match("^%s*[%[{]") ~= nil)
-  if not json then
-    return res.body
+  local kind = http.body_kind(res.headers["content-type"])
+  if kind == "json" then
+    local ok, v = pcall(vim.json.decode, res.body)
+    if not ok then
+      dberr.raise(
+        "query",
+        ("the response is not valid JSON (%s)"):format(tostring(v):gsub("^.-:%d+: ", ""))
+      )
+    end
+    return require("dbdash.util.json").decode(res.body), "json"
+  elseif kind == "form" then
+    -- form fields: name = value, a list for a repeated name
+    local map = require("dbdash.util.map")
+    local out = map.new()
+    for _, kv in ipairs(require("dbdash.net.openapi").query_pairs(res.body)) do
+      local cur = out[kv[1]]
+      if cur == nil then
+        map.set(out, kv[1], kv[2])
+      elseif type(cur) == "table" then
+        cur[#cur + 1] = kv[2]
+      else
+        out[kv[1]] = { cur, kv[2] }
+      end
+    end
+    return out, "json"
   end
-  local ok, v = pcall(vim.json.decode, res.body, { luanil = { object = true } })
-  if not ok then
-    dberr.raise(
-      "query",
-      ("the response is not valid JSON (%s)"):format(tostring(v):gsub("^.-:%d+: ", ""))
-    )
-  end
-  return v
+  return res.body, kind
 end
 
 ---The request's headers by name; a body without a Content-Type is a form (as curl -d).
@@ -285,14 +299,7 @@ function Conn:execute(text, opts)
     error(e, 0)
   end
   check_status(res)
-  local response = {
-    status = res.status,
-    reason = res.reason,
-    headers = res.headers,
-    body = res.body,
-    url = res.url,
-  }
-  return require("dbdash.db.lua_result").raw(M.decode_body(res), { response = response })
+  return require("dbdash.db.items").response(res, M.decode_body(res))
 end
 
 function Conn:close() end

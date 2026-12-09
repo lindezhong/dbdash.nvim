@@ -1,5 +1,5 @@
 -- Time axes of charts (timeline, gantt, candlestick): time columns read with util/time.lua
--- (show.time_format, show.time_zone), the axis' range and ticks in the machine's zone, and
+-- (show.time_zone), the axis' range and ticks in the machine's zone, and
 -- mark_lines at times (`now` the current time).
 local C = require("dbdash.render.charts.lib.common")
 local time = require("dbdash.util.time")
@@ -13,7 +13,7 @@ function M.parse(v, show)
   if v == nil or v == vim.NIL then
     return nil
   end
-  return (time.parse(v, nn(show.time_format), nn(show.time_zone)))
+  return (time.parse(v, nn(show.time_zone)))
 end
 
 ---A time of the config (axes.x_axis.min_value, a mark's value): a time, or `now`.

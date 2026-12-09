@@ -96,9 +96,10 @@
 ---@field failures integer? failures in a row so far (a restarted run goes on counting)
 
 ---@class dbdash.db.StreamCtx what a push source's producer gets
----@field writer fun(delimiter: string?, vars: table?): fun(text: string) a stream: the text
----   written is cut at `delimiter` (default "\n"), each piece is one item
----@field emit fun(value: any, vars: table?, tag: any?) one result
+---@field writer fun(delimiter: string?, stream: string): fun(text: string) a stream: the text
+---   written is cut at `delimiter` (default "\n"), each piece one item (db/items.lua text)
+---@field emit fun(value: any, tag: any?) one result: a result set, or a script's value
+---   (checked as one: db/lua_result.lua)
 ---@field fail fun(err: any, tag: any?) a query's error (the run goes on)
 ---@field wait_tick fun(not_before: integer?, failures: integer?): boolean the next tick of a
 ---  database's run (false: it stops); backing off, not before `not_before` (loop time, ms)

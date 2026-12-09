@@ -320,7 +320,7 @@ panels:
       title: "a time x axis: axes.x_axis.scale: time, mark_lines at now, zoom"
       description: |
         `axes.x_axis.scale: time` reads the x column as times (SQLite's are strings; a date
-        or datetime column is a time axis without it; `time_format`, `time_zone`): the
+        or datetime column is a time axis without it; `time_zone`): the
         points are at their times, the ticks on round times of the machine's zone. The
         query's times are UTC (SQLite's own; `time_zone` defaults to UTC): its 'localtime'
         is NULL with Windows' winsqlite3.dll.

@@ -1581,7 +1581,7 @@ local function latency(typ)
   }, rows)
 end
 
-T["line, area, scatter: a time x axis (scale: time, a datetime column, time_format)"] = function()
+T["line, area, scatter: a time x axis (scale: time, a datetime column)"] = function()
   in_zone(0, function()
     local show = {
       type = "line",
@@ -1600,9 +1600,10 @@ T["line, area, scatter: a time x axis (scale: time, a datetime column, time_form
       type = "area",
       x_column = "ts",
       y_columns = { "p50", "errors" },
-      time_format = "%Y-%m-%d %H:%M",
       time_zone = "+02:00",
-      axes = { x_axis = { min_value = "2026-11-29 06:00", max_value = "2026-11-29 20:00" } },
+      axes = {
+        x_axis = { scale = "time", min_value = "2026-11-29 06:00", max_value = "2026-11-29 20:00" },
+      },
     }, latency(), "time_axis")
     golden({
       type = "scatter",
@@ -1826,7 +1827,7 @@ T["timeline: values in blocks, row height, merge"] = function()
   eq(#TL.rows(services(), vim.tbl_extend("force", TIMELINE, { merge = false }))[1].spans, 4)
 end
 
-T["timeline: spans, thresholds as states, time_format and time_zone, now"] = function()
+T["timeline: spans, thresholds as states, time_zone, now"] = function()
   local TL = require("dbdash.render.charts.timeline.common")
   local things, states, lo, hi = TL.rows(services(), TIMELINE)
   eq(states, { "up", "down", "degraded" })
@@ -1848,17 +1849,16 @@ T["timeline: spans, thresholds as states, time_format and time_zone, now"] = fun
     thresholds = { { value = 90, class = "danger" } },
   })
   eq(st, { "5", "danger" })
-  -- a format and a zone for the time column
+  -- the zone of times without one
   rs = require("dbdash.db.resultset").new({
-    { name = "t", type = "string" },
+    { name = "t", type = "datetime" },
     { name = "k", type = "string" },
     { name = "v", type = "string" },
-  }, { { "29/11/2026 08:00", "a", "on" }, { "29/11/2026 09:00", "a", "off" } })
+  }, { { "2026-11-29 08:00:00", "a", "on" }, { "2026-11-29 09:00:00", "a", "off" } })
   local _, _, lo2 = TL.rows(rs, {
     x_column = "t",
     series_column = "k",
     value_column = "v",
-    time_format = "%d/%m/%Y %H:%M",
     time_zone = "+08:00",
   })
   eq(lo2, require("dbdash.util.time").parse("2026-11-29T00:00:00Z"))

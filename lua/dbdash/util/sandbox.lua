@@ -14,6 +14,22 @@ M.helpers = {
   end,
   checkpoint = async.checkpoint,
   sleep = async.sleep,
+  ---A result (:help dbdash-result) from a list of records: each column's value is the
+  ---record's field of its name (a missing one is NULL). The columns say the types.
+  ---@param records table[]
+  ---@param columns { name: string, type: string, db_type: string? }[]
+  from_records = function(records, columns)
+    local rows = {}
+    for r, rec in ipairs(records or {}) do
+      local row = {}
+      for i, c in ipairs(columns) do
+        local v = type(rec) == "table" and rec[c.name] or nil
+        row[i] = v == nil and vim.NIL or v
+      end
+      rows[r] = row
+    end
+    return { columns = columns, rows = rows }
+  end,
   ---@param cmd string|string[] a string runs through the shell (sh -c / cmd /c)
   ---@param opts table? vim.system options (cwd, env, stdin, timeout, ...)
   system = function(cmd, opts)

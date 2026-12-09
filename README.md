@@ -343,7 +343,7 @@ query:
   transform: |
     local out = {}
     for _, r in ipairs(rs.rows) do out[#out + 1] = { r[1], r[2] / 100 } end
-    return { columns = { "day", "amount_usd" }, rows = out }
+    return { columns = { rs.columns[1], { name = "usd", type = "number" } }, rows = out }
 ```
 
 Scripts get `args`, `rs` (for transforms) and helpers such as `dbdash.system()` and
@@ -361,9 +361,13 @@ and the `.lua` files it imports, asked again when any of them changes;
 `setup({ lua = { confirm = false } })` or `lua.trusted_dirs` skip that, and `:DbDashTrust`
 decides without the question. See `:help dbdash-lua`.
 
-Every query goes the same way: query, then `query.transform` if there is one, then a check
-that the result is rows. SQL results pass as they are; a `lua://` value or an HTTP response
-usually needs the transform (`:help dbdash-transform`).
+Every source gives one structure, a result: columns, each a name and a logical type
+(integer, decimal, date, datetime, json, ...), and rows, NULL as `dbdash.null`. A
+`lua://` script and a transform return one, checked value by value; sources whose data is
+not a table give fixed columns (an HTTP response's status, headers, body and raw text; a
+script's line and stream) that a transform makes rows of. Every query goes the same way:
+query, then `query.transform` if there is one, then the check (`:help dbdash-result`,
+`:help dbdash-transform`).
 
 ### HTTP
 
@@ -382,9 +386,9 @@ query:
       -b .cookies.txt -c .cookies.txt \
       --json '{"limit": 20}' -L
   transform: |
-    local out = {}
-    for _, it in ipairs(rs.data.items) do out[#out + 1] = { name = it.name, n = it.count } end
-    return out
+    return dbdash.from_records(rs:get(1, "body").data.items, {
+      { name = "name", type = "string" }, { name = "count", type = "integer" },
+    })
 ```
 
 The options are curl's (`-X`, `-H`, `-d`, `--data-urlencode`, `--json`, `-G`, `-b`, `-c`,
@@ -393,18 +397,18 @@ The options are curl's (`-X`, `-H`, `-d`, `--data-urlencode`, `--json`, `-G`, `-
 runs once its URL is cut down to the path. The path is appended to the URL's path as
 written: `/v1` + `/search` requests `/v1/search` (a failed request names the full URL).
 Cookies work as curl's: `-b` sends them, `-c` writes the cookie file (next to the config;
-the config is trusted first) that a later refresh reads with `-b`. The transform gets the
-decoded JSON as `rs` and `response` (status, reason, headers, body, url). A JSON list of
-objects or `{"columns": [...], "rows": [...]}` shows without a transform; every result
-must end up in one of these row shapes (`:help dbdash-result`). `https` verifies
-certificates by default. See `:help dbdash-http`.
+the config is trusted first) that a later refresh reads with `-b`. The response is one
+row: `status`, `headers`, `raw_headers`, `body` (decoded by its Content-Type) and `raw`
+(the body's text); the transform makes rows of the body. `https` verifies certificates by
+default. See `:help dbdash-http`.
 
 ### Push sources
 
 `luastream://`, `exec://` and `webhook://` receive data instead of querying it on an
 interval: Lua code that prints, a script's output, or HTTP requests to a local endpoint.
-Their output is cut into items (by default one per line); each item goes through
-`query.transform` (or must be JSON rows), one at a time, and the panel shows new data at
+Their output is cut into items (by default one per line), each a result (a line's `raw`
+and `stream`, a request's row, or what Lua emits); each goes through `query.transform`,
+one at a time, and the panel shows new data at
 most once per `show.interval`, so a fast source does not redraw for every item. A bad item
 fails on its own; the source goes on.
 
@@ -416,8 +420,8 @@ query:
   sql: tail -n 0 -F app.log
   transform: |
     store.lines = store.lines or {}
-    table.insert(store.lines, 1, { stream = stream, line = rs })
-    return store.lines
+    table.insert(store.lines, 1, rs.rows[1]) -- { raw, stream }
+    return { columns = rs.columns, rows = store.lines }
 ```
 
 `luastream://` and `exec://` end when the code or script ends; `webhook://` listens until

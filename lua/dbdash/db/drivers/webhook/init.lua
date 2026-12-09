@@ -139,7 +139,9 @@ function M.produce(info, text, ctx)
     return server.problem(status, detail, headers)
   end
   local handle_opts = {
-    emit = ctx.emit,
+    emit = function(it)
+      ctx.emit(require("dbdash.db.items").request(it.request, it.params, it.body, it.type, it.raw))
+    end,
     split = function(delimiter, on_piece)
       return require("dbdash.db").splitter(delimiter, max_body, on_piece, ctx.stats)
     end,

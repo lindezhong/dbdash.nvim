@@ -100,29 +100,31 @@ T["it: https with verify-full (the default), pin, redirects and cookies"] = func
   h.require_it()
   local ca = "&ca=tests/fixtures/pki/root.pem"
   local base = "https://localhost:18443"
-  -- columns by name: n, name
-  eq(h.ok(base .. "/items?tls=verify-full" .. ca, "curl").rows, { { 1, "a" }, { 2, "b" } })
+  -- the response's body (decoded JSON) and status
+  local function body(url, cmd, opts)
+    local rs = h.ok(url, cmd, opts)
+    return rs.rows[1][4], rs.rows[1][1] -- (status, headers, raw_headers, body, raw)
+  end
+  local items = { { name = "a", n = 1 }, { name = "b", n = 2 } }
+  eq({ body(base .. "/items?tls=verify-full" .. ca, "curl") }, { items, 200 })
   -- verify-full by default
-  eq(h.ok("https://127.0.0.1:18443/items?x=1" .. ca, "curl").rows[1][2], "a")
+  eq(body("https://127.0.0.1:18443/items?x=1" .. ca, "curl")[1].name, "a")
   -- not trusted by the system store: verify-full fails without ca=; curl -k does not verify
   local r = h.query(base .. "/items", "curl")
   eq(r.err.phase, "tls")
-  eq(h.ok(base .. "/items", "curl -k").rows[1][1], 1)
-  eq(
-    h.ok(base .. "/items?tls=pin&fingerprint=" .. fingerprint("pki/leaf.pem"), "curl").rows[1][1],
-    1
-  )
-  eq(h.ok(base .. "/old?tls=require", "curl -L").rows[1][1], 1) -- 301 followed with -L
+  eq(body(base .. "/items", "curl -k")[1].n, 1)
+  eq(body(base .. "/items?tls=pin&fingerprint=" .. fingerprint("pki/leaf.pem"), "curl")[1].n, 1)
+  eq(body(base .. "/old?tls=require", "curl -L")[1].n, 1) -- 301 followed with -L
   -- the session cookie from /login, kept in a cookie file (-c) and sent back by -b
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   local opts = { base_dir = dir, allow_writes = true }
   h.ok(base .. "/login?tls=require", "curl -b jar.txt -c jar.txt", opts)
-  local who = h.ok(base .. "/whoami?tls=require", "curl -b jar.txt -c jar.txt -b lang=zh", opts)
-  eq(who.rows[1][1], "session=s3cret; lang=zh")
-  -- plain http on the same routes; a raw (wrapped) result for the transform
-  local raw = h.ok("http://127.0.0.1:18080/wrapped", "curl", { raw = true }) ---@type any
-  eq({ raw.value.total, raw.value.data.items[1].name, raw.vars.response.status }, { 1, "a", 200 })
+  local who = body(base .. "/whoami?tls=require", "curl -b jar.txt -c jar.txt -b lang=zh", opts)
+  eq(who[1].cookie, "session=s3cret; lang=zh")
+  -- plain http on the same routes
+  local wrapped = body("http://127.0.0.1:18080/wrapped", "curl")
+  eq({ wrapped.total, wrapped.data.items[1].name }, { 1, "a" })
 end
 
 return T

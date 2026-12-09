@@ -11,46 +11,134 @@ local function cols(rs)
   end, rs.columns)
 end
 
-T["columns and rows by position; nil is NULL"] = function()
-  local rs = h.ok("lua://", 'return { columns = { "a", "b" }, rows = { { 1, "x" }, { 2, nil } } }')
-  eq(cols(rs), { "a:integer", "b:string" })
-  eq(rs.rows, { { 1, "x" }, { 2, NULL } })
+T["a script returns a result set: its columns' types are kept, NULL is dbdash.null"] = function()
+  local rs = h.ok(
+    "lua://",
+    [[return {
+      columns = { { name = "a", type = "integer" }, { name = "d", type = "date" },
+                  { name = "m", type = "decimal", db_type = "money" },
+                  { name = "t", type = "json" } },
+      rows = { { 1, "2026-12-09", "12.50", { x = 1 } }, { 2, dbdash.null, dbdash.null, {} } },
+    }]]
+  )
+  eq(cols(rs), { "a:integer", "d:date", "m:decimal", "t:json" })
+  eq(rs.columns[3].db_type, "money")
+  eq(rs.rows, { { 1, "2026-12-09", "12.50", { x = 1 } }, { 2, NULL, NULL, {} } })
+  eq(h.ok("lua://", "return { columns = {}, rows = {} }").row_count, 0)
 end
 
-T["rows by name, records with sorted or given columns"] = function()
-  eq(
-    h.ok("lua://", 'return { columns = { "b", "a" }, rows = { { a = 1, b = 2 } } }').rows,
-    { { 2, 1 } }
+T["what is not a result set is an error, with the row and column"] = function()
+  local function err(code)
+    return h.query("lua://", code).err.message
+  end
+  local function has(code, text)
+    local m = err(code)
+    eq({ text, m:find(text, 1, true) ~= nil }, { text, true })
+  end
+  has("return { { a = 1 } }", "the result is not { columns, rows } (got a list)")
+  has("return 1", "the result is not { columns, rows } (got number)")
+  has('return { columns = { "a" }, rows = {} }', "column 1 is not { name = <string>")
+  has(
+    'return { columns = { { name = "a", type = "text" } }, rows = {} }',
+    'column 1 (a): type "text" is not a logical type'
   )
-  local rs =
-    h.ok("lua://", 'return { { name = "n1", v = 1.5, ok = true }, { name = "n2", v = 2 } }')
-  eq(cols(rs), { "name:string", "ok:boolean", "v:number" })
-  eq(rs.rows, { { "n1", true, 1.5 }, { "n2", NULL, 2 } })
-  eq(h.ok("lua://", 'return { { a = 1, b = 2 }, columns = { "b", "a" } }').rows, { { 2, 1 } })
-  eq(h.ok("lua://", "return { { 1, 2 } }").columns[2].name, "c2")
-  eq(h.ok("lua://", "return {}").row_count, 0)
-  eq(cols(h.ok("lua://", "return { { t = { x = 1 } } }")), { "t:json" })
+  local c = '{ { name = "a", type = "integer" }, { name = "b", type = "date" } }'
+  has(
+    ("return { columns = %s, rows = { { 1 } } }"):format(c),
+    "row 1, column 2 (b): no value (NULL is dbdash.null)"
+  )
+  has(
+    ("return { columns = %s, rows = { { 1, '2026-12-09', 3 } } }"):format(c),
+    "row 1 has more values than the 2 columns"
+  )
+  has(
+    ("return { columns = %s, rows = { { 1, '09/12/2026' } } }"):format(c),
+    'row 1, column 2 (b): "09/12/2026" is not a date value: "YYYY-MM-DD"'
+  )
+  has(
+    ("return { columns = %s, rows = { { 1.5, dbdash.null } } }"):format(c),
+    "row 1, column 1 (a): 1.5 is not a integer value"
+  )
+  eq(err("return {}"):find("(:help dbdash-result)", 1, true) ~= nil, true)
+end
+
+T["the canonical values of each type"] = function()
+  local ok = {
+    integer = { 1, -3, "9007199254740993" },
+    number = { 1.5, math.huge },
+    decimal = { "12.50", "-1", "1e3", "NaN" },
+    boolean = { true, false },
+    string = { "", "x" },
+    bytes = { "\0\1" },
+    date = { "2026-12-09", "-0044-03-15" },
+    time = { "10:00:00", "10:00:00.123456", "-838:59:59", "10:00:00+08" },
+    datetime = {
+      "2026-12-09 10:00:00",
+      "2026-12-09T10:00:00.5Z",
+      "2026-12-09 10:00:00+08:00",
+      "2026-12-09 10:00:00-0530",
+    },
+    uuid = { "0190a0e4-1b2c-7d3e-8f40-123456789abc" },
+    json = { { a = 1 }, "x", 1 },
+    array = { { 1, 2 }, {} },
+    unknown = { {}, "x" },
+  }
+  local bad = {
+    integer = { 1.5, "1.5", true },
+    number = { "1" },
+    decimal = { 1.5, "x" },
+    boolean = { 1 },
+    string = { 1 },
+    date = { "2026-12-9", "2026-12-09 10:00:00" },
+    time = { "10:00" },
+    datetime = { "2026-12-09", "2026-12-09 10:00:00 UTC" },
+    uuid = { "x" },
+    array = { { a = 1 } },
+  }
+  local resultset = require("dbdash.db.resultset")
+  for t, vs in pairs(ok) do
+    for _, v in ipairs(vs) do
+      eq({ t, v, resultset.valid(t, v) }, { t, v, true })
+    end
+    eq(resultset.valid(t, NULL), true)
+  end
+  for t, vs in pairs(bad) do
+    for _, v in ipairs(vs) do
+      eq({ t, v, resultset.valid(t, v) }, { t, v, false })
+    end
+  end
 end
 
 T["max_rows truncates"] = function()
-  local rs =
-    h.ok("lua://", "local r = {} for i = 1, 50 do r[i] = { i } end return r", { max_rows = 10 })
+  local rs = h.ok(
+    "lua://",
+    [[local r = {} for i = 1, 50 do r[i] = { i } end
+      return { columns = { { name = "i", type = "integer" } }, rows = r }]],
+    { max_rows = 10 }
+  )
   eq({ rs.row_count, rs.truncated }, { 10, true })
 end
 
 T["args, dbdash.system and dbdash.query"] = function()
-  eq(h.ok("lua://", "return { { n = args.n * 2 } }", { args = { n = 21 } }).rows, { { 42 } })
+  eq(
+    h.ok(
+      "lua://",
+      "return { columns = { { name = 'n', type = 'unknown' } }, rows = { { args.n * 2 } } }",
+      { args = { n = 21 } }
+    ).rows,
+    { { 42 } }
+  )
   local cmd = jit.os == "Windows" and "echo hi" or "printf hi"
   local rs = h.ok(
     "lua://",
-    ("local r = dbdash.system(%q) return { { out = vim.trim(r.stdout), code = r.code } }"):format(
+    ("local r = dbdash.system(%q) return { columns = { { name = 'out', type = 'unknown' }, { name = 'code', type = 'unknown' } }, rows = { { vim.trim(r.stdout), r.code } } }"):format(
       cmd
     )
   )
-  eq(rs.rows, { { 0, "hi" } })
+  eq(rs.rows, { { "hi", 0 } })
   rs = h.ok(
     "lua://",
-    'local rs = dbdash.query("sqlite:///:memory:", "SELECT 40 + 2 AS x") return { { x = rs.rows[1][1] } }'
+    'local rs = dbdash.query("sqlite:///:memory:", "SELECT 40 + 2 AS x") return { columns = { { name = "x", type = "unknown" } }, rows = { { rs.rows[1][1] } } }'
   )
   eq(rs.rows, { { 42 } })
 end
@@ -64,7 +152,12 @@ T["dbdash.system waits without blocking the editor"] = function()
     maxgap = math.max(maxgap, (n - last) / 1e6)
     last = n
   end)
-  h.ok("lua://", ("dbdash.system(%q) return { { done = true } }"):format(cmd))
+  h.ok(
+    "lua://",
+    ("dbdash.system(%q) return { columns = { { name = 'done', type = 'boolean' } }, rows = { { true } } }"):format(
+      cmd
+    )
+  )
   t:stop()
   t:close()
   eq(maxgap < 100, true)
@@ -79,10 +172,7 @@ T["errors carry the config file and line"] = function()
   r = h.query("lua://", "return {", { source = "board.yaml", line = 10 })
   eq(r.err.message:find("^syntax error: board.yaml:10:") ~= nil, true)
   r = h.query("lua://", "return 42")
-  eq(
-    r.err.message,
-    "the result is not rows (got number); add query.transform to reshape it (:help dbdash-transform)"
-  )
+  eq(r.err.message, "the result is not { columns, rows } (got number) (:help dbdash-result)")
   r = h.query("lua://", 'error({ message = "custom" })')
   eq(r.err.message, "custom")
   r = h.query("lua://", 'dbdash.query("sqlite:///:memory:", "SELEC")')

@@ -74,14 +74,14 @@ panels:
       sql: |
         {"operation": "command", "command": {"serverStatus": 1}}
       transform: |
-        -- rs.columns are the names, rs.rows[1] the one reply document.
-        local s = rs.rows[1]
-        local get = function(name)
-          for i, c in ipairs(rs.columns) do if c == name then return s[i] end end
-        end
-        local conn = get("connections")
-        return { { version = get("version"), uptime_s = get("uptime"),
-                   connections = type(conn) == "table" and conn.current or conn } }
+        -- rs.rows[1] is the one reply document; rs:get(1, name) its field
+        local conn = rs:get(1, "connections")
+        return {
+          columns = { rs.columns[rs:index("version")], rs.columns[rs:index("uptime")],
+                      { name = "connections", type = "integer" } },
+          rows = { { rs:get(1, "version"), rs:get(1, "uptime"),
+                     type(conn) == "table" and conn.current or conn } },
+        }
     show:
       type: table
       title: "command: serverStatus"

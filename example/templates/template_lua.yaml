@@ -42,11 +42,18 @@ query:
     local source, out, total = "{{ h.label('visits') }}", {}, 0
     for _, r in ipairs(rs.rows) do
       total = total + r[2]
-      out[#out + 1] = { day = r[1]:sub(6), visits = r[2], total = total,
-                        note = r[3] == 1 and "weekend" or "", source = source }
+      out[#out + 1] = { r[1]:sub(6), r[2], total, r[3] == 1 and "weekend" or "", source }
     end
-    out.columns = { "day", "visits", "total", "note", "source" }
-    return out
+    return {
+      columns = {
+        { name = "day", type = "string" },
+        rs.columns[2], -- visits: its type as the query gave it
+        { name = "total", type = "integer" },
+        { name = "note", type = "string" },
+        { name = "source", type = "string" },
+      },
+      rows = out,
+    }
 
 show:
   args_show: true

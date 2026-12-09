@@ -103,7 +103,10 @@ T["db_*: from the URL as written, without the password or expanded ${NAME}"] = f
     { "postgres", "db.internal", 5432, "shop", "app" }
   )
   eq(v.db_url, "postgres://app:***@db.internal/shop?tls=require")
-  local l = run("lua", { "database: { url: 'lua://' }", "query: { sql: 'return { { x = 1 } }' }" })
+  local l = run("lua", {
+    "database: { url: 'lua://' }",
+    'query: { sql: \'return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }\' }',
+  })
   eq({ l.meta.db_type, l.meta.db_host, l.meta.db_port }, { "lua", nil, nil })
 end
 
@@ -114,7 +117,7 @@ T["db_*: each panel's own database, else the top-level default"] = function()
     "  - database: { url: 'sqlite:///:memory:' }",
     "    query: { sql: 'SELECT {{ meta.db_type | sql_quote }} AS t' }",
     "  - database: { url: 'lua://' }",
-    "    query: { sql: 'return { { t = meta.db_type, url = meta.db_url } }' }",
+    '    query: { sql: \'return { columns = { { name = "t", type = "unknown" }, { name = "url", type = "unknown" } }, rows = { { meta.db_type, meta.db_url } } }\' }',
   })
   local p1, p2 = d.panels[1], d.panels[2]
   eq(
@@ -129,7 +132,7 @@ T["db_*: each panel's own database, else the top-level default"] = function()
     "panels:",
     "  - query: { sql: SELECT 1 }",
     "  - database: { url: 'lua://' }",
-    "    query: { sql: 'return { { x = 1 } }' }",
+    '    query: { sql: \'return { columns = { { name = "x", type = "integer" } }, rows = { { 1 } } }\' }',
   })
   eq({ d2.panels[1].meta.db_type, d2.panels[2].meta.db_type }, { "sqlite", "lua" })
 end
@@ -146,11 +149,16 @@ T["args and meta in query.sql, query.transform, lua:// and imported templates"] 
     "    {% import 'm.sql' as m %}",
     "    SELECT {{ args.n }} AS n, {{ meta.panel_index }} AS idx, {{ m.where_dir() }}",
     "  transform: |",
-    "    return { { n = rs.rows[1][1], idx = rs.rows[1][2], cfg = rs.rows[1][3], n2 = rs.rows[1][4],",
-    "               lua_n = args.n, lua_cfg = meta.config_name, tpl_n = {{ args.n }} } }",
+    "    local cols = vim.list_extend({}, rs.columns)",
+    "    for _, n in ipairs({ 'lua_n', 'lua_cfg', 'tpl_n' }) do",
+    "      cols[#cols + 1] = { name = n, type = 'unknown' }",
+    "    end",
+    "    local r = rs.rows[1]",
+    "    return { columns = cols,",
+    "             rows = { { r[1], r[2], r[3], r[4], args.n, meta.config_name, {{ args.n }} } } }",
   })
   eq(p.state.error, nil)
-  eq(p.state.result.columns[1].name, "cfg")
+  eq(p.state.result.columns[1].name, "n")
   local row = {}
   for i, c in ipairs(p.state.result.columns) do
     row[c.name] = p.state.result.rows[1][i]
@@ -161,8 +169,12 @@ T["args and meta in query.sql, query.transform, lua:// and imported templates"] 
     "query:",
     "  args: [{ name: os, default: x }, { name: table, default: y }]",
     "  sql: |",
-    "    return { { a = args.os, b = args.table, os = meta.os, today = os.date('%Y-%m-%d'),",
-    "               n = table.concat({ 'p', 'q' }) } }",
+    "    local c = {}",
+    "    for _, n in ipairs({ 'a', 'b', 'n', 'os', 'today' }) do",
+    "      c[#c + 1] = { name = n, type = 'string' }",
+    "    end",
+    "    return { columns = c, rows = { { args.os, args.table, table.concat({ 'p', 'q' }),",
+    "                                     meta.os, os.date('%Y-%m-%d') } } }",
   })
   eq(l.state.error, nil)
   -- arguments named os / table do not hide Lua's libraries
@@ -178,8 +190,9 @@ T["{% lua %} blocks in query.sql and query.transform see the same args and meta"
     "    SELECT {% lua %}return args.n * 2{% endlua %} AS n,",
     "           '{% lua %}return meta.config_name{% endlua %}' AS cfg",
     "  transform: |",
-    "    return { { n = rs.rows[1][1], cfg = rs.rows[1][2],",
-    "               t = '{% lua %}return meta.config_name .. args.n{% endlua %}' } }",
+    "    return { columns = { rs.columns[2], rs.columns[1], { name = 't', type = 'string' } },",
+    "             rows = { { rs.rows[1][2], rs.rows[1][1],",
+    "                        '{% lua %}return meta.config_name .. args.n{% endlua %}' } } }",
   })
   eq(p.state.error, nil)
   eq(p.state.result.rows, { { "blocks", 12, "blocks6" } })
@@ -234,7 +247,10 @@ T["bare argument names, assigning args/meta and writing meta are errors"] = func
   eq(assert(err).message, "'args' is reserved (dashboard arguments) and cannot be assigned")
   _, err = template.render("{% for meta in [1] %}{% endfor %}", {})
   eq(assert(err).message, "'meta' is reserved (dashboard metadata) and cannot be assigned")
-  local l = run("ro", { "database: { url: 'lua://' }", "query: { sql: 'meta.os = 1; return {}' }" })
+  local l = run("ro", {
+    "database: { url: 'lua://' }",
+    "query: { sql: 'meta.os = 1; return { columns = {}, rows = {} }' }",
+  })
   eq(l.state.error.message:find("meta is read-only (meta.os)", 1, true) ~= nil, true)
 end
 

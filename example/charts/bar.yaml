@@ -240,8 +240,8 @@ panels:
       type: bar
       title: "times as labels: axes.x_axis.scale: time, format"
       description: |
-        On a time x axis (`axes.x_axis.scale: time`, a date or datetime column, or
-        `time_format`) each bar is labeled with its time in the machine's zone:
+        On a time x axis (`axes.x_axis.scale: time`, or a date or datetime column) each bar
+        is labeled with its time in the machine's zone:
         `axes.x_axis.format` (an os.date format, here `%a %d`), else by the smallest step
         between the times (days: `%Y-%m-%d`).
       x_column: day

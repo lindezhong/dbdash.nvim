@@ -7,15 +7,22 @@ local T = MiniTest.new_set()
 local RUN_LUA = vim.fs.normalize(vim.fn.fnamemodify("tests/fixtures/run_lua.lua", ":p"))
 local LUA = { vim.v.progpath, "--clean", "-l", RUN_LUA } -- exec:// interpreter running Lua
 
----Run a stream to its end (or `stop_after` ms); returns { items = { {value, vars} }, err }.
+---Run a stream to its end (or `stop_after` ms); returns { items = { {value, stream} }, err }:
+---a text item's raw and stream (db/items.lua), else the result set (and nil).
 local function run(url, query, opts, stop_after)
   local res = { items = {} }
   local h = db.run(
     url,
     query,
-    vim.tbl_extend("force", { raw = true, realm = require("dbdash.util.realm").new() }, opts or {}),
-    function(_, value, vars)
-      res.items[#res.items + 1] = { value, vars }
+    vim.tbl_extend("force", { realm = require("dbdash.util.realm").new() }, opts or {}),
+    function(err, rs)
+      if err then
+        res.errors = res.errors or {}
+        res.errors[#res.errors + 1] = err.message
+        return
+      end
+      local text = rs.columns[1].name == "raw" and rs.columns[2].name == "stream"
+      res.items[#res.items + 1] = text and { rs.rows[1][1], rs.rows[1][2] } or { rs }
     end,
     function(err)
       res.ended, res.err = true, err
@@ -82,7 +89,7 @@ T["exec: each stdout line is one item; the stream ends with the script"] = funct
     run("exec://", [[io.write("one\ntwo\n") io.stdout:flush() io.write('{"n": 3}')]], exec_opts())
   eq(res.err, nil)
   eq(values(res), { "one", "two", '{"n": 3}' })
-  eq(res.items[1][2].stream, "stdout")
+  eq(res.items[1][2], "stdout")
 end
 
 T["exec: capture stdout, stderr or both, each with its stream"] = function()
@@ -92,7 +99,7 @@ T["exec: capture stdout, stderr or both, each with its stream"] = function()
   local both = run("exec://", code, exec_opts({ capture = "both" }))
   local seen = {}
   for _, it in ipairs(both.items) do
-    seen[#seen + 1] = it[2].stream .. ":" .. it[1]
+    seen[#seen + 1] = it[2] .. ":" .. it[1]
   end
   table.sort(seen)
   eq(seen, { "stderr:e1", "stdout:o1", "stdout:o2" })
@@ -187,20 +194,31 @@ end
 
 -- luastream:// ---------------------------------------------------------------------------
 
-T["luastream: print and io.write are cut into items; emit passes one value as it is"] = function()
+T["luastream: print and io.write are cut into items; emit passes one result"] = function()
   local res = run(
     "luastream://",
     [[
     print("a", 1)
     io.write("b\nc")
     io.write("d\n")
-    dbdash.emit({ { n = 1 } })
-    return { { last = true } }
+    dbdash.emit({ columns = { { name = "n", type = "integer" } }, rows = { { 1 } } })
+    return { columns = { { name = "last", type = "boolean" } }, rows = { { true } } }
   ]],
     { base_dir = vim.fn.getcwd() }
   )
-  eq(res.err, nil)
-  eq(values(res), { "a\t1", "b", "cd", { { n = 1 } }, { { last = true } } })
+  eq({ res.err, res.errors }, { nil, nil })
+  local v = values(res)
+  eq(vim.list_slice(v, 1, 3), { "a\t1", "b", "cd" })
+  eq({ v[4].rows, v[4].columns[1].type, v[5].rows }, { { { 1 } }, "integer", { { true } } })
+  -- what is not a result is an error of that item; the stream goes on
+  res = run(
+    "luastream://",
+    [[dbdash.emit({ { n = 1 } }) print("after")]],
+    { base_dir = vim.fn.getcwd() }
+  )
+  eq(#res.errors, 1)
+  eq(res.errors[1]:find("the result is not { columns, rows }", 1, true) ~= nil, true)
+  eq(values(res), { "after" })
 end
 
 T["luastream: delimiter, errors, waiting and stopping"] = function()

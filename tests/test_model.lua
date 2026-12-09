@@ -81,11 +81,16 @@ database: { url: "lua://" }
 interval: 3s
 grid: { columns: 2 }
 panels:
-  - query: { sql: "return {}" }
+  - query: { sql: "return { columns = {}, rows = {} }" }
     show: { type: table, interval: 1s }
-  - query: { sql: "return {}" }
+  - query: { sql: "return { columns = {}, rows = {} }" }
     show: { type: table, interval: 5s }
 ]]
+
+---A result of one column x with one row.
+local function x_rs(v)
+  return require("dbdash.db.resultset").new({ { name = "x", type = "integer" } }, { { v } })
+end
 
 T["clock: own deadlines; the top-level one ticks every panel and aligns them"] = function()
   local d, ticks, t = on_fake_clock(GRID)
@@ -131,9 +136,9 @@ T["clock: hidden only refresh_hidden panels tick; shown, what came due ticks at 
 database: { url: "lua://" }
 grid: { columns: 2 }
 panels:
-  - query: { sql: "return {}" }
+  - query: { sql: "return { columns = {}, rows = {} }" }
     show: { type: table, interval: 1s }
-  - query: { sql: "return {}" }
+  - query: { sql: "return { columns = {}, rows = {} }" }
     show: { type: table, interval: 1s, refresh_hidden: true }
 ]])
   d:pause()
@@ -153,11 +158,11 @@ T["commit: one result per period at once, the next at the tick; a tick commits o
   local d = on_fake_clock(GRID)
   local p = d.panels[1]
   d:commit()
-  local rs = require("dbdash.db.lua_result").normalize({ { x = 1 } }, {})
+  local rs = x_rs(1)
   p:set({ result = rs }) -- as a settled run sets it
   eq({ p.committed, p.pending }, { true, false })
   local version = d.doc.version
-  p:set({ result = require("dbdash.db.lua_result").normalize({ { x = 2 } }, {}) })
+  p:set({ result = x_rs(2) })
   eq({ p.pending, d.doc.version }, { true, version }) -- waits for the next tick
   p:emit("panel:tick")
   eq(p.pending, false)
@@ -170,7 +175,7 @@ end
 T["subscribers: history records results, errors, skipped ticks and cancels"] = function()
   local d = on_fake_clock(GRID)
   local p = d.panels[1]
-  local rs = require("dbdash.db.lua_result").normalize({ { x = 1 } }, {})
+  local rs = x_rs(1)
   -- runs that settled (their state: the run, its result or its error)
   p:set({ run = { ok = true, data_ms = 3 }, result = rs })
   p:set({
@@ -239,7 +244,7 @@ show: { type: table, interval: 1h }
   local old = p.gen
   p:restart()
   local received = p.feed.received
-  p:on_result(old, nil, require("dbdash.db.lua_result").normalize({ { x = 9 } }, {}))
+  p:on_result(old, nil, x_rs(9))
   eq(p.feed.received, received)
 end
 
