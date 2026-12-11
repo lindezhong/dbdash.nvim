@@ -3463,37 +3463,46 @@ update, which a link of another panel picks (`{ set = { id = "{{ row.id
 }}" } }` on a table's row, the form's query `WHERE id = {{ args.id }}`).
 What it writes is the panel's `write` (|dbdash-write|): `write.table` (an
 insert, an update, a delete), its rows found by its key columns (`key:
-true`, |dbdash-columns|); `write.handler` writes them instead. >yaml
-  columns: { id: { key: true } }
+true`, |dbdash-columns|); `write.handler` writes them instead.
+
+A field is a column: its definition is the panel's `columns`
+(|dbdash-columns|), the same a table's edits read (|dbdash-table-edit|);
+`show.fields` only lays the fields out. >yaml
+  columns:
+    id: { key: true, hidden: true }
+    task: { label: Task, required: true, maxlength: 80 }
+    qty: { type: number, min: 1, step: 1, default: 1 }
   write: { table: items }
   show:
     type: form
-    fields:
-      - { name: id, type: hidden }
-      - { name: task, label: Task, required: true, maxlength: 80 }
-      - { name: qty, type: number, min: 1, step: 1, default: 1 }
-      - { type: button, label: Save, op: update }
+    fields: [id, task, qty, { type: button, label: Save, op: update }]
 <
 Fields:
-  fields          a list; each item has a `type` (default text):
-                  text, textarea, password, number, range, date, time,
-                  datetime-local, email, url, select, checkbox, radio,
-                  hidden: a field (below); output: a value computed from
-                  the others (`value`, a template over `fields`: `{{
-                  fields.qty * fields.price }}`); fieldset: `legend` and
-                  `fields`, a group; button (below)
+  fields          the layout, a list of: a column's name (its field);
+                  `{ type: output, name, label, value }`, a value
+                  computed from the others (`value`, a template over
+                  `fields`: `{{ fields.qty * fields.price }}`);
+                  `{ type: fieldset, legend, fields }`, a group;
+                  `{ type: button, ... }` (below). Without it: a field
+                  per column (the panel's columns, then the result's), then
+                  Save (an update: with a row read and a key) or Add (an
+                  insert); no button without `write`
   empty           what an empty field writes: null (default) or ""
   after           `{ refresh: [<panel id>, ...], keep, message }`: after
                   a write those panels query again, the form shows its
                   query's row (or its defaults) again unless `keep: true`,
                   `message` its status line (default: "Save: 1 row")
 
-A field: `name` (its column; `user[name]` builds a document, `items[0][qty]`
-a list in one, `tags[]` a list of every field of the name), `label`,
-`default`, `placeholder`, `readonly`, `disabled` (not written), `tabindex`
-(its place in `<Tab>`'s order: positive ones first, as HTML's), `hidden`
-(a template over `fields`: true hides it), and the checks HTML's
-constraint validation makes: `required`, `min`, `max` and `step` (numbers;
+A field is its column's definition: its name (`user[name]` builds a
+document, `items[0][qty]` a list in one, `tags[]` a list of every field of
+the name), `type` (text, textarea, password, number, range, date, time,
+datetime-local, email, url, select, checkbox, radio; else its logical
+type's), `label`, `default` (a template: evaluated when the form starts,
+again after a reset), `placeholder`, `readonly`, `disabled` (not written),
+`tabindex` (its place in `<Tab>`'s order: positive ones first, as HTML's),
+`hidden` (not shown, its value kept and written; a template over `args`
+or `fields`: true hides it), and the checks HTML's constraint validation
+makes: `required`, `min`, `max` and `step` (numbers;
 `min` and `max` for dates and times too), `minlength`, `maxlength`,
 `pattern` (an ECMAScript regex of the whole value; `title` its message),
 email and url their formats. A select or radio has `options`: values, `{
@@ -3506,7 +3515,9 @@ the view's lookups). A select with
 suggests values, and the values it wrote before (`autocomplete: false`:
 not): `<C-x><C-o>` in its dialog. A checkbox writes true, unchecked
 `unchecked` (default false). Number and range values are numbers, dates
-`YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`.
+`YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`. An empty
+field shows, muted, its default, else its placeholder, else NULL (what it
+writes; none with `empty: ""`).
 
 A button: `label` and `op`: insert, update (its row by its key, and only
 if it still has the values the query read: else a conflict), delete, exec
@@ -3529,7 +3540,10 @@ its key, a statement its params): else nothing is written and their messages
 show (a field shows its message once it changed: touched). An error the
 database gives is the field's it names (`NOT NULL constraint failed:
 items.task`; its errors), else the status line's. What one typed is the
-panel's view state, kept across its queries.
+panel's view state, kept across its queries; so are its templates'
+values (`defaults`, `hints`: evaluated once, again after a reset) and the
+`hidden` columns its arguments hide (`column_state`). A table's new row is
+a form too (|dbdash-table-edit|; its last hint `empty_hint`: "default").
 
 Elements: `form > fieldset > legend`, `field[name][type]` (`:valid`,
 `:invalid`, `:user-invalid`: invalid once changed or submitted, `:required`,

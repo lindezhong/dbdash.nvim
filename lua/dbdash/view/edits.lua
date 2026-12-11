@@ -126,7 +126,7 @@ function M.edit_cell(d, p, node)
           complete = vim.tbl_map(function(o)
             return V.text(o.value)
           end, suggested),
-          hint = V.hint(it, v, ev.defaults, ev.hints, "NULL"),
+          hint = V.hint(it, vim.NIL, ev.defaults, ev.hints, "NULL"), -- (once it is empty)
           validate = true,
         }, function(nv)
           edits.set_cell(p, id, name, nv)

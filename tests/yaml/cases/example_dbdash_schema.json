@@ -384,119 +384,41 @@
    }
   },
   "form_item": {
+   "description": "A form's layout item: a column's name (its field, defined in columns), or an output, a fieldset or a button.",
+   "oneOf": [
+    {
+     "type": "string",
+     "description": "A column's name: its field (columns.<name>)."
+    },
+    {
+     "$ref": "#/definitions/form_part"
+    }
+   ]
+  },
+  "form_part": {
    "type": "object",
-   "description": "A form's field, output, fieldset or button.",
+   "required": [
+    "type"
+   ],
+   "description": "A form's output, fieldset or button.",
    "properties": {
     "type": {
      "enum": [
-      "text",
-      "textarea",
-      "password",
-      "number",
-      "range",
-      "date",
-      "time",
-      "datetime-local",
-      "email",
-      "url",
-      "select",
-      "checkbox",
-      "radio",
-      "hidden",
       "output",
       "fieldset",
       "button"
-     ],
-     "default": "text"
+     ]
     },
     "name": {
      "type": "string",
-     "description": "Its column; user[name], items[0][qty], tags[] nest."
+     "description": "An output's name."
     },
     "label": {
      "type": "string"
     },
-    "default": {
-     "description": "Its value at first."
-    },
-    "placeholder": {
-     "type": "string"
-    },
-    "readonly": {
-     "type": "boolean"
-    },
     "tabindex": {
      "type": "integer",
      "description": "Its place in <Tab>'s order (positive ones first)."
-    },
-    "disabled": {
-     "type": "boolean",
-     "description": "Not written."
-    },
-    "required": {
-     "type": "boolean"
-    },
-    "min": {
-     "description": "A number, date or time at least."
-    },
-    "max": {
-     "description": "A number, date or time at most."
-    },
-    "step": {
-     "type": "number"
-    },
-    "minlength": {
-     "type": "integer",
-     "minimum": 0
-    },
-    "maxlength": {
-     "type": "integer",
-     "minimum": 0
-    },
-    "pattern": {
-     "type": "string",
-     "description": "An ECMAScript regex of the whole value."
-    },
-    "title": {
-     "type": "string",
-     "description": "The pattern's message."
-    },
-    "hidden": {
-     "type": "string",
-     "description": "A template over fields: true hides it."
-    },
-    "multiple": {
-     "type": "boolean",
-     "description": "A select of several."
-    },
-    "unchecked": {
-     "description": "What an unchecked checkbox writes."
-    },
-    "options": {
-     "description": "A select's or radio's: values, { value, label }, { group, options }; or { query, params } (its rows: value, label).",
-     "oneOf": [
-      {
-       "type": "array"
-      },
-      {
-       "$ref": "#/definitions/form_query"
-      }
-     ]
-    },
-    "datalist": {
-     "description": "Values a field suggests: as options.",
-     "oneOf": [
-      {
-       "type": "array"
-      },
-      {
-       "$ref": "#/definitions/form_query"
-      }
-     ]
-    },
-    "autocomplete": {
-     "type": "boolean",
-     "description": "Values written before are suggested (default true)."
     },
     "value": {
      "type": "string",
@@ -2428,7 +2350,7 @@
     },
     "fields": {
      "type": "array",
-     "description": "form: its fields (:help dbdash-chart-form): each a type (text, textarea, password, number, range, date, time, datetime-local, email, url, select, checkbox, radio, hidden, output, fieldset, button) and its attributes.",
+     "description": "form: its layout (:help dbdash-chart-form): column names (each its field, defined in columns), outputs, fieldsets, buttons. Default: a field per column, then Save or Add.",
      "items": {
       "$ref": "#/definitions/form_item"
      }

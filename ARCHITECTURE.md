@@ -898,7 +898,9 @@ the panel: a column's name is its header's region, its value its cell's, so its 
 the table's.
 
 A form is a chart like the others: its content (`form > fieldset > field`, `output`,
-`button`) is built from the result and the show, and what one types is the panel's view
+`button`) is built from the result and the show. A field is a column (`columns.item`, as
+a table's edits): `show.fields` only lays the columns out (`form/spec.lua`; without it a
+field per column and a button). What one types is the panel's view
 state (`show.values`, with `touched`, `errors`, `status`), so a refresh keeps it. Its
 fields' states are attributes the content sets (`validity`, `required`, `checked`, ...),
 which the selector matcher reads as HTML's pseudo-classes (`:invalid`, `:user-invalid`,
@@ -909,7 +911,9 @@ handler) as one operation of `Panel:write`; a link button gets `fields`. A conte
 ask for queries of its own (`data.queries`: a form's options and suggestions, their
 fields bound as parameters): after a frame `view/lookups.lua` runs those that changed and
 gives their rows back as the view's `show.lookups`, so a field another depends on
-re-queries its options (a cascade).
+re-queries its options (a cascade). A field's `default` and `placeholder` that are
+templates are evaluated the same way (`view/lookups.sync_defaults`: once, again after a
+reset; the view's `show.defaults`, `show.hints`).
 
 ```
  key ──► form action ──► view/form ──► p.style (values, touched) ──► commit ──► form content

@@ -89,6 +89,7 @@ local M = {}
 ---@field deferred boolean? it waits to come into view to start
 ---@field lookup_keys table<string, string>? the lookups asked last (view/lookups.lua)
 ---@field lookup_result dbdash.db.ResultSet? the result they were asked for
+---@field evaluating boolean? its form's defaults are being evaluated (view/form.lua)
 ---@field runtime_style table? :DbDashStyle rules of the panel
 ---@field store table `store` of its Lua code
 ---@field meta table? the metadata of the last run (meta)

@@ -60,6 +60,35 @@ function M.parse(it, text)
   return text
 end
 
+---A default or placeholder as written, when it is not a template (a string with {{ or {%:
+---evaluated when needed, Panel:evaluate_async); nil for a template.
+function M.literal(v)
+  if type(v) == "string" and (v:find("{{", 1, true) or v:find("{%", 1, true)) then
+    return nil
+  end
+  return v
+end
+
+---The fields' defaults and placeholders: the evaluated ones (`defaults`, `hints`: by
+---name), else as written when not templates.
+---@return table<string, any> defaults, table<string, any> hints
+function M.known(fields, defaults, hints)
+  local d, h = {}, {}
+  for _, it in ipairs(fields) do
+    local r = it.raw or {}
+    local dv = defaults and defaults[it.name]
+    if dv == nil then
+      dv = M.literal(nn(r.default))
+    end
+    local hv = hints and hints[it.name]
+    if hv == nil then
+      hv = M.literal(nn(r.placeholder))
+    end
+    d[it.name], h[it.name] = dv, hv
+  end
+  return d, h
+end
+
 ---A field's value where it starts: a new row's (or a form's) empty value is its default
 ---(`defaults`: the field's default evaluated, by name); a value read stays as it is (NULL
 ---too: its hint shows).

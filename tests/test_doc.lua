@@ -203,7 +203,10 @@ local SHARED = {
   collapsed = true, -- a table's groups, a tree's nodes closed, the view's (p.style)
   root = true, -- a tree's node drilled into, the view's (lib/tree.lua: p.style)
   focus = true, -- a graph's node focused, the view's (lib/links.lua: p.style)
-  -- a form's view state (view/form.lua: p.style)
+  -- a form's view state (view/form.lua: p.style); its templates' values (view/lookups.lua)
+  defaults = true,
+  hints = true,
+  empty_hint = true, -- (the row form's: view/row_form.lua)
   values = true,
   touched = true,
   checked = true,

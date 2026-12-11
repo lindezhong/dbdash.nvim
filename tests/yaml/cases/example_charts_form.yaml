@@ -1,7 +1,9 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # Forms (:help dbdash-chart-form): fields filled in with keys, checked as HTML checks them,
-# written by buttons to the panel's database (write.table; rows found by its key column). The
+# written by buttons to the panel's database (write.table; rows found by its key column).
+# A field is a column: its definition is the panel's `columns`, show.fields only lays them
+# out (fieldsets, outputs, buttons); the table edits its cells with the same fields. The
 # "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
 # query reads it and fills its fields.
 # Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
@@ -32,6 +34,7 @@ database:
 
 args:
   - { name: id, type: int, default: 1, description: "The task the edit form shows." }
+  - { name: due, default: "2026-12-31", description: "A new task's due date (its default)." }
 
 style:
   dashboard: { grid-template-columns: 2 }
@@ -54,7 +57,7 @@ panels:
       kind: { options: [work, meeting, home] }
       qty: { min: 1 }
       due: { type: date }
-      done: { type: checkbox, unchecked: 0 }
+      done: {}
     write: { table: tasks, insert: true, delete: true }
     show:
       title: "Tasks"
@@ -76,45 +79,57 @@ panels:
 
   - id: add
     write: { table: tasks }
+    columns: # the fields (a form without a query: no result, every type written)
+      task:
+        label: Task
+        required: true
+        maxlength: 40
+        placeholder: "what to do"
+        datalist: ["Call back", "Review the numbers"] # and what it wrote (<C-x><C-o>)
+      kind:
+        type: select
+        options:
+          - { group: Work, options: [work, meeting] }
+          - { group: Home, options: [{ value: home, label: "at home" }] }
+        default: work
+      room: # its options follow the kind (a query bound to it)
+        type: select
+        options:
+          query: |
+            WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),
+              ('meeting', 'Room 2'), ('home', 'kitchen'))
+            SELECT room FROM rooms WHERE kind = ? ORDER BY room
+          params: [kind]
+      qty: { type: number, min: 1, step: 1, default: 1, tabindex: 1 }
+      price: { type: number, min: 0, step: 0.01, default: 0, autocomplete: false }
+      due:
+        type: date
+        min: "2026-01-01"
+        # a template, evaluated each time the form starts again (after Add, <C-r>)
+        default: "{{ args.due }}"
+      done: { type: checkbox, unchecked: 0 }
+      note: { type: textarea, minlength: 3, hidden: "{{ fields.kind == 'meeting' }}" }
+      tags:
+        type: select
+        multiple: true
+        options: [urgent, later]
+        disabled: true # (shown, not written)
     show:
       type: form
       title: "Add a task"
       description: "Fields checked as HTML checks them; `<C-s>` adds the task."
-      fields:
-        - name: task
-          label: Task
-          required: true
-          maxlength: 40
-          placeholder: "what to do"
-          datalist: ["Call back", "Review the numbers"] # and what it wrote (<C-x><C-o>)
-        - name: kind
-          type: select
-          options:
-            - { group: Work, options: [work, meeting] }
-            - { group: Home, options: [{ value: home, label: "at home" }] }
-          default: work
-        - name: room # its options follow the kind (a query bound to it)
-          type: select
-          options:
-            query: |
-              WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),
-                ('meeting', 'Room 2'), ('home', 'kitchen'))
-              SELECT room FROM rooms WHERE kind = ? ORDER BY room
-            params: [kind]
-        - { name: qty, type: number, min: 1, step: 1, default: 1, tabindex: 1 }
-        - { name: price, type: number, min: 0, step: 0.01, default: 0, autocomplete: false }
+      fields: # the layout: columns by name, an output, a fieldset, buttons
+        - task
+        - kind
+        - room
+        - qty
+        - price
         - { name: total, type: output, value: "{{ fields.qty * fields.price }}" }
         - type: fieldset
           legend: When
-          fields:
-            - { name: due, type: date, min: "2026-01-01" }
-            - { name: done, type: checkbox, unchecked: 0 }
-        - { name: note, type: textarea, minlength: 3, hidden: "{{ fields.kind == 'meeting' }}" }
-        - name: tags
-          type: select
-          multiple: true
-          options: [urgent, later]
-          disabled: true # (shown, not written)
+          fields: [due, done]
+        - note
+        - tags
         - { type: button, label: Add, op: insert, returning: { id: args.id } }
         - { type: button, label: Clear, op: reset }
       empty: "null"
@@ -125,17 +140,21 @@ panels:
   - id: edit
     query:
       sql: "SELECT id, task, qty, done FROM tasks WHERE id = {{ args.id }}"
-    columns: { id: { key: true } }
+    columns:
+      id: { key: true, hidden: true } # (not shown; its value finds the row)
+      task: { required: true, pattern: "\\S.*", title: "not blank" }
+      qty: { type: range, min: 1, max: 10 }
+      done: { type: checkbox }
     write: { table: tasks }
     show:
       type: form
       title: "Edit task {{ args.id }}"
       description: "The task the table picked: Save writes it back, Delete asks first."
       fields:
-        - { name: id, type: hidden }
-        - { name: task, required: true, pattern: "\\S.*", title: "not blank" }
-        - { name: qty, type: range, min: 1, max: 10 }
-        - { name: done, type: checkbox }
+        - id
+        - task
+        - qty
+        - done
         - { type: button, label: Save, op: update }
         - { type: button, label: Delete, op: delete, confirm: true }
         - type: button

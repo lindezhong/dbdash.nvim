@@ -45,14 +45,16 @@ end
 ---<CR> on a form's field: its value changed (view/field.lua; empty: its placeholder shows).
 function M.edit(d, p, field)
   local it, v = field.data.item, field.data.value
-  local placeholder = nn(it.raw.placeholder)
+  local show = p:show_config()
+  local defaults, hints = V.known({ it }, nn(show.defaults), nn(show.hints))
   require("dbdash.view.field").edit_value(it, v, {
     options = options(p, it),
     -- its suggestions: <C-x><C-o> (its datalist, the values written before)
     complete = vim.tbl_map(function(o)
       return V.text(o.value)
-    end, C.suggestions(it, p:show_config())),
-    hint = placeholder ~= nil and tostring(placeholder) or nil,
+    end, C.suggestions(it, show)),
+    -- (shown once it is empty)
+    hint = V.hint(it, vim.NIL, defaults, hints, nn(show.empty) ~= "" and "NULL" or nil),
   }, function(nv)
     put(d, p, it.name, nv)
   end)
@@ -90,6 +92,8 @@ function M.reset(d, p)
     checked = vim.NIL,
     errors = vim.NIL,
     status = vim.NIL,
+    defaults = vim.NIL, -- (evaluated again: view/lookups.sync_defaults)
+    hints = vim.NIL,
   })
 end
 
@@ -208,9 +212,10 @@ local function write(d, p, item, op, form, ev)
       )
     local changes =
       { status = { kind = "info", text = tostring(text) }, history = remember(p, form) }
-    if nn(after.keep) ~= true then
+    if nn(after.keep) ~= true then -- (its defaults evaluated again: view/lookups)
       changes.values, changes.touched, changes.checked, changes.errors =
         vim.NIL, vim.NIL, vim.NIL, vim.NIL
+      changes.defaults, changes.hints = vim.NIL, vim.NIL
     end
     set(d, p, changes)
     for _, id in ipairs(nn(after.refresh) or {}) do

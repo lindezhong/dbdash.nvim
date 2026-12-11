@@ -132,13 +132,17 @@ end
 
 local FORM = {
   "write: { table: items }",
+  "columns:",
+  "  task: { label: Task, required: true, maxlength: 20 }",
+  "  qty: { type: number, min: 1, step: 1, default: 1 }",
+  "  done: { type: checkbox, label: Done, unchecked: 0 }",
   "show:",
   "  type: form",
   "  title: New item",
   "  fields:",
-  "    - { name: task, label: Task, required: true, maxlength: 20 }",
-  "    - { name: qty, type: number, min: 1, step: 1, default: 1 }",
-  "    - { name: done, type: checkbox, label: Done, unchecked: 0 }",
+  "    - task",
+  "    - qty",
+  "    - done",
   "    - { name: total, type: output, value: '{{ fields.qty * 2 }}' }",
   "    - { type: button, label: Add, op: insert }",
   "    - { type: button, label: Clear, op: reset }",
@@ -182,14 +186,17 @@ end
 T["a query fills the fields; update and delete find the row by its key"] = function()
   local d = start({
     "query: { sql: 'SELECT id, task, qty FROM items WHERE id = 1' }",
-    "columns: { id: { key: true } }",
+    "columns:",
+    "  id: { key: true, hidden: true }",
+    "  task: { required: true }",
+    "  qty: {}",
     "write: { table: items }",
     "show:",
     "  type: form",
     "  fields:",
-    "    - { name: id, type: hidden }",
-    "    - { name: task, required: true }",
-    "    - { name: qty, type: number }",
+    "    - id",
+    "    - task",
+    "    - qty",
     "    - { type: button, label: Save, op: update }",
     "    - { type: button, label: Delete, op: delete, confirm: true }",
   })
@@ -231,13 +238,14 @@ T["options from a query, again when a field it binds changes (a cascade)"] = fun
   exec("INSERT INTO cities VALUES ('nor', 'Oslo'), ('nor', 'Bergen'), ('ita', 'Rome')")
   local d = start({
     "write: { table: items }",
+    "columns:",
+    "  country: { type: select, options: [nor, ita], default: nor } # (no: YAML's false)",
+    "  task:",
+    "    type: select",
+    "    options: { query: 'SELECT city FROM cities WHERE country = ? ORDER BY city', params: [country] }",
     "show:",
     "  type: form",
-    "  fields:",
-    "    - { name: country, type: select, options: [nor, ita], default: nor } # (no: YAML's false)",
-    "    - name: task",
-    "      type: select",
-    "      options: { query: 'SELECT city FROM cities WHERE country = ? ORDER BY city', params: [country] }",
+    "  fields: [country, task]",
   })
   local p = d.panels[1]
   vim.wait(3000, function()
@@ -277,7 +285,7 @@ end
 T["form { grid-template-columns: 2 }: fields side by side; tabindex orders <Tab>"] = function()
   local lines = vim.deepcopy(FORM)
   lines[#lines + 1] = "style: { form: { grid-template-columns: 2 } }"
-  lines[7] = "    - { name: qty, type: number, min: 1, step: 1, default: 1, tabindex: 1 }"
+  lines[4] = "  qty: { type: number, min: 1, step: 1, default: 1, tabindex: 1 }"
   local d = start(lines)
   local task, qty = field(d, "task"), field(d, "qty")
   local ht, hq
@@ -359,38 +367,95 @@ T["title line buttons: a write without a form, an unknown action are config erro
   eq(err("{ label: x }"):find("a button has an op") ~= nil, true)
 end
 
-T["spec: unknown types, options, a button without an op are config errors"] = function()
+T["spec: a field is a column; unknown columns, options, a button without an op are errors"] = function()
   local spec = require("dbdash.render.charts.form.spec")
-  local function err(fields)
-    local ok, e = pcall(spec.items, { fields = fields })
+  local columns = require("dbdash.columns")
+  local function defs(raw)
+    local map = require("dbdash.util.map")
+    local m = map.new()
+    for _, kv in ipairs(raw) do
+      map.set(m, kv[1], kv[2])
+    end
+    return columns.validate(m, "columns", "form", {})
+  end
+  local function err(fields, cols)
+    local ok, e = pcall(spec.items, { fields = fields, columns = defs(cols or {}) })
     return not ok and e or nil
   end
-  eq(err({ { name = "a", type = "colour" } }), "show.fields[1].type: unknown field type 'colour'")
-  eq(err({ { name = "a", type = "select" } }), "show.fields[1].options: a select has options")
-  eq(err({ { type = "button", label = "x" } }) ~= nil, true)
+  eq(err({ "a" }), "show.fields[1]: no column 'a': a field is a column (columns.a: {})")
   eq(
-    err({ { name = "a" }, { name = "a" } }),
-    "show.fields[2].name: 'a' is the name of another field"
+    err({ { name = "a", type = "text" } }),
+    "show.fields[1]: a field is a column's name; its definition goes in columns (columns.a: { ... })"
   )
+  local _, ce = pcall(defs, { { "a", { type = "select" } } }) -- (the columns' check)
+  eq(ce, { path = "columns.a.options", message = "a select has options" })
+  eq(err({ { type = "button", label = "x" } }) ~= nil, true)
+  eq(err({ "a", "a" }, { { "a", {} } }), "show.fields[2]: 'a' is the name of another field")
   local items = spec.items({
-    fields = {
+    fields = { { type = "fieldset", legend = "L", fields = { "x" } } },
+    columns = defs({
       {
-        type = "fieldset",
-        legend = "L",
-        fields = {
-          {
-            name = "x",
-            type = "radio",
-            options = { "a", { group = "g", options = { { value = 1, label = "one" } } } },
-          },
+        "x",
+        {
+          type = "radio",
+          options = { "a", { group = "g", options = { { value = 1, label = "one" } } } },
         },
       },
-    },
+    }),
   })
   eq(
     items[1].fields[1].options,
     { { value = "a", label = "a" }, { value = 1, label = "one", group = "g" } }
   )
+  -- without show.fields: a field per column, then Add (with write)
+  local auto = spec.items({
+    columns = defs({ { "x", {} }, { "y", { hidden = true } } }),
+    write = { table = "t" },
+  })
+  eq(
+    vim.tbl_map(function(it)
+      return it.name or it.label
+    end, auto),
+    { "x", "y", "Add" }
+  )
+end
+
+T["defaults: templates evaluated (again after a reset); empty: default, placeholder, NULL"] = function()
+  local d = start({
+    "write: { table: items }",
+    "args: [{ name: who, default: ann }]",
+    "columns:",
+    '  task: { default: "{{ args.who }}\'s task" }',
+    "  qty: { type: number, placeholder: \"{{ 'how many' }}\" }",
+    "  done: { type: text, placeholder: later, default: 0 }",
+    "  id: {}",
+    "show:",
+    "  type: form",
+  })
+  local p = d.panels[1]
+  vim.wait(3000, function()
+    return p.style.defaults ~= nil
+  end, 10)
+  settled(d)
+  eq(field(d, "task").data.value, "ann's task")
+  local text = buffer(d)
+  eq(text:find("how many", 1, true) ~= nil, true) -- qty: its placeholder
+  eq(text:find("NULL", 1, true) ~= nil, true) -- id: nothing else
+  eq(text:find("[ Add ]", 1, true) ~= nil, true) -- (no show.fields: a button of its own)
+  -- emptied, a field shows its default before its placeholder
+  fill(d, "done", "")
+  eq(field(d, "done").data.value, vim.NIL)
+  eq(buffer(d):find("later", 1, true), nil)
+  -- <C-r>: the defaults are evaluated again
+  require("dbdash.commands").set_panel_args(d, p, { who = "bo" })
+  settled(d)
+  goto_node(d, "field", named("task"))
+  keys("<C-r>")
+  vim.wait(3000, function()
+    return p.style.defaults ~= nil and p.style.defaults.task == "bo's task"
+  end, 10)
+  settled(d)
+  eq(field(d, "task").data.value, "bo's task")
 end
 
 T["values: parsed by type, checked as HTML checks them, encoded into documents"] = function()

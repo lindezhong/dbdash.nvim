@@ -18,33 +18,32 @@ local M = {}
 -- the open forms' states by buffer (M.state)
 local open = {}
 
--- the properties a column has that are not a field's here (its view, its key, its default:
--- the field's value already)
-local NOT_FIELDS = { hidden = true, default = true, key = true, role = true, of = true }
-
----The form's show: its fields (the columns' definitions, each as a form field), the values
----and what the form says of them.
+---The form's show: a field per item, each its column's (shown: a key column too, though
+---hidden in the table), the values and what the form says of them; `rs`: the result's
+---columns without its rows (their logical types).
 local function show_of(st)
-  local fields = {}
+  local defs, names = {}, {}
   for i, it in ipairs(st.items) do
-    local f = { name = it.name, type = it.type, label = it.label }
-    for k, v in pairs(it.raw) do
-      if not NOT_FIELDS[k] then
-        f[k] = v
-      end
-    end
-    f.placeholder = V.hint(it, vim.NIL, st.defaults, st.hints, "default")
-    fields[i] = f
+    local def = vim.tbl_extend("force", {}, st.defs[it.name])
+    def.hidden, def.raw = nil, vim.tbl_extend("force", {}, def.raw)
+    def.raw.hidden = nil
+    defs[i], names[i] = def, it.name
   end
+  local rs = st.p.state.result
   return {
     type = "form",
-    fields = fields,
+    columns = defs,
+    fields = names,
     values = st.values,
     touched = st.touched,
     checked = st.checked or nil,
     errors = st.errors,
     lookups = st.lookups,
-  }
+    defaults = st.defaults,
+    hints = st.hints,
+    empty_hint = "default", -- (not given: the database's default)
+  },
+    require("dbdash.db.resultset").new(rs and rs.columns or {}, {})
 end
 
 ---The fields' messages: what each does not take (nil: none).
@@ -65,7 +64,8 @@ local function draw(st)
       and vim.api.nvim_win_is_valid(st.dlg.win)
       and vim.api.nvim_win_get_width(st.dlg.win)
     or 60
-  local out = require("dbdash.render").render(nil, show_of(st), {
+  local show, rs = show_of(st)
+  local out = require("dbdash.render").render(rs, show, {
     width = math.max(20, width - 2),
     realm = st.p.d.realm,
   })
@@ -165,7 +165,7 @@ local function change(st, toggle)
     require("dbdash.view.field").edit_value(it, st.values[it.name], {
       options = st.options[it.name],
       complete = st.complete[it.name],
-      hint = V.hint(it, st.values[it.name], st.defaults, st.hints, "default"),
+      hint = V.hint(it, vim.NIL, st.defaults, st.hints, "default"), -- (once it is empty)
       done = done,
     }, function(v)
       st.values[it.name], st.touched[it.name], st.errors[it.name] = v, true, nil
@@ -200,8 +200,8 @@ local function add(st)
     notifier.warn("not added: " .. table.concat(bad, ", "))
     return false
   end
-  local show = show_of(st)
-  local fields = spec.fields(spec.items(show))
+  local show, rs = show_of(st)
+  local fields = spec.fields(spec.items(show, rs))
   st.on_add(V.encode(fields, st.values, show))
   require("dbdash.view.dialog").close(st.dlg)
 end
@@ -210,10 +210,11 @@ end
 ---by column (empty: NULL, not given: the database's default).
 ---@param on_add fun(row: table<string, any>)
 function M.open(p, w, on_add)
-  local items = {}
+  local items, defs = {}, {}
   for _, c in ipairs(C.resolve(p.cfg.columns, p.state.result)) do
     if not c.def.implicit and (c.def.key or not C.locked(c)) then
       items[#items + 1] = C.item(c)
+      defs[c.name] = c.def
     end
   end
   if #items == 0 then
@@ -226,6 +227,7 @@ function M.open(p, w, on_add)
     local st = {
       p = p,
       items = items,
+      defs = defs,
       defaults = ev.defaults,
       hints = ev.hints,
       errors = ev.errors, -- (a template that failed: its field's message)

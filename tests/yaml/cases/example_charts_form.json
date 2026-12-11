@@ -13,6 +13,11 @@
    "type": "int",
    "default": 1,
    "description": "The task the edit form shows."
+  },
+  {
+   "name": "due",
+   "default": "2026-12-31",
+   "description": "A new task's due date (its default)."
   }
  ],
  "style": {
@@ -47,10 +52,7 @@
     "due": {
      "type": "date"
     },
-    "done": {
-     "type": "checkbox",
-     "unchecked": 0
-    }
+    "done": {}
    },
    "write": {
     "table": "tasks",
@@ -91,71 +93,96 @@
    "write": {
     "table": "tasks"
    },
+   "columns": {
+    "task": {
+     "label": "Task",
+     "required": true,
+     "maxlength": 40,
+     "placeholder": "what to do",
+     "datalist": [
+      "Call back",
+      "Review the numbers"
+     ]
+    },
+    "kind": {
+     "type": "select",
+     "options": [
+      {
+       "group": "Work",
+       "options": [
+        "work",
+        "meeting"
+       ]
+      },
+      {
+       "group": "Home",
+       "options": [
+        {
+         "value": "home",
+         "label": "at home"
+        }
+       ]
+      }
+     ],
+     "default": "work"
+    },
+    "room": {
+     "type": "select",
+     "options": {
+      "query": "WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),\n  ('meeting', 'Room 2'), ('home', 'kitchen'))\nSELECT room FROM rooms WHERE kind = ? ORDER BY room\n",
+      "params": [
+       "kind"
+      ]
+     }
+    },
+    "qty": {
+     "type": "number",
+     "min": 1,
+     "step": 1,
+     "default": 1,
+     "tabindex": 1
+    },
+    "price": {
+     "type": "number",
+     "min": 0,
+     "step": 0.01,
+     "default": 0,
+     "autocomplete": false
+    },
+    "due": {
+     "type": "date",
+     "min": "2026-01-01",
+     "default": "{{ args.due }}"
+    },
+    "done": {
+     "type": "checkbox",
+     "unchecked": 0
+    },
+    "note": {
+     "type": "textarea",
+     "minlength": 3,
+     "hidden": "{{ fields.kind == 'meeting' }}"
+    },
+    "tags": {
+     "type": "select",
+     "multiple": true,
+     "options": [
+      "urgent",
+      "later"
+     ],
+     "disabled": true
+    }
+   },
    "show": {
     "type": "form",
     "title": "Add a task",
     "description": "Fields checked as HTML checks them; `<C-s>` adds the task.",
     "fields": [
-     {
-      "name": "task",
-      "label": "Task",
-      "required": true,
-      "maxlength": 40,
-      "placeholder": "what to do",
-      "datalist": [
-       "Call back",
-       "Review the numbers"
-      ]
-     },
-     {
-      "name": "kind",
-      "type": "select",
-      "options": [
-       {
-        "group": "Work",
-        "options": [
-         "work",
-         "meeting"
-        ]
-       },
-       {
-        "group": "Home",
-        "options": [
-         {
-          "value": "home",
-          "label": "at home"
-         }
-        ]
-       }
-      ],
-      "default": "work"
-     },
-     {
-      "name": "room",
-      "type": "select",
-      "options": {
-       "query": "WITH rooms(kind, room) AS (VALUES ('work', 'office'), ('meeting', 'Room 1'),\n  ('meeting', 'Room 2'), ('home', 'kitchen'))\nSELECT room FROM rooms WHERE kind = ? ORDER BY room\n",
-       "params": [
-        "kind"
-       ]
-      }
-     },
-     {
-      "name": "qty",
-      "type": "number",
-      "min": 1,
-      "step": 1,
-      "default": 1,
-      "tabindex": 1
-     },
-     {
-      "name": "price",
-      "type": "number",
-      "min": 0,
-      "step": 0.01,
-      "default": 0,
-      "autocomplete": false
-     },
+     "task",
+     "kind",
+     "room",
+     "qty",
+     "price",
      {
       "name": "total",
       "type": "output",
@@ -165,34 +192,12 @@
       "type": "fieldset",
       "legend": "When",
       "fields": [
-       {
-        "name": "due",
-        "type": "date",
-        "min": "2026-01-01"
-       },
-       {
-        "name": "done",
-        "type": "checkbox",
-        "unchecked": 0
-       }
+       "due",
+       "done"
       ]
      },
-     {
-      "name": "note",
-      "type": "textarea",
-      "minlength": 3,
-      "hidden": "{{ fields.kind == 'meeting' }}"
-     },
-     {
-      "name": "tags",
-      "type": "select",
-      "multiple": true,
-      "options": [
-       "urgent",
-       "later"
-      ],
-      "disabled": true
-     },
+     "note",
+     "tags",
      {
       "type": "button",
       "label": "Add",
@@ -228,7 +233,21 @@
    },
    "columns": {
     "id": {
-     "key": true
+     "key": true,
+     "hidden": true
+    },
+    "task": {
+     "required": true,
+     "pattern": "\\S.*",
+     "title": "not blank"
+    },
+    "qty": {
+     "type": "range",
+     "min": 1,
+     "max": 10
+    },
+    "done": {
+     "type": "checkbox"
     }
    },
    "write": {
@@ -239,26 +258,10 @@
     "title": "Edit task {{ args.id }}",
     "description": "The task the table picked: Save writes it back, Delete asks first.",
     "fields": [
-     {
-      "name": "id",
-      "type": "hidden"
-     },
-     {
-      "name": "task",
-      "required": true,
-      "pattern": "\\S.*",
-      "title": "not blank"
-     },
-     {
-      "name": "qty",
-      "type": "range",
-      "min": 1,
-      "max": 10
-     },
-     {
-      "name": "done",
-      "type": "checkbox"
-     },
+     "id",
+     "task",
+     "qty",
+     "done",
      {
       "type": "button",
       "label": "Save",

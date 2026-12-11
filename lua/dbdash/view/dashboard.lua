@@ -175,8 +175,10 @@ function M.redraw(d)
   vim.b[d.buf].dbdash_regions = d.regions
   M.update_status(d)
   require("dbdash.view.sticky").update(d)
-  for _, p in ipairs(d.panels) do -- the queries charts ask for (a form's options)
+  for _, p in ipairs(d.panels) do -- the queries charts ask for (a form's options), the
+    -- templates of a form's defaults
     require("dbdash.view.lookups").sync(d, p, M.redraw)
+    require("dbdash.view.lookups").sync_defaults(d, p, M.redraw)
   end
 end
 

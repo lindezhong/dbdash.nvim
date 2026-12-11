@@ -421,163 +421,101 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                            *dbdash-schema-def-form_item* >yaml
     form_item:
+      description: >-
+        A form's layout item: a column's name (its field, defined in
+        columns), or an output, a fieldset or a button.
+      oneOf:
+        - type: string
+          description: "A column's name: its field (columns.<name>)."
+        - $ref: "#/definitions/form_part"
+<
+                                           *dbdash-schema-def-form_part* >yaml
+    form_part:
       type: object
-      description: "A form's field, output, fieldset or button."
+      required: [type]
+      description: "A form's output, fieldset or button."
       properties:
 <
-                                          *dbdash-schema-form_item.type* >yaml
+                                          *dbdash-schema-form_part.type* >yaml
         type:
-          enum: [text, textarea, password, number, range, date, time,
-                 datetime-local, email, url, select, checkbox, radio, hidden,
-                 output, fieldset, button]
-          default: text
+          enum: [output, fieldset, button]
 <
-                                          *dbdash-schema-form_item.name* >yaml
+                                          *dbdash-schema-form_part.name* >yaml
         name:
           type: string
-          description: "Its column; user[name], items[0][qty], tags[] nest."
+          description: "An output's name."
 <
-                                         *dbdash-schema-form_item.label* >yaml
+                                         *dbdash-schema-form_part.label* >yaml
         label: { type: string }
 <
-                                       *dbdash-schema-form_item.default* >yaml
-        default: { description: "Its value at first." }
-<
-                                   *dbdash-schema-form_item.placeholder* >yaml
-        placeholder: { type: string }
-<
-                                      *dbdash-schema-form_item.readonly* >yaml
-        readonly: { type: boolean }
-<
-                                      *dbdash-schema-form_item.tabindex* >yaml
+                                      *dbdash-schema-form_part.tabindex* >yaml
         tabindex:
           type: integer
           description: "Its place in <Tab>'s order (positive ones first)."
 <
-                                      *dbdash-schema-form_item.disabled* >yaml
-        disabled: { type: boolean, description: "Not written." }
-<
-                                      *dbdash-schema-form_item.required* >yaml
-        required: { type: boolean }
-<
-                                           *dbdash-schema-form_item.min* >yaml
-        min: { description: "A number, date or time at least." }
-<
-                                           *dbdash-schema-form_item.max* >yaml
-        max: { description: "A number, date or time at most." }
-<
-                                          *dbdash-schema-form_item.step* >yaml
-        step: { type: number }
-<
-                                     *dbdash-schema-form_item.minlength* >yaml
-        minlength: { type: integer, minimum: 0 }
-<
-                                     *dbdash-schema-form_item.maxlength* >yaml
-        maxlength: { type: integer, minimum: 0 }
-<
-                                       *dbdash-schema-form_item.pattern* >yaml
-        pattern:
-          type: string
-          description: "An ECMAScript regex of the whole value."
-<
-                                         *dbdash-schema-form_item.title* >yaml
-        title: { type: string, description: "The pattern's message." }
-<
-                                        *dbdash-schema-form_item.hidden* >yaml
-        hidden:
-          type: string
-          description: "A template over fields: true hides it."
-<
-                                      *dbdash-schema-form_item.multiple* >yaml
-        multiple: { type: boolean, description: "A select of several." }
-<
-                                     *dbdash-schema-form_item.unchecked* >yaml
-        unchecked: { description: "What an unchecked checkbox writes." }
-<
-                                       *dbdash-schema-form_item.options* >yaml
-        options:
-          description: >-
-            A select's or radio's: values, { value, label }, { group,
-            options }; or { query, params } (its rows: value, label).
-          oneOf:
-            - type: array
-            - $ref: "#/definitions/form_query"
-<
-                                      *dbdash-schema-form_item.datalist* >yaml
-        datalist:
-          description: "Values a field suggests: as options."
-          oneOf:
-            - type: array
-            - $ref: "#/definitions/form_query"
-<
-                                  *dbdash-schema-form_item.autocomplete* >yaml
-        autocomplete:
-          type: boolean
-          description: "Values written before are suggested (default true)."
-<
-                                         *dbdash-schema-form_item.value* >yaml
+                                         *dbdash-schema-form_part.value* >yaml
         value:
           type: string
           description: "An output's: a template over fields."
 <
-                                        *dbdash-schema-form_item.legend* >yaml
+                                        *dbdash-schema-form_part.legend* >yaml
         legend: { type: string, description: "A fieldset's." }
 <
-                                        *dbdash-schema-form_item.fields* >yaml
+                                        *dbdash-schema-form_part.fields* >yaml
         fields:
           type: array
           description: "A fieldset's items."
           items: { $ref: "#/definitions/form_item" }
 <
-                                            *dbdash-schema-form_item.op* >yaml
+                                            *dbdash-schema-form_part.op* >yaml
         op:
           enum: [insert, update, delete, exec, reset]
           description: "What a button does (write.table, the key columns)."
 <
-                                          *dbdash-schema-form_item.stmt* >yaml
+                                          *dbdash-schema-form_part.stmt* >yaml
         stmt: { type: string, description: "exec: a statement." }
 <
-                                        *dbdash-schema-form_item.params* >yaml
+                                        *dbdash-schema-form_part.params* >yaml
         params:
           type: array
           items: { type: string }
           description: "exec: the fields bound to its placeholders."
 <
-                                       *dbdash-schema-form_item.confirm* >yaml
+                                       *dbdash-schema-form_part.confirm* >yaml
         confirm:
           type: boolean
           description: >-
             Asked first: a dialog shows what it runs (the statement; with
             write.handler its code and the changes it gets).
 <
-                                       *dbdash-schema-form_item.message* >yaml
+                                       *dbdash-schema-form_part.message* >yaml
         message: { type: string, description: "The status after it." }
 <
-                                     *dbdash-schema-form_item.returning* >yaml
+                                     *dbdash-schema-form_part.returning* >yaml
         returning:
           type: object
           description: "Returned columns to arguments: { id: args.id }."
           additionalProperties: { type: string }
 <
-                                           *dbdash-schema-form_item.set* >yaml
+                                           *dbdash-schema-form_part.set* >yaml
         set: { type: object, description: "A link: arguments to set." }
 <
-                                          *dbdash-schema-form_item.open* >yaml
+                                          *dbdash-schema-form_part.open* >yaml
         open: { type: string, description: "A link: a dashboard to open." }
 <
-                                          *dbdash-schema-form_item.args* >yaml
+                                          *dbdash-schema-form_part.args* >yaml
         args: { type: object, description: "A link's arguments of open." }
 <
-                                           *dbdash-schema-form_item.url* >yaml
+                                           *dbdash-schema-form_part.url* >yaml
         url: { type: string, description: "A link: a URL to open." }
 <
-                                        *dbdash-schema-form_item.action* >yaml
+                                        *dbdash-schema-form_part.action* >yaml
         action:
           enum:
             [refresh, export, describe, show_sql, modify, show_args, reset]
           description: "A global action the button runs."
 <
-                                     *dbdash-schema-form_item.accesskey* >yaml
+                                     *dbdash-schema-form_part.accesskey* >yaml
         accesskey: { type: string, description: "A key that presses it." }
       additionalProperties: false
 <
@@ -2664,10 +2602,9 @@ configs (|dbdash-examples|). Every field has a tag:
         fields:
           type: array
           description: >-
-            form: its fields (:help dbdash-chart-form): each a type (text,
-            textarea, password, number, range, date, time, datetime-local,
-            email, url, select, checkbox, radio, hidden, output, fieldset,
-            button) and its attributes.
+            form: its layout (:help dbdash-chart-form): column names (each
+            its field, defined in columns), outputs, fieldsets, buttons.
+            Default: a field per column, then Save or Add.
           items: { $ref: "#/definitions/form_item" }
 <
                                               *dbdash-schema-show.empty* >yaml

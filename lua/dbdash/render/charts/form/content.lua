@@ -5,8 +5,11 @@
 --                      validity (valid | invalid: :valid, :invalid), focusable
 --   output[name]       label, input (its template over `fields`)
 --   button[op]         focusable; its label
--- The values: the view's (show.values: what one typed), else the query's first row (a
--- column of the field's name), else the field's default. A message shows once a field was
+-- The fields: show.fields' layout, each a column's (spec.lua). The values: the view's
+-- (show.values: what one typed), else the query's first row (a column of the field's
+-- name), else the field's default (evaluated: show.defaults; else as written). An empty
+-- field shows its hint, muted (values.hint: its default, its placeholder, else NULL;
+-- show.empty_hint: the last one). A message shows once a field was
 -- changed (show.touched) or a submit tried (show.checked); errors the database gave are a
 -- field's (show.errors). The form's data: { items, fields, values, invalid } (its actions
 -- read them).
@@ -20,6 +23,12 @@ local M = {}
 function M.key(show)
   return {
     show.fields,
+    show.columns,
+    show.column_state,
+    show.write,
+    show.defaults,
+    show.hints,
+    show.empty_hint,
     show.values,
     show.touched,
     show.checked,
@@ -63,6 +72,7 @@ end
 ---@return table<string, any>
 function M.values(rs, show, fields)
   local view = nn(show.values) or {}
+  local defaults = V.known(fields, nn(show.defaults), nn(show.hints))
   local row = rs and rs.rows and rs.rows[1]
   local out = {}
   for _, it in ipairs(fields) do
@@ -74,7 +84,7 @@ function M.values(rs, show, fields)
       end
     end
     if v == nil then
-      v = nn(it.raw.default)
+      v = defaults[it.name]
       if v == nil and it.type == "checkbox" then
         v = false
       end
@@ -190,9 +200,14 @@ local function item_fields(it, b)
       end
     end
   end
+  -- hidden: not shown, its value kept; a template over the arguments (show.column_state)
+  -- or the fields
   local hide = nn(r.hidden)
+  local state = nn(b.show.column_state)
   if
-    it.type == "hidden" or (type(hide) == "string" and truthy(M.render_template(hide, b.values)))
+    hide == true
+    or (type(hide) == "string" and state and state.hidden[it.name])
+    or (type(hide) == "string" and truthy(M.render_template(hide, b.values)))
   then
     classes[#classes + 1] = "hidden" -- (field.hidden { display: none })
   end
@@ -206,7 +221,9 @@ local function parts_of(node, it, b)
   end
   local v = b.values[it.name]
   local text = M.shown(it, v, M.options(it, b.show))
-  local placeholder = V.empty(v) and nn(it.raw.placeholder)
+  local placeholder = it.type ~= "output"
+    and it.type ~= "checkbox"
+    and V.hint(it, v, b.defaults, b.hints, b.last)
   local kids = {
     { tag = "label", text = it.label },
     {
@@ -268,14 +285,22 @@ end
 ---@param chart dbdash.dom.Node
 ---@return dbdash.dom.Node form
 function M.build(chart, rs, show)
-  local ok, list = pcall(spec.items, show)
+  local ok, list = pcall(spec.items, show, rs)
   if not ok then
     require("dbdash.util.error").raise("render", tostring(list))
   end
   local form = require("dbdash.css").scope(chart):part("form")
   local fields = spec.fields(list)
+  local defaults, hints = V.known(fields, nn(show.defaults), nn(show.hints))
+  local last = nn(show.empty_hint)
+  if last == nil and nn(show.empty) ~= "" then
+    last = "NULL" -- (what an empty field writes)
+  end
   local b = {
     show = show,
+    defaults = defaults,
+    hints = hints,
+    last = last,
     values = M.values(rs, show, fields),
     errors = nn(show.errors) or {},
     touched = nn(show.touched) or {},

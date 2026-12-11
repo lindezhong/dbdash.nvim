@@ -839,8 +839,8 @@ T["a default's Lua sees the panel's store, args and the fields before it"] = fun
     "    return { columns = { { name = 'id', type = 'integer' },",
     "      { name = 'by', type = 'string' } }, rows = { { 1, 'x' } } }",
     "columns:",
-    "  id: { key: true, default: \"{% lua %}return #store.items + 1{% endlua %}\" }",
-    "  by: { default: \"{{ args.who }}-{{ fields.id }}\" }",
+    '  id: { key: true, default: "{% lua %}return #store.items + 1{% endlua %}" }',
+    '  by: { default: "{{ args.who }}-{{ fields.id }}" }',
     "write: { handler: 'return {}' }",
   }, path)
   require("dbdash.view.dashboard").start(path, {})

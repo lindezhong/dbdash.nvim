@@ -77,7 +77,7 @@ end
 
 ---Render a result set according to the show config and the chart element's computed
 ---style (renderer, canvas, palette, plot sizes, title placement).
----@param rs dbdash.db.ResultSet? (nil: a chart of no result, as the row form)
+---@param rs dbdash.db.ResultSet?
 ---@param show table
 ---@param opts dbdash.render.RenderOpts
 ---  node: the chart's element in a dashboard; without it the chart gets a document of its
