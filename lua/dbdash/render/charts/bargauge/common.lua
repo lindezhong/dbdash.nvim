@@ -6,12 +6,12 @@ local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----The rows: { label, value } of label_column and value_column (rows whose value is not a
----number are left out), sorted by value (show.sort) and cut to show.top.
+---The rows: { label, value } of the columns of roles label and value (rows whose value is
+---not a number are left out), sorted by value (show.sort) and cut to show.top.
 ---@return { label: string, value: number }[]
 function M.items(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local li = C.role(rs, show, "label")
+  local vi = C.role(rs, show, "value")
   local out = {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])

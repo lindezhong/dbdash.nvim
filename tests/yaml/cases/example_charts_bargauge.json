@@ -1,6 +1,6 @@
 {
  "title": "Bar gauge",
- "description": "A bar gauge shows one bar per row: `label_column` names it, `value_column` fills it from\n`min` (default 0) to `max` (default the largest value). See `:help dbdash-chart-bargauge`.\n",
+ "description": "A bar gauge shows one bar per row: its column of role `label` names it, of role `value`\nfills it from `min` (default 0) to `max` (default the largest value). See `:help dbdash-chart-bargauge`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -30,10 +30,16 @@
    "query": {
     "sql": "SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31\nUNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55\n"
    },
+   "columns": {
+    "disk": {
+     "role": "label"
+    },
+    "used": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "bargauge",
-    "label_column": "disk",
-    "value_column": "used",
     "title": "horizontal (default), --mode: basic: thresholds (notify)",
     "description": "Each bar in the color of the step its value reaches (>= 70 `warning`, >= 90\n`danger`); a step with `notify: true` notifies once when a row's value rises to it.\n"
    }
@@ -42,10 +48,16 @@
    "query": {
     "sql": "SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31\nUNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55\n"
    },
+   "columns": {
+    "disk": {
+     "role": "label"
+    },
+    "used": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "bargauge",
-    "label_column": "disk",
-    "value_column": "used",
     "title": "--mode: gradient, sort, top",
     "description": "Each part of a bar in the color of the step it is in. `sort: desc` puts the fullest\nfirst, `top: 3` keeps three.\n",
     "sort": "desc",
@@ -61,10 +73,16 @@
    "query": {
     "sql": "SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31\nUNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55\n"
    },
+   "columns": {
+    "disk": {
+     "role": "label"
+    },
+    "used": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "bargauge",
-    "label_column": "disk",
-    "value_column": "used",
     "title": "--mode: lcd, track { content }",
     "description": "Lit cells in the colors of their steps, unlit cells in the track's.\n"
    },
@@ -81,10 +99,16 @@
    "query": {
     "sql": "SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31\nUNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55\n"
    },
+   "columns": {
+    "disk": {
+     "role": "label"
+    },
+    "used": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "bargauge",
-    "label_column": "disk",
-    "value_column": "used",
     "title": "vertical: min, format, prefix, thresholds_below",
     "description": "Columns from `min` at the bottom; `format` and `prefix` write the values;\n`thresholds_below` makes the steps apply at or below their value (lower is worse).\n",
     "min": 0,
@@ -115,12 +139,18 @@
    "query": {
     "sql": "SELECT 'api-gateway-eu-west' AS service, 72 AS cpu\nUNION ALL SELECT 'billing-worker', 31 UNION ALL SELECT 'search-indexer', 93\n"
    },
+   "columns": {
+    "service": {
+     "role": "label"
+    },
+    "cpu": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "bargauge",
     "title": "--name-placement: top, --value-mode: text",
     "description": "`--name-placement: top` writes each long name on a line over its bar, which then\ntakes the whole width (Grafana namePlacement; `hidden` leaves names out).\n`--value-mode: text` writes values in the plain value color, not their threshold's\n(Grafana valueMode; `hidden` leaves them out).\n",
-    "label_column": "service",
-    "value_column": "cpu",
     "max": 100,
     "unit": "percent",
     "thresholds": [

@@ -7,8 +7,8 @@
 title: "Gauge"
 description: |
   A gauge shows one value between `min` (default 0) and `max` (default 100). The value is
-  the first row of `value_column` (default: the first numeric column), or `reduce` of all
-  rows, as in a stat. See `:help dbdash-chart-gauge`.
+  the first row of its column of role `value` (default: the first numeric column), or
+  `reduce` of all rows, as in a stat. See `:help dbdash-chart-gauge`.
 
 database:
   url: "sqlite:///:memory:"
@@ -23,6 +23,8 @@ panels:
   - query:
       sql: |
         SELECT 40 + abs(random() % 60) AS cpu
+    columns:
+      cpu: { role: value }
     show:
       type: gauge
       title: "arc (default): thresholds (notify), unit, label"
@@ -30,7 +32,6 @@ panels:
         The arc fills from `min` to the value. `thresholds` give the bar and the value a class
         (>= 70 `warning`, >= 90 `danger`), which the default style colors; a step with
         `notify: true` also notifies once when the value rises to it.
-      value_column: cpu
       unit: "%"
       label: all cores
       thresholds:
@@ -77,18 +78,19 @@ panels:
       sql: |
         SELECT -30 + abs(random() % 60) AS drift, 40 + abs(random() % 50) AS cpu,
                20 + abs(random() % 60) AS mem
+    columns:
+      drift: { role: value, min: -50, max: 50, neutral: 0 }
+      cpu: { role: value }
+      mem: { role: value, label: memory }
     show:
       type: gauge
-      title: "neutral, value_columns, pointer, --segments"
+      title: "neutral, several values, pointer, --segments"
       description: |
-        `value_columns` draws a gauge per value side by side (as a stat's). `neutral: 0`
-        fills `drift`'s bar from zero to the value, either way (Grafana `neutral`);
+        Several columns of role `value` draw a gauge each side by side (as a stat's), each
+        with its column's `min`, `max`, `label`, ...; `drift`'s `neutral: 0` fills its bar
+        from zero to the value, either way (Grafana `neutral`);
         `pointer { display: block }` adds a needle, `chart { --segments: 5 }` splits the
         arc in five.
-      value_columns:
-        - { column: drift, min: -50, max: 50, neutral: 0 }
-        - cpu
-        - { column: mem, label: memory }
       unit: "%"
     style:
       pointer: { display: block }

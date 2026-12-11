@@ -1,6 +1,6 @@
 -- Bullet graphs side by side, one column each from min (the bottom) up: the bands, the
 -- value as a bar, the target as ━, the value's text over it (its change from
--- show.delta_reference under that) and the label under it.
+-- its delta_reference under that) and the label under it.
 local B = require("dbdash.render.charts.bullet.common")
 local W = require("dbdash.util.width")
 

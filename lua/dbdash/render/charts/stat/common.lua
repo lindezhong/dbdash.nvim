@@ -10,18 +10,59 @@ local function is_numeric(t)
   return t == "integer" or t == "number" or t == "decimal"
 end
 
----The column index of the value: show.value_column, else the first numeric column, else
----the first column.
----@return integer? index, string? err
-function M.column(rs, show)
-  local name = show.value_column ~= NULL and show.value_column or nil
-  if name then
-    for i, c in ipairs(rs.columns) do
-      if c.name == name then
-        return i
+-- The properties of a value's column only stat and bullet read (columns/init.lua).
+M.COLUMN_PROPS = {
+  -- its change against this number, or the column of this name's value (reduced as it is)
+  delta_reference = { "number", "string" },
+  -- the change's class: its own direction (standard), swapped (inverted) or same
+  delta_colors = function(v)
+    if not ({ standard = true, inverted = true, same = true })[v] then
+      return "standard, inverted or same"
+    end
+  end,
+}
+
+---The show of each value: one per column of role value, its definition's properties over
+---the show's (label, format, unit, thresholds, delta_reference, ...; several values: its
+---label its name by default) and it the show's only column of role value; without one, the
+---show itself (its value the first numeric column).
+---@return table[]
+function M.values(rs, show)
+  local L = require("dbdash.render.charts.lib.common")
+  local cols = L.role_cols(rs, show, "value")
+  if #cols == 0 then
+    return { show }
+  end
+  local out = {}
+  for i, c in ipairs(cols) do
+    local sub = {}
+    for k, v in pairs(show) do
+      sub[k] = v
+    end
+    sub.title = NULL
+    for k, v in pairs(c.def.raw) do
+      if k ~= "role" then
+        sub[k] = v
       end
     end
-    return nil, ("column '%s' not found"):format(name)
+    if #cols > 1 and c.def.raw.label == nil then
+      sub.label = c.name
+    end
+    sub.columns = vim.tbl_filter(function(d)
+      return d.name == c.name or not vim.tbl_contains(d.roles, "value")
+    end, show.columns)
+    out[i] = sub
+  end
+  return out
+end
+
+---The column index of the value: the (first) column of role value, else the first numeric
+---column, else the first column.
+---@return integer? index, string? err
+function M.column(rs, show)
+  local value = require("dbdash.render.charts.lib.common").role_opt(rs, show, "value")
+  if value then
+    return value
   end
   for i, c in ipairs(rs.columns) do
     if is_numeric(c.type) then
@@ -42,6 +83,12 @@ function M.value(rs, show)
   if not idx then
     return nil, err
   end
+  return M.reduced(rs, idx, show)
+end
+
+---Column `idx`'s rows reduced (show.reduce), as the value is.
+---@return any value, string? err
+function M.reduced(rs, idx, show)
   if not rs.rows[1] then -- no_value is then the value's text (Grafana noValue)
     local no_value = show.no_value ~= NULL and show.no_value or nil
     return nil, not no_value and "the query returned no rows" or nil
@@ -86,7 +133,7 @@ function M.delta(history, mode, spec)
   return { text = arrow .. " " .. amount, dir = dir }
 end
 
----The class of a change's direction (show.delta_colors, Grafana's percent change color
+---The class of a change's direction (a value column's delta_colors, Grafana's percent change color
 ---mode): standard its own, inverted up and down swapped (a rise is bad), same: same.
 function M.delta_class(dir, colors)
   if colors == "same" then

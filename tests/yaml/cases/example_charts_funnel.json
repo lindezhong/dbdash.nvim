@@ -1,6 +1,6 @@
 {
  "title": "Funnel",
- "description": "A funnel shows a stage per row (`label_column`), its bar as wide as its share of the\nwidest (`value_column`), with its value and its percentage. See\n`:help dbdash-chart-funnel`.\n",
+ "description": "A funnel shows a stage per row (role `label`), its bar as wide as its share of the\nwidest (role `value`), with its value and its percentage. See\n`:help dbdash-chart-funnel`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,12 +17,18 @@
    "query": {
     "sql": "SELECT 'Signups' AS stage, 640 AS users UNION ALL SELECT 'Visits', 1000\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "horizontal (default): sorted, percent of the first, format",
     "description": "The stages from the largest (`sort: desc`, the default); each percentage is of the\nfirst stage. `format` writes the values; each stage is a series (the palette's).\n",
-    "label_column": "stage",
-    "value_column": "users",
     "format": "{:,}"
    }
   },
@@ -30,12 +36,18 @@
    "query": {
     "sql": "SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "percent: previous, sort: none, colors",
     "description": "`percent: previous` gives each stage's share of the one before it; `sort: none`\nkeeps the rows' order. `series:nth-child(N) { color }` colors a stage, `percent`\nits percentage.\n",
-    "label_column": "stage",
-    "value_column": "users",
     "percent": "previous",
     "sort": "none"
    },
@@ -61,12 +73,18 @@
    "query": {
     "sql": "SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "--align: left, --gap, percent: total",
     "description": "`chart { --align: left }` lines the bars up on the left (proportional bars);\n`--gap: 1` puts a blank line between the stages. `percent: total` gives each\nstage's share of all of them.\n",
-    "label_column": "stage",
-    "value_column": "users",
     "percent": "total"
    },
    "style": {
@@ -80,12 +98,18 @@
    "query": {
     "sql": "SELECT 'Visits' AS stage, 1000 AS users UNION ALL SELECT 'Signups', 640\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "vertical: --align: bottom",
     "description": "The stages side by side, from left to right (ECharts orient: horizontal), the value\nand percentage over each, the label under it; `--align: bottom` stands them on a\nline (center by default, top).\n",
-    "label_column": "stage",
-    "value_column": "users",
     "format": "{:,}"
    },
    "style": {
@@ -99,12 +123,18 @@
    "query": {
     "sql": "SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "n": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "min, max, --min-size, --max-size, connector",
     "description": "`min: 0` and `max: 1000` map onto `--min-size: 0.1` and `--max-size: 0.9` of the\nroom (ECharts minSize, maxSize). `connector { display: block }` fills the `--gap`\nlines between stages with a band from each bar to the next (Plotly connector).\n",
-    "label_column": "stage",
-    "value_column": "n",
     "min": 0,
     "max": 1000
    },
@@ -123,12 +153,18 @@
    "query": {
     "sql": "SELECT 'Visits' AS stage, 1000 AS n UNION ALL SELECT 'Signups', 640\nUNION ALL SELECT 'Trials', 410 UNION ALL SELECT 'Orders', 180\n"
    },
+   "columns": {
+    "stage": {
+     "role": "label"
+    },
+    "n": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "funnel",
     "title": "triangle: --base-ratio, --aspect, --text-position",
-    "description": "One trapezoid narrowing down, each stage a band whose area is its share (Plotly\nfunnelarea); `--base-ratio: 0.2` the bottom a fifth of the top, `--aspect: 0.5` twice\nas wide as tall. `--text-position: none` would leave the texts out.\n",
-    "label_column": "stage",
-    "value_column": "n"
+    "description": "One trapezoid narrowing down, each stage a band whose area is its share (Plotly\nfunnelarea); `--base-ratio: 0.2` the bottom a fifth of the top, `--aspect: 0.5` twice\nas wide as tall. `--text-position: none` would leave the texts out.\n"
    },
    "style": {
     "chart": {

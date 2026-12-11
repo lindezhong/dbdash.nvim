@@ -1,6 +1,6 @@
 -- Bullet graphs, one row each (Stephen Few): the label, the bands of show.ranges (░ ▒ ▓,
 -- range:nth-child(N) colors them), the value as a bar over them, the target as ┃, the
--- value's text after (and its change from show.delta_reference, delta.up / .down /
+-- value's text after (and its change from its delta_reference, delta.up / .down /
 -- .same):
 --   Revenue  ████████████████▓▓▓┃▓▓▒▒▒▒▒░░░░░  270
 --   Profit   ██████████▒▒▒▒▒▒▒▒▒▒▒▒┃▒▒░░░░░░   22.5 %

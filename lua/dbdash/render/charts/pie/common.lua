@@ -6,32 +6,29 @@ local W = require("dbdash.util.width")
 
 local M = {}
 
----Positive slices from label_column / value_column (else the first row's value_columns:
----wide data), with colors.
+---Positive slices: a row's each, by the columns of roles label and value; without a label
+---column, a slice per column of role value of the first row (wide data). With colors.
 ---@return { label: string, value: number, group: string, other: boolean? }[] items, number sum
 function M.items(rs, show, ctx)
   local items, sum = {}, 0
-  local wide = nn(show.value_columns)
-  if wide and not nn(show.value_column) then -- wide data: a slice per column of the first row
+  local li = C.role_opt(rs, show, "label")
+  if not li then -- wide data: a slice per column of the first row
     local row = rs.rows[1] or {}
-    for _, e in ipairs(wide) do
-      local col = type(e) == "table" and nn(e.column) or e
-      local v = C.num(row[C.col(rs, col, "value_columns")])
+    for _, c in ipairs(C.series(rs, show, "value")) do
+      local v = C.num(row[c.index])
       if v and v > 0 then
-        items[#items + 1] =
-          { label = type(e) == "table" and nn(e.label) or tostring(col), value = v }
+        items[#items + 1] = { label = c.label, value = v }
         sum = sum + v
       end
     end
   else
-    local li = C.col(rs, nn(show.label_column), "label_column")
-    local vi = C.col(rs, nn(show.value_column), "value_column")
-    local by = {} -- series_column: a category's rows add up (its series a stacked rose's)
+    local vi = C.role(rs, show, "value")
+    local by = {} -- role series: a category's rows add up (its series a stacked rose's)
     for _, row in ipairs(rs.rows) do
       local v = C.num(row[vi])
       if v and v > 0 then
         local label = C.text(row[li])
-        if nn(show.series_column) and by[label] then
+        if C.role_name(show, "series") and by[label] then
           by[label].value = by[label].value + v
         else
           items[#items + 1] = { label = label, value = v }

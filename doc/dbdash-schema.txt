@@ -1829,8 +1829,7 @@ configs (|dbdash-examples|). Every field has a tag:
         target_column:
           type: string
           description: >-
-            bullet: the target of each row (its ┃); sankey, graph: each row's
-            link's target node.
+            sankey, graph: each row's link's target node.
 <
                                              *dbdash-schema-show.ranges* >yaml
         ranges:
@@ -2020,8 +2019,7 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: >-
             timeline, status: the thing of each row (a row of blocks each);
-            gantt: the group of each task (its color); pie: the series of a
-            stacked rose (circle, --rose).
+            gantt: the group of each task (its color).
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:
@@ -2142,14 +2140,13 @@ configs (|dbdash-examples|). Every field has a tag:
         value_column:
           type: string
           description: >-
-            pie, calendar, ...; stat and gauge: the value (default the first
-            numeric column).
+            calendar, timeline, treemap, ...: the value.
 <
                                        *dbdash-schema-show.label_column* >yaml
         label_column:
           type: string
           description: >-
-            A name per row (pie, funnel, treemap, ...).
+            A name per row (treemap, gantt, ...).
 <
                                         *dbdash-schema-show.size_column* >yaml
         size_column:
@@ -2323,23 +2320,6 @@ configs (|dbdash-examples|). Every field has a tag:
             gauge: the bar fills from it to the value, either way (Grafana
             neutral; default: from min).
 <
-                                    *dbdash-schema-show.delta_reference* >yaml
-        delta_reference:
-          type: [number, string]
-          description: >-
-            stat: the change against this value, or a column's (reduced as
-            the value is), instead of the previous refresh (Grafana percent
-            change against a reference); bullet: each row's change from it,
-            or from the column's value in the row.
-<
-                                       *dbdash-schema-show.delta_colors* >yaml
-        delta_colors:
-          enum: [standard, inverted, same]
-          default: standard
-          description: >-
-            stat, bullet: the change's class: its own direction (standard),
-            up and down swapped (inverted: a rise is bad), or same.
-<
                                           *dbdash-schema-show.text_mode* >yaml
         text_mode:
           enum: [auto, value, value_and_name, name, none]
@@ -2355,51 +2335,6 @@ configs (|dbdash-examples|). Every field has a tag:
           minimum: 2
           default: 20
           description: "stat: how many refreshes the sparkline shows."
-<
-                                      *dbdash-schema-show.value_columns* >yaml
-        value_columns:
-          type: array
-          description: >-
-            pie: wide data, a slice per column of the first row (names or
-            { column, label }); stat, gauge: several values side by side,
-            each a column name or { column, label, format, unit, decimals,
-            prefix, no_value, ... } (the show's where not set).
-          items:
-            oneOf:
-              - type: string
-              - type: object
-                required: [column]
-                properties:
-<
-                               *dbdash-schema-show.value_columns.column* >yaml
-                  column: { type: string }
-<
-                                *dbdash-schema-show.value_columns.label* >yaml
-                  label: { type: string }
-<
-                               *dbdash-schema-show.value_columns.format* >yaml
-                  format: { type: string }
-<
-                                 *dbdash-schema-show.value_columns.unit* >yaml
-                  unit: { $ref: "#/definitions/unit" }
-<
-                             *dbdash-schema-show.value_columns.decimals* >yaml
-                  decimals: { type: integer, minimum: 0, maximum: 20 }
-<
-                               *dbdash-schema-show.value_columns.prefix* >yaml
-                  prefix: { type: string }
-<
-                             *dbdash-schema-show.value_columns.no_value* >yaml
-                  no_value: { type: string }
-<
-                             *dbdash-schema-show.value_columns.mappings* >yaml
-                  mappings: { $ref: "#/definitions/mappings" }
-<
-                      *dbdash-schema-show.value_columns.delta_reference* >yaml
-                  delta_reference: { type: [number, string] }
-<
-                         *dbdash-schema-show.value_columns.delta_colors* >yaml
-                  delta_colors: { enum: [standard, inverted, same] }
 <
                                          *dbdash-schema-show.thresholds* >yaml
         thresholds:
@@ -2611,18 +2546,6 @@ configs (|dbdash-examples|). Every field has a tag:
             properties: { type: { enum: [timeline, status] } }
             required: [type]
           then: { required: [x_column, series_column, value_column] }
-        - if:
-            properties:
-              type: { enum: [bargauge, funnel, bullet] }
-            required: [type]
-          then: { required: [label_column, value_column] }
-        - if:
-            properties: { type: { const: pie } }
-            required: [type]
-          then:
-            anyOf:
-              - required: [label_column, value_column]
-              - required: [value_columns]
 
 <
                                           *dbdash-schema-def-thresholds* >yaml
@@ -2886,6 +2809,31 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             area, line (stacked): the stack it is in, stacked on the
             others of it only (ECharts stack, Grafana stacking group).
+<
+                                  *dbdash-schema-column.delta_reference* >yaml
+        delta_reference:
+          type: [number, string]
+          description: >-
+            stat, bullet (a value column): its change against this number, or
+            against the value of the column of this name (stat: reduced as
+            the value is; bullet: the row's), instead of the previous refresh
+            (Grafana percent change against a reference).
+<
+                                     *dbdash-schema-column.delta_colors* >yaml
+        delta_colors:
+          enum: [standard, inverted, same]
+          default: standard
+          description: >-
+            stat, bullet (a value column): the change's class: its own
+            direction (standard), up and down swapped (inverted: a rise is
+            bad), or same.
+<
+                                          *dbdash-schema-column.neutral* >yaml
+        neutral:
+          type: number
+          description: >-
+            gauge (a value column): its bar fills from it to the value,
+            either way (as show.neutral).
 <
                                          *dbdash-schema-column.negative* >yaml
         negative:

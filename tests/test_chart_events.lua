@@ -198,7 +198,8 @@ T["a pie's slices and its legend's lines: regions with the slice's datum"] = fun
   for _, r in ipairs({ "circle", "bar" }) do
     local d = start(
       vim.list_extend(vim.deepcopy(q), {
-        ("show: { type: pie, label_column: dept, value_column: n, renderer: %s }"):format(r),
+        "columns: { dept: { role: label }, n: { role: value } }",
+        ("show: { type: pie, renderer: %s }"):format(r),
       }),
       r
     )

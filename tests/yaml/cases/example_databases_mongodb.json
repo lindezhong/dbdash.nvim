@@ -38,12 +38,18 @@
    "query": {
     "sql": "{\"operation\": \"aggregate\", \"pipeline\": [\n  {\"$documents\": [{\"r\": \"eu\", \"n\": 3}, {\"r\": \"us\", \"n\": 5}, {\"r\": \"eu\", \"n\": 4}, {\"r\": \"asia\", \"n\": 2}]},\n  {\"$group\": {\"_id\": \"$r\", \"total\": {\"$sum\": \"$n\"}}},\n  {\"$sort\": {\"total\": -1}}\n]}\n"
    },
+   "columns": {
+    "_id": {
+     "role": "label"
+    },
+    "total": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "$group",
     "description": "`$group` sums `n` per region; the pie shows the totals.\n",
-    "label_column": "_id",
-    "value_column": "total",
     "interval": "1m"
    }
   },

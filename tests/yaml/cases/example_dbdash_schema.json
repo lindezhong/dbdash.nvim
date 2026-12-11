@@ -1637,7 +1637,7 @@
     },
     "target_column": {
      "type": "string",
-     "description": "bullet: the target of each row (its ┃); sankey, graph: each row's link's target node."
+     "description": "sankey, graph: each row's link's target node."
     },
     "ranges": {
      "type": "array",
@@ -1814,7 +1814,7 @@
     },
     "series_column": {
      "type": "string",
-     "description": "timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color); pie: the series of a stacked rose (circle, --rose)."
+     "description": "timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color)."
     },
     "merge": {
      "description": "timeline: the same state in consecutive rows is one span (Grafana's merge equal consecutive values; default true); false keeps each row's. table: columns whose value shows once while the rows under it have it too (a column merges while the ones before it do).",
@@ -1944,11 +1944,11 @@
     },
     "value_column": {
      "type": "string",
-     "description": "pie, calendar, ...; stat and gauge: the value (default the first numeric column)."
+     "description": "calendar, timeline, treemap, ...: the value."
     },
     "label_column": {
      "type": "string",
-     "description": "A name per row (pie, funnel, treemap, ...)."
+     "description": "A name per row (treemap, gantt, ...)."
     },
     "size_column": {
      "type": "string",
@@ -2090,22 +2090,6 @@
      "type": "number",
      "description": "gauge: the bar fills from it to the value, either way (Grafana neutral; default: from min)."
     },
-    "delta_reference": {
-     "type": [
-      "number",
-      "string"
-     ],
-     "description": "stat: the change against this value, or a column's (reduced as the value is), instead of the previous refresh (Grafana percent change against a reference); bullet: each row's change from it, or from the column's value in the row."
-    },
-    "delta_colors": {
-     "enum": [
-      "standard",
-      "inverted",
-      "same"
-     ],
-     "default": "standard",
-     "description": "stat, bullet: the change's class: its own direction (standard), up and down swapped (inverted: a rise is bad), or same."
-    },
     "text_mode": {
      "enum": [
       "auto",
@@ -2122,64 +2106,6 @@
      "minimum": 2,
      "default": 20,
      "description": "stat: how many refreshes the sparkline shows."
-    },
-    "value_columns": {
-     "type": "array",
-     "description": "pie: wide data, a slice per column of the first row (names or { column, label }); stat, gauge: several values side by side, each a column name or { column, label, format, unit, decimals, prefix, no_value, ... } (the show's where not set).",
-     "items": {
-      "oneOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "object",
-        "required": [
-         "column"
-        ],
-        "properties": {
-         "column": {
-          "type": "string"
-         },
-         "label": {
-          "type": "string"
-         },
-         "format": {
-          "type": "string"
-         },
-         "unit": {
-          "$ref": "#/definitions/unit"
-         },
-         "decimals": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 20
-         },
-         "prefix": {
-          "type": "string"
-         },
-         "no_value": {
-          "type": "string"
-         },
-         "mappings": {
-          "$ref": "#/definitions/mappings"
-         },
-         "delta_reference": {
-          "type": [
-           "number",
-           "string"
-          ]
-         },
-         "delta_colors": {
-          "enum": [
-           "standard",
-           "inverted",
-           "same"
-          ]
-         }
-        }
-       }
-      ]
-     }
     },
     "thresholds": {
      "$ref": "#/definitions/thresholds",
@@ -2567,55 +2493,6 @@
        "value_column"
       ]
      }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "bargauge",
-         "funnel",
-         "bullet"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "label_column",
-       "value_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "pie"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "anyOf": [
-       {
-        "required": [
-         "label_column",
-         "value_column"
-        ]
-       },
-       {
-        "required": [
-         "value_columns"
-        ]
-       }
-      ]
-     }
     }
    ]
   },
@@ -2889,6 +2766,26 @@
     "stack_group": {
      "type": "string",
      "description": "area, line (stacked): the stack it is in, stacked on the others of it only (ECharts stack, Grafana stacking group)."
+    },
+    "delta_reference": {
+     "type": [
+      "number",
+      "string"
+     ],
+     "description": "stat, bullet (a value column): its change against this number, or against the value of the column of this name (stat: reduced as the value is; bullet: the row's), instead of the previous refresh (Grafana percent change against a reference)."
+    },
+    "delta_colors": {
+     "enum": [
+      "standard",
+      "inverted",
+      "same"
+     ],
+     "default": "standard",
+     "description": "stat, bullet (a value column): the change's class: its own direction (standard), up and down swapped (inverted: a rise is bad), or same."
+    },
+    "neutral": {
+     "type": "number",
+     "description": "gauge (a value column): its bar fills from it to the value, either way (as show.neutral)."
     },
     "negative": {
      "type": "boolean",

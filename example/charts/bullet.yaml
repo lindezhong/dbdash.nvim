@@ -6,8 +6,8 @@
 
 title: "Bullet"
 description: |
-  A bullet chart shows a row per measure: its value as a bar (`value_column`), its target
-  as ┃ (`target_column`), over the bands of `ranges` (░ ▒ ▓). The rows share one scale,
+  A bullet chart shows a row per measure: its value as a bar (role `value`), its target as
+  ┃ (role `target`), over the bands of `ranges` (░ ▒ ▓). The rows share one scale,
   `min` to `max`: measures of one kind, or percentages of their goals. See
   `:help dbdash-chart-bullet`.
 
@@ -25,6 +25,10 @@ panels:
       sql: |
         SELECT 'Revenue' AS kpi, 92 AS pct, 100 AS goal UNION ALL SELECT 'Profit', 61, 80
         UNION ALL SELECT 'Orders', 104, 90 UNION ALL SELECT 'Retention', 78, 85
+    columns:
+      kpi: { role: label }
+      pct: { role: value }
+      goal: { role: target }
     show:
       type: bullet
       title: "horizontal (default): ranges, targets, thresholds (notify)"
@@ -32,9 +36,6 @@ panels:
         Each measure as a percentage of its plan; the bands are poor (to 60), fair (to 90)
         and good (to 120). `thresholds` color the bar and the value (>= 70 `warning`,
         >= 100 `success`); a step with `notify: true` notifies when a row rises to it.
-      label_column: kpi
-      value_column: pct
-      target_column: goal
       ranges: [60, 90, 120]
       unit: "%"
       thresholds:
@@ -48,15 +49,16 @@ panels:
       sql: |
         SELECT 'Q1' AS quarter, 310 AS sales, 300 AS target UNION ALL SELECT 'Q2', 280, 320
         UNION ALL SELECT 'Q3', 350, 330 UNION ALL SELECT 'Q4', 240, 360
+    columns:
+      quarter: { role: label }
+      sales: { role: value }
+      target: { role: target }
     show:
       type: bullet
       title: "vertical: min, max, format, prefix"
       description: |
         Columns from `min` at the bottom to `max`; the target is ━. `format` and `prefix`
         write the values.
-      label_column: quarter
-      value_column: sales
-      target_column: target
       ranges: [250, 320, 400]
       min: 0
       max: 400
@@ -69,17 +71,17 @@ panels:
       sql: |
         SELECT 'Revenue' AS kpi, 92 AS pct, 100 AS goal, 85 AS last_month
         UNION ALL SELECT 'Profit', 61, 80, 66 UNION ALL SELECT 'Orders', 104, 90, 104
+    columns:
+      kpi: { role: label }
+      pct: { role: value, delta_reference: last_month }
+      goal: { role: target }
     show:
       type: bullet
       title: "delta_reference: a column"
       description: |
-        `delta_reference: last_month` writes each row's change from its own last_month after
-        its value (`delta.up`, `.down`, `.same`; Plotly indicator delta.reference);
-        `delta_mode: absolute` as an amount, not a percentage.
-      label_column: kpi
-      value_column: pct
-      target_column: goal
+        The value column's `delta_reference: last_month` writes each row's change from its
+        own last_month after its value (`delta.up`, `.down`, `.same`; Plotly indicator
+        delta.reference); `delta_mode: absolute` as an amount, not a percentage.
       ranges: [60, 90, 120]
       unit: "%"
-      delta_reference: last_month
       delta_mode: absolute

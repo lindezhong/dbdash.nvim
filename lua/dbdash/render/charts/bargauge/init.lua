@@ -4,6 +4,8 @@ local content = require("dbdash.render.content.chart")
 local syntax = require("dbdash.css.properties").syntax
 
 local M = {
+  -- the columns' roles (columns/init.lua): a bar's label and value
+  roles = { label = { required = true }, value = { required = true } },
   renderers = { "horizontal", "vertical" },
   -- what its thresholds reach: one source per row (its label), the value of the row
   levels = function(rs, show)

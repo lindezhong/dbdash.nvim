@@ -1,2 +1,2 @@
-│column 'nope' not found
-  ^ 0-23 DbDashWarn
+│column 'nope' (role value) not found; available: label, users
+  ^ 0-61 DbDashError

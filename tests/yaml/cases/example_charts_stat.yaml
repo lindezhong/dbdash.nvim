@@ -10,8 +10,8 @@
 title: "Stat"
 description: |
   A stat shows one value in large digits, its change since the previous refresh and a
-  sparkline of the last refreshes. The value is the first row of `value_column` (default:
-  the first numeric column), or `reduce` of all rows. See `:help dbdash-charts`.
+  sparkline of the last refreshes. The value is the first row of its column of role `value`
+  (default: the first numeric column), or `reduce` of all rows. See `:help dbdash-charts`.
 
 database:
   url: "sqlite:///:memory:"
@@ -26,6 +26,8 @@ panels:
   - query:
       sql: |
         SELECT 900 + abs(random() % 300) AS users
+    columns:
+      users: { role: value }
     show:
       type: stat
       title: "format, unit, thresholds (notify)"
@@ -33,7 +35,6 @@ panels:
         `format` is a Python format ("{:,}"), `unit` follows the value. `thresholds` give the
         value a class (>= 1000 `warning`, >= 1190 `danger`), which the default style sheet
         colors; a step with `notify: true` also notifies once when the value rises to it.
-      value_column: users
       format: "{:,}"
       unit: users
       thresholds:
@@ -58,6 +59,8 @@ panels:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)
         SELECT 100 + abs(random() % 50) AS amount FROM n
+    columns:
+      amount: { role: value }
     show:
       type: stat
       title: "reduce: sum, prefix, label"
@@ -66,7 +69,6 @@ panels:
         `mean`, `median`, `p95`, `stdDev`, `delta`, `distinctCount`, ...; `:help
         dbdash-chart-stat`); `prefix` comes before the value, `label` is a muted line
         under it.
-      value_column: amount
       reduce: sum
       prefix: "$"
       label: "revenue, last 10 orders"
@@ -105,17 +107,18 @@ panels:
       sql: |
         SELECT 1200 + abs(random() % 300) AS orders, abs(random() % 100) / 100.0 AS conversion,
                40 + abs(random() % 20) AS refunds
+    columns:
+      orders: { role: value }
+      conversion: { role: value, label: conversion, unit: percentunit, decimals: 0 }
+      refunds: { role: value, label: refunds, prefix: "-" }
     show:
       type: stat
-      title: "value_columns: several values"
+      title: "several columns of role value"
       description: |
-        `value_columns` shows several values side by side (a Grafana stat with several fields),
-        each a column name or `{ column, label, format, unit, decimals, prefix, no_value }`
-        (each else the show's). The change and sparkline follow the first value.
-      value_columns:
-        - orders
-        - { column: conversion, label: "conversion", unit: percentunit, decimals: 0 }
-        - { column: refunds, label: "refunds", prefix: "-" }
+        Several columns of role `value` show several values side by side (a Grafana stat with
+        several fields), each with its column's `label`, `format`, `unit`, `decimals`,
+        `prefix`, `no_value` (each else the show's). The change and sparkline follow the
+        first value.
     style:
       panel: { grid-column: span 2 }
   - query:
@@ -177,18 +180,18 @@ panels:
   - query:
       sql: |
         SELECT 1100 + abs(random() % 300) AS signups, 1250 AS goal, 40 + abs(random() % 20) AS churn
+    columns:
+      signups: { role: value, delta_reference: goal }
+      churn: { role: value, delta_reference: 50, delta_colors: inverted, unit: percent }
     show:
       type: stat
       title: "delta_reference, delta_colors, text_mode, --orientation"
       description: |
-        `delta_reference: goal` shows the change against the goal column instead of the
-        previous refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.
+        `signups`' `delta_reference: goal` shows the change against the goal column instead
+        of the previous refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.
         `text_mode: value_and_name` writes each name over its value (Grafana `textMode`);
         `chart { --orientation: vertical }` puts the values one under the other.
       text_mode: value_and_name
-      value_columns:
-        - { column: signups, delta_reference: goal }
-        - { column: churn, delta_reference: 50, delta_colors: inverted, unit: percent }
     style:
       chart: { --orientation: vertical }
       value: { font-size: normal }

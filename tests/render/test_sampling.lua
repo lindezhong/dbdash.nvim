@@ -68,9 +68,16 @@ T["a line chart samples to its pixels"] = function()
     { { name = "x", type = "integer" }, { name = "y", type = "integer" } },
     rows
   )
-  local show = { type = "line", x_column = "x", y_column = "y", sampling = "lttb" }
+  local show = require("tests.helpers").roles({
+    type = "line",
+    x_column = "x",
+    y_column = "y",
+    sampling = "lttb",
+  })
   local out = require("dbdash.render").render(rs, show, { width = 60, height = 12 })
   eq(#out.lines > 0, true)
+  eq(table.concat(out.lines, "\n"):find("error", 1, true), nil) -- (drawn: no render error)
+  eq(table.concat(out.lines, "\n"):find("\xe2[\xa0-\xa3]") ~= nil, true) -- braille (U+28xx)
   eq(require("dbdash.render").render(rs, show, { width = 60, height = 12 }).lines, out.lines)
 end
 

@@ -85,12 +85,18 @@
    "query": {
     "sql": "SELECT 'IT' AS dept, 42 AS people UNION ALL SELECT 'HR', 7\nUNION ALL SELECT 'R&D', 120\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "people": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "share",
-    "description": "The **share** area: the `1fr` column of the second row.",
-    "label_column": "dept",
-    "value_column": "people"
+    "description": "The **share** area: the `1fr` column of the second row."
    },
    "style": {
     "panel": {

@@ -1,6 +1,6 @@
--- A stacked rose (Plotly barpolar; the circle renderer with chart { --rose } and
--- series_column): a slice per category (label_column), all of the same angle, each
--- series' value (value_column) a ring of it out from the middle, stacked (show.stacked:
+-- A stacked rose (Plotly barpolar; the circle renderer with chart { --rose } and a column
+-- of role series): a slice per category (role label), all of the same angle, each
+-- series' value (role value) a ring of it out from the middle, stacked (show.stacked:
 -- false overlays them, the smaller in front; Plotly barmode). The radii follow the values
 -- (--rose: radius) or their square roots (area), on chart { --radial-scale: linear | log }
 -- (Plotly radialaxis.type); ring { display: block } dashed circles at the scale's ticks
@@ -16,9 +16,9 @@ local M = {}
 ---The categories (in order), the series (in order) and each category's values by series.
 ---@return string[] cats, string[] series, table<string, table<string, number>> values
 function M.data(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local si = C.col(rs, nn(show.series_column), "series_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local li = C.role(rs, show, "label")
+  local si = C.role(rs, show, "series")
+  local vi = C.role(rs, show, "value")
   local cats, series, values, seen_c, seen_s = {}, {}, {}, {}, {}
   for _, row in ipairs(rs.rows) do
     local c, s, v = C.text(row[li]), C.text(row[si]), C.num(row[vi])

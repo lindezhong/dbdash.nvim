@@ -8,16 +8,17 @@ local M = {}
 ---The bands' characters, from the first range up (their colors are range:nth-child(N)).
 M.BANDS = { "░", "▒", "▓" }
 
----The rows: { label, value, target?, ref? } of label_column, value_column and
----target_column, and show.delta_reference (a number, or a column: the row's value; rows
----whose value is not a number are left out).
----@return { label: string, value: number, target: number?, ref: number? }[]
+---The rows: { label, value, target?, ref?, colors? } of the columns of roles label, value
+---and target, and the value column's delta_reference (a number, or a column: the row's
+---value) and delta_colors (rows whose value is not a number are left out).
+---@return { label: string, value: number, target: number?, ref: number?, colors: string? }[]
 function M.items(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
-  local ti = nn(show.target_column) and C.col(rs, show.target_column, "target_column")
-  local ref = nn(show.delta_reference)
-  local ri = type(ref) == "string" and C.col(rs, ref, "delta_reference")
+  local li = C.role(rs, show, "label")
+  local vi = C.role(rs, show, "value")
+  local ti = C.role_opt(rs, show, "target")
+  local raw = C.role_cols(rs, show, "value")[1].def.raw
+  local ref = nn(raw.delta_reference)
+  local ri = type(ref) == "string" and C.named(rs, ref, "delta_reference")
   local out = {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])
@@ -27,14 +28,16 @@ function M.items(rs, show)
         value = v,
         target = ti and C.num(row[ti]) or nil,
         ref = ri and C.num(row[ri]) or tonumber(ref),
+        colors = nn(raw.delta_colors),
       }
     end
   end
   return out
 end
 
----A row's change from its reference (show.delta_reference; as a stat's: delta_mode,
----delta_colors): { text, class } (up, down, same), nil without one.
+---A row's change from its reference (its value column's delta_reference; as a stat's:
+---show.delta_mode, the column's delta_colors): { text, class } (up, down, same), nil
+---without one.
 function M.delta(it, show)
   if not it.ref then
     return nil
@@ -42,7 +45,7 @@ function M.delta(it, show)
   local S = require("dbdash.render.charts.stat.common")
   local N = require("dbdash.render.charts.lib.numbers")
   local d = S.delta({ it.ref, it.value }, nn(show.delta_mode), N.spec(show))
-  return d and { text = d.text, class = S.delta_class(d.dir, nn(show.delta_colors)) }
+  return d and { text = d.text, class = S.delta_class(d.dir, it.colors) }
 end
 
 ---The bands' upper ends (show.ranges, sorted).

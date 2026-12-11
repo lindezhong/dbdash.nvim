@@ -6,8 +6,8 @@
 --   decimals  that many decimals, else a compact number (1.23M);
 --   prefix    text before it ("$"); no_value the text of a missing value (default –);
 --   mappings  value mappings (lib/mappings): a mapped text is the whole text, first.
--- A spec is read from a show, a value_columns entry, a column's definition or an axis, each field
--- falling back to a base spec (a y axis to the show's, a value_columns entry to the show's).
+-- A spec is read from a show, a column's definition or an axis, each field falling back to
+-- a base spec (a y axis to the show's, a column's to the show's).
 local fmt = require("dbdash.render.format")
 local units = require("dbdash.util.units")
 local nn = require("dbdash.util.null").nn
@@ -22,8 +22,8 @@ local M = {}
 ---@field no_value string?
 ---@field mappings table[]?
 
----The spec of `show` (a show, a value_columns entry, a column's definition, an axis), each
----field it does not set from `base`, but those in `own` (only `show`'s).
+---The spec of `show` (a show, a value's show: stat/common.values, a column's definition, an
+---axis), each field it does not set from `base`, but those in `own` (only `show`'s).
 ---@param show table?
 ---@param base dbdash.charts.NumberSpec?
 ---@param own table<string, true>?

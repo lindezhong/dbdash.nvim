@@ -77,13 +77,14 @@ panels:
       sql: |
         SELECT 'IT' AS dept, 42 AS people UNION ALL SELECT 'HR', 7
         UNION ALL SELECT 'Finance', 15 UNION ALL SELECT 'R&D', 120
+    columns:
+      dept: { role: label }
+      people: { role: value }
     show:
       type: pie
       title: "Headcount"
       description: |
         A round pie (`renderer: circle`) of the headcount per department.
-      label_column: dept
-      value_column: people
     style:
       chart: { renderer: circle }
     keys:                           # this panel's own keys: K is Vim's own here

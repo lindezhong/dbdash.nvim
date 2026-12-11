@@ -106,17 +106,18 @@ T["validation errors name the field and position"] = function()
 end
 
 T["a chart type's custom properties: --name, its value checked with its line"] = function()
-  local pie = MINIMAL .. "show:\n  type: pie\n  label_column: a\n  value_column: b\nstyle:\n"
+  local pie = MINIMAL
+    .. "columns:\n  a: { role: label }\n  b: { role: value }\nshow:\n  type: pie\nstyle:\n"
   eq(
     err_of(pie .. "  chart: { hole: 0.5 }\n"):find(
-      ":11:10: [css] hole: unknown property 'hole'",
+      ":12:10: [css] hole: unknown property 'hole'",
       1,
       true
     ) ~= nil,
     true
   )
   local msg = err_of(pie .. "  chart:\n    --hole: abc\n")
-  eq(msg:find(":12:13: [chart] --hole: expected a number", 1, true) ~= nil, true)
+  eq(msg:find(":13:13: [chart] --hole: expected a number", 1, true) ~= nil, true)
   eq(err_of(pie .. "  chart:\n    --angle: 400\n"):find("up to 360", 1, true) ~= nil, true)
   local cfg =
     assert(load(pie .. "  chart:\n    --hole: 0.5\n    --mine: anything\n    color: var(--mine)\n"))

@@ -1,6 +1,6 @@
 {
  "title": "Stat",
- "description": "A stat shows one value in large digits, its change since the previous refresh and a\nsparkline of the last refreshes. The value is the first row of `value_column` (default:\nthe first numeric column), or `reduce` of all rows. See `:help dbdash-charts`.\n",
+ "description": "A stat shows one value in large digits, its change since the previous refresh and a\nsparkline of the last refreshes. The value is the first row of its column of role `value`\n(default: the first numeric column), or `reduce` of all rows. See `:help dbdash-charts`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,11 +17,15 @@
    "query": {
     "sql": "SELECT 900 + abs(random() % 300) AS users\n"
    },
+   "columns": {
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "stat",
     "title": "format, unit, thresholds (notify)",
     "description": "`format` is a Python format (\"{:,}\"), `unit` follows the value. `thresholds` give the\nvalue a class (>= 1000 `warning`, >= 1190 `danger`), which the default style sheet\ncolors; a step with `notify: true` also notifies once when the value rises to it.\n",
-    "value_column": "users",
     "format": "{:,}",
     "unit": "users",
     "thresholds": [
@@ -64,11 +68,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT 100 + abs(random() % 50) AS amount FROM n\n"
    },
+   "columns": {
+    "amount": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "stat",
     "title": "reduce: sum, prefix, label",
     "description": "`reduce: sum` adds up all rows (Grafana `reduceOptions.calcs`: also `lastNotNull`,\n`mean`, `median`, `p95`, `stdDev`, `delta`, `distinctCount`, ...; `:help\ndbdash-chart-stat`); `prefix` comes before the value, `label` is a muted line\nunder it.\n",
-    "value_column": "amount",
     "reduce": "sum",
     "prefix": "$",
     "label": "revenue, last 10 orders"
@@ -131,24 +139,26 @@
    "query": {
     "sql": "SELECT 1200 + abs(random() % 300) AS orders, abs(random() % 100) / 100.0 AS conversion,\n       40 + abs(random() % 20) AS refunds\n"
    },
+   "columns": {
+    "orders": {
+     "role": "value"
+    },
+    "conversion": {
+     "role": "value",
+     "label": "conversion",
+     "unit": "percentunit",
+     "decimals": 0
+    },
+    "refunds": {
+     "role": "value",
+     "label": "refunds",
+     "prefix": "-"
+    }
+   },
    "show": {
     "type": "stat",
-    "title": "value_columns: several values",
-    "description": "`value_columns` shows several values side by side (a Grafana stat with several fields),\neach a column name or `{ column, label, format, unit, decimals, prefix, no_value }`\n(each else the show's). The change and sparkline follow the first value.\n",
-    "value_columns": [
-     "orders",
-     {
-      "column": "conversion",
-      "label": "conversion",
-      "unit": "percentunit",
-      "decimals": 0
-     },
-     {
-      "column": "refunds",
-      "label": "refunds",
-      "prefix": "-"
-     }
-    ]
+    "title": "several columns of role value",
+    "description": "Several columns of role `value` show several values side by side (a Grafana stat with\nseveral fields), each with its column's `label`, `format`, `unit`, `decimals`,\n`prefix`, `no_value` (each else the show's). The change and sparkline follow the\nfirst value.\n"
    },
    "style": {
     "panel": {
@@ -234,23 +244,23 @@
    "query": {
     "sql": "SELECT 1100 + abs(random() % 300) AS signups, 1250 AS goal, 40 + abs(random() % 20) AS churn\n"
    },
+   "columns": {
+    "signups": {
+     "role": "value",
+     "delta_reference": "goal"
+    },
+    "churn": {
+     "role": "value",
+     "delta_reference": 50,
+     "delta_colors": "inverted",
+     "unit": "percent"
+    }
+   },
    "show": {
     "type": "stat",
     "title": "delta_reference, delta_colors, text_mode, --orientation",
-    "description": "`delta_reference: goal` shows the change against the goal column instead of the\nprevious refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.\n`text_mode: value_and_name` writes each name over its value (Grafana `textMode`);\n`chart { --orientation: vertical }` puts the values one under the other.\n",
-    "text_mode": "value_and_name",
-    "value_columns": [
-     {
-      "column": "signups",
-      "delta_reference": "goal"
-     },
-     {
-      "column": "churn",
-      "delta_reference": 50,
-      "delta_colors": "inverted",
-      "unit": "percent"
-     }
-    ]
+    "description": "`signups`' `delta_reference: goal` shows the change against the goal column instead\nof the previous refresh; `churn`'s `delta_colors: inverted` colors a rise as bad.\n`text_mode: value_and_name` writes each name over its value (Grafana `textMode`);\n`chart { --orientation: vertical }` puts the values one under the other.\n",
+    "text_mode": "value_and_name"
    },
    "style": {
     "chart": {

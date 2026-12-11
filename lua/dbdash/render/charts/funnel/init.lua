@@ -6,6 +6,8 @@ local P = require("dbdash.render.charts.lib.properties")
 local syntax = require("dbdash.css.properties").syntax
 
 local M = {
+  -- the columns' roles (columns/init.lua): a stage's label and value
+  roles = { label = { required = true }, value = { required = true } },
   renderers = { "horizontal", "vertical", "triangle" },
   -- series[name] (one per stage) > label, value, percent; connector (between stages)
   parts = content.parts(function(rs, show)

@@ -1,14 +1,18 @@
 -- The stat chart type (ARCHITECTURE.md#extending):
 -- big values, their change and a sparkline (a Grafana stat).
 local content = require("dbdash.render.content.chart")
-local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): value, a stat each (none: the first numeric
+  -- column); a value column's delta_reference and delta_colors
+  roles = { value = { multi = true } },
+  column_props = require("dbdash.render.charts.stat.common").COLUMN_PROPS,
   renderers = { "big" },
-  -- what its thresholds reach: the (first) value
+  -- what its thresholds reach: the (first) value, by its column's thresholds or the show's
   levels = function(rs, show)
-    local v = require("dbdash.render.charts.stat.common").value(rs, show)
-    return require("dbdash.render.thresholds").value_levels(v, show)
+    local common = require("dbdash.render.charts.stat.common")
+    local sub = common.values(rs, show)[1]
+    return require("dbdash.render.thresholds").value_levels(common.value(rs, sub), sub)
   end,
   -- its values over the refreshes: the change and the sparkline (ctx.history)
   track = function(rs, show)
@@ -18,14 +22,13 @@ local M = {
   end,
   -- stat (one per value) > value (.<threshold class>), unit, label, delta, sparkline
   parts = content.parts(function(rs, show)
-    local big = require("dbdash.render.charts.stat.big")
     local common = require("dbdash.render.charts.stat.common")
     local value_classes = require("dbdash.render.charts.lib.common").value_classes
     local stats = {}
-    for i, sub in ipairs(big.values(show)) do
+    for i, sub in ipairs(common.values(rs, show)) do
       local v = common.value(rs, sub)
       stats[i] = {
-        name = tostring(nn(sub.value_column) or ""),
+        name = require("dbdash.render.charts.lib.common").role_name(sub, "value") or "",
         classes = v ~= nil and value_classes(v, sub) or {},
       }
     end

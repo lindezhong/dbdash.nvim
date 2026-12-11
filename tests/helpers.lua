@@ -392,6 +392,17 @@ function M.roles(show, partial)
       out[k] = v
     end
   end
+  -- a show's delta_reference and delta_colors (stat, bullet): its value columns'
+  for _, k in ipairs({ "delta_reference", "delta_colors" }) do
+    if out[k] ~= nil and (t.column_props or {})[k] then
+      for name, d in map.pairs(defs) do
+        if d.role == "value" or type(d.role) == "table" and vim.tbl_contains(d.role, "value") then
+          def(name)[k] = out[k]
+        end
+      end
+      out[k] = nil
+    end
+  end
   if partial then -- (a part of a show, given to one function: its roles only)
     local roles = {}
     for r, spec in pairs(t.roles) do

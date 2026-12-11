@@ -5,7 +5,7 @@ local stat = require("dbdash.render.charts.stat.common")
 
 local M = {}
 
----The value: the first row of show.value_column (else the first numeric column), or
+---The value: the first row of its column of role value (else the first numeric column), or
 ---show.reduce of the rows (stat's).
 ---@return any value, string? err
 function M.value(rs, show)
@@ -103,12 +103,12 @@ function M.mark_line(marks, width)
   return #spans > 0 and line or nil, spans
 end
 
----Each value (show.value_columns, as a stat's; else the show) drawn by `one(rs, sub, ctx)`
----side by side, its gauge's parts its own (ctx.gauge).
+---Each value (its columns of role value, as a stat's; else the show) drawn by
+---`one(rs, sub, ctx)` side by side, its gauge's parts its own (ctx.gauge).
 function M.each(rs, show, ctx, one)
-  local subs = require("dbdash.render.charts.stat.big").values(show)
-  if #subs == 1 and subs[1] == show then
-    return one(rs, show, ctx)
+  local subs = stat.values(rs, show)
+  if #subs == 1 then
+    return one(rs, subs[1], ctx)
   end
   local outs, gap = {}, 3
   local w = math.max(10, math.floor((ctx.width - gap * (#subs - 1)) / #subs))

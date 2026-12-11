@@ -1,6 +1,6 @@
 {
  "title": "Gauge",
- "description": "A gauge shows one value between `min` (default 0) and `max` (default 100). The value is\nthe first row of `value_column` (default: the first numeric column), or `reduce` of all\nrows, as in a stat. See `:help dbdash-chart-gauge`.\n",
+ "description": "A gauge shows one value between `min` (default 0) and `max` (default 100). The value is\nthe first row of its column of role `value` (default: the first numeric column), or\n`reduce` of all rows, as in a stat. See `:help dbdash-chart-gauge`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,11 +17,15 @@
    "query": {
     "sql": "SELECT 40 + abs(random() % 60) AS cpu\n"
    },
+   "columns": {
+    "cpu": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "gauge",
     "title": "arc (default): thresholds (notify), unit, label",
     "description": "The arc fills from `min` to the value. `thresholds` give the bar and the value a class\n(>= 70 `warning`, >= 90 `danger`), which the default style colors; a step with\n`notify: true` also notifies once when the value rises to it.\n",
-    "value_column": "cpu",
     "unit": "%",
     "label": "all cores",
     "thresholds": [
@@ -103,23 +107,25 @@
    "query": {
     "sql": "SELECT -30 + abs(random() % 60) AS drift, 40 + abs(random() % 50) AS cpu,\n       20 + abs(random() % 60) AS mem\n"
    },
+   "columns": {
+    "drift": {
+     "role": "value",
+     "min": -50,
+     "max": 50,
+     "neutral": 0
+    },
+    "cpu": {
+     "role": "value"
+    },
+    "mem": {
+     "role": "value",
+     "label": "memory"
+    }
+   },
    "show": {
     "type": "gauge",
-    "title": "neutral, value_columns, pointer, --segments",
-    "description": "`value_columns` draws a gauge per value side by side (as a stat's). `neutral: 0`\nfills `drift`'s bar from zero to the value, either way (Grafana `neutral`);\n`pointer { display: block }` adds a needle, `chart { --segments: 5 }` splits the\narc in five.\n",
-    "value_columns": [
-     {
-      "column": "drift",
-      "min": -50,
-      "max": 50,
-      "neutral": 0
-     },
-     "cpu",
-     {
-      "column": "mem",
-      "label": "memory"
-     }
-    ],
+    "title": "neutral, several values, pointer, --segments",
+    "description": "Several columns of role `value` draw a gauge each side by side (as a stat's), each\nwith its column's `min`, `max`, `label`, ...; `drift`'s `neutral: 0` fills its bar\nfrom zero to the value, either way (Grafana `neutral`);\n`pointer { display: block }` adds a needle, `chart { --segments: 5 }` splits the\narc in five.\n",
     "unit": "%"
    },
    "style": {

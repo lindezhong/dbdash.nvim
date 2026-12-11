@@ -61,13 +61,14 @@ panels:
           {"$group": {"_id": "$r", "total": {"$sum": "$n"}}},
           {"$sort": {"total": -1}}
         ]}
+    columns:
+      _id: { role: label }
+      total: { role: value }
     show:
       type: pie
       title: "$group"
       description: |
         `$group` sums `n` per region; the pie shows the totals.
-      label_column: _id
-      value_column: total
       interval: 1m
 
   - query:

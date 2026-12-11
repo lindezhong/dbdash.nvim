@@ -6,10 +6,13 @@ local P = require("dbdash.render.charts.lib.properties")
 local syntax = require("dbdash.css.properties").syntax
 
 local M = {
+  -- the columns' roles (columns/init.lua): a slice's label and value (without label: a
+  -- slice per column of role value, of the first row); series a stacked rose's
+  roles = { label = {}, value = { required = true, multi = true }, series = {} },
   renderers = { "bar", "circle" },
   -- series (a slice; .other), legend > legend-item > label, value, percent
   parts = content.parts(function(rs, show)
-    if require("dbdash.util.null").nn(show.series_column) then -- a stacked rose's series
+    if require("dbdash.render.charts.lib.common").role_name(show, "series") then -- a rose's
       local _, series = require("dbdash.render.charts.pie.rose").data(rs, show)
       return { series = series, other = {}, legend = series }
     end

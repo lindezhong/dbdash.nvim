@@ -4,19 +4,24 @@ local content = require("dbdash.render.content.chart")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): value, a gauge each (none: the first numeric
+  -- column); a value column's own neutral (its min and max: any column's)
+  roles = { value = { multi = true } },
+  column_props = { neutral = "number" },
   renderers = { "arc", "bar" },
-  -- what its thresholds reach: the value
+  -- what its thresholds reach: the (first) value, by its column's thresholds or the show's
   levels = function(rs, show)
-    local v = require("dbdash.render.charts.gauge.common").value(rs, show)
-    return require("dbdash.render.thresholds").value_levels(v, show)
+    local stat = require("dbdash.render.charts.stat.common")
+    local sub = stat.values(rs, show)[1]
+    return require("dbdash.render.thresholds").value_levels(stat.value(rs, sub), sub)
   end,
-  -- gauge (one per value: value_columns) > track, bar (.<threshold class>), value
+  -- gauge (one per value: its columns of role value) > track, bar (.<threshold class>), value
   -- (.<threshold class>), unit, label, scale (min and max), threshold (the steps' band,
   -- hidden by default), pointer, sparkline (hidden by default)
   parts = content.parts(function(rs, show)
     local common = require("dbdash.render.charts.gauge.common")
     local gauges = {}
-    for i, sub in ipairs(require("dbdash.render.charts.stat.big").values(show)) do
+    for i, sub in ipairs(require("dbdash.render.charts.stat.common").values(rs, show)) do
       local v = common.value(rs, sub)
       local classes = type(v) == "number"
           and require("dbdash.render.charts.lib.common").value_classes(v, sub)

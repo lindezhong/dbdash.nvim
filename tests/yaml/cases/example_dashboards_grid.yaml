@@ -86,12 +86,13 @@ panels:
       sql: |
         SELECT 'IT' AS dept, 42 AS people UNION ALL SELECT 'HR', 7
         UNION ALL SELECT 'R&D', 120
+    columns:
+      dept: { role: label }
+      people: { role: value }
     show:
       type: pie
       title: "share"
       description: "The **share** area: the `1fr` column of the second row."
-      label_column: dept
-      value_column: people
     style:
       panel: { grid-area: share }
 

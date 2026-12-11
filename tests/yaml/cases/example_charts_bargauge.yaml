@@ -6,8 +6,8 @@
 
 title: "Bar gauge"
 description: |
-  A bar gauge shows one bar per row: `label_column` names it, `value_column` fills it from
-  `min` (default 0) to `max` (default the largest value). See `:help dbdash-chart-bargauge`.
+  A bar gauge shows one bar per row: its column of role `label` names it, of role `value`
+  fills it from `min` (default 0) to `max` (default the largest value). See `:help dbdash-chart-bargauge`.
 
 database:
   url: "sqlite:///:memory:"
@@ -28,10 +28,11 @@ panels:
       sql: |
         SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
         UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    columns:
+      disk: { role: label }
+      used: { role: value }
     show:
       type: bargauge
-      label_column: disk
-      value_column: used
       title: "horizontal (default), --mode: basic: thresholds (notify)"
       description: |
         Each bar in the color of the step its value reaches (>= 70 `warning`, >= 90
@@ -40,10 +41,11 @@ panels:
       sql: |
         SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
         UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    columns:
+      disk: { role: label }
+      used: { role: value }
     show:
       type: bargauge
-      label_column: disk
-      value_column: used
       title: "--mode: gradient, sort, top"
       description: |
         Each part of a bar in the color of the step it is in. `sort: desc` puts the fullest
@@ -56,10 +58,11 @@ panels:
       sql: |
         SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
         UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    columns:
+      disk: { role: label }
+      used: { role: value }
     show:
       type: bargauge
-      label_column: disk
-      value_column: used
       title: "--mode: lcd, track { content }"
       description: |
         Lit cells in the colors of their steps, unlit cells in the track's.
@@ -70,10 +73,11 @@ panels:
       sql: |
         SELECT '/' AS disk, 72 AS used UNION ALL SELECT '/home', 31
         UNION ALL SELECT '/var', 93 UNION ALL SELECT '/tmp', 8 UNION ALL SELECT '/srv', 55
+    columns:
+      disk: { role: label }
+      used: { role: value }
     show:
       type: bargauge
-      label_column: disk
-      value_column: used
       title: "vertical: min, format, prefix, thresholds_below"
       description: |
         Columns from `min` at the bottom; `format` and `prefix` write the values;
@@ -92,6 +96,9 @@ panels:
       sql: |
         SELECT 'api-gateway-eu-west' AS service, 72 AS cpu
         UNION ALL SELECT 'billing-worker', 31 UNION ALL SELECT 'search-indexer', 93
+    columns:
+      service: { role: label }
+      cpu: { role: value }
     show:
       type: bargauge
       title: "--name-placement: top, --value-mode: text"
@@ -100,8 +107,6 @@ panels:
         takes the whole width (Grafana namePlacement; `hidden` leaves names out).
         `--value-mode: text` writes values in the plain value color, not their threshold's
         (Grafana valueMode; `hidden` leaves them out).
-      label_column: service
-      value_column: cpu
       max: 100
       unit: percent
       thresholds: [{ value: 80, class: danger }]

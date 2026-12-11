@@ -1,6 +1,6 @@
 {
  "title": "Pie chart",
- "description": "A pie chart shows each row's share: `label_column` names the slices, `value_column`\nsizes them (positive values only). The default renderer is one proportional bar with a\nlegend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a slice (or its legend's line): its label, value and share; `gy` copies the\n  value.\n",
+ "description": "A pie chart shows each row's share: its column of role `label` names the slices, of role\n`value` sizes them (positive values only). The default renderer is one proportional bar with a\nlegend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a slice (or its legend's line): its label, value and share; `gy` copies the\n  value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,12 +17,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "bar (default): series:nth-child(N) colors",
-    "description": "One bar split in proportion, the legend under it with the value and the percentage.\n`series:nth-child(N) { color }` colors the slices in order.\n",
-    "label_column": "dept",
-    "value_column": "budget"
+    "description": "One bar split in proportion, the legend under it with the value and the percentage.\n`series:nth-child(N) { color }` colors the slices in order.\n"
    },
    "style": {
     "series:nth-child(1)": {
@@ -49,12 +55,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "chart { renderer: circle, palette: tableau }",
-    "description": "A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`\nputs it under); `palette: tableau` instead of the colorscheme's colors.\n",
-    "label_column": "dept",
-    "value_column": "budget"
+    "description": "A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`\nputs it under); `palette: tableau` instead of the colorscheme's colors.\n"
    },
    "style": {
     "chart": {
@@ -67,12 +79,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "chart { --hole }, format",
     "description": "`chart { --hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js\n`cutout`) and writes the total in it; `format` is the Python format of the values\n(\"{:,} k\").\n",
-    "label_column": "dept",
-    "value_column": "budget",
     "format": "{:,} k"
    },
    "style": {
@@ -86,12 +104,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "chart { --angle: 180 }, legend { --position: bottom }",
-    "description": "`chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a\ngauge-like pie); `legend { --position: bottom }` puts the legend under it.\n",
-    "label_column": "dept",
-    "value_column": "budget"
+    "description": "`chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a\ngauge-like pie); `legend { --position: bottom }` puts the legend under it.\n"
    },
    "style": {
     "chart": {
@@ -107,12 +131,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "sort, top, other_label",
     "description": "`sort: desc` orders the slices by size, `top: 3` keeps the three largest and puts the\nrest in one slice named by `other_label` (default \"Other\"; styled as `series.other`).\n",
-    "label_column": "dept",
-    "value_column": "budget",
     "sort": "desc",
     "top": 3,
     "other_label": "Rest"
@@ -122,12 +152,18 @@
    "query": {
     "sql": "SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310\nUNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260\nUNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40\n"
    },
+   "columns": {
+    "dept": {
+     "role": "label"
+    },
+    "budget": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "series.<name> colors, legend parts",
-    "description": "`series.<name> { color }` colors slices by name; `label`, `value` and `percent {\ndisplay: none }` leave a column out of the legend.\n",
-    "label_column": "dept",
-    "value_column": "budget"
+    "description": "`series.<name> { color }` colors slices by name; `label`, `value` and `percent {\ndisplay: none }` leave a column out of the legend.\n"
    },
    "style": {
     "series.Engineering": {
@@ -145,12 +181,18 @@
    "query": {
     "sql": "SELECT 'Jan' AS month, 40 AS visits UNION ALL SELECT 'Feb', 25\nUNION ALL SELECT 'Mar', 60 UNION ALL SELECT 'Apr', 90\nUNION ALL SELECT 'May', 55 UNION ALL SELECT 'Jun', 30\n"
    },
+   "columns": {
+    "month": {
+     "role": "label"
+    },
+    "visits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "circle, --rose: radius / area",
-    "description": "A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice\nthe same angle and a radius following its value; `--rose: area` makes the areas\nfollow the values (the radii their square roots).\n",
-    "label_column": "month",
-    "value_column": "visits"
+    "description": "A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice\nthe same angle and a radius following its value; `--rose: area` makes the areas\nfollow the values (the radii their square roots).\n"
    },
    "style": {
     "chart": {
@@ -163,18 +205,22 @@
    "query": {
     "sql": "SELECT 520 AS web, 310 AS app, 170 AS store\n"
    },
+   "columns": {
+    "web": {
+     "role": "value"
+    },
+    "app": {
+     "role": "value"
+    },
+    "store": {
+     "role": "value",
+     "label": "retail"
+    }
+   },
    "show": {
     "type": "pie",
-    "title": "value_columns: wide data; --start-angle, --direction",
-    "description": "`value_columns` makes a slice of each column of the first row (wide data, names or\n`{ column, label }`). `chart { --start-angle: 90 }` starts the slices at 3 o'clock\n(degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),\n`--direction: counterclockwise` turns them the other way.\n",
-    "value_columns": [
-     "web",
-     "app",
-     {
-      "column": "store",
-      "label": "retail"
-     }
-    ]
+    "title": "wide data; --start-angle, --direction",
+    "description": "Without a column of role `label`, each column of role `value` is a slice of the first\nrow (wide data, its `label` the slice's name). `chart { --start-angle: 90 }` starts the slices at 3 o'clock\n(degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),\n`--direction: counterclockwise` turns them the other way.\n"
    },
    "style": {
     "chart": {
@@ -188,12 +234,18 @@
    "query": {
     "sql": "SELECT 'disk' AS cause, 46 AS incidents UNION ALL SELECT 'network', 31\nUNION ALL SELECT 'deploy', 18 UNION ALL SELECT 'dns', 2 UNION ALL SELECT 'other', 1\n"
    },
+   "columns": {
+    "cause": {
+     "role": "label"
+    },
+    "incidents": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
     "title": "--angle: 300, --pad-angle, --min-angle, series { --pull }",
-    "description": "`--angle: 300` sweeps 300 degrees centered on the top; `--pad-angle: 3` leaves 3\ndegrees between slices and `--min-angle: 12` keeps the small ones visible\n(ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the\nlargest slice out (Plotly pull).\n",
-    "label_column": "cause",
-    "value_column": "incidents"
+    "description": "`--angle: 300` sweeps 300 degrees centered on the top; `--pad-angle: 3` leaves 3\ndegrees between slices and `--min-angle: 12` keeps the small ones visible\n(ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the\nlargest slice out (Plotly pull).\n"
    },
    "style": {
     "chart": {
@@ -211,13 +263,21 @@
    "query": {
     "sql": "WITH d(dir, k) AS (VALUES ('N', 1), ('NE', 2), ('E', 3), ('SE', 4), ('S', 5),\n                          ('SW', 6), ('W', 7), ('NW', 8))\nSELECT dir, 'calm' AS wind, 2 + k % 3 AS days FROM d\nUNION ALL SELECT dir, 'breeze', 1 + (k * 3) % 5 FROM d\nUNION ALL SELECT dir, 'gale', (k * 2) % 4 FROM d\n"
    },
+   "columns": {
+    "dir": {
+     "role": "label"
+    },
+    "wind": {
+     "role": "series"
+    },
+    "days": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "pie",
-    "title": "a stacked rose: series_column, --rose, --radial-scale, ring",
-    "description": "A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it\nout from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;\n`ring { display: block }` draws its circles. `stacked: false` would overlay them.\n",
-    "label_column": "dir",
-    "series_column": "wind",
-    "value_column": "days"
+    "title": "a stacked rose: role series, --rose, --radial-scale, ring",
+    "description": "A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it\nout from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;\n`ring { display: block }` draws its circles. `stacked: false` would overlay them.\n"
    },
    "style": {
     "chart": {

@@ -1010,7 +1010,7 @@ Elements                                                 *dbdash-css-elements*
                      bands between stages
         link-value   a sankey band's value
         cell[x][y]   one per heat map cell
-        stat         one per value (value_columns) > value (.<threshold
+        stat         one per value (role value) > value (.<threshold
                      class>), unit, label, delta (.up, .down, .same),
                      sparkline
         gauge        one per value > track, bar (.<threshold class>), value
@@ -1280,19 +1280,19 @@ left out.
   heatmap    a value per x / y cell, as a color  roles x, y, value
   scatter    x / y points                        roles x, y
   bubble     points sized by a value             + role size
-  pie        shares of a whole                   label_column, value_column
-  stat       one big value, its change           value_column(s)
-  gauge      one value between min and max       value_column, min, max
-  bargauge   a bar per row between min and max   label_column, value_column
+  pie        shares of a whole                   roles label, value
+  stat       one big value, its change           role value
+  gauge      one value between min and max       role value; min, max
+  bargauge   a bar per row between min and max   roles label, value
   timeline   the state of each thing over time   x_column, series, value
   status     each thing's state at each time     x_column, series, value
   calendar   a value per day, as a color         x_column, value_column
   candlestick  open, high, low, close per period x_column, open_column, ...
   waterfall  how a total is reached              roles x, y
-  funnel     stages that narrow                  label_column, value_column
+  funnel     stages that narrow                  roles label, value
   gantt      tasks from their start to their end label, start, end_column
   combo      bars and lines, a left and right axis roles x, y
-  bullet     a value against its target          label, value, target_column
+  bullet     a value against its target          roles label, value, target
   treemap    shares as nested rectangles         label_column, value_column
   radar      measures of each series on spokes   roles label, y
   violin     the spread per category, a density  roles value, category
@@ -1423,8 +1423,8 @@ options):
             named by the text, else the class
 
 Without any of them a number is written short (1234567: "1.23M"). A
-`value_columns` entry (stat) and a column's definition (|dbdash-columns|;
-table) take the same fields, each else the show's; so does the y axis
+column's definition (|dbdash-columns|: a table's column, a stat's or a
+gauge's value) takes the same fields, each else the show's; so does the y axis
 (`axes.y_axis`; not mappings), while the x axis has its own: >yaml
     show: { type: stat, unit: bytes, decimals: 1 }      # 1536: 1.5 KiB
     columns:
@@ -2009,12 +2009,17 @@ Shares of a whole, as a proportional bar (default) or a circle: >
 <Data: a label column and a value column, one row per slice: >sql
   SELECT dept, count(*) AS n FROM staff GROUP BY dept
 <>yaml
-  show: { type: pie, label_column: dept, value_column: n }
-<Fields:
+  columns: { dept: { role: label }, n: { role: value } }
+  show: { type: pie }
+<Roles (|dbdash-columns|):
 
-  label_column, value_column   the slices (both required, or:)
-  value_columns  wide data: a slice per column of the first row (names or
-                 `{ column, label }`)
+  label, value   the slices (value required); without a label column, wide
+                 data: a slice per column of role value, of the first row
+                 (its `label` the slice's name)
+  series         a stacked rose's series (below)
+
+Fields:
+
   sort           asc or desc: by value
   top            the first N slices, the rest in one
   other_label    that slice's name (default "Other"; styled `series.other`)
@@ -2035,8 +2040,8 @@ angles equal, their radii following their values, `area` their areas;
 { --position }`, `legend-item label`, `value`, `percent`. Renderers: `bar`
 (default) and `circle` (on a canvas).
 
-A stacked rose (Plotly barpolar): with `series_column` the circle with
-`--rose` draws a slice per category (label_column, the angles equal) and
+A stacked rose (Plotly barpolar): with a column of role series the circle
+with `--rose` draws a slice per category (role label, the angles equal) and
 each series' value as a ring of it out from the middle, stacked
 (`stacked: false` overlays them, the smaller in front; Plotly barmode); the
 series in the legend, the categories' names round the circle; elsewhere a
@@ -2056,10 +2061,23 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
 <Data: a numeric column (by default the first one; the first row): >sql
   SELECT count(*) AS active FROM sessions WHERE seen > now() - '5m'
 <>yaml
-  show: { type: stat, value_column: active, label: active users }
-<Fields:
+  columns: { active: { role: value } }
+  show: { type: stat, label: active users }
+<Roles (|dbdash-columns|):
 
-  value_column      the value (default: the first numeric column)
+  value             the value (default: the first numeric column); several:
+                    the values side by side, each with its column's
+                    `label`, `format`, `unit`, `decimals`, `prefix`,
+                    `no_value`, `mappings`, `thresholds` (each else the
+                    show's), and
+    delta_reference the change against this number, or against the value
+                    of the column of this name (reduced as the value is),
+                    not the previous refresh
+    delta_colors    standard (default), inverted (up and down swapped: a
+                    rise is bad: `delta.down` colors it) or same
+
+Fields:
+
   reduce            which value of the rows (Grafana reduceOptions.calcs,
                     NULLs ignored): first (default, the first row's), last,
                     firstNotNull, lastNotNull, min, max, mean, median, sum,
@@ -2080,18 +2098,11 @@ One value in large digits, its change and a sparkline (a Grafana stat): >
   delta_mode        percent (default) or absolute: how the change since the
                     previous refresh shows (↑ 4.7%, ↓ 3.0%; absolute in
                     the value's |dbdash-chart-numbers|)
-  delta_reference   the change against this number, or a column's value
-                    (reduced as the value is), not the previous refresh
-  delta_colors      standard (default), inverted (up and down swapped: a
-                    rise is bad: `delta.down` colors it) or same
   text_mode         auto (default: the value, the label under it), value,
                     value_and_name (the name over it), name (the name as
                     the value) or none (Grafana textMode); the name is the
                     label, else the column
   sparkline_length  how many refreshes the sparkline shows (default 20)
-  value_columns     several values side by side: names or `{ column, label,
-                    format, unit, decimals, prefix, no_value }` (each else
-                    the show's)
 
 The value is in large digits, one line when the window is too narrow (or
 with `value { font-size: normal }`); the change and the sparkline follow the
@@ -2120,24 +2131,28 @@ gauge; the colors of the thresholds do not show here): >
 row, or `reduce` of the rows): >sql
   SELECT 100 - idle AS cpu FROM cpu_stats ORDER BY ts DESC LIMIT 1
 <>yaml
+  columns: { cpu: { role: value } }
   show:
     type: gauge
-    value_column: cpu
     unit: "%"
     thresholds:
       - { value: 70, class: warning }
       - { value: 90, class: danger, notify: true }
-<Fields:
+<Roles (|dbdash-columns|):
 
-  value_column      the value (default: the first numeric column)
+  value             the value (default: the first numeric column); several:
+                    gauges side by side, as a stat's (each with its
+                    column's `label`, `format`, `unit`, `min`, `max`, ...,
+                    and its `neutral`)
+
+Fields:
+
   reduce            which value of the rows: first (default), last, mean,
                     median, p95, ... (as a stat's, |dbdash-chart-stat|)
   min, max          the range (default 0 and 100); a value outside it
                     fills none or all of the gauge
   neutral           the bar fills from it to the value, either way
                     (Grafana neutral; default: from min)
-  value_columns     several gauges side by side, as a stat's (names or
-                    `{ column, label, ... }`)
   format, unit, decimals, prefix
                     the text of the value and of min and max
                     (|dbdash-chart-numbers|)
@@ -2184,11 +2199,14 @@ its value reaches (a Grafana bar gauge): >
 <Data: a label column and a value column, one row per bar: >sql
   SELECT mount AS disk, 100.0 * used / size AS used FROM disks
 <>yaml
-  show: { type: bargauge, label_column: disk, value_column: used,
-          max: 100, unit: "%" }
-<Fields:
+  columns: { disk: { role: label }, used: { role: value } }
+  show: { type: bargauge, max: 100, unit: "%" }
+<Roles (|dbdash-columns|):
 
-  label_column, value_column   the bars (both required)
+  label, value      the bars (both required)
+
+Fields:
+
   min, max          the range (default 0 and the largest value)
   sort              asc or desc: by value
   top               keep the first N bars (after sort)
@@ -2453,10 +2471,14 @@ funnel): >
 <Data: a label column and a value column, one row per stage: >sql
   SELECT stage, count(DISTINCT user_id) AS users FROM events GROUP BY stage
 <>yaml
-  show: { type: funnel, label_column: stage, value_column: users }
-<Fields:
+  columns: { stage: { role: label }, users: { role: value } }
+  show: { type: funnel }
+<Roles (|dbdash-columns|):
 
-  label_column, value_column   the stages (both required)
+  label, value   the stages (both required)
+
+Fields:
+
   sort           desc (default: the largest first), asc, or none (the rows'
                  order)
   percent        first (default): each stage's share of the first; previous:
@@ -2603,19 +2625,25 @@ A value against its target, over the qualitative ranges it may be in
 row per measure: >sql
   SELECT kpi, 100.0 * actual / plan AS pct, 100 AS goal FROM kpis
 <>yaml
-  show: { type: bullet, label_column: kpi, value_column: pct,
-          target_column: goal, ranges: [60, 90, 120], unit: "%" }
+  columns:
+    kpi:  { role: label }
+    pct:  { role: value }
+    goal: { role: target }
+  show: { type: bullet, ranges: [60, 90, 120], unit: "%" }
 <The rows share one scale: measures of one kind, or percentages of their
-plans. Fields:
+plans. Roles (|dbdash-columns|):
 
-  label_column, value_column   the measures (both required)
-  target_column  the target of each (its ┃)
+  label, value   the measures (both required); the value column's
+    delta_reference   each row's change from a number or a column of its
+                    row, after its value (as a stat's, with show.delta_mode
+                    and its delta_colors; Plotly indicator delta.reference)
+  target         the target of each (its ┃)
+
+Fields:
+
   ranges         the bands' upper ends: `[60, 90, 120]` (poor, fair, good)
   min, max       the scale (default 0 and the largest value, target or
                  band end)
-  delta_reference   each row's change from a number or a column of its
-                    row, after its value (as a stat's, with delta_mode and
-                    delta_colors; Plotly indicator delta.reference)
   format, unit, decimals, prefix
                     the values' text (|dbdash-chart-numbers|)
   thresholds        a class on a row's bar and value by steps

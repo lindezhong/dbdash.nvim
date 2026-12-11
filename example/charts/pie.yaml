@@ -7,8 +7,8 @@
 
 title: "Pie chart"
 description: |
-  A pie chart shows each row's share: `label_column` names the slices, `value_column`
-  sizes them (positive values only). The default renderer is one proportional bar with a
+  A pie chart shows each row's share: its column of role `label` names the slices, of role
+  `value` sizes them (positive values only). The default renderer is one proportional bar with a
   legend; `chart { renderer: circle }` draws a round pie. See `:help dbdash-charts`.
 
   **Keys**
@@ -31,14 +31,15 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "bar (default): series:nth-child(N) colors"
       description: |
         One bar split in proportion, the legend under it with the value and the percentage.
         `series:nth-child(N) { color }` colors the slices in order.
-      label_column: dept
-      value_column: budget
     style:
       "series:nth-child(1)": { color: "#e06c75" }
       "series:nth-child(2)": { color: "#61afef" }
@@ -51,14 +52,15 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "chart { renderer: circle, palette: tableau }"
       description: |
         A round pie on a braille canvas, the legend beside it (`legend { --position: bottom }`
         puts it under); `palette: tableau` instead of the colorscheme's colors.
-      label_column: dept
-      value_column: budget
     style:
       chart: { renderer: circle, palette: tableau }
   - query:
@@ -66,6 +68,9 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "chart { --hole }, format"
@@ -73,8 +78,6 @@ panels:
         `chart { --hole: 0.6 }` leaves a hole of 60% of the radius (a doughnut, Chart.js
         `cutout`) and writes the total in it; `format` is the Python format of the values
         ("{:,} k").
-      label_column: dept
-      value_column: budget
       format: "{:,} k"
     style:
       chart: { renderer: circle, --hole: 0.6 }
@@ -83,14 +86,15 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "chart { --angle: 180 }, legend { --position: bottom }"
       description: |
         `chart { --angle: 180 }` draws the upper half (Chart.js `circumference: 180`, a
         gauge-like pie); `legend { --position: bottom }` puts the legend under it.
-      label_column: dept
-      value_column: budget
     style:
       chart: { renderer: circle, --angle: 180 }
       legend: { --position: bottom }
@@ -99,14 +103,15 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "sort, top, other_label"
       description: |
         `sort: desc` orders the slices by size, `top: 3` keeps the three largest and puts the
         rest in one slice named by `other_label` (default "Other"; styled as `series.other`).
-      label_column: dept
-      value_column: budget
       sort: desc
       top: 3
       other_label: Rest
@@ -115,14 +120,15 @@ panels:
         SELECT 'Engineering' AS dept, 420 AS budget UNION ALL SELECT 'Sales', 310
         UNION ALL SELECT 'Marketing', 180 UNION ALL SELECT 'Research', 260
         UNION ALL SELECT 'Support', 90 UNION ALL SELECT 'HR', 40
+    columns:
+      dept: { role: label }
+      budget: { role: value }
     show:
       type: pie
       title: "series.<name> colors, legend parts"
       description: |
         `series.<name> { color }` colors slices by name; `label`, `value` and `percent {
         display: none }` leave a column out of the legend.
-      label_column: dept
-      value_column: budget
     style:
       "series.Engineering": { color: "#61afef" }
       "series.Sales": { color: "#98c379" }
@@ -132,6 +138,9 @@ panels:
         SELECT 'Jan' AS month, 40 AS visits UNION ALL SELECT 'Feb', 25
         UNION ALL SELECT 'Mar', 60 UNION ALL SELECT 'Apr', 90
         UNION ALL SELECT 'May', 55 UNION ALL SELECT 'Jun', 30
+    columns:
+      month: { role: label }
+      visits: { role: value }
     show:
       type: pie
       title: "circle, --rose: radius / area"
@@ -139,28 +148,32 @@ panels:
         A Nightingale rose (ECharts roseType): `chart { --rose: radius }` gives every slice
         the same angle and a radius following its value; `--rose: area` makes the areas
         follow the values (the radii their square roots).
-      label_column: month
-      value_column: visits
     style:
       chart: { renderer: circle, --rose: radius }
   - query:
       sql: |
         SELECT 520 AS web, 310 AS app, 170 AS store
+    columns:
+      web: { role: value }
+      app: { role: value }
+      store: { role: value, label: retail }
     show:
       type: pie
-      title: "value_columns: wide data; --start-angle, --direction"
+      title: "wide data; --start-angle, --direction"
       description: |
-        `value_columns` makes a slice of each column of the first row (wide data, names or
-        `{ column, label }`). `chart { --start-angle: 90 }` starts the slices at 3 o'clock
+        Without a column of role `label`, each column of role `value` is a slice of the first
+        row (wide data, its `label` the slice's name). `chart { --start-angle: 90 }` starts the slices at 3 o'clock
         (degrees clockwise from 12; ECharts `startAngle`, Plotly `rotation`),
         `--direction: counterclockwise` turns them the other way.
-      value_columns: [web, app, { column: store, label: retail }]
     style:
       chart: { renderer: circle, --start-angle: 90, --direction: counterclockwise }
   - query:
       sql: |
         SELECT 'disk' AS cause, 46 AS incidents UNION ALL SELECT 'network', 31
         UNION ALL SELECT 'deploy', 18 UNION ALL SELECT 'dns', 2 UNION ALL SELECT 'other', 1
+    columns:
+      cause: { role: label }
+      incidents: { role: value }
     show:
       type: pie
       title: "--angle: 300, --pad-angle, --min-angle, series { --pull }"
@@ -169,8 +182,6 @@ panels:
         degrees between slices and `--min-angle: 12` keeps the small ones visible
         (ECharts padAngle, minAngle). `series:nth-child(1) { --pull: 0.15 }` moves the
         largest slice out (Plotly pull).
-      label_column: cause
-      value_column: incidents
     style:
       chart: { renderer: circle, --angle: 300, --pad-angle: 3, --min-angle: 12 }
       "series:nth-child(1)": { --pull: 0.15 }
@@ -181,16 +192,17 @@ panels:
         SELECT dir, 'calm' AS wind, 2 + k % 3 AS days FROM d
         UNION ALL SELECT dir, 'breeze', 1 + (k * 3) % 5 FROM d
         UNION ALL SELECT dir, 'gale', (k * 2) % 4 FROM d
+    columns:
+      dir: { role: label }
+      wind: { role: series }
+      days: { role: value }
     show:
       type: pie
-      title: "a stacked rose: series_column, --rose, --radial-scale, ring"
+      title: "a stacked rose: role series, --rose, --radial-scale, ring"
       description: |
         A wind rose (Plotly barpolar): a slice per direction, each wind's days a ring of it
         out from the middle, stacked. `--radial-scale: log` puts the radii on a log scale;
         `ring { display: block }` draws its circles. `stacked: false` would overlay them.
-      label_column: dir
-      series_column: wind
-      value_column: days
     style:
       chart: { renderer: circle, --rose: radius, --radial-scale: log, --pad-angle: 4 }
       ring: { display: block }

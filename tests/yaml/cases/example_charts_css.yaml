@@ -104,6 +104,9 @@ panels:
   - id: highlighted
     query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: label }
+      sales: { role: value }
     show:
       type: pie
       title: "#highlighted: legend, title"
@@ -111,21 +114,20 @@ panels:
         This panel's id is `highlighted`: the top-level rule `"#highlighted panel-title"`
         colors its title. Its own `legend { color }` colors the legend labels, and
         `panel-title { text-decoration: underline }` adds to the cascade.
-      label_column: region
-      value_column: sales
     style:
       legend: { color: "#abb2bf" }
       panel-title: { text-decoration: underline }
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      sales: { role: value }
     show:
       type: stat
       title: "justify-self / align-self: center"
       description: |
         Where the chart sits in its cell: `justify-self` start, center, end or stretch;
         `align-self` start, center or end. `value { font-weight, color }` styles the digits.
-      value_column: sales
     style:
       panel: { justify-self: center, align-self: center }
       value: { font-weight: bold, color: "#98c379" }
@@ -236,6 +238,9 @@ panels:
       sql: |
         SELECT 'Engineering' AS dept, 52 AS n UNION ALL SELECT 'Sales', 31
         UNION ALL SELECT 'Support', 17 UNION ALL SELECT 'Admin', 8
+    columns:
+      dept: { role: label }
+      n: { role: value }
     show:
       type: pie
       title: "legend-item:nth-child(2)"
@@ -243,8 +248,6 @@ panels:
         A legend is `legend > legend-item`, each with `label`, `value` and `percent`
         inside (pie charts): `legend-item:nth-child(2) label` styles the second label,
         `legend-item percent { display: none }` hides every percentage.
-      label_column: dept
-      value_column: n
     style:
       "legend-item:nth-child(2) label": { color: "#98c379", font-weight: bold }
       "legend-item percent": { display: none }

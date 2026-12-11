@@ -10,7 +10,7 @@ local style = {
   ["chart.bullet range"] = { color = "DbDashMuted" },
   ["chart.bullet label"] = { color = "DbDashLegend" },
   ["chart.bullet value"] = { color = "DbDashStatValue" },
-  -- the change from show.delta_reference, as a stat's
+  -- the change from the value column's delta_reference, as a stat's
   ["chart.bullet delta.up"] = { color = "DiagnosticOk" },
   ["chart.bullet delta.down"] = { color = "DiagnosticError" },
   ["chart.bullet delta.same"] = { color = "DbDashMuted" },
@@ -26,6 +26,10 @@ for _, c in ipairs(CLASSES) do
 end
 
 local M = {
+  -- the columns' roles (columns/init.lua): a row's label, value and target; the value
+  -- column's delta_reference and delta_colors
+  roles = { label = { required = true }, value = { required = true }, target = {} },
+  column_props = require("dbdash.render.charts.stat.common").COLUMN_PROPS,
   renderers = { "horizontal", "vertical" },
   -- what its thresholds reach: one source per row (its label), the value of the row
   levels = function(rs, show)

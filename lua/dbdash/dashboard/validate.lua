@@ -41,6 +41,10 @@ local RETIRED = {
       .. "(alias is label; hidden: true leaves one out) (:help dbdash-columns)",
     filters = "a column's filter is `columns: { <name>: { filter: args.<name> } }` "
       .. "(:help dbdash-columns)",
+    delta_reference = "a value column's (stat, bullet): `columns: { <name>: { role: value, "
+      .. "delta_reference: ... } }` (:help dbdash-chart-stat)",
+    delta_colors = "a value column's (stat, bullet): `columns: { <name>: { role: value, "
+      .. "delta_colors: ... } }` (:help dbdash-chart-stat)",
   },
 }
 

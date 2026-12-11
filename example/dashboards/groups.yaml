@@ -57,11 +57,12 @@ panels:
           title: Orders by region
           description: "In the open group By region."
       - query: { sql: "SELECT 'EU' AS region, 3 AS refunds UNION ALL SELECT 'US', 4" }
+        columns:
+          region: { role: label }
+          refunds: { role: value }
         show:
           type: pie
           title: Refunds by region
-          label_column: region
-          value_column: refunds
           description: "Beside it."
   - group: per_region
     title: Per region (a copy per value of regions)

@@ -6,13 +6,13 @@ local nn = require("dbdash.util.null").nn
 
 local M = {}
 
----The stages: { label, value } of label_column and value_column (numbers, others left out),
+---The stages: { label, value } of the columns of roles label and value (numbers, others left out),
 ---by value from the largest (show.sort: desc, the default; asc; none keeps the rows'
 ---order).
 ---@return { label: string, value: number }[]
 function M.stages(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local li = C.role(rs, show, "label")
+  local vi = C.role(rs, show, "value")
   local out = {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])

@@ -60,34 +60,6 @@ local function big(s)
   }
 end
 
----The show config of each value: the show itself, or one per show.value_columns entry
----(names or { column, label, format, unit, prefix }).
-function M.values(show)
-  local cols = show.value_columns ~= vim.NIL and show.value_columns or nil
-  if not cols or #cols == 0 then
-    return { show }
-  end
-  local out = {}
-  for i, spec in ipairs(cols) do
-    local sub = {}
-    for k, v in pairs(show) do
-      sub[k] = v
-    end
-    sub.title, sub.value_columns = vim.NIL, vim.NIL
-    if type(spec) == "table" then
-      for k, v in pairs(spec) do
-        sub[k] = v
-      end
-      sub.value_column = spec.column
-      sub.label = spec.label ~= nil and spec.label or spec.column
-    else
-      sub.value_column, sub.label = spec, spec
-    end
-    out[i] = sub
-  end
-  return out
-end
-
 ---The computed style, group and element of a part of stat `stat` (or of the chart's part).
 local function part_of(ctx, stat, tag)
   local node = require("dbdash.render.content.find").child(stat, tag)
@@ -119,8 +91,9 @@ local function value_lines(ctx, stat, out, text, unit, vstyle, group)
   end
 end
 
----The change since the previous value and the sparkline of the history, on one line.
-local function trend_line(ctx, stat, out, show, history, number)
+---The change since the previous value and the sparkline of the history, on one line
+---(`sub`: a value's show, stat/common.values).
+local function trend_line(ctx, stat, out, sub, history, number)
   local parts, spans, pos = {}, {}, 0
   local function put(s, g)
     spans[#spans + 1] = { pos, pos + #s, g }
@@ -129,11 +102,11 @@ local function trend_line(ctx, stat, out, show, history, number)
   end
   local delta_style, _, delta_node = part_of(ctx, stat, "delta")
   if delta_style.display ~= "none" then
-    local d = C.delta(history, show.delta_mode ~= vim.NIL and show.delta_mode or nil, number)
+    local d = C.delta(history, sub.delta_mode ~= vim.NIL and sub.delta_mode or nil, number)
     if d then
       -- the direction comes from the panel's history, known here: set it on the element
       -- (the class restyles it) before reading its color
-      local class = C.delta_class(d.dir, show.delta_colors ~= vim.NIL and show.delta_colors or nil)
+      local class = C.delta_class(d.dir, sub.delta_colors ~= vim.NIL and sub.delta_colors or nil)
       if delta_node then
         delta_node:set_classes({ class })
         put(d.text, require("dbdash.css").hl_of(delta_node))
@@ -143,7 +116,7 @@ local function trend_line(ctx, stat, out, show, history, number)
     end
   end
   if part_of(ctx, stat, "sparkline").display ~= "none" then
-    local len = tonumber(show.sparkline_length ~= vim.NIL and show.sparkline_length or nil)
+    local len = tonumber(sub.sparkline_length ~= vim.NIL and sub.sparkline_length or nil)
       or C.HISTORY
     local room = ctx.width - (pos > 0 and (W.width(table.concat(parts)) + 2) or 0)
     local spark = C.sparkline(history, math.min(len, room))
@@ -160,18 +133,16 @@ local function trend_line(ctx, stat, out, show, history, number)
   end
 end
 
----One value: the number (big or normal), its label, the change and the sparkline. Its
----parts are the elements of the i-th stat (render/content/chart.lua).
----The values the change is of: the history, or show.delta_reference (a number, or a
----column's value: as the value is reduced) and the value.
-local function delta_history(rs, show, v, history)
-  local ref = show.delta_reference ~= vim.NIL and show.delta_reference or nil
+---The values the change is of: the history, or its column's delta_reference (a number, or
+---a column's value: as the value is reduced) and the value.
+local function delta_history(rs, sub, v, history)
+  local ref = sub.delta_reference ~= vim.NIL and sub.delta_reference or nil
   if ref == nil then
     return history
   end
   if type(ref) ~= "number" then
-    local sub = setmetatable({ value_column = ref }, { __index = show })
-    ref = C.value(rs, sub)
+    local L = require("dbdash.render.charts.lib.common")
+    ref = C.reduced(rs, L.named(rs, tostring(ref), "delta_reference"), sub)
   end
   if type(ref) ~= "number" or type(v) ~= "number" then
     return {}
@@ -179,6 +150,8 @@ local function delta_history(rs, show, v, history)
   return { ref, v }
 end
 
+---One value: the number (big or normal), its label, the change and the sparkline. Its
+---parts are the elements of the i-th stat (render/content/chart.lua).
 local function one(rs, show, ctx, history, i)
   local chart = require("dbdash.render.content.find")
   local stat = chart.item(ctx.css.node, "stats", i or 1)
@@ -207,7 +180,8 @@ local function one(rs, show, ctx, history, i)
   -- value_and_name (the name over the value), name (the name as the value), none
   local mode = show.text_mode ~= vim.NIL and show.text_mode or "auto"
   local label = show.label ~= vim.NIL and show.label or nil
-  local name = tostring(label or (show.value_column ~= vim.NIL and show.value_column) or "")
+  local L = require("dbdash.render.charts.lib.common")
+  local name = tostring(label or L.role_name(show, "value") or "")
   local lg = select(2, part_of(ctx, stat, "label"))
   if mode == "value_and_name" and name ~= "" then
     local l = W.truncate(name, ctx.width)
@@ -226,13 +200,13 @@ local function one(rs, show, ctx, history, i)
   return { lines = out.lines, hl = out.hl }
 end
 
----Several values side by side (show.value_columns: names or { column, label, format,
----unit, prefix }, like a Grafana stat with several fields); the change and sparkline
----follow the first value only.
+---Several values side by side (its columns of role value, each with its label, format,
+---unit, ..., like a Grafana stat with several fields); the change and sparkline follow the
+---first value only.
 function M.render(rs, show, ctx)
-  local subs = M.values(show)
-  if #subs == 1 and subs[1] == show then
-    return one(rs, show, ctx, ctx.history, 1)
+  local subs = C.values(rs, show)
+  if #subs == 1 then
+    return one(rs, subs[1], ctx, ctx.history, 1)
   end
   if ctx.css:get()["--orientation"] == "vertical" then -- one under the other (Grafana)
     local out = { lines = {}, hl = {} }

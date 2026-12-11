@@ -23,7 +23,12 @@ T["a sampled line of 100000 points: faster than drawn whole, within its budget"]
     return H.measure(function()
       render.render(
         rs,
-        { type = "line", x_column = "x", y_column = "y", sampling = sampling },
+        require("tests.helpers").roles({
+          type = "line",
+          x_column = "x",
+          y_column = "y",
+          sampling = sampling,
+        }),
         { width = 120, height = 30 }
       )
     end, 3)

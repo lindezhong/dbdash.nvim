@@ -80,13 +80,15 @@
    "query": {
     "sql": "SELECT '{{ args.region }}' AS region, abs(random() % 500) AS orders\n"
    },
+   "columns": {
+    "orders": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "stat",
     "title": "Orders of {{ args.region }}",
-    "description": "Today's orders of **{{ args.region }}** (random numbers).",
-    "value_columns": [
-     "orders"
-    ]
+    "description": "Today's orders of **{{ args.region }}** (random numbers)."
    }
   }
  ]

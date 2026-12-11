@@ -96,6 +96,22 @@ function M.role_of(rs, show, role, of)
   end
 end
 
+---The position of the column named `name` (`what` names it in the error: a property that
+---names it, delta_reference), failing with the available names when missing.
+---@return integer
+function M.named(rs, name, what)
+  local i = rs:col_index(name)
+  if not i then
+    M.fail(
+      "column '%s' (%s) not found; available: %s",
+      name,
+      what,
+      table.concat(rs:column_names(), ", ")
+    )
+  end
+  return i
+end
+
 ---Column index, failing with the available names when missing.
 function M.col(rs, name, field)
   if not name then
