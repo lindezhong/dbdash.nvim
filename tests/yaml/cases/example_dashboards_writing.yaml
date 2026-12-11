@@ -4,20 +4,20 @@
 # dbdash.insert / update / delete / exec / write: every value a bound parameter, the
 # operations of one call in one transaction (an error rolls them all back), an update or
 # delete that finds its row changed since it was read a conflict. A source that cannot
-# write (lua://, http(s)://) gives edit.handler: Lua given the changes (`changes`) that
+# write (lua://, http(s)://) gives write.handler: Lua given the changes (`changes`) that
 # writes them where they belong; tables and forms write through it.
 # Try: :DbDashStart writing.yaml, then r: "Notes" writes on every refresh.
 title: "Writing"
 description: |
   Notes written by a transform (bound values, `RETURNING`), and a to-do list kept by
-  Lua whose changes go through `edit.handler`.
+  Lua whose changes go through `write.handler`.
 
   **Keys**
 
   - `r`: the Notes panel writes a note on every refresh (its values bound, its id returned).
   - On To do: `i` on a cell, `o` (a new task) and `dd` (delete) mark the list without
     writing (amber, green, red); `u` undoes the change under the cursor; `<C-s>` hands
-    them all to `edit.handler`, which changes the list. While something is marked the
+    them all to `write.handler`, which changes the list. While something is marked the
     panel does not refresh; `r` asks whether to discard the marks.
 
 panels:
@@ -67,9 +67,15 @@ panels:
           rows = rows,
         }
     # lua:// cannot write: its changes go to the panel's store
-    edit:
+    columns:
+      id:
+        key: true
+        # a new task's id: Lua (a template), evaluated each time its form opens
+        default: "{% lua %}return #store.items + 1{% endlua %}"
+      task: { required: true }
+      done: { default: false } # boolean: a checkbox
+    write:
       table: items # (what the changes name; a cell changed is .changed after)
-      key: id
       insert: true
       delete: true
       autocommit: false # staged: i / o / dd are marked, u undoes one, <C-s> writes them all
@@ -95,7 +101,7 @@ panels:
     show:
       title: "To do"
       description: |
-        Kept by Lua; `edit.handler` writes its changes. `autocommit: false`: `i` on a cell
+        Kept by Lua; `write.handler` writes its changes. `autocommit: false`: `i` on a cell
         changes its value, `o` adds a task, `dd` deletes one: each is only marked
         (changed, new, deleted) until `<C-s>` hands them all to the handler at once; `u`
         undoes the change under the cursor before that. Meanwhile the panel does not

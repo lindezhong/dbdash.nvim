@@ -430,7 +430,7 @@ dbdash.delete(table, key)    dbdash.exec(stmt, params)          on the panel's c
 
 A driver says what it can: `capabilities.write`, `transactions`, `returning`. Without
 transactions (cassandra, redis, a standalone mongodb) each operation stands alone. One that
-cannot write (http, lua) errors, and its panel gives `edit.handler`: Lua that takes the
+cannot write (http, lua) errors, and its panel gives `write.handler`: Lua that takes the
 changes and may call the same functions, in a trusted config as other Lua. Tables and
 forms write through these functions only.
 
@@ -758,7 +758,7 @@ are: a chart type's (`keys` in its init.lua), then setup's, the dashboard's, a p
 
 ```
 keys:
-  "table cell":   { e: edit, dd: delete_row, f: filter_by_value }
+  "table cell":   { i: edit, dd: delete_row, f: filter_by_value }
   "chart.bar bar": { "<CR>": { set: { region: "{{ node.category }}" } } }
   "*":            { r: refresh, K: describe, gh: tooltip }
 ```
@@ -812,11 +812,11 @@ puts the cursor on an element (a panel: `panels[].accesskey`; a field, a button)
 
 A dialog (`view/dialog.lua`, as HTML's `<dialog>`) is a small document of its own, its
 sheet and keys, drawn in a float: editing a cell, a form in a float, confirming a button
-(what it runs: the SQL, or an `edit.handler`'s code and the changes it gets), an element's
+(what it runs: the SQL, or a `write.handler`'s code and the changes it gets), an element's
 `title` (its tooltip: chart types fill it for their parts: a
 point, a bar, a slice, a node). The query, argument and description floats are dialogs.
 
-Elements that write: a table with `edit` (cells changed, rows added and deleted are kept
+Elements that write: a table with `write` (cells changed, rows added and deleted are kept
 as `cell.dirty`, `row.new`, `row.deleted` until a commit, which a dialog shows as SQL
 first), the `form` chart type (fields, `output`s, buttons; `insert`, `update`, `delete`,
 `exec`, or setting arguments) and the buttons of a panel's title line (`show.buttons`).
@@ -837,16 +837,27 @@ change (not on a page turn). What of a panel's columns depends on its arguments 
 `hidden` template, a filter set) is `Panel:column_state()`, given to its show
 (`show.column_state`) at each commit.
 
-A table's edits are the panel's (`dashboard/edits.lua`): rows known by their `edit.key`,
-cells changed, rows added and deleted; its show gets them (`show.edits`), so its content
-marks them like any other class (`.dirty`, `.new`, `.deleted`: backgrounds of their own,
-by 'background'). `i` and `o` open a dialog form (`view/dialog_form.lua`: the buffer is the
-values, typed in Insert mode; a field is the lines from its extmark to the next field's, so
-a value may have many; labels, placeholders and buttons are virtual text, and a change that
-loses a field's mark is taken back), `dd` marks a row; each change is staged,
-then written at once (`edit.autocommit`, the default) or when `<C-s>` commits what is
+A table's edits are the panel's (`dashboard/edits.lua`): rows known by their key (its
+columns of `key: true`, which [chart] gives the panel's `write.key`), cells changed, rows
+added and deleted; its show gets them (`show.edits`), so its content marks them like any
+other class (`.dirty`, `.new`, `.deleted`: backgrounds of their own, by 'background').
+Editing a table is a form's: a column is a form's field (`columns.item`: its field type,
+its definition the field's), one logic with the form chart. `i` on a cell is
+`view/field.edit_value` (an option picked, a checkbox toggled, else a dialog form,
+`view/dialog_form.lua`: the buffer is the values, typed in Insert mode; a field is the lines
+from its extmark to the next field's, so a value may have many; labels, placeholders,
+`validate`'s messages and buttons are virtual text, and a change that loses a field's mark
+is taken back); a value its field does not take (`form/values.invalid`) keeps it open.
+`o` is a form in a dialog (`view/row_form.lua`): the form chart's content and renderer
+draw its fields into the dialog's text, its keys change the field under the cursor the
+same way (the dialog held meanwhile: `dialog.hold`, so the one it opens does not close it),
+and invalid fields keep the row out. A column's `default` and `placeholder` are evaluated
+when a form needs them (`Panel:evaluate_async`: a render run, templates with `fields` and
+`row` as well), `form/values.initial` and `hint` choose what a field starts at and shows.
+`dd` marks a row; each change is staged,
+then written at once (`write.autocommit`, the default) or when `<C-s>` commits what is
 staged (autocommit false: the table is `[staging]`, its keys `u` and `<C-s>` apply);
-either way `edit.confirm` asks first in the dialog a button's `confirm` uses
+either way `write.confirm` asks first in the dialog a button's `confirm` uses
 (`view/edits.lua` `confirm`: what the write runs, `preview`). A
 staged row keeps what was read of it (its key, its changed cells' values): the operations
 (`db/write.lua`) find it by them, so a change made elsewhere since is a conflict, not a lost
@@ -893,7 +904,7 @@ fields' states are attributes the content sets (`validity`, `required`, `checked
 which the selector matcher reads as HTML's pseudo-classes (`:invalid`, `:user-invalid`,
 `:checked`, ...): no state lives in the style system. It may have no query (its type's
 `query_optional`: the panel's result is empty, nothing runs); a query fills its fields
-from its first row. Its buttons write through the panel's `edit` (the table, the key, the
+from its first row. Its buttons write through the panel's `write` (the table, the key, the
 handler) as one operation of `Panel:write`; a link button gets `fields`. A content may
 ask for queries of its own (`data.queries`: a form's options and suggestions, their
 fields bound as parameters): after a frame `view/lookups.lua` runs those that changed and
@@ -905,7 +916,7 @@ re-queries its options (a cascade).
                                                                         │ data.queries changed
  view/lookups ◄─────────────────────────────────────────────────────────┘
    └► db.query (params bound) ──► p.style.lookups ──► commit (the options)
- button ──► view/form ──► Panel:write (edit.table, edit.key) ──► status, errors by field
+ button ──► view/form ──► Panel:write (write.table, write.key) ──► status, errors by field
 ```
 
 ## How it compares to a browser
@@ -1043,7 +1054,9 @@ by that path).
 lua/dbdash/
   init.lua, commands.lua   setup, mappings, the Lua API; commands and key actions
   view/                    dashboard (frames, starting), buffer (its keys), sidebar,
-                           dialogs, notifier, trust's View float, argument prompts
+                           dialogs, notifier, trust's View float, argument prompts; a
+                           table's edits (edits), its new row's form (row_form), a field's
+                           value changed (field: a form's, a cell's)
   dashboard/               the model: the running dashboards (init), Dashboard, Panel, Run,
                            clock (timer), document, commit, history, track, thresholds,
                            events

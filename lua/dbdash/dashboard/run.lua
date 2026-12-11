@@ -99,7 +99,7 @@ end
 ---@param parent dbdash.Run? the run this one is a callback of
 ---@param kind "refresh"|"callback"|"push"|"render"|"write"? render: :DbDashShowSQL and
 ---  descriptions (not a run of the life); push: an item of a push source; write: a write
----  (Panel:write: edit.handler); default refresh, or callback with a parent
+---  (Panel:write: write.handler); default refresh, or callback with a parent
 ---@return dbdash.Run
 function M.new(p, values, parent, kind)
   local run = setmetatable({
@@ -319,6 +319,7 @@ end
 ---@field cancel dbdash.db.CancelToken?
 ---@field on_allow fun()?
 ---@field run dbdash.Run? the run whose `args` mapping this is
+---@field vars table<string, any>? more of the template's variables (a field's default: fields, row)
 ---@field set_arg fun(name: string, v: any)? {% set args.x = v %}
 
 ---The options of M.render_text for a template of dashboard `d` outside any panel (its
@@ -367,6 +368,9 @@ function M.render_text(d, text, line, o)
   if o.run then
     table.insert(o.run.meta_maps, vars.meta)
   end
+  for k, v in pairs(o.vars or {}) do -- (a field's default: `fields`, `row`)
+    vars[k] = v
+  end
   local env = template.env(o.dialect, o.autoescape == true, d.cfg.dir)
   env.context = vars
   -- Lua in templates ({% lua %}, imported .lua): args, meta and the query timeout.
@@ -378,6 +382,7 @@ function M.render_text(d, text, line, o)
     helpers = o.lua and o.lua.helpers or require("dbdash.db.lua_env").helpers_for(d.realm),
     require = o.lua and o.lua.require or d.realm:requirer(),
     after = o.lua and o.lua.after,
+    vars = o.vars, -- (a field's default: its `fields` and `row` too)
   }
   env.timeout = o.timeout or require("dbdash.options").default_ms("timeout")
   env.cancel = o.cancel -- cancelling the refresh stops Lua in the template

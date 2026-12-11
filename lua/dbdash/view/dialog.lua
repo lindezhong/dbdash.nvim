@@ -74,8 +74,9 @@ end
 ---@field filetype string?
 ---@field markdown boolean? wrapped text at most 80 columns wide, highlighted and concealed
 ---@field buttons dbdash.DialogButton[]? a row under the text; the first is focused
----@field actions table<string, fun(ev: dbdash.events.Event, dlg: dbdash.Dialog)>? the
----  caller's actions (listeners on the root); a button's runs, then the dialog closes
+---@field actions table<string, fun(ev: dbdash.events.Event, dlg: dbdash.Dialog): boolean?>?
+---  the caller's actions (listeners on the root); a button's runs, then the dialog closes
+---  (unless it returns false)
 ---@field keys table<string, table>? the caller's key sheet (selector -> { key = action })
 ---@field at "editor"|"cursor"? where it opens (default: the middle of the editor)
 ---@field enter boolean? the cursor goes into it (default true; a tooltip's stays)
@@ -83,6 +84,8 @@ end
 ---@field fields { name: string, label: string?, value: any, placeholder: string? }[]? a
 ---  form: its fields (view/dialog_form.lua; placeholder: what an empty one shows, muted)
 ---@field on_submit fun(values: table<string, any>)? the form's values (vim.NIL: NULL)
+---@field validate (fun(values: table<string, any>): table<string, string>?)? a form's
+---  check before on_submit: messages by field name keep it open, each after its field
 ---@field complete string[]? a form's suggestions: Insert mode's <C-x><C-o> (omnifunc)
 
 ---@class dbdash.Dialog
@@ -96,6 +99,8 @@ end
 ---@field fields table[]? a form's (view/dialog_form.lua)
 ---@field marks integer[]? a form's: each field's mark
 ---@field good { lines: string[], rows: integer[] }? a form's last state of a field each
+---@field errors table<string, string>? a form's messages from `validate`, by field
+---@field held boolean? a dialog (or a choice) it opened is open: leaving it does not close it
 
 ---The document of a dialog: dialog > body, buttons > button.
 local function document(o)
@@ -272,9 +277,15 @@ function M.omnifunc(findstart, base)
   return out
 end
 
----Submit a form: its values to on_submit, then it closes.
+---Submit a form: its values to on_submit, then it closes; what `validate` says of them
+---keeps it open, each message after its field.
 local function submit(dlg)
   local values = F.values(dlg)
+  local errors = dlg.validate and dlg.validate(values)
+  if errors and next(errors) then
+    dlg.errors = errors
+    return M.draw(dlg)
+  end
   M.close(dlg)
   if dlg.on_submit then
     dlg.on_submit(values)
@@ -308,8 +319,8 @@ local function listen(dlg, actions)
         return submit(dlg)
       end
       local fn = b and actions[b.attrs.name]
-      if fn then
-        fn(ev, dlg)
+      if fn and fn(ev, dlg) == false then
+        return -- (it stays open: what it asks for is not given yet)
       end
       M.close(dlg)
     elseif actions[name] then
@@ -344,6 +355,7 @@ function M.open(o)
     on_close = o.on_close,
     fields = o.fields,
     on_submit = o.on_submit,
+    validate = o.validate,
   }
   if o.fields then -- a form: its values (the buffer's: view/dialog_form.lua)
     dlg.lines, dlg.hl = {}, {}
@@ -421,12 +433,27 @@ function M.open(o)
   })
   vim.api.nvim_create_autocmd("WinLeave", {
     buffer = dlg.buf,
-    once = true,
     callback = function()
-      M.close(dlg)
+      if not dlg.held then -- (a dialog it opened: it stays)
+        M.close(dlg)
+        return true
+      end
     end,
   })
   return dlg
+end
+
+---Open what asks for something over dialog `dlg` (another dialog, a choice) without
+---closing it: `fn(done)`; done() goes back to it.
+---@param fn fun(done: fun())
+function M.hold(dlg, fn)
+  dlg.held = true
+  fn(function()
+    dlg.held = false
+    if not dlg.closed and vim.api.nvim_win_is_valid(dlg.win) then
+      vim.api.nvim_set_current_win(dlg.win)
+    end
+  end)
 end
 
 ---An element's tooltip (the title of the datum at the cursor, a chart's point; else its

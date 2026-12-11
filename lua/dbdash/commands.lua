@@ -1172,9 +1172,7 @@ function M.action(d, action, ev)
   elseif action == "export" then
     M.export({}, false, ev.detail and ev.detail.register) -- "xge: register x
   elseif action == "edit" then -- (a table's and a form's charts take it where they edit)
-    notifier.warn(
-      "nothing to edit here: a table's cell (edit.key and edit.table) or a form's field"
-    )
+    notifier.warn("nothing to edit here: a table's cell (a key and write.table) or a form's field")
   else
     M[GLOBAL[action]]()
   end

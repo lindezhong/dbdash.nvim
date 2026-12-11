@@ -495,7 +495,7 @@ T["i edits where something edits (a table's cell, a form's field), elsewhere a n
       exported = true
     end,
   }, { __index = ui })
-  press(d, region(d, "cell"), "i") -- a table without edit: its own note
+  press(d, region(d, "cell"), "i") -- a table without write: its own note
   press(d, region(d, "bar"), "i") -- a chart that does not edit: the dashboard's
   vim.notify, vim.ui = orig, ui
   eq(exported, false)

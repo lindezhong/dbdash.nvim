@@ -42,64 +42,20 @@ local function options(p, it)
   return C.options(it, p:show_config())
 end
 
----<CR> on a field: a checkbox toggles, an option is picked, else its value is asked for
----in a dialog (its text as typed, its lines too; empty: its placeholder shows).
+---<CR> on a form's field: its value changed (view/field.lua; empty: its placeholder shows).
 function M.edit(d, p, field)
   local it, v = field.data.item, field.data.value
-  if nn(it.raw.readonly) == true or nn(it.raw.disabled) == true then
-    return notifier.warn(it.label .. " cannot change")
-  end
-  if it.type == "checkbox" then
-    return put(d, p, it.name, v ~= true)
-  end
-  if (it.type == "select" and nn(it.raw.multiple) ~= true) or it.type == "radio" then
-    local opts = options(p, it)
-    return vim.ui.select(opts, {
-      prompt = it.label,
-      format_item = function(o)
-        return (o.group and (o.group .. ": ") or "") .. o.label
-      end,
-    }, function(o)
-      if o then
-        put(d, p, it.name, o.value)
-      end
-    end)
-  end
-  M.ask(d, p, it, v)
-end
-
----A field's value asked for in a dialog.
-function M.ask(d, p, it, v)
-  require("dbdash.view.dialog").open({
-    title = it.label,
-    fields = {
-      {
-        name = it.name,
-        label = it.label,
-        value = V.text(v),
-        placeholder = nn(it.raw.placeholder) ~= nil and tostring(nn(it.raw.placeholder)) or nil,
-      },
-    },
+  local placeholder = nn(it.raw.placeholder)
+  require("dbdash.view.field").edit_value(it, v, {
+    options = options(p, it),
     -- its suggestions: <C-x><C-o> (its datalist, the values written before)
     complete = vim.tbl_map(function(o)
       return V.text(o.value)
     end, C.suggestions(it, p:show_config())),
-    buttons = { { name = "submit", label = "OK" }, { name = "close", label = "Cancel" } },
-    on_submit = function(values)
-      local text = values[it.name]
-      local nv
-      if it.type == "select" then -- (multiple) the options by commas
-        nv = {}
-        for x in tostring(text == vim.NIL and "" or text):gmatch("[^,]+") do
-          local o = V.option(options(p, it), vim.trim(x))
-          nv[#nv + 1] = o and o.value or vim.trim(x)
-        end
-      else
-        nv = V.parse(it, text == vim.NIL and "" or text)
-      end
-      put(d, p, it.name, nv)
-    end,
-  })
+    hint = placeholder ~= nil and tostring(placeholder) or nil,
+  }, function(nv)
+    put(d, p, it.name, nv)
+  end)
 end
 
 ---<Space> on a field: a checkbox toggles, a select or radio takes its next option; another
@@ -142,8 +98,8 @@ end
 function M.op(p, item, form)
   local show = p:show_config()
   local raw = item.raw
-  local edit = p.cfg.edit or {}
-  local tbl = edit.table
+  local wr = p.cfg.write or {}
+  local tbl = wr.table
   local fields, values = form.data.fields, form.data.values
   if item.op == "exec" then
     local params = {}
@@ -154,7 +110,7 @@ function M.op(p, item, form)
     return { op = "exec", stmt = raw.stmt, params = params }
   end
   if not tbl then
-    return nil, "a form writes the panel's edit.table"
+    return nil, "a form writes the panel's wr.table"
   end
   local row = V.encode(fields, values, show)
   if item.op == "insert" then
@@ -168,7 +124,7 @@ function M.op(p, item, form)
   end
   local key, rest = {}, {}
   local is_key = {}
-  for _, k in ipairs(edit.key or {}) do
+  for _, k in ipairs(wr.key or {}) do
     is_key[k] = true
     key[k] = row[k] == nil and vim.NIL or row[k]
   end
@@ -307,7 +263,7 @@ function M.press(d, p, item, ev)
   -- the fields it writes must be valid (a delete's key, a statement's params: only they)
   local uses
   if item.op == "delete" then
-    uses = (p.cfg.edit or {}).key or {}
+    uses = (p.cfg.write or {}).key or {}
   elseif item.op == "exec" then
     uses = nn(item.raw.params) or {}
   end

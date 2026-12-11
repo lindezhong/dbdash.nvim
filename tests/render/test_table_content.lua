@@ -47,9 +47,9 @@ T["cells keep the value as read; a value the row had otherwise is .changed"] = f
   eq(cells(chart)[2][2][3], true)
 end
 
-T["with edit.key, rows are matched by their key, not their place"] = function()
+T["with write.key, rows are matched by their key, not their place"] = function()
   local _, chart = H.chart("table")
-  local show = { type = "table", edit = { key = { "id" } } }
+  local show = { type = "table", write = { key = { "id" } } }
   content.build(chart, rs({ { 1, "a" }, { 2, "b" } }), show)
   content.build(chart, rs({ { 3, "c" }, { 1, "a" }, { 2, "x" } }), show)
   local got = cells(chart)

@@ -88,10 +88,11 @@ panels:
         {% endlua %}
         HGETALL dbdash_demo
     # a table named as a key is that hash (columns field and value); "*" would be the string keys
-    edit: { table: dbdash_demo, key: field, insert: true, delete: true }
+    columns: { field: { key: true }, value: {} }
+    write: { table: dbdash_demo, insert: true, delete: true }
     show:
       type: table
-      title: "Writing a hash (edit: i, o, dd, written at once)"
+      title: "Writing a hash (write: i, o, dd, written at once)"
       description: |
         The hash `dbdash_demo`, edited in place: `i` a value, `o` a new field, `dd` deletes;
         each is written at once (a script checks the value read, then writes), then the

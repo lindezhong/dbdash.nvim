@@ -1,6 +1,6 @@
 -- A panel's staged edits (ARCHITECTURE.md#events): a table's cells changed, rows added and
 -- deleted, kept until a commit writes them (Panel:write) as operations (db/write.lua):
--- at once (edit.autocommit) or at <C-s>. Rows are known by their key's values (edit.key:
+-- at once (write.autocommit) or at <C-s>. Rows are known by their key's values (write.key:
 -- charts/table/content.lua row_id); a new row by "+<n>". What a row had when it was
 -- staged (its key, its changed cells' values) is kept with it: a commit finds the row by
 -- them, so a change made elsewhere since is a conflict, not overwritten. The chart shows
@@ -24,9 +24,9 @@ local M = {}
 
 ---The panel's edit when its rows can change: a key, and a table or a handler.
 ---@param p dbdash.Panel
----@return dbdash.Edit?
+---@return dbdash.Write?
 function M.editable(p)
-  local e = p.cfg.edit
+  local e = p.cfg.write
   if e and e.key and (e.table or e.handler) then
     return e
   end
@@ -78,8 +78,8 @@ end
 ---The rows of the panel's result by id, and the key's indexes.
 local function rows_by_id(p)
   local rs = p.state.result
-  local edit = M.editable(p)
-  local idx = rs and edit and content.key_index(rs, edit.key)
+  local wr = M.editable(p)
+  local idx = rs and wr and content.key_index(rs, wr.key)
   local out = {}
   if idx and rs then
     for i, row in ipairs(rs.rows) do
@@ -93,9 +93,9 @@ end
 local function read_of(p, e, id, row, rs)
   local r = e.read[id]
   if not r then
-    local edit = assert(M.editable(p))
+    local wr = assert(M.editable(p))
     r = { key = {}, original = {} }
-    for _, k in ipairs(edit.key) do
+    for _, k in ipairs(wr.key) do
       local v = row[rs:col_index(k)]
       r.key[k] = v == nil and vim.NIL or v
     end
@@ -113,24 +113,28 @@ local function new_row(e, id)
   end
 end
 
----A value typed by its column's logical type: numbers and booleans from their text.
-function M.typed(v, ltype)
-  if type(v) ~= "string" then
-    return v
-  end
-  if ltype == "integer" and v:match("^%s*[-+]?%d+%s*$") then
-    return require("dbdash.db.resultset").integer(vim.trim(v))
-  elseif (ltype == "number" or ltype == "integer") and tonumber(v) then
-    return tonumber(v)
-  elseif ltype == "boolean" then
-    local l = v:lower()
-    if l == "true" or l == "t" or l == "1" then
-      return true
-    elseif l == "false" or l == "f" or l == "0" then
-      return false
+---A row's values by column (its staged ones over those read): a row of the result, or a
+---new one. {} when there is none of that id.
+---@return table<string, any>
+function M.row(p, id)
+  local out = {}
+  local e = p.edits
+  local nr = e and new_row(e, id)
+  if nr then
+    for k, v in pairs(nr.values) do
+      out[k] = v
     end
+    return out
   end
-  return v
+  local rows, rs = rows_by_id(p)
+  local row = rows[id]
+  for i, c in ipairs(row and rs and rs.columns or {}) do
+    out[c.name] = row[i]
+  end
+  for k, v in pairs(e and e.cells[id] or {}) do
+    out[k] = v
+  end
+  return out
 end
 
 ---Stage a cell's value (its row's id, its column): the value read again unstages it.
@@ -255,13 +259,13 @@ end
 ---(types: MongoDB's). `gone`: the ids of the rows no longer in the result.
 ---@return dbdash.db.WriteOp[] ops, string[] ids, string[] gone
 function M.ops(p)
-  local e, edit = p.edits, M.editable(p)
-  if not (e and edit) then
+  local e, wr = p.edits, M.editable(p)
+  if not (e and wr) then
     return {}, {}, {}
   end
   local rs = p.state.result
   local ops, ids, gone = {}, {}, {}
-  local tbl = edit.table or p.cfg.id
+  local tbl = wr.table or p.cfg.id
   local types = {}
   for _, c in ipairs(rs and rs.columns or {}) do
     types[c.name] = c.db_type
@@ -273,7 +277,7 @@ function M.ops(p)
   end
   local order, seen = {}, {}
   local rows = rows_by_id(p)
-  local idx = rs and content.key_index(rs, edit.key)
+  local idx = rs and content.key_index(rs, wr.key)
   for i, row in ipairs((idx and rs) and rs.rows or {}) do
     ---@cast idx -nil
     local id = content.row_id(row, idx, i)

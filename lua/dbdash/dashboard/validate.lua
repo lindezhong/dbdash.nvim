@@ -1,8 +1,8 @@
 -- [dashboard] (config/types.lua): what every dashboard and every panel has: the top-level
 -- title, description and interval (a refresh of every panel); each panel's query (sql,
 -- transform, autoescape, max_rows, timeout; a driver may leave sql out) and its show's
--- common fields (title, description, interval, args_show, refresh_hidden); its edit
--- (edit.handler); fields of one chart are not top-level defaults when there are panels.
+-- common fields (title, description, interval, args_show, refresh_hidden); its write
+-- (write.handler); fields of one chart are not top-level defaults when there are panels.
 -- Also the intervals (at least a second) and refresh_hidden (not for a source that sends
 -- data).
 local map = require("dbdash.util.map")
@@ -44,8 +44,14 @@ local RETIRED = {
   },
 }
 
+local RENAMED_EDIT = "edit is renamed write: { table, handler, insert, delete, autocommit, "
+  .. "confirm }; a row's key is its columns of `key: true` (:help dbdash-write)"
+
 ---A panel's retired fields (top-level defaults too, merged into it) are errors.
 local function retired(ctx, p)
+  if nn(p.raw.edit) ~= nil then
+    ctx:fail(p.prefix .. "edit", "%s", RENAMED_EDIT)
+  end
   for section, fields in pairs(RETIRED) do
     local m = nn(p.raw[section])
     for k, instead in pairs(type(m) == "table" and fields or {}) do
@@ -129,32 +135,25 @@ local function query(ctx, p)
   }
 end
 
----A panel's edit: what of its rows may change and how its changes are written
----(ARCHITECTURE.md#events): `table` (the table its rows are of) and `key` (the columns that
----are a unique key: a column or a list), `insert` and `delete` (rows may be added,
----deleted: default true), `autocommit` (each change written at once: default true),
----`confirm` (a dialog shows a write first), `handler` (Lua given `changes`, a list of
----operations, instead of db.write).
-local function edit(ctx, p)
-  local path = p.prefix .. "edit"
-  local e = ctx:expect(path, p.raw.edit, "map", true)
+---A panel's write: how its changes are written (ARCHITECTURE.md#events): `table` (the
+---table its rows are of), `insert` and `delete` (rows may be added, deleted: default true),
+---`autocommit` (each change written at once: default true), `confirm` (a dialog shows a
+---write first), `handler` (Lua given `changes`, a list of operations, instead of
+---db.write). Its `key` is the panel's columns of `key: true` ([chart] sets it).
+local function write(ctx, p)
+  local path = p.prefix .. "write"
+  local e = ctx:expect(path, p.raw.write, "map", true)
   if not e then
     return nil
   end
+  if nn(e.key) ~= nil then
+    ctx:fail(
+      path .. ".key",
+      "write.key is gone: a row's key is its columns of `key: true` "
+        .. "(columns: { id: { key: true } })"
+    )
+  end
   local tbl = ctx:expect(path .. ".table", e.table, "string", true)
-  local key = nn(e.key)
-  if type(key) == "string" then
-    key = { key }
-  end
-  if key ~= nil then
-    local ok = map.is_list(key) and #key > 0
-    for _, k in ipairs(ok and key or {}) do
-      ok = ok and type(k) == "string" and k ~= ""
-    end
-    if not ok then
-      ctx:fail(path .. ".key", "'%s.key' must be a column or a list of columns", path)
-    end
-  end
   local insert = ctx:expect(path .. ".insert", e.insert, "boolean", true)
   local delete = ctx:expect(path .. ".delete", e.delete, "boolean", true)
   local autocommit = ctx:expect(path .. ".autocommit", e.autocommit, "boolean", true)
@@ -163,7 +162,6 @@ local function edit(ctx, p)
   local hp = ctx.pos[path .. ".handler"]
   return {
     table = tbl,
-    key = key and vim.deepcopy(key),
     insert = insert ~= false,
     delete = delete ~= false,
     autocommit = autocommit ~= false,
@@ -285,7 +283,10 @@ local M = {
   validate = function(cfg, ctx)
     local data = cfg.raw
     dashboard_fields(ctx, cfg, data)
-    for _, k in ipairs({ "edit", "columns" }) do
+    if cfg.listed and nn(data.edit) ~= nil then
+      ctx:fail("edit", "%s", RENAMED_EDIT)
+    end
+    for _, k in ipairs({ "write", "columns" }) do
       if cfg.listed and nn(data[k]) ~= nil then
         ctx:fail(k, "'%s' belongs to one panel; with panels, set it in each panel", k)
       end
@@ -302,8 +303,8 @@ local M = {
       retired(ctx, p)
       p.query = query(ctx, p)
       p.show = show(ctx, p.raw.show, top_interval, p.prefix)
-      p.edit = edit(ctx, p)
-      p.show.edit = p.edit -- (what of its rows may change: a chart type reads it)
+      p.write = write(ctx, p)
+      p.show.write = p.write -- (how its rows are written: a chart type reads it)
       p.follows_global = cfg.refresh_all ~= nil and p.show.interval >= cfg.refresh_all
       if
         p.show.refresh_hidden and require("dbdash.db").driver(p.database.type, ctx.realm).produce

@@ -47,13 +47,50 @@ function M.parse(it, text)
   if text == "" then
     return vim.NIL
   elseif NUMERIC[t] then
-    return tonumber(vim.trim(text)) or text
+    local s = vim.trim(text)
+    if s:match("^[-+]?%d+$") then -- (an integer past 2^53 keeps its digits)
+      return require("dbdash.db.resultset").integer(s)
+    end
+    return tonumber(s) or text
   elseif t == "time" then
     return (text:gsub("^(%d%d:%d%d):%d%d$", "%1"))
   elseif t == "datetime-local" then
     return (text:gsub("^(%d%d%d%d%-%d%d%-%d%d)[ T](%d%d:%d%d).*$", "%1T%2"))
   end
   return text
+end
+
+---A field's value where it starts: a new row's (or a form's) empty value is its default
+---(`defaults`: the field's default evaluated, by name); a value read stays as it is (NULL
+---too: its hint shows).
+function M.initial(it, v, new, defaults)
+  if new and M.empty(v) and type(v) ~= "table" then
+    local d = defaults[it.name]
+    if d ~= nil then
+      return d
+    end
+  end
+  return v
+end
+
+---What an empty field shows, muted: its default (what an empty value of a row becomes
+---once its default is applied, or the default a new row gets), else its placeholder, else
+---`last` ("NULL"; a new row's: "default", the database's). `hints`: the placeholders
+---evaluated, by name. Nil when the value is not empty.
+---@return string?
+function M.hint(it, v, defaults, hints, last)
+  if not M.empty(v) then
+    return nil
+  end
+  local d = defaults[it.name]
+  if d ~= nil and d ~= vim.NIL then
+    return M.text(d)
+  end
+  local h = hints[it.name]
+  if h ~= nil and h ~= vim.NIL then
+    return M.text(h)
+  end
+  return last
 end
 
 ---The option of a value (selects, radios).
@@ -82,7 +119,9 @@ function M.invalid(it, v, opts)
   end
   local t = it.type
   if NUMERIC[t] then
-    if type(v) ~= "number" then
+    if type(v) == "string" and v:match("^[-+]?%d+$") then -- (an integer past 2^53)
+      return nil
+    elseif type(v) ~= "number" then
       return "a number"
     end
     local min, max, step = tonumber(nn(r.min)), tonumber(nn(r.max)), tonumber(nn(r.step))

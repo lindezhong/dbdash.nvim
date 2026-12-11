@@ -228,7 +228,6 @@ dbdash-schema-def-color	dbdash-schema.txt	/*dbdash-schema-def-color*
 dbdash-schema-def-column	dbdash-schema.txt	/*dbdash-schema-def-column*
 dbdash-schema-def-database	dbdash-schema.txt	/*dbdash-schema-def-database*
 dbdash-schema-def-duration	dbdash-schema.txt	/*dbdash-schema-def-duration*
-dbdash-schema-def-edit	dbdash-schema.txt	/*dbdash-schema-def-edit*
 dbdash-schema-def-embed	dbdash-schema.txt	/*dbdash-schema-def-embed*
 dbdash-schema-def-entry	dbdash-schema.txt	/*dbdash-schema-def-entry*
 dbdash-schema-def-form_item	dbdash-schema.txt	/*dbdash-schema-def-form_item*
@@ -249,15 +248,8 @@ dbdash-schema-def-thresholds	dbdash-schema.txt	/*dbdash-schema-def-thresholds*
 dbdash-schema-def-track	dbdash-schema.txt	/*dbdash-schema-def-track*
 dbdash-schema-def-unit	dbdash-schema.txt	/*dbdash-schema-def-unit*
 dbdash-schema-def-use	dbdash-schema.txt	/*dbdash-schema-def-use*
+dbdash-schema-def-write	dbdash-schema.txt	/*dbdash-schema-def-write*
 dbdash-schema-description	dbdash-schema.txt	/*dbdash-schema-description*
-dbdash-schema-edit	dbdash-schema.txt	/*dbdash-schema-edit*
-dbdash-schema-edit.autocommit	dbdash-schema.txt	/*dbdash-schema-edit.autocommit*
-dbdash-schema-edit.confirm	dbdash-schema.txt	/*dbdash-schema-edit.confirm*
-dbdash-schema-edit.delete	dbdash-schema.txt	/*dbdash-schema-edit.delete*
-dbdash-schema-edit.handler	dbdash-schema.txt	/*dbdash-schema-edit.handler*
-dbdash-schema-edit.insert	dbdash-schema.txt	/*dbdash-schema-edit.insert*
-dbdash-schema-edit.key	dbdash-schema.txt	/*dbdash-schema-edit.key*
-dbdash-schema-edit.table	dbdash-schema.txt	/*dbdash-schema-edit.table*
 dbdash-schema-embed.collapsed	dbdash-schema.txt	/*dbdash-schema-embed.collapsed*
 dbdash-schema-embed.embed	dbdash-schema.txt	/*dbdash-schema-embed.embed*
 dbdash-schema-embed.group	dbdash-schema.txt	/*dbdash-schema-embed.group*
@@ -322,7 +314,6 @@ dbdash-schema-mappings.value	dbdash-schema.txt	/*dbdash-schema-mappings.value*
 dbdash-schema-panel.accesskey	dbdash-schema.txt	/*dbdash-schema-panel.accesskey*
 dbdash-schema-panel.columns	dbdash-schema.txt	/*dbdash-schema-panel.columns*
 dbdash-schema-panel.database	dbdash-schema.txt	/*dbdash-schema-panel.database*
-dbdash-schema-panel.edit	dbdash-schema.txt	/*dbdash-schema-panel.edit*
 dbdash-schema-panel.hidden	dbdash-schema.txt	/*dbdash-schema-panel.hidden*
 dbdash-schema-panel.id	dbdash-schema.txt	/*dbdash-schema-panel.id*
 dbdash-schema-panel.keys	dbdash-schema.txt	/*dbdash-schema-panel.keys*
@@ -331,6 +322,7 @@ dbdash-schema-panel.repeat	dbdash-schema.txt	/*dbdash-schema-panel.repeat*
 dbdash-schema-panel.show	dbdash-schema.txt	/*dbdash-schema-panel.show*
 dbdash-schema-panel.style	dbdash-schema.txt	/*dbdash-schema-panel.style*
 dbdash-schema-panel.tabindex	dbdash-schema.txt	/*dbdash-schema-panel.tabindex*
+dbdash-schema-panel.write	dbdash-schema.txt	/*dbdash-schema-panel.write*
 dbdash-schema-panels	dbdash-schema.txt	/*dbdash-schema-panels*
 dbdash-schema-query	dbdash-schema.txt	/*dbdash-schema-query*
 dbdash-schema-query.args	dbdash-schema.txt	/*dbdash-schema-query.args*
@@ -601,6 +593,13 @@ dbdash-schema-thresholds.value	dbdash-schema.txt	/*dbdash-schema-thresholds.valu
 dbdash-schema-title	dbdash-schema.txt	/*dbdash-schema-title*
 dbdash-schema-use.use	dbdash-schema.txt	/*dbdash-schema-use.use*
 dbdash-schema-use.with	dbdash-schema.txt	/*dbdash-schema-use.with*
+dbdash-schema-write	dbdash-schema.txt	/*dbdash-schema-write*
+dbdash-schema-write.autocommit	dbdash-schema.txt	/*dbdash-schema-write.autocommit*
+dbdash-schema-write.confirm	dbdash-schema.txt	/*dbdash-schema-write.confirm*
+dbdash-schema-write.delete	dbdash-schema.txt	/*dbdash-schema-write.delete*
+dbdash-schema-write.handler	dbdash-schema.txt	/*dbdash-schema-write.handler*
+dbdash-schema-write.insert	dbdash-schema.txt	/*dbdash-schema-write.insert*
+dbdash-schema-write.table	dbdash-schema.txt	/*dbdash-schema-write.table*
 dbdash-schema.txt	dbdash-schema.txt	/*dbdash-schema.txt*
 dbdash-session-state	dbdash.txt	/*dbdash-session-state*
 dbdash-setup	dbdash.txt	/*dbdash-setup*

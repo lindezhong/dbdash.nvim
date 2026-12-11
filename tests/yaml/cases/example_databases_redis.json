@@ -72,15 +72,20 @@
    "query": {
     "sql": "{% lua %}\n  -- one field when the hash is empty (Lua: the config asks for trust)\n  if (dbdash.exec(\"EXISTS dbdash_demo\").rows[1] or {})[1] == 0 then\n    dbdash.exec(\"HSET dbdash_demo\", { \"greeting\", \"hello\" })\n  end\n{% endlua %}\nHGETALL dbdash_demo\n"
    },
-   "edit": {
+   "columns": {
+    "field": {
+     "key": true
+    },
+    "value": {}
+   },
+   "write": {
     "table": "dbdash_demo",
-    "key": "field",
     "insert": true,
     "delete": true
    },
    "show": {
     "type": "table",
-    "title": "Writing a hash (edit: i, o, dd, written at once)",
+    "title": "Writing a hash (write: i, o, dd, written at once)",
     "description": "The hash `dbdash_demo`, edited in place: `i` a value, `o` a new field, `dd` deletes;\neach is written at once (a script checks the value read, then writes), then the\npanel queries again.\n",
     "interval": "1h"
    }

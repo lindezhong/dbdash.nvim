@@ -62,6 +62,7 @@ M.DISPLAYS = {
 
 ---@class dbdash.Column a column's definition (checked)
 ---@field name string the column's name (the result's)
+---@field implicit boolean? not in `columns` (a default: shown, cannot change)
 ---@field roles string[] the parts it plays in its chart (role)
 ---@field of string? the column an error role belongs to
 ---@field label string? its name as shown
@@ -428,7 +429,14 @@ end
 
 ---The definition of a column without one.
 local function default(name)
-  return { name = name, roles = {}, sortable = false, raw = {}, path = "columns." .. name }
+  return {
+    name = name,
+    roles = {},
+    sortable = false,
+    raw = {},
+    path = "columns." .. name,
+    implicit = true, -- (not in `columns`: shown, cannot change)
+  }
 end
 
 ---A panel's columns joined to a result: those of `columns` first, in its order, then the
@@ -511,6 +519,46 @@ function M.def(defs, name)
       return c
     end
   end
+end
+
+---Can a column's values change (a table's cell)? One of `columns`, not a key, not
+---readonly, not bytes. Nil, or the reason it cannot.
+---@param c dbdash.ResolvedColumn
+---@return string? why
+function M.locked(c)
+  if c.def.implicit then
+    return ("column %s cannot change (it is not in columns)"):format(c.name)
+  elseif c.def.key then
+    return ("column %s cannot change (it is a key)"):format(c.name)
+  elseif c.def.readonly then
+    return ("column %s cannot change (readonly)"):format(c.name)
+  elseif c.ltype == "bytes" then
+    return ("column %s cannot change (bytes)"):format(c.name)
+  end
+end
+
+---A column as a form's field (render/charts/form: one logic for a form and a table's
+---edits): its field type, its label, its definition's properties (an integer column steps
+---by 1 unless it says otherwise).
+---@param c dbdash.ResolvedColumn
+---@return dbdash.form.Item
+function M.item(c)
+  local raw = c.def.raw
+  if c.ltype == "integer" and raw.step == nil then
+    raw = vim.tbl_extend("force", {}, raw, { step = 1 })
+  end
+  return {
+    type = c.field,
+    name = c.name,
+    label = c.label,
+    path = c.def.path,
+    raw = raw,
+    ltype = c.ltype,
+    options = c.def.options,
+    options_query = c.def.options_query,
+    datalist = c.def.datalist,
+    datalist_query = c.def.datalist_query,
+  }
 end
 
 ---The column of a role (the first), or nil.

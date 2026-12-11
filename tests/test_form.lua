@@ -131,7 +131,7 @@ local function buffer(d)
 end
 
 local FORM = {
-  "edit: { table: items }",
+  "write: { table: items }",
   "show:",
   "  type: form",
   "  title: New item",
@@ -182,7 +182,8 @@ end
 T["a query fills the fields; update and delete find the row by its key"] = function()
   local d = start({
     "query: { sql: 'SELECT id, task, qty FROM items WHERE id = 1' }",
-    "edit: { table: items, key: id }",
+    "columns: { id: { key: true } }",
+    "write: { table: items }",
     "show:",
     "  type: form",
     "  fields:",
@@ -229,7 +230,7 @@ T["options from a query, again when a field it binds changes (a cascade)"] = fun
   exec("CREATE TABLE cities (country TEXT, city TEXT)")
   exec("INSERT INTO cities VALUES ('nor', 'Oslo'), ('nor', 'Bergen'), ('ita', 'Rome')")
   local d = start({
-    "edit: { table: items }",
+    "write: { table: items }",
     "show:",
     "  type: form",
     "  fields:",

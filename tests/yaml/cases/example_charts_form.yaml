@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # Forms (:help dbdash-chart-form): fields filled in with keys, checked as HTML checks them,
-# written by buttons to the panel's database (edit.table; rows found by edit.key). The
+# written by buttons to the panel's database (write.table; rows found by its key column). The
 # "Tasks" table's rows pick the task the right form edits: a link sets args.id, the form's
 # query reads it and fills its fields.
 # Try: :DbDashStart form.yaml; <Tab> to a field, <CR> to type, <C-s> to add; on a task in
@@ -46,9 +46,16 @@ panels:
         INSERT OR IGNORE INTO tasks VALUES
           (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL, 'office');
         SELECT id, task, kind, qty, due, done FROM tasks ORDER BY id
-    # edited in place too: e a cell, o a new row, dd deletes; each written at once
-    # (edit.autocommit, the default)
-    edit: { table: tasks, key: id, insert: true, delete: true }
+    # edited in place too: i a cell, o a new row, dd deletes; each written at once
+    # (write.autocommit, the default)
+    columns:
+      id: { key: true }
+      task: { required: true, maxlength: 40 }
+      kind: { options: [work, meeting, home] }
+      qty: { min: 1 }
+      due: { type: date }
+      done: { type: checkbox, unchecked: 0 }
+    write: { table: tasks, insert: true, delete: true }
     show:
       title: "Tasks"
       description: |
@@ -68,7 +75,7 @@ panels:
       "table row": { "<CR>": { set: { id: "{{ row.id }}" } } }
 
   - id: add
-    edit: { table: tasks }
+    write: { table: tasks }
     show:
       type: form
       title: "Add a task"
@@ -118,7 +125,8 @@ panels:
   - id: edit
     query:
       sql: "SELECT id, task, qty, done FROM tasks WHERE id = {{ args.id }}"
-    edit: { table: tasks, key: id }
+    columns: { id: { key: true } }
+    write: { table: tasks }
     show:
       type: form
       title: "Edit task {{ args.id }}"

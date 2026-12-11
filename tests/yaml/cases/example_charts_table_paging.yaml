@@ -40,10 +40,8 @@ panels:
         {% if args.region %} AND region = '{{ args.region }}'{% endif %}
         ORDER BY id
         LIMIT 40 OFFSET {{ (args.page - 1) * 40 }}
-    edit:
-      key: id # rows are the same row by their id (.changed)
     columns:
-      id: {}
+      id: { key: true } # rows are the same row by their id (.changed): a key, no write
       status: { filter: args.status }
       region: { filter: args.region }
       total: { sortable: true }

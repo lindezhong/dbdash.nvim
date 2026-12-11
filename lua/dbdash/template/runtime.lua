@@ -726,6 +726,9 @@ function M.lua_env(env, extra)
     -- the dashboard's realm: its config's directories first (ARCHITECTURE.md#realms)
     require = g.require or require,
   }, { __index = _G })
+  for k, v in pairs(g.vars or {}) do
+    t[k] = M.to_lua(v)
+  end
   for k, v in pairs(extra or {}) do
     t[k] = v
   end

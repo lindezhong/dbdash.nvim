@@ -1,5 +1,5 @@
 -- Trust for configs that run Lua code. One question covers all the Lua a config would run:
--- its own (lua:// queries, query.transform, edit.handler, {% lua %} blocks), the files it
+-- its own (lua:// queries, query.transform, write.handler, {% lua %} blocks), the files it
 -- imports (.lua modules and templates with {% lua %} blocks), found in its structure before
 -- any validator runs, and its runtimepath's directories (ARCHITECTURE.md#realms: every
 -- lua/**/*.lua in each). Decisions are stored in stdpath("state")/dbdash/trust.json: a
@@ -181,12 +181,23 @@ function M.collect(path, cfg)
     end
     visit(sql)
     visit(transform or "")
-    -- edit.handler: Lua that writes a panel's changes
-    local e = nn(p.raw.edit)
+    -- write.handler: Lua that writes a panel's changes
+    local e = nn(p.raw.write)
     local handler = type(e) == "table" and nn(e.handler) or nil
     if type(handler) == "string" then
       has_lua = true
       visit(handler)
+    end
+    -- a column's default and placeholder: templates (their Lua runs as a query's)
+    local cols = nn(p.raw.columns)
+    for _, def in pairs(type(cols) == "table" and cols or {}) do
+      for _, k in ipairs({ "default", "placeholder" }) do
+        local v = type(def) == "table" and nn(def[k]) or nil
+        if type(v) == "string" then
+          has_lua = has_lua or M.has_lua_block(v)
+          visit(v)
+        end
+      end
     end
     local show = nn(p.raw.show)
     local desc = type(show) == "table" and nn(show.description) or nil

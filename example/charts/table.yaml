@@ -5,7 +5,8 @@
 # format, hide and sort columns, sort and row_thresholds order and classify rows; style rules
 # (table, header, row, cell, rule) set borders, padding, stripes, wrapping and colors.
 # The style rules every chart takes are in css.yaml. Two panels edit a table of people
-# (in .table-example.db next to this file): one writes each change at once, one stages.
+# (in .table-example.db next to this file): one writes each change at once, one stages;
+# a third edits rows known by a key of two columns.
 # Try: i on a value of the record panel; i / o / dd on the "autocommit: false" one, <C-s>.
 
 title: "Table"
@@ -285,19 +286,28 @@ panels:
         INSERT OR IGNORE INTO people VALUES
           (1, 'Alice', 'alice@example.com', 'admin'), (2, 'Bob', 'bob@example.com', 'viewer');
         SELECT id, name, email, role FROM people ORDER BY id
-    edit: { table: people, key: id } # each change written at once (autocommit)
+    columns:
+      id: { key: true } # a row is found by its key (written by hand in a new row)
+      name: { required: true, placeholder: "a name" }
+      email: { type: email, placeholder: "name@example.com" }
+      role: { options: [admin, viewer], default: viewer }
+    write: { table: people } # each change written at once (autocommit)
     show:
       type: table
-      title: "chart { renderer: record }, edit"
+      title: "chart { renderer: record }, write"
       description: |
         Each row down the panel, a line per column: its name, then its value (psql's
         expanded display; HTML's `<dl>`). A query of one row shows it without its
         `─[ n ]─` line: a record a link of another panel picks.
-        Only a way to draw the table: it edits as a table does. `i` on a value opens it in
-        Insert mode (type as in any buffer, `<CR>` a newline; empty is NULL: a muted "NULL"
-        shows); `<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q`
-        drops it. `o` adds a person, `dd` deletes the one under the cursor; the panel then
-        queries again, and the panel beside it shows the same rows.
+        Only a way to draw the table: it edits as a table does. `i` on a value changes it as
+        its column's field: `role` picks one of its options; `name` and `email` open in
+        Insert mode (type as in any buffer, `<CR>` a newline; empty is NULL: its placeholder
+        shows, muted), checked before it is taken (`name` is required, `email` an address);
+        `<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q` drops
+        it. `id` is the key: it does not change. `o` opens a form of a new person (`role`
+        already `viewer`, its default; `<Tab>` from field to field, `i` changes one, `<C-s>`
+        adds it), `dd` deletes the one under the cursor; the panel then queries again, and
+        the panel beside it shows the same rows.
     style:
       chart: { renderer: record }
 
@@ -312,10 +322,15 @@ panels:
         SELECT id, name, email, role FROM people ORDER BY id
     # changes wait: marked until <C-s> writes them all in one transaction; confirm: <C-s>
     # shows the statements first
-    edit: { table: people, key: id, autocommit: false, confirm: true }
+    columns: # (the same columns: the same fields, checks and defaults)
+      id: { key: true }
+      name: { required: true, placeholder: "a name" }
+      email: { type: email, placeholder: "name@example.com" }
+      role: { options: [admin, viewer], default: viewer }
+    write: { table: people, autocommit: false, confirm: true }
     show:
       type: table
-      title: "edit.autocommit: false"
+      title: "write.autocommit: false"
       description: |
         The same people, edited in steps: `i` on a cell, `o` (a new row) and `dd` (a row to
         delete) only mark the table (a changed cell amber, a new row green, a deleted one
@@ -325,3 +340,35 @@ panels:
         (`confirm: true`: the statements and their values); Write writes them all in one
         transaction, then both panels query again, Cancel (or `q`) keeps them marked. A row
         changed elsewhere meanwhile is a conflict: it stays marked, `gh` on it tells why.
+
+  - id: memberships
+    database:
+      url: "sqlite://.table-example.db"
+      options: { create: true }
+    query:
+      sql: |
+        CREATE TABLE IF NOT EXISTS memberships (
+          team TEXT, person TEXT, lead BOOLEAN NOT NULL DEFAULT 0, since DATE,
+          PRIMARY KEY (team, person));
+        INSERT OR IGNORE INTO memberships VALUES
+          ('core', 'Alice', 1, '2024-03-01'), ('core', 'Bob', 0, '2025-01-15'),
+          ('docs', 'Alice', 0, '2025-06-01');
+        SELECT team, person, lead, since FROM memberships ORDER BY team, person
+    columns:
+      team:
+        key: true
+        options: [core, docs, infra]
+        default: "{{ args.team }}" # a template: evaluated each time a new row's form opens
+      person: { key: true, required: true }
+      lead: {} # BOOLEAN: a checkbox
+      since: { placeholder: "YYYY-MM-DD" } # DATE: a date
+    write: { table: memberships }
+    show:
+      type: table
+      title: "a key of two columns"
+      description: |
+        A row is known by its `team` and `person` together (both `key: true`): `i` on
+        `lead` toggles it (a checkbox) and writes that row only, `dd` deletes that row only
+        (Alice stays in the other team). The key's columns do not change (`i` says why).
+        `o` opens a new membership's form: `team` picks one of its options and starts at
+        the `team` argument (its `default`, a template evaluated each time the form opens).

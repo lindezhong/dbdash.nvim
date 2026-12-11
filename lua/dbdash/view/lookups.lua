@@ -38,4 +38,37 @@ function M.sync(d, p, redraw)
   end
 end
 
+---A field's options (key "options") or suggestions ("datalist") where no chart keeps them
+---(a table's cell, the row form): its own, else its query run now on the panel's database,
+---its params bound from `values` (by name). `cb(options)`; an error: none and a warning.
+---@param it dbdash.form.Item
+---@param key "options"|"datalist"
+---@param values table<string, any>
+---@param cb fun(options: dbdash.form.Option[])
+function M.options_async(p, it, key, values, cb)
+  local fixed, q = it[key], it[key .. "_query"]
+  if not q then
+    return cb(fixed or {})
+  end
+  local opts = p:query_opts()
+  opts.params = {}
+  for i, name in ipairs(q.params) do
+    local v = values[name]
+    opts.params[i] = v == nil and vim.NIL or v
+  end
+  require("dbdash.db").query(p.cfg.database.url, q.query, opts, function(err, rs)
+    vim.schedule(function()
+      if err then
+        require("dbdash.view.notifier").warn(it.label .. ": " .. (err.message or tostring(err)))
+        return cb({})
+      end
+      local out = {}
+      for i, r in ipairs(rs.rows) do
+        out[i] = { value = r[1], label = tostring(r[2] == nil and r[1] or r[2]) }
+      end
+      cb(out)
+    end)
+  end)
+end
+
 return M

@@ -405,14 +405,33 @@
    "query": {
     "sql": "CREATE TABLE IF NOT EXISTS people (\n  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);\nINSERT OR IGNORE INTO people VALUES\n  (1, 'Alice', 'alice@example.com', 'admin'), (2, 'Bob', 'bob@example.com', 'viewer');\nSELECT id, name, email, role FROM people ORDER BY id\n"
    },
-   "edit": {
-    "table": "people",
-    "key": "id"
+   "columns": {
+    "id": {
+     "key": true
+    },
+    "name": {
+     "required": true,
+     "placeholder": "a name"
+    },
+    "email": {
+     "type": "email",
+     "placeholder": "name@example.com"
+    },
+    "role": {
+     "options": [
+      "admin",
+      "viewer"
+     ],
+     "default": "viewer"
+    }
+   },
+   "write": {
+    "table": "people"
    },
    "show": {
     "type": "table",
-    "title": "chart { renderer: record }, edit",
-    "description": "Each row down the panel, a line per column: its name, then its value (psql's\nexpanded display; HTML's `<dl>`). A query of one row shows it without its\n`─[ n ]─` line: a record a link of another panel picks.\nOnly a way to draw the table: it edits as a table does. `i` on a value opens it in\nInsert mode (type as in any buffer, `<CR>` a newline; empty is NULL: a muted \"NULL\"\nshows); `<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q`\ndrops it. `o` adds a person, `dd` deletes the one under the cursor; the panel then\nqueries again, and the panel beside it shows the same rows.\n"
+    "title": "chart { renderer: record }, write",
+    "description": "Each row down the panel, a line per column: its name, then its value (psql's\nexpanded display; HTML's `<dl>`). A query of one row shows it without its\n`─[ n ]─` line: a record a link of another panel picks.\nOnly a way to draw the table: it edits as a table does. `i` on a value changes it as\nits column's field: `role` picks one of its options; `name` and `email` open in\nInsert mode (type as in any buffer, `<CR>` a newline; empty is NULL: its placeholder\nshows, muted), checked before it is taken (`name` is required, `email` an address);\n`<C-s>`, or `<Esc>` then `<CR>`, writes it to the `people` table at once, `q` drops\nit. `id` is the key: it does not change. `o` opens a form of a new person (`role`\nalready `viewer`, its default; `<Tab>` from field to field, `i` changes one, `<C-s>`\nadds it), `dd` deletes the one under the cursor; the panel then queries again, and\nthe panel beside it shows the same rows.\n"
    },
    "style": {
     "chart": {
@@ -431,16 +450,74 @@
    "query": {
     "sql": "CREATE TABLE IF NOT EXISTS people (\n  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT, role TEXT);\nSELECT id, name, email, role FROM people ORDER BY id\n"
    },
-   "edit": {
+   "columns": {
+    "id": {
+     "key": true
+    },
+    "name": {
+     "required": true,
+     "placeholder": "a name"
+    },
+    "email": {
+     "type": "email",
+     "placeholder": "name@example.com"
+    },
+    "role": {
+     "options": [
+      "admin",
+      "viewer"
+     ],
+     "default": "viewer"
+    }
+   },
+   "write": {
     "table": "people",
-    "key": "id",
     "autocommit": false,
     "confirm": true
    },
    "show": {
     "type": "table",
-    "title": "edit.autocommit: false",
+    "title": "write.autocommit: false",
     "description": "The same people, edited in steps: `i` on a cell, `o` (a new row) and `dd` (a row to\ndelete) only mark the table (a changed cell amber, a new row green, a deleted one\nred and struck through) and write nothing; `u` on a row undoes its change. While\nsomething is marked the panel does not refresh (its status: \"held: staged\"); `r`\nasks whether to discard the marks and refresh. `<C-s>` shows what it writes\n(`confirm: true`: the statements and their values); Write writes them all in one\ntransaction, then both panels query again, Cancel (or `q`) keeps them marked. A row\nchanged elsewhere meanwhile is a conflict: it stays marked, `gh` on it tells why.\n"
+   }
+  },
+  {
+   "id": "memberships",
+   "database": {
+    "url": "sqlite://.table-example.db",
+    "options": {
+     "create": true
+    }
+   },
+   "query": {
+    "sql": "CREATE TABLE IF NOT EXISTS memberships (\n  team TEXT, person TEXT, lead BOOLEAN NOT NULL DEFAULT 0, since DATE,\n  PRIMARY KEY (team, person));\nINSERT OR IGNORE INTO memberships VALUES\n  ('core', 'Alice', 1, '2024-03-01'), ('core', 'Bob', 0, '2025-01-15'),\n  ('docs', 'Alice', 0, '2025-06-01');\nSELECT team, person, lead, since FROM memberships ORDER BY team, person\n"
+   },
+   "columns": {
+    "team": {
+     "key": true,
+     "options": [
+      "core",
+      "docs",
+      "infra"
+     ],
+     "default": "{{ args.team }}"
+    },
+    "person": {
+     "key": true,
+     "required": true
+    },
+    "lead": {},
+    "since": {
+     "placeholder": "YYYY-MM-DD"
+    }
+   },
+   "write": {
+    "table": "memberships"
+   },
+   "show": {
+    "type": "table",
+    "title": "a key of two columns",
+    "description": "A row is known by its `team` and `person` together (both `key: true`): `i` on\n`lead` toggles it (a checkbox) and writes that row only, `dd` deletes that row only\n(Alice stays in the other team). The key's columns do not change (`i` says why).\n`o` opens a new membership's form: `team` picks one of its options and starts at\nthe `team` argument (its `default`, a template evaluated each time the form opens).\n"
    }
   }
  ]

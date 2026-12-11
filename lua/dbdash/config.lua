@@ -67,9 +67,9 @@ local nn = require("dbdash.util.null").nn
 ---@field style_rules dbdash.css.Rule[]? its style sheet (inline, scoped to it)
 ---@field key_rules dbdash.css.KeyRule[]? its key sheet
 
----@class dbdash.Edit a panel's edit (dashboard/validate.lua)
+---@class dbdash.Write a panel's write (dashboard/validate.lua)
 ---@field table string? the table its rows are of
----@field key string[]? the columns that are a unique key
+---@field key string[]? the columns that are a unique key (its columns of `key: true`)
 ---@field insert boolean rows may be added
 ---@field delete boolean rows may be deleted
 ---@field autocommit boolean each change written at once (false: staged until <C-s>)
@@ -82,14 +82,14 @@ local nn = require("dbdash.util.null").nn
 ---@field id string `id:` or the index; local arguments are given as <id>.<name>
 ---@field prefix string where its fields are written: "" or "panels[i]."
 ---@field raw { database: table?, query: table?, show: table?, style: table?, keys: table?,
----  edit: table?, columns: table? }
+---  write: table?, edit: table?, columns: table? }
 ---  as written, the top-level defaults merged in (query, show; the database only when it has none)
 ---The validators' (each fills in its own part):
 ---@field database dbdash.ConfigDatabase
 ---@field query dbdash.ConfigQuery
 ---@field show table
 ---@field args dbdash.ArgSpec[] local arguments (query.args), only for this panel
----@field edit dbdash.Edit? what of its rows may change, how its changes are written
+---@field write dbdash.Write? how its changes are written
 ---@field columns dbdash.Column[] its columns' definitions, in order ([chart])
 ---@field visible_args dbdash.ArgSpec[] what `args` holds in this panel: the shared arguments,
 ---  each shadowed by a local one of the same name
@@ -286,7 +286,8 @@ local function panel(ctx, cfg, st, raw, prefix, section, src)
         or nil,
       keys = listed and include.sheet(ctx, cfg, raw.keys, prefix .. "keys", src.dir, M.merge)
         or nil,
-      edit = nn(raw.edit),
+      write = nn(raw.write),
+      edit = nn(raw.edit), -- (renamed write: an error)
       columns = nn(raw.columns),
     },
   }
@@ -369,6 +370,7 @@ local function panels(ctx, cfg, data)
     local raw = {
       query = nn(data.query),
       show = nn(data.show),
+      write = nn(data.write),
       edit = nn(data.edit),
       columns = nn(data.columns),
     }

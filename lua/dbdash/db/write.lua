@@ -263,7 +263,8 @@ function M.commit(raw_url, ops, opts, callback)
     return fail(dberr.new({
       driver = driver.name,
       phase = "config",
-      message = driver.name .. ":// cannot write: give the panel edit.handler (:help dbdash-write)",
+      message = driver.name
+        .. ":// cannot write: give the panel write.handler (:help dbdash-write)",
     }))
   end
   if type(ops) ~= "table" or not vim.islist(ops) or #ops == 0 then

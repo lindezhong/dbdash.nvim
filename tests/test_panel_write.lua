@@ -1,5 +1,5 @@
 -- A panel's writes (ARCHITECTURE.md#writing): Panel:write through its database (one
--- transaction, then it queries again; inert meanwhile), edit.handler instead of it, and
+-- transaction, then it queries again; inert meanwhile), write.handler instead of it, and
 -- dbdash.insert/update/delete/exec/write in its Lua code.
 local sched = require("dbdash.dashboard")
 local eq = MiniTest.expect.equality
@@ -105,12 +105,12 @@ T["Panel:write: one transaction on its database, then it queries again"] = funct
   eq(p.state.result.rows, { { 1, "a" }, { 2, "b" } })
 end
 
-T["edit.handler: Lua given the changes writes them (here: to a log as well)"] = function()
+T["write.handler: Lua given the changes writes them (here: to a log as well)"] = function()
   exec("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT); CREATE TABLE log (msg TEXT)")
   local d = start({
     ("database: { url: 'sqlite:///%s' }"):format(db),
     "query: { sql: 'SELECT (SELECT group_concat(name) FROM t) AS names, (SELECT group_concat(msg) FROM log) AS log' }",
-    "edit:",
+    "write:",
     "  handler: |",
     "    for _, c in ipairs(changes) do",
     "      dbdash.insert('log', { msg = c.op .. ' ' .. c.row.name })",
@@ -124,11 +124,11 @@ T["edit.handler: Lua given the changes writes them (here: to a log as well)"] = 
   eq(p.state.result.rows, { { "ann", "insert ann" } })
 end
 
-T["edit.handler errors name the config's line; a source that cannot write says so"] = function()
+T["write.handler errors name the config's line; a source that cannot write says so"] = function()
   local d = start({
     "database: { url: 'lua://' }",
     "query: { sql: 'return { { a = 1 } }' }",
-    "edit:",
+    "write:",
     "  handler: |",
     "    error('nope')",
   })
@@ -138,7 +138,7 @@ T["edit.handler errors name the config's line; a source that cannot write says s
   sched.stop(d.path)
   d = start({ "database: { url: 'lua://' }", "query: { sql: 'return { { a = 1 } }' }" })
   err = write(d.panels[1], { { op = "insert", table = "t", row = { a = 1 } } })
-  eq(err.message:find("lua:// cannot write: give the panel edit.handler", 1, true) ~= nil, true)
+  eq(err.message:find("lua:// cannot write: give the panel write.handler", 1, true) ~= nil, true)
 end
 
 T["dbdash.insert/update/delete/exec in a panel's Lua: its database"] = function()
@@ -146,7 +146,7 @@ T["dbdash.insert/update/delete/exec in a panel's Lua: its database"] = function(
   local d = start({
     ("database: { url: 'sqlite:///%s' }"):format(db),
     "query: { sql: 'SELECT id, name FROM t ORDER BY id' }",
-    "edit:",
+    "write:",
     "  handler: |",
     "    local n = dbdash.insert('t', { { id = 1, name = 'a' }, { id = 2, name = 'b' } })",
     "    local u = dbdash.update('t', { id = 1 }, { name = 'A' }, { name = 'a' })",

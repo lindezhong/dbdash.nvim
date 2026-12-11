@@ -94,6 +94,20 @@ local function columns(ctx, p, t)
   end
   p.columns = list
   p.show.columns = list
+  -- a row's key: its columns of `key: true`, in order (a write without a table or a
+  -- handler only knows its rows by them: .changed)
+  local key = {}
+  for _, c in ipairs(list) do
+    if c.key then
+      key[#key + 1] = c.name
+    end
+  end
+  if #key > 0 then
+    p.write = p.write
+      or { insert = true, delete = true, autocommit = true, confirm = false, handler_line = 1 }
+    p.write.key = key
+    p.show.write = p.write
+  end
   local check = require("dbdash.render.thresholds").check
   for _, c in ipairs(list) do
     if nn(c.raw.thresholds) ~= nil then

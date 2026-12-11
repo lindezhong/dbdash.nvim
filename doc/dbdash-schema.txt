@@ -76,7 +76,7 @@ configs (|dbdash-examples|). Every field has a tag:
     #     chart
     # belong in each panel.
     properties:
-      edit: false
+      write: false
       columns: false
       query:
         properties: { sql: false, transform: false, args: false }
@@ -108,9 +108,9 @@ configs (|dbdash-examples|). Every field has a tag:
         The single chart's query; with panels, defaults of every panel's
         query (timeout, max_rows, autoescape).
 <
-                                                    *dbdash-schema-edit* >yaml
-    edit:
-      $ref: "#/definitions/edit"
+                                                   *dbdash-schema-write* >yaml
+    write:
+      $ref: "#/definitions/write"
       description: "How the single chart's changes are written."
 <
                                                  *dbdash-schema-columns* >yaml
@@ -355,7 +355,7 @@ configs (|dbdash-examples|). Every field has a tag:
                                                *dbdash-schema-button.op* >yaml
         op:
           enum: [insert, update, delete, exec, reset]
-          description: "What a button does (edit.table, edit.key)."
+          description: "What a button does (write.table, the key columns)."
 <
                                              *dbdash-schema-button.stmt* >yaml
         stmt: { type: string, description: "exec: a statement." }
@@ -371,7 +371,7 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           description: >-
             Asked first: a dialog shows what it runs (the statement; with
-            edit.handler its code and the changes it gets).
+            write.handler its code and the changes it gets).
 <
                                           *dbdash-schema-button.message* >yaml
         message: { type: string, description: "The status after it." }
@@ -532,7 +532,7 @@ configs (|dbdash-examples|). Every field has a tag:
                                             *dbdash-schema-form_item.op* >yaml
         op:
           enum: [insert, update, delete, exec, reset]
-          description: "What a button does (edit.table, edit.key)."
+          description: "What a button does (write.table, the key columns)."
 <
                                           *dbdash-schema-form_item.stmt* >yaml
         stmt: { type: string, description: "exec: a statement." }
@@ -548,7 +548,7 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           description: >-
             Asked first: a dialog shows what it runs (the statement; with
-            edit.handler its code and the changes it gets).
+            write.handler its code and the changes it gets).
 <
                                        *dbdash-schema-form_item.message* >yaml
         message: { type: string, description: "The status after it." }
@@ -1206,8 +1206,8 @@ configs (|dbdash-examples|). Every field has a tag:
             This panel's key sheet: its rules match only in this panel and
             win over the dashboard's.
 <
-                                              *dbdash-schema-panel.edit* >yaml
-        edit: { $ref: "#/definitions/edit" }
+                                             *dbdash-schema-panel.write* >yaml
+        write: { $ref: "#/definitions/write" }
 <
                                            *dbdash-schema-panel.columns* >yaml
         columns:
@@ -3112,10 +3112,15 @@ configs (|dbdash-examples|). Every field has a tag:
         required: { type: boolean }
 <
                                           *dbdash-schema-column.default* >yaml
-        default: { description: "A new row's value (a template)." }
+        default:
+          description: >-
+            A new row's value; a string is a template (Lua too), evaluated
+            each time it is needed (args, meta, fields, row).
 <
                                       *dbdash-schema-column.placeholder* >yaml
-        placeholder: { description: "A hint while it is empty." }
+        placeholder:
+          description: >-
+            A hint while it is empty (muted); a string is a template.
 <
                                              *dbdash-schema-column.step* >yaml
         step:
@@ -3197,44 +3202,34 @@ configs (|dbdash-examples|). Every field has a tag:
                  gradient-gauge, sparkline, json, pill]
           description: "How its cells show."
 <
-                                                *dbdash-schema-def-edit* >yaml
-    edit:
+                                               *dbdash-schema-def-write* >yaml
+    write:
       type: object
       additionalProperties: false
       description: >-
-        What of the panel's rows may change and how its changes are written
-        (:help dbdash-write).
+        How the panel's changes are written (:help dbdash-write); its rows
+        are found by its columns of `key: true`.
       properties:
 <
-                                              *dbdash-schema-edit.table* >yaml
+                                             *dbdash-schema-write.table* >yaml
         table:
           type: string
           minLength: 1
           description: "The table its rows are of (schema.table)."
 <
-                                                *dbdash-schema-edit.key* >yaml
-        key:
-          description: >-
-            The columns that are a unique key of its rows: a column or a list.
-          oneOf:
-            - { type: string, minLength: 1 }
-            - type: array
-              minItems: 1
-              items: { type: string, minLength: 1 }
-<
-                                             *dbdash-schema-edit.insert* >yaml
+                                            *dbdash-schema-write.insert* >yaml
         insert:
           type: boolean
           default: true
           description: "Rows may be added."
 <
-                                             *dbdash-schema-edit.delete* >yaml
+                                            *dbdash-schema-write.delete* >yaml
         delete:
           type: boolean
           default: true
           description: "Rows may be deleted."
 <
-                                         *dbdash-schema-edit.autocommit* >yaml
+                                        *dbdash-schema-write.autocommit* >yaml
         autocommit:
           type: boolean
           default: true
@@ -3243,7 +3238,7 @@ configs (|dbdash-examples|). Every field has a tag:
             staged (marked, u undoes) until <C-s> writes them in one
             transaction.
 <
-                                            *dbdash-schema-edit.confirm* >yaml
+                                           *dbdash-schema-write.confirm* >yaml
         confirm:
           type: boolean
           default: false
@@ -3254,7 +3249,7 @@ configs (|dbdash-examples|). Every field has a tag:
             gets). Cancel drops a change made to be written at once; staged
             ones stay staged.
 <
-                                            *dbdash-schema-edit.handler* >yaml
+                                           *dbdash-schema-write.handler* >yaml
         handler:
           type: string
           description: >-

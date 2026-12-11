@@ -191,7 +191,7 @@ function M.embed(ctx, cfg, raw, path, src, merge)
   local list = nn(data.panels)
   if list == nil then
     list = { map.new() }
-    for _, k in ipairs({ "query", "show", "edit" }) do
+    for _, k in ipairs({ "query", "show", "write", "columns" }) do
       map.set(list[1], k, nn(data[k]))
     end
   elseif type(list) ~= "table" then

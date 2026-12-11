@@ -10,11 +10,10 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 237),\norders AS (\n  SELECT i AS id,\n         CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END AS status,\n         CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END AS region,\n         (i * 37) % 500 + 0.99 AS total\n  FROM n\n)\nSELECT * FROM orders\nWHERE 1 = 1\n{% if args.status %} AND status = '{{ args.status }}'{% endif %}\n{% if args.region %} AND region = '{{ args.region }}'{% endif %}\nORDER BY id\nLIMIT 40 OFFSET {{ (args.page - 1) * 40 }}\n"
    },
-   "edit": {
-    "key": "id"
-   },
    "columns": {
-    "id": {},
+    "id": {
+     "key": true
+    },
     "status": {
      "filter": "args.status"
     },

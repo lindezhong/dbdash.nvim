@@ -864,6 +864,56 @@ function Panel:describe_async(cb)
   end, cb)
 end
 
+---Evaluate the fields' `default` and `placeholder` (a string is a template: rendered now,
+---each time one is needed, with the panel's arguments, meta and Lua; `fields` the values of
+---the fields before it, a new row's defaults so far; `row` the row edited, by column) for a
+---form or a table's edit; `cb({ defaults, hints, errors })` by field name (a default
+---parsed by its field's type; a template that fails: its error, the field empty).
+---@param items dbdash.form.Item[]
+---@param values table<string, any> the values there are (a row edited; {} for a new one)
+---@param cb fun(r: { defaults: table, hints: table, errors: table<string, string> })
+function Panel:evaluate_async(items, values, cb)
+  local V = require("dbdash.render.charts.form.values")
+  local tf = require("dbdash.render.charts.form.content").template_fields
+  local nn = require("dbdash.util.null").nn
+  local out = { defaults = {}, hints = {}, errors = {} }
+  Run.describe_async(function()
+    local run = self:new_run(nil, nil, "render")
+    run.read_only = true
+    local fields = vim.deepcopy(values)
+    local row = next(values) and tf(values) or nil
+    for _, it in ipairs(items) do
+      for _, key in ipairs({ "default", "placeholder" }) do
+        local v = nn(it.raw[key])
+        local into = key == "default" and out.defaults or out.hints
+        if type(v) == "string" then
+          local ok, text =
+            pcall(run.render, run, v, 1, { vars = { fields = tf(fields), row = row } })
+          if ok then
+            text = vim.trim(text)
+            into[it.name] = key == "default" and V.parse(it, text) or text
+          else
+            out.errors[it.name] = key
+              .. ": "
+              .. (type(text) == "table" and text.message or tostring(text))
+          end
+        elseif v ~= nil then
+          into[it.name] = v
+        end
+      end
+      if V.empty(fields[it.name]) and out.defaults[it.name] ~= nil then
+        fields[it.name] = out.defaults[it.name]
+      end
+    end
+    return out
+  end, function(err)
+    if err then
+      out.errors[""] = type(err) == "table" and err.message or tostring(err)
+    end
+    cb(out)
+  end)
+end
+
 -- Writing ---------------------------------------------------------------------------------
 
 ---The options of the panel's writes: those of its queries (its database, the run's Lua
@@ -884,7 +934,7 @@ function Panel:commit_async(ops, run)
   return require("dbdash.db.write").commit_async(self.cfg.database.url, ops, self:write_opts(run))
 end
 
----Write changes through the panel (ARCHITECTURE.md#data-sources): edit.handler when it has one
+---Write changes through the panel (ARCHITECTURE.md#data-sources): write.handler when it has one
 ---(Lua given `changes`, with dbdash.insert/update/delete/exec/write), else db.write on its
 ---database in one transaction; then a database panel queries again. The panel is inert
 ---while it writes (state.writing). `cb(err, results)` on the main loop.
@@ -893,13 +943,13 @@ end
 function Panel:write(ops, cb)
   local run = self:new_run(nil, nil, "write")
   self:set({ writing = true })
-  local edit = self.cfg.edit
+  local wr = self.cfg.write
   async.run(function()
-    if edit and edit.handler then
-      return require("dbdash.db.lua_env").run(edit.handler, {
+    if wr and wr.handler then
+      return require("dbdash.db.lua_env").run(wr.handler, {
         phase = "write",
         source = vim.fn.fnamemodify(self.d.path, ":~:."),
-        line = edit.handler_line,
+        line = wr.handler_line,
         args = run.args,
         meta = run.meta,
         lua = run.lua,

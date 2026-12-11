@@ -218,6 +218,18 @@ T["config: retired fields say what is written instead"] = function()
   )
 end
 
+T["config: edit is renamed write; a row's key is its columns of key: true"] = function()
+  local _, e = load(BASE .. "edit: { table: t, key: id }\n")
+  eq(e.message:find("[dashboard] edit is renamed write", 1, true) ~= nil, true)
+  _, e = load(BASE .. "write: { table: t, key: id }\n")
+  eq(e.message:find("write.key is gone", 1, true) ~= nil, true)
+  _, e = load(BASE .. "write: { table: t }\n")
+  eq(e.message:find("a table's rows are found by their key", 1, true) ~= nil, true)
+  local cfg = assert(load(BASE .. "columns:\n  name: { key: true }\n  id: { key: true }\n"))
+  eq(cfg.panels[1].write.key, { "name", "id" }) -- (a key alone: rows known across refreshes)
+  eq(cfg.panels[1].write.table, nil)
+end
+
 T["config: with panels, columns belong to one"] = function()
   local text = [[
 database:

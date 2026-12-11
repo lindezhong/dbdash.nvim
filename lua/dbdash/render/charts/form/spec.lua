@@ -55,6 +55,7 @@ M.INPUTS = {
 ---@field link table? a button's link (set, open, url)
 ---@field action string? a button's global action
 ---@field raw table the item as written
+---@field ltype string? a column's logical type (a column's field: columns.item)
 
 ---@return nil
 local function fail(path, msg, ...)

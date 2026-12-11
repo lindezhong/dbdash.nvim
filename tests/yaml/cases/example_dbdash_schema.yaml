@@ -62,7 +62,7 @@ then:
   #     chart
   # belong in each panel.
   properties:
-    edit: false
+    write: false
     columns: false
     query:
       properties: { sql: false, transform: false, args: false }
@@ -89,8 +89,8 @@ properties:
     description: >-
       The single chart's query; with panels, defaults of every panel's
       query (timeout, max_rows, autoescape).
-  edit:
-    $ref: "#/definitions/edit"
+  write:
+    $ref: "#/definitions/write"
     description: "How the single chart's changes are written."
   columns:
     type: object
@@ -261,7 +261,7 @@ definitions:
         description: "Its place in <Tab>'s order (positive ones first)."
       op:
         enum: [insert, update, delete, exec, reset]
-        description: "What a button does (edit.table, edit.key)."
+        description: "What a button does (write.table, the key columns)."
       stmt: { type: string, description: "exec: a statement." }
       params:
         type: array
@@ -271,7 +271,7 @@ definitions:
         type: boolean
         description: >-
           Asked first: a dialog shows what it runs (the statement; with
-          edit.handler its code and the changes it gets).
+          write.handler its code and the changes it gets).
       message: { type: string, description: "The status after it." }
       returning:
         type: object
@@ -356,7 +356,7 @@ definitions:
         items: { $ref: "#/definitions/form_item" }
       op:
         enum: [insert, update, delete, exec, reset]
-        description: "What a button does (edit.table, edit.key)."
+        description: "What a button does (write.table, the key columns)."
       stmt: { type: string, description: "exec: a statement." }
       params:
         type: array
@@ -366,7 +366,7 @@ definitions:
         type: boolean
         description: >-
           Asked first: a dialog shows what it runs (the statement; with
-          edit.handler its code and the changes it gets).
+          write.handler its code and the changes it gets).
       message: { type: string, description: "The status after it." }
       returning:
         type: object
@@ -907,7 +907,7 @@ definitions:
         description: >-
           This panel's key sheet: its rules match only in this panel and
           win over the dashboard's.
-      edit: { $ref: "#/definitions/edit" }
+      write: { $ref: "#/definitions/write" }
       columns:
         type: object
         description: >-
@@ -2276,8 +2276,13 @@ definitions:
         description: "Part of the key that finds a row."
       readonly: { type: boolean }
       required: { type: boolean }
-      default: { description: "A new row's value (a template)." }
-      placeholder: { description: "A hint while it is empty." }
+      default:
+        description: >-
+          A new row's value; a string is a template (Lua too), evaluated
+          each time it is needed (args, meta, fields, row).
+      placeholder:
+        description: >-
+          A hint while it is empty (muted); a string is a template.
       step:
         oneOf: [{ type: number, exclusiveMinimum: 0 }, { const: any }]
       minlength: { type: integer, minimum: 0 }
@@ -2322,25 +2327,17 @@ definitions:
         enum: [color-text, color-background, gauge, lcd-gauge,
                gradient-gauge, sparkline, json, pill]
         description: "How its cells show."
-  edit:
+  write:
     type: object
     additionalProperties: false
     description: >-
-      What of the panel's rows may change and how its changes are written
-      (:help dbdash-write).
+      How the panel's changes are written (:help dbdash-write); its rows
+      are found by its columns of `key: true`.
     properties:
       table:
         type: string
         minLength: 1
         description: "The table its rows are of (schema.table)."
-      key:
-        description: >-
-          The columns that are a unique key of its rows: a column or a list.
-        oneOf:
-          - { type: string, minLength: 1 }
-          - type: array
-            minItems: 1
-            items: { type: string, minLength: 1 }
       insert:
         type: boolean
         default: true

@@ -142,7 +142,7 @@ T["shapes are checked; names are quoted identifiers; drivers that cannot write s
   eq(err.message:find("Invalid SQL identifier") ~= nil, true)
   url = "lua://x.lua"
   err = commit({ { op = "insert", table = "t", row = { a = 1 } } })
-  eq(err.message:find("lua:// cannot write: give the panel edit.handler") ~= nil, true)
+  eq(err.message:find("lua:// cannot write: give the panel write.handler") ~= nil, true)
 end
 
 return T

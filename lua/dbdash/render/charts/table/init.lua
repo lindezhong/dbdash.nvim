@@ -53,13 +53,13 @@ local M = {
     ["table[groups] row"] = { za = "toggle_group" },
     ["table[groups] row.group"] = { ["<CR>"] = "toggle_group" }, -- (its head, as a summary)
     ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
-    -- editing (where its rows change: edit.key and edit.table or edit.handler)
-    ["table[edit] cell"] = { i = "edit" },
-    ["table[edit][delete] row"] = { dd = "delete_row" },
-    ["table[edit][insert]"] = { o = "insert_row" },
-    -- (edit.autocommit: false: changes are staged until <C-s>; u undoes one)
-    ["table[edit][staging] row"] = { u = "undo_edit" },
-    ["table[edit][staging]"] = { ["<C-s>"] = "write_edits" },
+    -- editing (where its rows change: a key and write.table or write.handler)
+    ["table[write] cell"] = { i = "edit" },
+    ["table[write][delete] row"] = { dd = "delete_row" },
+    ["table[write][insert]"] = { o = "insert_row" },
+    -- (write.autocommit: false: changes are staged until <C-s>; u undoes one)
+    ["table[write][staging] row"] = { u = "undo_edit" },
+    ["table[write][staging]"] = { ["<C-s>"] = "write_edits" },
   },
   actions = require("dbdash.render.charts.table.actions"),
   -- table > header[column], row > cell[column] (charts/table/content.lua)

@@ -3,7 +3,8 @@
 -- the start of its first line) to the next field's: a value may have many lines (Insert
 -- mode's <CR> is a newline). Its label is inline virtual text before its first line (blank
 -- before the others, so values line up); an empty field shows its placeholder (NULL, a
--- default) after it, muted, as HTML's placeholder: nothing typed. The buttons are a virtual
+-- default) after it, muted, as HTML's placeholder: nothing typed; what `validate` says of a
+-- value after its last line (DiagnosticError). The buttons are a virtual
 -- line under the last field. A change that loses a field (its only line deleted, joined
 -- into another) is taken back. Keys: <CR> (Normal mode) and <C-s> (both modes) submit,
 -- <Tab> / <S-Tab> (both modes) go to the next / previous field; it opens in Insert mode.
@@ -151,6 +152,13 @@ function M.draw(dlg, buttons, hl_of)
     if f.placeholder and last == rows[i] and only == "" then
       vim.api.nvim_buf_set_extmark(dlg.buf, DECO, rows[i], 0, {
         virt_text = { { f.placeholder, "DbDashNull" } },
+        virt_text_pos = "eol",
+      })
+    end
+    local err = dlg.errors and dlg.errors[f.name] -- (what `validate` said of it)
+    if err then
+      vim.api.nvim_buf_set_extmark(dlg.buf, DECO, last, 0, {
+        virt_text = { { "  ✗ " .. err, "DiagnosticError" } },
         virt_text_pos = "eol",
       })
     end

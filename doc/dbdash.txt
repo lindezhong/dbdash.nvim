@@ -1365,11 +1365,18 @@ its own. A definition's properties:
                  `{ group, options }`) or a query (`{ query, params }`)
   min, max       the range of its values
   key            part of the key that finds a row (several: a key of
-                 several columns)
-  readonly, required, default, placeholder, step, minlength, maxlength,
-  pattern, title, datalist, multiple, autocomplete, disabled, tabindex
-                 as HTML's inputs, when it is edited; `unchecked`: what
-                 an unchecked checkbox writes
+                 several columns, in their order; |dbdash-write|); a key
+                 does not change
+  readonly, required, step, minlength, maxlength, pattern, title,
+  datalist, multiple, autocomplete, disabled, tabindex
+                 as HTML's inputs, when it is edited (a table's cell, a
+                 new row, a form's field); `unchecked`: what an unchecked
+                 checkbox writes
+  default        a new row's value; `placeholder` a muted hint while it is
+                 empty. An empty value shows its default, else its
+                 placeholder, else NULL (a new row's: "default"). A
+                 string is a template evaluated each time it is needed
+                 (|dbdash-table-edit|)
   hidden         true, or a template (true when it renders "true"): not
                  shown; its value is still in the row
   sortable       its header sorts (default false)
@@ -3352,12 +3359,13 @@ expanded display, HTML's <dl>). Example:
 
 A cell whose value is not the one its row had in the result before is
 `.changed` (DbDashChanged behind it); its tooltip (`gh`) is the value it
-had. Rows are the same row by their `edit.key` (|dbdash-write|), else by
-their place. Each cell is an element under the cursor: keys and links
-(|dbdash-links|) act on it (`node.value`, `node.column`, `row.<column>`:
-the values as read). A table whose header scrolled above the window's top
-shows it in the window's 'winbar' while the cursor is in the table (CSS
-position: sticky); elsewhere the winbar is what it was.
+had. Rows are the same row by their key (its columns of `key: true`,
+|dbdash-columns|), else by their place. Each cell is an element under the
+cursor: keys and links (|dbdash-links|) act on it (`node.value`,
+`node.column`, `row.<column>`: the values as read). A table whose header
+scrolled above the window's top shows it in the window's 'winbar' while
+the cursor is in the table (CSS position: sticky); elsewhere the winbar is
+what it was.
 
                                                         *dbdash-table-groups*
 With `group_by` the rows of a value of its column are together, the groups
@@ -3372,25 +3380,59 @@ opens them; `collapsed: true` starts them closed. Merged cells
 Example: `example/charts/table_groups.yaml`.
 
                                                           *dbdash-table-edit*
-A table whose panel has `edit` with a `key` and a `table` or a `handler`
-(|dbdash-write|) is edited where it is. `i` on a cell opens its value in a
-form, `o` a form with a field per column (a row added; `edit.insert`),
-`dd` deletes the row under the cursor (`edit.delete`). A form holds the
-values as typed (|dbdash-dialog|: Insert mode, <CR> a newline); `<C-s>`,
-or <CR> in Normal mode, keeps it, `q` drops it. An empty value is NULL
-(in a new row: not given, the column's default); a number or boolean
-column reads its type from the text.
+A table whose panel has key columns (`key: true`, |dbdash-columns|) and a
+`write` with a `table` or a `handler` (|dbdash-write|) is edited where it
+is. Each column is a form's field (|dbdash-chart-form|): its type (`type`,
+else its logical type's), its checks (`required`, `min`, `pattern`, ...)
+and `options` are those of a form, one logic for both. A column changes
+when it is in `columns`, is not a key, not `readonly` and not bytes; `i`
+on another says why.
 
-Each change is written at once (`edit.autocommit`, the default) and the
+`i` on a cell changes its value as its field: a select or radio picks one
+of its options, a checkbox toggles, any other opens the value in a dialog
+(|dbdash-dialog|: Insert mode, <CR> a newline; `<C-s>`, or <CR> in Normal
+mode, keeps it, `q` drops it), checked before it is taken: a value its
+field does not take keeps the dialog open, the reason after it
+(DiagnosticError). An empty value is NULL; it shows, muted, the column's
+`default`, else its `placeholder`, else "NULL".
+
+`o` opens a form of a new row in a float (`write.insert`): a field per
+column that changes and per key column (typed by hand), in the columns'
+order, drawn as a form chart draws its fields. `<Tab>` / `<S-Tab>` go
+from field to field, `i` or <CR> changes the one under the cursor (as
+above), <Space> toggles a checkbox, `<C-s>` (or Add) adds the row, `q`
+(or Cancel) drops it. A field starts at its `default`; an empty one
+shows its default, its placeholder, else "default" (not given: the
+database's default). A field that does not take its value keeps the row
+out: each one's reason shows after it.
+
+`default` and `placeholder` may be templates (|dbdash-templates|, Lua
+too), evaluated each time they are needed (a new row's form opened, a
+cell's dialog), not when the config loads: >yaml
+  columns:
+    id: { key: true }
+    since:
+      default: "{% lua %}return os.date('%Y-%m-%d'){% endlua %}"
+    code: { default: "{{ fields.team }}-{{ args.region }}" }
+<
+Their variables: `args`, `meta`, `fields` (the values of the fields
+before it: a new row's defaults so far), `row` (the row a cell is of).
+The text is read as the field's type (a number column's, a number). A
+template that fails leaves its field empty, the error its message. They
+are Lua a config runs: it asks for trust first (|dbdash-trust|).
+
+`dd` deletes the row under the cursor (`write.delete`).
+
+Each change is written at once (`write.autocommit`, the default) and the
 panel queries again. With `autocommit: false` changes are staged (the
 chart's show.edits), not written: `cell.dirty` (DbDashDirty), `row.new`
 (DbDashNew), `row.deleted` (DbDashDeleted; `dd` again: not), each in a
 background of its own (|dbdash-highlights|); `u` undoes what is staged
 for the cell (on a row: the row), and `<C-s>` in the table writes them
 all in one transaction.
-With `edit.confirm: true` every write asks first, as a button's `confirm`
+With `write.confirm: true` every write asks first, as a button's `confirm`
 (|dbdash-chart-form|): a dialog shows what it runs (the statements and
-their values; with `edit.handler` the handler's code, then the changes),
+their values; with `write.handler` the handler's code, then the changes),
 Write writes, Cancel (or `q`) does not: a change made to be written at
 once is dropped, staged ones stay staged.
 While changes are staged the panel's refreshes are held: its rows stay
@@ -3405,9 +3447,11 @@ conflict and nothing is overwritten. When a write fails nothing is
 written and its row is `row.error` (DbDashError), its changed cells
 `cell.error`, the error their tooltip (`gh`); staged changes stay staged
 (written at once: they are dropped, the row keeps the error).
-Selectors: `table[edit]`, `table[edit][insert]`, `table[edit][delete]`,
-`table[edit][staging]` (autocommit false).
-Example: the to-do list of `example/dashboards/writing.yaml`.
+Selectors: `table[write]`, `table[write][insert]`, `table[write][delete]`,
+`table[write][staging]` (autocommit false).
+Examples: the people and memberships (a key of two columns) of
+`example/charts/table.yaml`; the to-do list of
+`example/dashboards/writing.yaml`.
 
 ------------------------------------------------------------------------------
 Form                                                      *dbdash-chart-form*
@@ -3417,10 +3461,11 @@ Fields one fills in, written by the form's buttons to the panel's database
 its first row fills the fields (a column by a field's name): a row to
 update, which a link of another panel picks (`{ set = { id = "{{ row.id
 }}" } }` on a table's row, the form's query `WHERE id = {{ args.id }}`).
-What it writes is the panel's `edit` (|dbdash-write|): `edit.table` (an
-insert, an update, a delete), its rows found by `edit.key`; `edit.handler`
-writes them instead. >yaml
-  edit: { table: items, key: id }
+What it writes is the panel's `write` (|dbdash-write|): `write.table` (an
+insert, an update, a delete), its rows found by its key columns (`key:
+true`, |dbdash-columns|); `write.handler` writes them instead. >yaml
+  columns: { id: { key: true } }
+  write: { table: items }
   show:
     type: form
     fields:
@@ -3463,15 +3508,15 @@ not): `<C-x><C-o>` in its dialog. A checkbox writes true, unchecked
 `unchecked` (default false). Number and range values are numbers, dates
 `YYYY-MM-DD`, times `HH:MM`, datetime-local `YYYY-MM-DDTHH:MM`.
 
-A button: `label` and `op`: insert, update (its row by `edit.key`, and only
+A button: `label` and `op`: insert, update (its row by its key, and only
 if it still has the values the query read: else a conflict), delete, exec
 (`stmt` in the database's language with its placeholders, `params` the
 fields bound to them), reset; or a link: `set`, `open`, `url`
 (|dbdash-links|, with `fields`); or `action`, a global action
 (|dbdash-buttons|: the title line's buttons are the same). `confirm: true`
 asks first in a dialog that shows what it runs (the statement and its
-values; with `edit.handler` the handler's code, then the changes it gets;
-a table's edits ask the same with `edit.confirm`, |dbdash-table-edit|),
+values; with `write.handler` the handler's code, then the changes it gets;
+a table's edits ask the same with `write.confirm`, |dbdash-table-edit|),
 `message` is the status after it,
 `returning: { id: args.id }` sets arguments from what an insert returns.
 
@@ -4229,6 +4274,20 @@ connection. Dialect: 'it''s', "ident", TRUE/FALSE. Health:
 ------------------------------------------------------------------------------
 Writing                                                         *dbdash-write*
 
+A panel's `write` says how its changes are written: `table` (the table its
+rows are of), `insert` and `delete` (rows may be added, deleted: default
+true), `autocommit` (each change written at once: default true; false:
+staged until <C-s>), `confirm` (a dialog shows a write first), `handler`
+(Lua that writes them instead, below). Its rows are found by its columns
+of `key: true` (|dbdash-columns|), in their order: more than one is a key
+of those columns together. A key without `write` only knows a row again
+after a refresh (`.changed`). >yaml
+  columns:
+    team: { key: true }
+    person: { key: true }
+    lead: {}
+  write: { table: memberships, autocommit: false }
+<
 Tables and forms write what is changed in them through these functions only;
 a panel's Lua code (|dbdash-lua|) has them as well, on the panel's database:
   dbdash.insert(table, rows)    a row (column = value) or a list of them;
@@ -4289,10 +4348,10 @@ The databases, the placeholders of `dbdash.exec` and their transactions:
                the hash of that key (columns `field` and `value`, as
                HGETALL gives them). A script checks the value read and
                writes at once; Redis has no NULL
-Other sources cannot write: their panel gives `edit.handler`, Lua
+Other sources cannot write: their panel gives `write.handler`, Lua
 given the changes (`changes`, a list of operations as above) that writes
 them, in a trusted config as other Lua (|dbdash-trust|): >yaml
-  edit:
+  write:
     handler: |
       for _, c in ipairs(changes) do
         dbdash.system({ "notify-send", c.op .. " " .. c.table })
@@ -4555,7 +4614,8 @@ the editor: use `dbdash.system()`.
 Trust: Lua runs with your permissions, so a config that runs Lua (or a script:
 `exec://`) is trusted before it starts. The unit is the config: one question
 covers all the Lua it runs, its own (`lua://`, `luastream://`, `exec://`,
-`transform`, `edit.handler`, `{% lua %}` blocks) and the files it imports,
+`transform`, `write.handler`, a column's `default` and `placeholder`,
+`{% lua %}` blocks) and the files it imports,
 includes or extends (`.lua` modules and templates with `{% lua %}` blocks,
 found through imports, includes and extends whose target is a quoted name),
 and every `lua/**/*.lua` of its `runtimepath` directories (|dbdash-extend|),

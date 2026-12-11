@@ -1,7 +1,7 @@
 -- Editing a table (ARCHITECTURE.md#events): a cell's value and a new row in a dialog form,
 -- a row deleted, what is staged undone (dashboard/edits.lua), and the commit: the panel
 -- writes them in one transaction (Panel:write) and queries again, at once
--- (edit.autocommit) or at <C-s>; an error stays on the row it came from. With edit.confirm
+-- (write.autocommit) or at <C-s>; an error stays on the row it came from. With write.confirm
 -- a dialog shows what it writes first (M.confirm, as a button's confirm).
 -- While changes are staged (autocommit false: table:staged) the panel's refreshes are held
 -- (panel:hold, panel:release): its rows stay those the changes were made on. A refresh the
@@ -27,26 +27,17 @@ local function row_of(node)
   return n, n and n.data and n.data.id
 end
 
----A column's logical type in the table's columns.
-local function ltype_of(row, name)
-  for _, c in ipairs(row.parent and row.parent.data and row.parent.data.columns or {}) do
-    if c.name == name then
-      return c.ltype
-    end
-  end
-end
-
 ---The panel's edit, or a warning (its rows cannot change).
 local function editable(p)
   local e = p and edits.editable(p)
   if not e then
-    notifier.warn("this table's rows cannot change (edit.key and edit.table or edit.handler)")
+    notifier.warn("this table's rows cannot change (a key column and write.table or write.handler)")
   end
   return e
 end
 
 ---Write what is staged (one transaction), then the panel queries again. An error stays
----on its row (row.error: gh tells it); a change written at once (edit.autocommit) that
+---on its row (row.error: gh tells it); a change written at once (write.autocommit) that
 ---failed is unstaged, its row showing the error. Rows no longer in the result (a source
 ---that sends data: it is never held, its rows change while staged) are written by what was
 ---read of them (a conflict if they changed): a note says which.
@@ -64,7 +55,7 @@ local function commit(d, p)
       )
     )
   end
-  local auto = p.cfg.edit.autocommit ~= false
+  local auto = p.cfg.write.autocommit ~= false
   local function write()
     p:write(ops, function(err)
       if err then
@@ -79,7 +70,7 @@ local function commit(d, p)
       redraw(d)
     end)
   end
-  if not p.cfg.edit.confirm then
+  if not p.cfg.write.confirm then
     return write()
   end
   -- cancelled: a change made to be written at once is dropped, staged ones stay
@@ -91,68 +82,76 @@ local function commit(d, p)
   end)
 end
 
----A change staged: written at once (edit.autocommit), else drawn until <C-s>.
+---A change staged: written at once (write.autocommit), else drawn until <C-s>.
 local function changed(d, p)
-  if p.cfg.edit.autocommit ~= false then
+  if p.cfg.write.autocommit ~= false then
     return commit(d, p)
   end
   redraw(d)
 end
 
----e on a cell: its value in a form (written at once, or staged: edit.autocommit).
+---i on a cell: its value changed as a form's field is (view/field.lua: its
+---column's field type, options, checks), then written at once or staged
+---(write.autocommit). A column that cannot change (columns.locked) says why. Empty, the
+---value shows its default, its placeholder, else NULL (muted).
 function M.edit_cell(d, p, node)
   if not editable(p) then
     return
   end
-  local row, id = row_of(node)
-  if node.tag ~= "cell" or not (row and id and node.data and node.data.name) then
+  local _, id = row_of(node)
+  if node.tag ~= "cell" or not (id and node.data and node.data.name) then
     return notifier.warn("not on a cell")
   end
+  local C = require("dbdash.columns")
   local name = node.data.name
-  local v, staged = edits.staged(p, id, name)
-  if not staged then
+  local c = C.by_name(C.resolve(p.cfg.columns, p.state.result), name)
+  local why = c and C.locked(c) or (not c and ("column " .. name .. " cannot change"))
+  if why then
+    return notifier.warn(why)
+  end
+  ---@cast c -nil
+  local it = C.item(c)
+  local row = edits.row(p, id)
+  local v = row[name]
+  if v == nil then
     v = node.data.value
   end
-  require("dbdash.view.dialog").open({
-    title = "Edit " .. name,
-    fields = { { name = name, value = v, placeholder = "NULL" } }, -- (empty: NULL)
-    buttons = { { name = "submit", label = "Save" }, { name = "close", label = "Cancel" } },
-    on_submit = function(values)
-      edits.set_cell(p, id, name, edits.typed(values[name], ltype_of(row, name)))
-      changed(d, p)
-    end,
-  })
+  local V = require("dbdash.render.charts.form.values")
+  local lk = require("dbdash.view.lookups")
+  p:evaluate_async({ it }, row, function(ev)
+    lk.options_async(p, it, "options", row, function(opts)
+      lk.options_async(p, it, "datalist", row, function(suggested)
+        require("dbdash.view.field").edit_value(it, v, {
+          options = opts,
+          complete = vim.tbl_map(function(o)
+            return V.text(o.value)
+          end, suggested),
+          hint = V.hint(it, v, ev.defaults, ev.hints, "NULL"),
+          validate = true,
+        }, function(nv)
+          edits.set_cell(p, id, name, nv)
+          changed(d, p)
+        end)
+      end)
+    end)
+  end)
 end
 
----o: a new row in a form, a field per column (empty: not given, its default).
+---o: a new row in a form (view/row_form.lua), written at once or staged.
 function M.insert_row(d, p)
   local e = editable(p)
   if not e then
     return
   elseif not e.insert then
-    return notifier.warn("rows cannot be added here (edit.insert: false)")
+    return notifier.warn("rows cannot be added here (write.insert: false)")
   end
-  local rs = p.state.result
-  if not rs then
+  if not p.state.result then
     return notifier.warn("no result yet")
   end
-  local fields, ltypes = {}, {}
-  for i, c in ipairs(rs.columns) do
-    fields[i] = { name = c.name, value = vim.NIL, placeholder = "default" }
-    ltypes[c.name] = c.type
-  end
-  require("dbdash.view.dialog").open({
-    title = "Insert into " .. (e.table or p.cfg.id),
-    fields = fields,
-    buttons = { { name = "submit", label = "Add" }, { name = "close", label = "Cancel" } },
-    on_submit = function(values)
-      for k, v in pairs(values) do
-        values[k] = edits.typed(v, ltypes[k])
-      end
-      edits.insert_row(p, values)
-      changed(d, p)
-    end,
-  })
+  require("dbdash.view.row_form").open(p, e, function(row)
+    edits.insert_row(p, row)
+    changed(d, p)
+  end)
 end
 
 ---dd on a row: deleted when written (again: deleted no more; a new row goes).
@@ -161,7 +160,7 @@ function M.delete_row(d, p, node)
   if not e then
     return
   elseif not e.delete then
-    return notifier.warn("rows cannot be deleted here (edit.delete: false)")
+    return notifier.warn("rows cannot be deleted here (write.delete: false)")
   end
   local _, id = row_of(node)
   if not id then
@@ -181,16 +180,16 @@ function M.undo(d, p, node)
   redraw(d)
 end
 
----The lines that show what writing the operations runs: with edit.handler its code, then
+---The lines that show what writing the operations runs: with write.handler its code, then
 ---the operations it gets (`changes`, as Lua); else each statement of the database and its
 ---values. nil and why when the panel cannot write (a source that does not write, no
 ---handler).
 ---@return string[]? lines, string filetype_or_error
 function M.preview(p, ops)
   local lines = {}
-  local handler = p.cfg.edit and p.cfg.edit.handler
+  local handler = p.cfg.write and p.cfg.write.handler
   if handler then
-    lines[1] = "-- edit.handler"
+    lines[1] = "-- write.handler"
     vim.list_extend(lines, vim.split(vim.trim(handler), "\n", { plain = true }))
     lines[#lines + 1] = "-- changes"
     for _, op in ipairs(ops) do
@@ -201,7 +200,7 @@ function M.preview(p, ops)
   local ok, driver = pcall(require("dbdash.db").prepare, p.cfg.database.url, p:query_opts())
   local caps = ok and driver.capabilities or {}
   if not (ok and caps.write and driver.write) then
-    return nil, ("%s cannot write: give the panel edit.handler"):format(p.cfg.database.type)
+    return nil, ("%s cannot write: give the panel write.handler"):format(p.cfg.database.type)
   end
   local write = require("dbdash.db.write")
   local literal = driver.dialect and driver.dialect.literal
@@ -230,7 +229,7 @@ function M.preview(p, ops)
   return lines, "sql"
 end
 
----Ask before writing `ops` (a button's confirm, a table's edit.confirm): a dialog shows
+---Ask before writing `ops` (a button's confirm, a table's write.confirm): a dialog shows
 ---what it runs (M.preview); its `label` button calls `write`, Cancel (or closing it)
 ---`cancel`. A panel that cannot write: an error, neither is called.
 ---@param write fun()
@@ -260,7 +259,7 @@ function M.confirm(p, ops, label, write, cancel)
   })
 end
 
----<C-s>: write the staged edits (edit.autocommit: false).
+---<C-s>: write the staged edits (write.autocommit: false).
 function M.write(d, p)
   if editable(p) then
     commit(d, p)
@@ -305,7 +304,7 @@ end
 function M.attach(d)
   d.events:on("table:staged", function(p, n)
     local held = p.holds and p.holds[HOLDER]
-    if n > 0 and not held and p.cfg.edit and p.cfg.edit.autocommit == false then
+    if n > 0 and not held and p.cfg.write and p.cfg.write.autocommit == false then
       p:emit("panel:hold", HOLDER)
     elseif n == 0 and held then
       p:emit("panel:release", HOLDER)

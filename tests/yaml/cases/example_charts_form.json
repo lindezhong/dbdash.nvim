@@ -26,9 +26,34 @@
    "query": {
     "sql": "CREATE TABLE IF NOT EXISTS tasks (\n  id INTEGER PRIMARY KEY, task TEXT NOT NULL, kind TEXT, qty INTEGER,\n  price REAL, due TEXT, done INTEGER, note TEXT, room TEXT);\nINSERT OR IGNORE INTO tasks VALUES\n  (1, 'Write the report', 'work', 1, 0, '2026-12-10', 0, NULL, 'office');\nSELECT id, task, kind, qty, due, done FROM tasks ORDER BY id\n"
    },
-   "edit": {
+   "columns": {
+    "id": {
+     "key": true
+    },
+    "task": {
+     "required": true,
+     "maxlength": 40
+    },
+    "kind": {
+     "options": [
+      "work",
+      "meeting",
+      "home"
+     ]
+    },
+    "qty": {
+     "min": 1
+    },
+    "due": {
+     "type": "date"
+    },
+    "done": {
+     "type": "checkbox",
+     "unchecked": 0
+    }
+   },
+   "write": {
     "table": "tasks",
-    "key": "id",
     "insert": true,
     "delete": true
    },
@@ -63,7 +88,7 @@
   },
   {
    "id": "add",
-   "edit": {
+   "write": {
     "table": "tasks"
    },
    "show": {
@@ -201,9 +226,13 @@
    "query": {
     "sql": "SELECT id, task, qty, done FROM tasks WHERE id = {{ args.id }}"
    },
-   "edit": {
-    "table": "tasks",
-    "key": "id"
+   "columns": {
+    "id": {
+     "key": true
+    }
+   },
+   "write": {
+    "table": "tasks"
    },
    "show": {
     "type": "form",

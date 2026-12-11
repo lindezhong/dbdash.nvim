@@ -78,10 +78,11 @@ panels:
           INSERT INTO dbo.dbdash_notes VALUES (1, N'first note', 0);
         SELECT id, body, done FROM dbo.dbdash_notes ORDER BY id
     # writes: sp_executesql with @P1, @P2 ... bound, the changes in one transaction
-    edit: { table: dbo.dbdash_notes, key: id, insert: true, delete: true }
+    columns: { id: { key: true }, body: { maxlength: 200 }, done: {} }
+    write: { table: dbo.dbdash_notes, insert: true, delete: true }
     show:
       type: table
-      title: "Writing (edit: i, o, dd, written at once)"
+      title: "Writing (write: i, o, dd, written at once)"
       description: |
         A table made on first use, edited in place: `i` a cell, `o` a new row, `dd` deletes;
         each is written at once in a transaction (values bound by `sp_executesql`), then the

@@ -7,7 +7,7 @@
 --           read, as text; a value of the column's options shows its label)
 -- A cell's data: { value (as read), name (its result column) }: links and edits use them.
 -- A cell whose value differs from the one the previous result had in its row (the row of
--- the same edit.key, else at the same place) is .changed, its title the value it had (as
+-- the same key, else at the same place) is .changed, its title the value it had (as
 -- HTML's <ins> and <del>).
 -- Staged edits (show.edits, dashboard/edits.lua): a cell shows its staged value (.dirty, its
 -- title the value read), a deleted row is .deleted, a row added is a row.new after the
@@ -39,7 +39,7 @@ function M.key(show)
     show.column_state,
     show.sort,
     show.row_thresholds,
-    show.edit,
+    show.write,
     show.edits,
     show.group_by,
     show.merge,
@@ -47,7 +47,7 @@ function M.key(show)
   }
 end
 
----A row's identity: its key's values (edit.key, their indexes `idx`) as text, else its
+---A row's identity: its key's values (write.key, their indexes `idx`) as text, else its
 ---place `i`.
 ---@param idx integer[]
 function M.row_id(row, idx, i)
@@ -332,8 +332,8 @@ end
 ---The values of the result before this one (another result: a rebuild for the show
 ---keeps the marks), and each row's identity; this result's values are kept on the table.
 local function compare(tbl, rs, rows, show)
-  local edit = nn(show.edit)
-  local now, ids = values_by_row(rs, rows, edit and edit.key)
+  local wr = nn(show.write)
+  local now, ids = values_by_row(rs, rows, wr and wr.key)
   local seen = tbl.compared
   local before
   if seen and seen.rs == rs then
@@ -512,8 +512,8 @@ local function added(rs, rows, ids, edits)
 end
 
 ---The table's attributes: [paging], [filters], [groups] (its keys for them apply),
----[edit] (its rows change: a key, and a table or a handler), [insert], [delete],
----[staging] (edit.autocommit: false: changes wait for <C-s>).
+---[write] (its rows change: a key, and a table or a handler), [insert], [delete],
+---[staging] (write.autocommit: false: changes wait for <C-s>).
 local function table_attrs(show, g)
   local attrs = {} ---@type table<string, string>
   if nn(show.paging) ~= nil then
@@ -525,17 +525,17 @@ local function table_attrs(show, g)
   if g then -- [groups]: its keys to open and close them apply
     attrs.groups = ""
   end
-  -- [edit]: its rows change (a key, and a table or a handler); [insert], [delete]
-  local edit = nn(show.edit)
-  if edit and edit.key and (edit.table or edit.handler) then
-    attrs.edit = ""
-    if edit.insert ~= false then
+  -- [write]: its rows change (a key, and a table or a handler); [insert], [delete]
+  local wr = nn(show.write)
+  if wr and wr.key and (wr.table or wr.handler) then
+    attrs.write = ""
+    if wr.insert ~= false then
       attrs.insert = ""
     end
-    if edit.delete ~= false then
+    if wr.delete ~= false then
       attrs.delete = ""
     end
-    if edit.autocommit == false then
+    if wr.autocommit == false then
       attrs.staging = ""
     end
   end

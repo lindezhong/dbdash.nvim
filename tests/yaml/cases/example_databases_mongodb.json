@@ -77,15 +77,20 @@
    "query": {
     "sql": "{% lua %}\n  -- one note when the collection is empty (Lua: the config asks for trust)\n  local one = dbdash.exec('{\"collection\": \"notes\", \"operation\": \"find\", \"limit\": 1}')\n  if not one or #one.rows == 0 then -- (no documents: no columns, no result set)\n    dbdash.insert(\"notes\", { id = 1, body = \"first note\" })\n  end\n{% endlua %}\n{\"collection\": \"notes\", \"operation\": \"find\", \"projection\": {\"_id\": 0}, \"sort\": {\"id\": 1}}\n"
    },
-   "edit": {
+   "columns": {
+    "id": {
+     "key": true
+    },
+    "body": {}
+   },
+   "write": {
     "table": "notes",
-    "key": "id",
     "insert": true,
     "delete": true
    },
    "show": {
     "type": "table",
-    "title": "Writing (edit: i, o, dd, written at once)",
+    "title": "Writing (write: i, o, dd, written at once)",
     "description": "The `notes` collection of `dbdash_demo`, edited in place: `i` a field, `o` a new\ndocument, `dd` deletes; each is written at once (`insertOne`, `updateOne` with\n`$set`, `deleteOne`, found by `id` and the values read) in a transaction, then the\npanel queries again.\n",
     "interval": "1h"
    }

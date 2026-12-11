@@ -1,8 +1,8 @@
 -- Buttons (HTML's <button>; ARCHITECTURE.md#events): a form's (show.fields) and those of a
 -- panel's title line (show.buttons) are written the same: a label, and what pressing one
 -- does, one of
---   op       insert, update, delete (a form's fields, through the panel's edit.table and
---            edit.key), exec (stmt, params: the form's fields bound to its placeholders),
+--   op       insert, update, delete (a form's fields, through the panel's write.table and
+--            key columns), exec (stmt, params: the form's fields bound to its placeholders),
 --            reset (the form's fields as its query and defaults have them); returning,
 --            confirm, message
 --   set, open, url   a link (templates over the element, `fields`, `args`)
@@ -100,19 +100,19 @@ function M.list(list, path)
   return out
 end
 
----What buttons write needs: the panel's edit.table (or a handler), edit.key to find a
+---What buttons write needs: the panel's write.table (or a handler), its key columns to find a
 ---row; a form's fields (`form`: the panel is one).
 ---@param ctx table the config check's context (ctx:fail)
 function M.check(ctx, p, buttons, form)
-  local edit = p.edit or {}
+  local wr = p.write or {}
   for _, b in ipairs(buttons) do
     local writes = b.op == "insert" or b.op == "update" or b.op == "delete"
     if (writes or b.op == "reset") and not form then
       ctx:fail(b.path or (p.prefix .. "show.buttons"), "%s is a form's (its fields)", b.op)
-    elseif writes and not (edit.table or edit.handler) then
-      ctx:fail(p.prefix .. "edit", "the %s button writes the panel's edit.table", b.op)
-    elseif (b.op == "update" or b.op == "delete") and not edit.key then
-      ctx:fail(p.prefix .. "edit.key", "the %s button finds its row by edit.key", b.op)
+    elseif writes and not (wr.table or wr.handler) then
+      ctx:fail(p.prefix .. "edit", "the %s button writes the panel's wr.table", b.op)
+    elseif (b.op == "update" or b.op == "delete") and not wr.key then
+      ctx:fail(p.prefix .. "wr.key", "the %s button finds its row by wr.key", b.op)
     end
   end
 end

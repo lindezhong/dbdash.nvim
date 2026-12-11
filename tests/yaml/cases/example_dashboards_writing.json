@@ -1,6 +1,6 @@
 {
  "title": "Writing",
- "description": "Notes written by a transform (bound values, `RETURNING`), and a to-do list kept by\nLua whose changes go through `edit.handler`.\n\n**Keys**\n\n- `r`: the Notes panel writes a note on every refresh (its values bound, its id returned).\n- On To do: `i` on a cell, `o` (a new task) and `dd` (delete) mark the list without\n  writing (amber, green, red); `u` undoes the change under the cursor; `<C-s>` hands\n  them all to `edit.handler`, which changes the list. While something is marked the\n  panel does not refresh; `r` asks whether to discard the marks.\n",
+ "description": "Notes written by a transform (bound values, `RETURNING`), and a to-do list kept by\nLua whose changes go through `write.handler`.\n\n**Keys**\n\n- `r`: the Notes panel writes a note on every refresh (its values bound, its id returned).\n- On To do: `i` on a cell, `o` (a new task) and `dd` (delete) mark the list without\n  writing (amber, green, red); `u` undoes the change under the cursor; `<C-s>` hands\n  them all to `write.handler`, which changes the list. While something is marked the\n  panel does not refresh; `r` asks whether to discard the marks.\n",
  "panels": [
   {
    "id": "notes",
@@ -24,9 +24,20 @@
    "query": {
     "sql": "store.items = store.items or {\n  { id = 1, task = \"Write the report\", done = false },\n  { id = 2, task = \"Review the numbers\", done = true },\n}\n-- the items, kept by name in the store, as a result\nlocal rows = {}\nfor i, it in ipairs(store.items) do\n  rows[i] = { it.id, it.task, it.done }\nend\nreturn {\n  columns = { { name = \"id\", type = \"integer\" }, { name = \"task\", type = \"string\" },\n              { name = \"done\", type = \"boolean\" } },\n  rows = rows,\n}\n"
    },
-   "edit": {
+   "columns": {
+    "id": {
+     "key": true,
+     "default": "{% lua %}return #store.items + 1{% endlua %}"
+    },
+    "task": {
+     "required": true
+    },
+    "done": {
+     "default": false
+    }
+   },
+   "write": {
     "table": "items",
-    "key": "id",
     "insert": true,
     "delete": true,
     "autocommit": false,
@@ -34,7 +45,7 @@
    },
    "show": {
     "title": "To do",
-    "description": "Kept by Lua; `edit.handler` writes its changes. `autocommit: false`: `i` on a cell\nchanges its value, `o` adds a task, `dd` deletes one: each is only marked\n(changed, new, deleted) until `<C-s>` hands them all to the handler at once; `u`\nundoes the change under the cursor before that. Meanwhile the panel does not\nrefresh (\"held: staged\"); `r` asks whether to discard the marks.\n"
+    "description": "Kept by Lua; `write.handler` writes its changes. `autocommit: false`: `i` on a cell\nchanges its value, `o` adds a task, `dd` deletes one: each is only marked\n(changed, new, deleted) until `<C-s>` hands them all to the handler at once; `u`\nundoes the change under the cursor before that. Meanwhile the panel does not\nrefresh (\"held: staged\"); `r` asks whether to discard the marks.\n"
    }
   }
  ]
