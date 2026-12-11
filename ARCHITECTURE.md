@@ -998,8 +998,8 @@ traces), links (`lib/links.lua`: source and target columns; sankey, graph, chord
 what a missing one shows), reducers (`lib/reduce.lua`: a column's rows to one value; stat,
 gauge, legends, table footers) and value mappings (`lib/mappings.lua`: values, ranges,
 patterns to a text and a class). Time columns are read with `util/time.lua` (numbers, or
-strings in a `show.time_format`; without a zone they are in `show.time_zone`, UTC by
-default; shown in the machine's zone).
+the result's standard date, time and datetime strings; without a zone they are in
+`show.time_zone`, UTC by default; shown in the machine's zone).
 
 A driver: `db/drivers/<name>/`
 
