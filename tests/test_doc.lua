@@ -426,7 +426,7 @@ T["every chart type's key is in the chart keys' index, under its type"] = functi
   local index = DOC:sub(from, to)
   local out = {}
   for _, f in ipairs(vim.fn.glob("lua/dbdash/render/charts/*/init.lua", false, true)) do
-    local name = f:match("charts/([^/]+)/init.lua")
+    local name = f:match("charts[/\\]([^/\\]+)[/\\]init%.lua")
     local m = require("dbdash.render.charts." .. name)
     for _, keys in pairs(type(m) == "table" and m.keys or {}) do
       for lhs in pairs(keys) do
