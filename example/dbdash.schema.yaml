@@ -1220,7 +1220,7 @@ definitions:
         type: string
         description: >-
           text: between the cells of a row (default " "); flame, sunburst,
-          treemap: between the steps of path_column (default ";").
+          treemap: between the steps of a path (role path; default ";").
       reverse:
         type: boolean
         description: "text: the last row first (newest on top)."
@@ -1329,26 +1329,10 @@ definitions:
         description: >-
           violin: from its smallest to its largest value, or two
           bandwidths further (Plotly spanmode).
-      source_column:
-        type: string
-        description: >-
-          sankey, graph: each row's link's source node (value_column its
-          weight, else 1; a pair's rows add up).
-      path_column:
-        type: string
-        description: >-
-          flame, sunburst, treemap: each row's path from the root (folded
-          stacks: main;query;parse), its steps split by separator.
-      id_column:
-        type: string
-        description: >-
-          flame, sunburst, treemap: each row's id, with parent_column (an
-          adjacency list) instead of path_column.
       parent_column:
         type: string
         description: >-
-          flame, sunburst, treemap, tree: the id of each row's parent;
-          empty for a root; traces: each span's parent span.
+          traces: each span's parent span.
       branch_values:
         enum: [remainder, total]
         default: remainder
@@ -1374,16 +1358,6 @@ definitions:
         description: >-
           treemap: a node of a smaller value is left blank (ECharts
           visibleMin).
-      group_column:
-        type: string
-        description: >-
-          treemap: the group of each row: the groups' rectangles first,
-          their rows inside (one level); graph: a node's group (of the
-          first row it is the source of), a series each.
-      target_column:
-        type: string
-        description: >-
-          sankey, graph: each row's link's target node.
       ranges:
         type: array
         items: { type: number }
@@ -1592,16 +1566,15 @@ definitions:
       value_column:
         type: string
         description: >-
-          calendar, timeline, treemap, ...: the value.
+          calendar, timeline, status: the value.
       label_column:
         type: string
         description: >-
-          A name per row (treemap, gantt, ...).
+          gantt: a task's name.
       size_column:
         type: string
         description: >-
-          splom: each point's size; graph: a node's size (of the first row
-          it is the source of; ECharts symbolSize).
+          splom: each point's size.
       color_column:
         type: string
         description: >-
@@ -1857,25 +1830,6 @@ definitions:
           anyOf:
             - { required: [duration_column] }
             - { required: [end_column] }
-      - if:
-          properties: { type: { enum: [flame, sunburst, tree] } }
-          required: [type]
-        then:
-          anyOf:
-            - { required: [path_column] }
-            - { required: [id_column, parent_column] }
-      - if:
-          properties: { type: { const: treemap } }
-          required: [type]
-        then:
-          anyOf:
-            - { required: [label_column, value_column] }
-            - { required: [path_column] }
-            - { required: [id_column, parent_column] }
-      - if:
-          properties: { type: { enum: [sankey, graph, chord] } }
-          required: [type]
-        then: { required: [source_column, target_column] }
       - if:
           properties: { type: { enum: [splom, parcats] } }
           required: [type]

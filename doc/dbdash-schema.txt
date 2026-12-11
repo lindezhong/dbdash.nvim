@@ -1594,7 +1594,7 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: >-
             text: between the cells of a row (default " "); flame, sunburst,
-            treemap: between the steps of path_column (default ";").
+            treemap: between the steps of a path (role path; default ";").
 <
                                             *dbdash-schema-show.reverse* >yaml
         reverse:
@@ -1756,33 +1756,11 @@ configs (|dbdash-examples|). Every field has a tag:
             violin: from its smallest to its largest value, or two
             bandwidths further (Plotly spanmode).
 <
-                                      *dbdash-schema-show.source_column* >yaml
-        source_column:
-          type: string
-          description: >-
-            sankey, graph: each row's link's source node (value_column its
-            weight, else 1; a pair's rows add up).
-<
-                                        *dbdash-schema-show.path_column* >yaml
-        path_column:
-          type: string
-          description: >-
-            flame, sunburst, treemap: each row's path from the root (folded
-            stacks: main;query;parse), its steps split by separator.
-<
-                                          *dbdash-schema-show.id_column* >yaml
-        id_column:
-          type: string
-          description: >-
-            flame, sunburst, treemap: each row's id, with parent_column (an
-            adjacency list) instead of path_column.
-<
                                       *dbdash-schema-show.parent_column* >yaml
         parent_column:
           type: string
           description: >-
-            flame, sunburst, treemap, tree: the id of each row's parent;
-            empty for a root; traces: each span's parent span.
+            traces: each span's parent span.
 <
                                       *dbdash-schema-show.branch_values* >yaml
         branch_values:
@@ -1816,20 +1794,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             treemap: a node of a smaller value is left blank (ECharts
             visibleMin).
-<
-                                       *dbdash-schema-show.group_column* >yaml
-        group_column:
-          type: string
-          description: >-
-            treemap: the group of each row: the groups' rectangles first,
-            their rows inside (one level); graph: a node's group (of the
-            first row it is the source of), a series each.
-<
-                                      *dbdash-schema-show.target_column* >yaml
-        target_column:
-          type: string
-          description: >-
-            sankey, graph: each row's link's target node.
 <
                                              *dbdash-schema-show.ranges* >yaml
         ranges:
@@ -2140,20 +2104,19 @@ configs (|dbdash-examples|). Every field has a tag:
         value_column:
           type: string
           description: >-
-            calendar, timeline, treemap, ...: the value.
+            calendar, timeline, status: the value.
 <
                                        *dbdash-schema-show.label_column* >yaml
         label_column:
           type: string
           description: >-
-            A name per row (treemap, gantt, ...).
+            gantt: a task's name.
 <
                                         *dbdash-schema-show.size_column* >yaml
         size_column:
           type: string
           description: >-
-            splom: each point's size; graph: a node's size (of the first row
-            it is the source of; ECharts symbolSize).
+            splom: each point's size.
 <
                                        *dbdash-schema-show.color_column* >yaml
         color_column:
@@ -2511,25 +2474,6 @@ configs (|dbdash-examples|). Every field has a tag:
             anyOf:
               - { required: [duration_column] }
               - { required: [end_column] }
-        - if:
-            properties: { type: { enum: [flame, sunburst, tree] } }
-            required: [type]
-          then:
-            anyOf:
-              - { required: [path_column] }
-              - { required: [id_column, parent_column] }
-        - if:
-            properties: { type: { const: treemap } }
-            required: [type]
-          then:
-            anyOf:
-              - { required: [label_column, value_column] }
-              - { required: [path_column] }
-              - { required: [id_column, parent_column] }
-        - if:
-            properties: { type: { enum: [sankey, graph, chord] } }
-            required: [type]
-          then: { required: [source_column, target_column] }
         - if:
             properties: { type: { enum: [splom, parcats] } }
             required: [type]

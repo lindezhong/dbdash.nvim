@@ -1,6 +1,6 @@
 {
  "title": "Sankey",
- "description": "A sankey diagram shows each row as a flow from `source_column` to `target_column`, as\nwide as `value_column` (else 1 per row; a pair's rows add up). The nodes stand in\ncolumns by their longest path from a source, each as tall as its flow. See\n`:help dbdash-chart-sankey`.\n\n**Keys**\n\n- `<CR>` on a node focuses it: its flows and the nodes they join keep their colors, the\n  rest is muted; `<CR>` on it again shows all.\n- `gh` on a node: its flows in and out; `gy` copies its value.\n",
+ "description": "A sankey diagram shows each row as a flow from its column of role `source` to that of role\n`target`, as wide as its column of role `value` (else 1 per row; a pair's rows add up). The\nnodes stand in columns by their longest path from a source, each as tall as its flow. See\n`:help dbdash-chart-sankey`.\n\n**Keys**\n\n- `<CR>` on a node focuses it: its flows and the nodes they join keep their colors, the\n  rest is muted; `<CR>` on it again shows all.\n- `gh` on a node: its flows in and out; `gy` copies its value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,13 +17,21 @@
    "query": {
     "sql": "SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30\nUNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35\nUNION ALL SELECT 'signup', 'churn', 15 UNION ALL SELECT 'trial', 'paid', 10\nUNION ALL SELECT 'trial', 'churn', 20\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "canvas (default): a funnel's flows",
-    "description": "Each node is a series (its color, and its links' out); `series.<name> { color }`\ncolors one, `label` the names.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "users"
+    "description": "Each node is a series (its color, and its links' out); `series.<name> { color }`\ncolors one, `label` the names.\n"
    },
    "style": {
     "series.paid": {
@@ -38,12 +46,18 @@
    "query": {
     "sql": "SELECT 'disk' AS src, 'wal' AS dst UNION ALL SELECT 'disk', 'wal'\nUNION ALL SELECT 'disk', 'heap' UNION ALL SELECT 'wal', 'replica'\nUNION ALL SELECT 'heap', 'replica' UNION ALL SELECT 'heap', 'backup'\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "rows without a value count 1, chart { canvas: block }",
-    "description": "Without `value_column` each row weighs 1 and a pair's rows add up (disk to wal is 2).\n",
-    "source_column": "src",
-    "target_column": "dst"
+    "description": "Without a column of role `value` each row weighs 1 and a pair's rows add up (disk to wal\nis 2).\n"
    },
    "style": {
     "chart": {
@@ -55,13 +69,21 @@
    "query": {
     "sql": "SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30\nUNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35\nUNION ALL SELECT 'signup', 'churn', 15\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "chart { canvas: quadrant }",
-    "description": "The same flows on the quadrant canvas.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "users"
+    "description": "The same flows on the quadrant canvas.\n"
    },
    "style": {
     "chart": {
@@ -73,13 +95,21 @@
    "query": {
     "sql": "SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30\nUNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35\nUNION ALL SELECT 'signup', 'churn', 15\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "chart { canvas: halfblock }",
-    "description": "The same flows on the halfblock canvas.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "users"
+    "description": "The same flows on the halfblock canvas.\n"
    },
    "style": {
     "chart": {
@@ -91,13 +121,21 @@
    "query": {
     "sql": "SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30\nUNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35\nUNION ALL SELECT 'signup', 'churn', 15\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "chart { canvas: ascii }",
-    "description": "The same flows on the ascii canvas.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "users"
+    "description": "The same flows on the ascii canvas.\n"
    },
    "style": {
     "chart": {
@@ -109,13 +147,21 @@
    "query": {
     "sql": "SELECT 'visits' AS a, 'signup' AS b, 50 AS n UNION ALL SELECT 'visits', 'bounce', 20\nUNION ALL SELECT 'signup', 'paid', 35 UNION ALL SELECT 'signup', 'churn', 15\n"
    },
+   "columns": {
+    "a": {
+     "role": "source"
+    },
+    "b": {
+     "role": "target"
+    },
+    "n": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "--link-color: target, link-value",
-    "description": "`chart { --link-color: target }` draws each band in its target's color (where the\nflow ends up); `link-value { display: block }` writes its value at its middle.\n",
-    "source_column": "a",
-    "target_column": "b",
-    "value_column": "n"
+    "description": "`chart { --link-color: target }` draws each band in its target's color (where the\nflow ends up); `link-value { display: block }` writes its value at its middle.\n"
    },
    "style": {
     "chart": {
@@ -130,13 +176,21 @@
    "query": {
     "sql": "SELECT 'visits' AS src, 'signup' AS dst, 50 AS users UNION ALL SELECT 'visits', 'trial', 30\nUNION ALL SELECT 'visits', 'bounce', 20 UNION ALL SELECT 'signup', 'paid', 35\nUNION ALL SELECT 'signup', 'churn', 15 UNION ALL SELECT 'trial', 'paid', 10\nUNION ALL SELECT 'trial', 'churn', 20\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sankey",
     "title": "vertical, --node-align: left",
-    "description": "The `vertical` renderer lets the flow go down, a row of nodes per step, each name on\nits node. `--node-align: left` keeps bounce in the step after visits (the default,\n`justify`, puts the nodes without flows out at the end; ECharts nodeAlign).\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "users"
+    "description": "The `vertical` renderer lets the flow go down, a row of nodes per step, each name on\nits node. `--node-align: left` keeps bounce in the step after visits (the default,\n`justify`, puts the nodes without flows out at the end; ECharts nodeAlign).\n"
    },
    "style": {
     "chart": {

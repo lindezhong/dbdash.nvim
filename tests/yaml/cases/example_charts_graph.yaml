@@ -7,9 +7,9 @@
 
 title: "Graph"
 description: |
-  A graph shows each row as a link from `source_column` to `target_column`, its nodes as
-  dots with their names. The force layout pulls linked nodes together and pushes all apart,
-  the same rows giving the same picture. See `:help dbdash-chart-graph`.
+  A graph shows each row as a link from its column of role `source` to that of role `target`,
+  its nodes as dots with their names. The force layout pulls linked nodes together and pushes
+  all apart, the same rows giving the same picture. See `:help dbdash-chart-graph`.
 
   **Keys**
 
@@ -34,14 +34,15 @@ panels:
         UNION ALL SELECT 'auth', 'postgres' UNION ALL SELECT 'api', 'cache'
         UNION ALL SELECT 'orders', 'queue' UNION ALL SELECT 'queue', 'worker'
         UNION ALL SELECT 'worker', 'postgres'
+    columns:
+      caller: { role: source }
+      callee: { role: target }
     show:
       type: graph
       title: "force (default): services and their calls"
       description: |
         Each node is a series (`series.<name> { color }`, else the palette's); `edge` the
         links' color.
-      source_column: caller
-      target_column: callee
     style:
       series.postgres: { color: "#336791" }
   - query:
@@ -49,16 +50,17 @@ panels:
         SELECT 'alice' AS a, 'bob' AS b, 3 AS msgs UNION ALL SELECT 'bob', 'carol', 1
         UNION ALL SELECT 'carol', 'alice', 2 UNION ALL SELECT 'dave', 'alice', 5
         UNION ALL SELECT 'erin', 'dave', 1
+    columns:
+      a: { role: source }
+      b: { role: target }
+      msgs: { role: value }
     show:
       type: graph
-      title: "circle, value_column, edge off"
+      title: "circle, role value, edge off"
       description: |
-        `chart { renderer: circle }` puts the nodes on a circle in order. `value_column`
+        `chart { renderer: circle }` puts the nodes on a circle in order. A column of role `value`
         weighs the links (rows without a positive one are left out); `edge { display:
         none }` hides the lines.
-      source_column: a
-      target_column: b
-      value_column: msgs
     style:
       chart: { renderer: circle }
       edge: { color: DbDashMuted }
@@ -68,16 +70,17 @@ panels:
         UNION ALL SELECT 'api', 'orders', 'service' UNION ALL SELECT 'orders', 'postgres', 'service'
         UNION ALL SELECT 'auth', 'postgres', 'service' UNION ALL SELECT 'orders', 'queue', 'service'
         UNION ALL SELECT 'queue', 'worker', 'data' UNION ALL SELECT 'worker', 'postgres', 'service'
+    columns:
+      a: { role: source }
+      b: { role: target }
+      tier: { role: group }
     show:
       type: graph
-      title: "group_column, edge { --arrow }"
+      title: "role group, edge { --arrow }"
       description: |
-        `group_column` gives a node the group of the first row it is the source of (else
+        A column of role `group` gives a node the group of the first row it is the source of (else
         "other"); the groups are the series, colored and in a legend (ECharts
         `categories`). `edge { --arrow: true }` draws an arrow before each target.
-      source_column: a
-      target_column: b
-      group_column: tier
     style:
       edge: { --arrow: true }
   - query:
@@ -86,18 +89,19 @@ panels:
         UNION ALL SELECT 'api', 'auth', 400, 70 UNION ALL SELECT 'api', 'orders', 600, 70
         UNION ALL SELECT 'orders', 'postgres', 900, 45 UNION ALL SELECT 'auth', 'postgres', 300, 10
         UNION ALL SELECT 'orders', 'queue', 200, 45
+    columns:
+      caller: { role: source }
+      callee: { role: target }
+      calls: { role: value }
+      cpu: { role: size }
     show:
       type: graph
-      title: "layered, size_column, edge-label"
+      title: "layered, role size, edge-label"
       description: |
         The `layered` renderer puts each service in the layer of its longest call path from
-        web, left to right (dagre's layered drawing). `size_column` draws a circle by each
+        web, left to right (dagre's layered drawing). A column of role `size` draws a circle by each
         caller's cpu (ECharts symbolSize); `edge-label { display: block }` writes each link's
         calls at its middle.
-      source_column: caller
-      target_column: callee
-      value_column: calls
-      size_column: cpu
     style:
       chart: { renderer: layered }
       edge-label: { display: block }

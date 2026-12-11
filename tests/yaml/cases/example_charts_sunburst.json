@@ -1,6 +1,6 @@
 {
  "title": "Sunburst",
- "description": "A sunburst shows a tree as rings: a ring per depth, each node an arc of its share of its\nparent's, a branch (a child of the root) and its descendants in one color. The rows are\npaths (`path_column`, `separator`) or an adjacency list (`id_column`, `parent_column`).\nSee `:help dbdash-chart-sunburst`.\n\n**Keys**\n\n- `<CR>` on an arc drills into it: it becomes the center, its descendants the rings;\n  `<BS>` goes back up a level.\n- `gh` on an arc: its path, value and share; `gy` copies the value.\n",
+ "description": "A sunburst shows a tree as rings: a ring per depth, each node an arc of its share of its\nparent's, a branch (a child of the root) and its descendants in one color. The rows are\npaths (role `path`, `separator`) or an adjacency list (roles `id` and `parent`).\nSee `:help dbdash-chart-sunburst`.\n\n**Keys**\n\n- `<CR>` on an arc drills into it: it becomes the center, its descendants the rings;\n  `<BS>` goes back up a level.\n- `gh` on an arc: its path, value and share; `gy` copies the value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,12 +17,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\nUNION ALL SELECT 'Americas/Brazil', 15\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "canvas (default): paths, separator",
     "description": "Each row a path of places and its users; the branches by value in the legend, their\ncolors the palette's (`series:nth-child(N) { color }`).\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/"
    }
   },
@@ -30,14 +36,24 @@
    "query": {
     "sql": "SELECT 1 AS id, NULL AS parent, 'all' AS name, 0 AS gb\nUNION ALL SELECT 2, 1, 'pg', 0 UNION ALL SELECT 3, 2, 'orders', 42\nUNION ALL SELECT 4, 2, 'users', 12 UNION ALL SELECT 5, 1, 'redis', 9\nUNION ALL SELECT 6, 1, 'mongo', 0 UNION ALL SELECT 7, 6, 'events', 30\n"
    },
+   "columns": {
+    "id": {
+     "role": "id"
+    },
+    "parent": {
+     "role": "parent"
+    },
+    "name": {
+     "role": "label"
+    },
+    "gb": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "an adjacency list, --hole, legend at the bottom",
-    "description": "Rows as `id_column` and `parent_column`, named by `label_column`; `chart { --hole:\n0.3 }` leaves the middle empty; `legend { --position: bottom }` puts the branches\nunder it.\n",
-    "id_column": "id",
-    "parent_column": "parent",
-    "label_column": "name",
-    "value_column": "gb"
+    "description": "Rows as columns of roles `id` and `parent`, named by role `label`; `chart { --hole:\n0.3 }` leaves the middle empty; `legend { --position: bottom }` puts the branches\nunder it.\n"
    },
    "style": {
     "chart": {
@@ -52,12 +68,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\nUNION ALL SELECT 'Americas/Brazil', 15\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "chart { canvas: quadrant }",
     "description": "The same sunburst on the quadrant canvas.\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/"
    },
    "style": {
@@ -70,12 +92,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\nUNION ALL SELECT 'Americas/Brazil', 15\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "chart { canvas: block }",
     "description": "The same sunburst on the block canvas.\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/"
    },
    "style": {
@@ -88,12 +116,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\nUNION ALL SELECT 'Americas/Brazil', 15\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "chart { canvas: halfblock }",
     "description": "The same sunburst on the halfblock canvas.\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/"
    },
    "style": {
@@ -106,12 +140,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\nUNION ALL SELECT 'Americas/Brazil', 15\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "chart { canvas: ascii }",
     "description": "The same sunburst on the ascii canvas.\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/"
    },
    "style": {
@@ -124,12 +164,18 @@
    "query": {
     "sql": "SELECT 'Europe/France/Paris' AS path, 20 AS users UNION ALL SELECT 'Europe/France/Lyon', 8\nUNION ALL SELECT 'Europe/Germany', 25 UNION ALL SELECT 'Asia/Japan/Tokyo', 30\nUNION ALL SELECT 'Asia/China', 35 UNION ALL SELECT 'Americas/USA', 40\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "users": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "sunburst",
     "title": "max_depth, sort: asc, --start-angle, --direction",
     "description": "`max_depth: 2` draws two rings (Plotly maxdepth); `sort: asc` puts the smallest\nfirst (ECharts sort); `--start-angle: 90` starts at 3 o'clock and `--direction:\ncounterclockwise` turns the arcs the other way.\n",
-    "path_column": "path",
-    "value_column": "users",
     "separator": "/",
     "max_depth": 2,
     "sort": "asc"

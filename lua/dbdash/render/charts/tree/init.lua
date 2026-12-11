@@ -8,6 +8,10 @@ local syntax = require("dbdash.css.properties").syntax
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): path (folded stacks), or id and parent; label a
+  -- node's name, value its own value
+  roles = { path = {}, id = {}, parent = {}, label = {}, value = {} },
+  role_sets = { { "path" }, { "id", "parent" } },
   renderers = { "indent", "horizontal", "vertical", "radial" },
   -- on a node: <CR> drills into it (opens or closes it; <C-]> drills), <BS> back up
   -- (show.root, show.collapsed: view state; lib/tree.lua)

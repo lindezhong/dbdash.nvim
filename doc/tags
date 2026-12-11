@@ -392,14 +392,12 @@ dbdash-schema-show.group_by	dbdash-schema.txt	/*dbdash-schema-show.group_by*
 dbdash-schema-show.group_by.collapsed	dbdash-schema.txt	/*dbdash-schema-show.group_by.collapsed*
 dbdash-schema-show.group_by.column	dbdash-schema.txt	/*dbdash-schema-show.group_by.column*
 dbdash-schema-show.group_by.reduce	dbdash-schema.txt	/*dbdash-schema-show.group_by.reduce*
-dbdash-schema-show.group_column	dbdash-schema.txt	/*dbdash-schema-show.group_column*
 dbdash-schema-show.hidden_series	dbdash-schema.txt	/*dbdash-schema-show.hidden_series*
 dbdash-schema-show.high_column	dbdash-schema.txt	/*dbdash-schema-show.high_column*
 dbdash-schema-show.highlight	dbdash-schema.txt	/*dbdash-schema-show.highlight*
 dbdash-schema-show.highlight.class	dbdash-schema.txt	/*dbdash-schema-show.highlight.class*
 dbdash-schema-show.highlight.pattern	dbdash-schema.txt	/*dbdash-schema-show.highlight.pattern*
 dbdash-schema-show.histfunc	dbdash-schema.txt	/*dbdash-schema-show.histfunc*
-dbdash-schema-show.id_column	dbdash-schema.txt	/*dbdash-schema-show.id_column*
 dbdash-schema-show.interval	dbdash-schema.txt	/*dbdash-schema-show.interval*
 dbdash-schema-show.kind_column	dbdash-schema.txt	/*dbdash-schema-show.kind_column*
 dbdash-schema-show.label	dbdash-schema.txt	/*dbdash-schema-show.label*
@@ -447,7 +445,6 @@ dbdash-schema-show.paging.count	dbdash-schema.txt	/*dbdash-schema-show.paging.co
 dbdash-schema-show.paging.page	dbdash-schema.txt	/*dbdash-schema-show.paging.page*
 dbdash-schema-show.paging.size	dbdash-schema.txt	/*dbdash-schema-show.paging.size*
 dbdash-schema-show.parent_column	dbdash-schema.txt	/*dbdash-schema-show.parent_column*
-dbdash-schema-show.path_column	dbdash-schema.txt	/*dbdash-schema-show.path_column*
 dbdash-schema-show.percent	dbdash-schema.txt	/*dbdash-schema-show.percent*
 dbdash-schema-show.points	dbdash-schema.txt	/*dbdash-schema-show.points*
 dbdash-schema-show.prefix	dbdash-schema.txt	/*dbdash-schema-show.prefix*
@@ -479,7 +476,6 @@ dbdash-schema-show.sort	dbdash-schema.txt	/*dbdash-schema-show.sort*
 dbdash-schema-show.sort.column	dbdash-schema.txt	/*dbdash-schema-show.sort.column*
 dbdash-schema-show.sort.order	dbdash-schema.txt	/*dbdash-schema-show.sort.order*
 dbdash-schema-show.sort_paths	dbdash-schema.txt	/*dbdash-schema-show.sort_paths*
-dbdash-schema-show.source_column	dbdash-schema.txt	/*dbdash-schema-show.source_column*
 dbdash-schema-show.span_id_column	dbdash-schema.txt	/*dbdash-schema-show.span_id_column*
 dbdash-schema-show.span_mode	dbdash-schema.txt	/*dbdash-schema-show.span_mode*
 dbdash-schema-show.sparkline_length	dbdash-schema.txt	/*dbdash-schema-show.sparkline_length*
@@ -488,7 +484,6 @@ dbdash-schema-show.start_column	dbdash-schema.txt	/*dbdash-schema-show.start_col
 dbdash-schema-show.status_column	dbdash-schema.txt	/*dbdash-schema-show.status_column*
 dbdash-schema-show.subtitle	dbdash-schema.txt	/*dbdash-schema-show.subtitle*
 dbdash-schema-show.tags_column	dbdash-schema.txt	/*dbdash-schema-show.tags_column*
-dbdash-schema-show.target_column	dbdash-schema.txt	/*dbdash-schema-show.target_column*
 dbdash-schema-show.text_info	dbdash-schema.txt	/*dbdash-schema-show.text_info*
 dbdash-schema-show.text_mode	dbdash-schema.txt	/*dbdash-schema-show.text_mode*
 dbdash-schema-show.thresholds	dbdash-schema.txt	/*dbdash-schema-show.thresholds*

@@ -2696,7 +2696,7 @@ T["treemap, lib/tree: branch_values total, colors by value, min_visible"] = func
     { name = "parent", type = "string" },
     { name = "v", type = "number" },
   }, { { "all", "", 100 }, { "a", "all", 60 }, { "b", "all", 30 }, { "a1", "a", 20 } })
-  local Tr = require("dbdash.render.charts.lib.tree")
+  local Tr = helpers.roles_module("dbdash.render.charts.lib.tree", "tree")
   local total = Tr.build(
     rs,
     { id_column = "id", parent_column = "parent", value_column = "v", branch_values = "total" }
@@ -2936,7 +2936,9 @@ T["flame: --color-by self | value, the table renderer"] = function()
     { { name = "stack", type = "string" }, { name = "ms", type = "number" } },
     { { "main;f;f;g", 10 }, { "main;f", 5 }, { "main;g", 3 } }
   )
-  local rows = Fl.functions(require("dbdash.render.charts.lib.tree").build(rs, FLAME, "all"))
+  local rows = Fl.functions(
+    helpers.roles_module("dbdash.render.charts.lib.tree", "tree").build(rs, FLAME, "all")
+  )
   local by = {}
   for _, r in ipairs(rows) do
     by[r.name] = { r.self, r.total }
@@ -2957,7 +2959,7 @@ T["flame: folded stacks, flame and icicle, a name's color"] = function()
 end
 
 T["tree: paths and parents, values, layout, errors"] = function()
-  local Tr = require("dbdash.render.charts.lib.tree")
+  local Tr = helpers.roles_module("dbdash.render.charts.lib.tree", "tree")
   local root = Tr.build(stacks(), FLAME)
   local main = root.children[1]
   eq({ root.value, main.name, main.value, main.self, #main.children }, { 140, "main", 140, 10, 2 })
@@ -3011,7 +3013,7 @@ local SUNBURST =
   { type = "sunburst", title = "Users", path_column = "path", value_column = "n", separator = "/" }
 
 T["sunburst, treemap, flame: sort, max_depth, --start-angle"] = function()
-  local Tree = require("dbdash.render.charts.lib.tree")
+  local Tree = helpers.roles_module("dbdash.render.charts.lib.tree", "tree")
   local root = Tree.build(places(), SUNBURST)
   Tree.order(root, { sort = "asc" })
   eq(root.children[1].value <= root.children[#root.children].value, true)

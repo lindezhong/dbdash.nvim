@@ -1293,20 +1293,20 @@ left out.
   gantt      tasks from their start to their end label, start, end_column
   combo      bars and lines, a left and right axis roles x, y
   bullet     a value against its target          roles label, value, target
-  treemap    shares as nested rectangles         label_column, value_column
+  treemap    shares as nested rectangles         roles label, value
   radar      measures of each series on spokes   roles label, y
   violin     the spread per category, a density  roles value, category
-  flame      a tree of values as stacked frames  path_column or id, parent
-  sunburst   a tree of values as rings           path_column or id, parent
-  tree       a tree's nodes and their edges      path_column or id, parent
+  flame      a tree of values as stacked frames  role path, or id, parent
+  sunburst   a tree of values as rings           role path, or id, parent
+  tree       a tree's nodes and their edges      role path, or id, parent
   traces     a trace's spans along its time      span_id, start, duration
   contour    a grid's contour lines and bands    roles x, y, value
   splom      every pair of measures as a scatter y_columns
   parcats    rows' paths through categories      y_columns
-  chord      flows between nodes round a ring    source, target_column
+  chord      flows between nodes round a ring    roles source, target
   parallel   each row as a line across measures  role dimension
-  sankey     flows between nodes                 source, target_column
-  graph      nodes and the links between them    source, target_column
+  sankey     flows between nodes                 roles source, target
+  graph      nodes and the links between them    roles source, target
   text       rows as lines of text               (any)
   table      rows as a table                     (any)
   form       fields one fills in and writes      fields
@@ -2676,18 +2676,25 @@ column, or id and parent columns (|dbdash-chart-flame|): >sql
   FROM pg_class JOIN pg_namespace n ON n.oid = relnamespace
   WHERE relkind = 'r'
 <>yaml
-  show: { type: treemap, label_column: relname, value_column: mb,
-          group_column: nspname }
+  columns:
+    relname: { role: label }
+    mb:      { role: value }
+    nspname: { role: group }
+  show: { type: treemap }
 <Rows without a positive value are left out; the largest come first. The
 squarified layout (Bruls, Huizing, van Wijk) keeps the rectangles near square,
 a cell counting one column wide and two tall; a rectangle keeps a blank
-column and line from the next. Fields:
+column and line from the next. Roles (|dbdash-columns|):
 
-  label_column, value_column   the rectangles (both required, or a tree:)
-  group_column   the group of each row: the groups' rectangles first, their
+  label, value   the rectangles (both required, or a tree:)
+  group          the group of each row: the groups' rectangles first, their
                  rows inside
-  path_column, separator, id_column, parent_column
-                 a tree of any depth (lib/tree, as a flame graph's)
+  path, or id and parent
+                 a tree of any depth (lib/tree, as a flame graph's; with
+                 `separator`)
+
+Fields:
+
   branch_values  remainder (default: a branch's row is its own value, its
                  children's added) or total (its whole; Plotly)
   max_depth      the deepest level laid out (a deeper node: whole)
@@ -2826,20 +2833,29 @@ here): >
 path's rows add up): >sql
   SELECT 'main;query;' || step AS stack, sum(ms) AS ms FROM spans GROUP BY 1
 <>yaml
-  show: { type: flame, path_column: stack, value_column: ms }
+  columns: { stack: { role: path }, ms: { role: value } }
+  show: { type: flame }
 <or an adjacency list, an id and its parent's id per row (empty for a root):
 >yaml
-  show: { type: flame, id_column: id, parent_column: parent,
-          label_column: name, value_column: n }
-<A node's value is its own (value_column, else 1 per row) plus its
-children's; the root is "all". A parent that is not an id of the rows, or a
-node that is its own ancestor, is an error naming the row. Fields:
+  columns:
+    id:     { role: id }
+    parent: { role: parent }
+    name:   { role: label }
+    n:      { role: value }
+  show: { type: flame }
+<A node's value is its own (role value, else 1 per row) plus its children's;
+the root is "all". A parent that is not an id of the rows, or a node that is
+its own ancestor, is an error naming the row. Roles (|dbdash-columns|; path,
+or id and parent):
 
-  path_column     the path of each row, its steps split by separator
+  path            the path of each row, its steps split by separator
+  id, parent      instead of path: an adjacency list
+  label           a node's name (default its id)
+  value           a node's own value (default 1 per row)
+
+Fields:
+
   separator       between the steps (default ";")
-  id_column, parent_column   instead of path_column: an adjacency list
-  label_column    a node's name (default its id)
-  value_column    a node's own value (default 1 per row)
   branch_values   remainder (default: a branch's row is its own value, its
                   children's added) or total (its whole; Plotly)
   max_depth       the levels drawn under the root (default all)
@@ -2885,14 +2901,14 @@ here): >
     ⠻⠿⢙⣋⡌⣶⣦⣀  ⣀⡸⣿⢣⣿⣏⣿⡟   ■ Europe
        ⠻⣿⢊⣛⠿⢿⡿⠿⣛⣤⡻⢟⣾⡿⠁
          ⠛⠿⢿⣿⣿⡿⠿⠛⠁⠈⠛⠁
-<Data: a tree as a flame graph's (|dbdash-chart-flame|): paths
-(`path_column`, `separator`) or an adjacency list (`id_column`,
-`parent_column`, `label_column`), a value per row: >yaml
-  show: { type: sunburst, path_column: path, value_column: users,
-          separator: / }
-<Fields: those of a flame graph (path_column, separator, id_column,
-parent_column, label_column, value_column, max_depth: the rings drawn,
-Plotly maxdepth), and `sort` as a treemap's (desc, asc, none).
+<Data: a tree as a flame graph's (|dbdash-chart-flame|): paths (role path,
+`separator`) or an adjacency list (roles id, parent, label), a value per
+row: >yaml
+  columns: { path: { role: path }, users: { role: value } }
+  show: { type: sunburst, separator: / }
+<Roles and fields: those of a flame graph (roles path, or id and parent;
+label, value; separator, max_depth: the rings drawn, Plotly maxdepth), and
+`sort` as a treemap's (desc, asc, none).
 
 A ring per depth, the arcs clockwise from 12 o'clock, the largest first, a
 pixel's gap between rings and arcs. Style: a branch (a child of the root) is
@@ -2915,13 +2931,17 @@ by default (a query plan's shape): >
     └─ ● Hash 80                    ████▋
        ├─ ● Seq Scan on users 60    ███▍
        └─ ● Index Scan on items 15  ▉
-<Data: as a flame graph's, a path per row (`path_column`, `separator`) or an
-adjacency list (`id_column`, `parent_column`, `label_column`), a value per
-row: >yaml
-  show: { type: tree, id_column: node_id, parent_column: parent_id,
-          label_column: operation, value_column: cost }
+<Data: as a flame graph's, a path per row (role path, `separator`) or an
+adjacency list (roles id, parent, label), a value per row: >yaml
+  columns:
+    node_id:   { role: id }
+    parent_id: { role: parent }
+    operation: { role: label }
+    cost:      { role: value }
+  show: { type: tree }
 <The tree is drawn from its root (the rows' one root, else "all" over
-several), its children in the rows' order. Fields: those of a flame graph,
+several), its children in the rows' order. Roles and fields: those of a
+flame graph (|dbdash-chart-flame|: path, or id and parent; label, value),
 and
 
   max_depth      the levels shown under the root; a deeper node is
@@ -3149,7 +3169,7 @@ as its value: >
                          ⠉⠻⢿⣿⣾⣤⣤⣢⣂⣂⣂⣢⣦⣶⣿⡿⠟api
 <Data: as a sankey's (|dbdash-chart-sankey|): a source column, a target
 column and optionally a value column, one row per flow (the same pair's
-rows add up). Fields: source_column, target_column, value_column.
+rows add up). Roles: source, target (both required), value.
 
 A chord is drawn as Bézier curves from its source's share of the ring
 through the middle to its target's, every other pixel, in its source's color.
@@ -3230,8 +3250,11 @@ Flows between nodes, a band as wide as each flow, the nodes in columns
 row per flow (the same pair's rows add up): >sql
   SELECT from_step, to_step, count(*) AS users FROM transitions GROUP BY 1, 2
 <>yaml
-  show: { type: sankey, source_column: from_step, target_column: to_step,
-          value_column: users }
+  columns:
+    from_step: { role: source }
+    to_step:   { role: target }
+    users:     { role: value }
+  show: { type: sankey }
 <A node stands in the column of its longest path from a node without flows
 in (`chart { --node-align }`: `justify`, the default, puts a node without
 flows out in the last column; `left` leaves it; `right` puts every node by
@@ -3240,10 +3263,10 @@ its flows in and out; the fullest column fills
 85% of the height, two lines between its nodes. A band curves from its
 source's right side to its target's left, in its source's color, every
 other pixel (lighter than the nodes). Flows that go round (a -> b -> a) are
-an error naming them. Fields:
+an error naming them. Roles (|dbdash-columns|):
 
-  source_column, target_column   a flow's ends (both required)
-  value_column   its weight (default 1 per row; rows without a positive
+  source, target a flow's ends (both required)
+  value          its weight (default 1 per row; rows without a positive
                  one are left out)
 
 Style: a node is a series (`series.<name> { color }`, else the palette's), its
@@ -3271,18 +3294,19 @@ graph, Grafana node graph; the colors do not show here): >
                                             ⠈⠢⡀
                                               ⠈●cache
 <Data: as a sankey's (|dbdash-chart-sankey|): a source column and a target
-column, one row per link, optionally weighed by value_column: >sql
+column, one row per link, optionally weighed by a value column: >sql
   SELECT caller, callee FROM calls GROUP BY 1, 2
 <>yaml
-  show: { type: graph, source_column: caller, target_column: callee }
-<Fields:
+  columns: { caller: { role: source }, callee: { role: target } }
+  show: { type: graph }
+<Roles (|dbdash-columns|):
 
-  source_column, target_column   a link's ends (both required)
-  value_column   its weight (rows without a positive one are left out)
-  group_column   a node's group (of the first row it is the source of; else
+  source, target a link's ends (both required)
+  value          its weight (rows without a positive one are left out)
+  group          a node's group (of the first row it is the source of; else
                  "other"): the groups are the series, in a legend under it
                  (ECharts categories)
-  size_column    a node's size (of the first row it is the source of): a
+  size           a node's size (of the first row it is the source of): a
                  circle around its dot by the value's square root (ECharts
                  symbolSize)
 
@@ -3290,9 +3314,9 @@ The force layout (Fruchterman and Reingold) pulls linked nodes together and
 pushes all of them apart for a fixed number of steps from the nodes on a
 circle: the same rows give the same picture. A node is a dot and its name.
 Style: a node is a series (`series.<name> { color }`, else the palette's;
-with group_column a group is), `edge` (the links' lines; `display: none`
-hides them; `--arrow: true` an arrow before each target, ECharts
-edgeSymbol), `edge-label` (`display: block`: each link's value at its
+with a column of role group a group is), `edge` (the links' lines;
+`display: none` hides them; `--arrow: true` an arrow before each target,
+ECharts edgeSymbol), `edge-label` (`display: block`: each link's value at its
 middle, ECharts edgeLabel). Renderers: `force` (default), `circle` (the
 nodes on a circle in order of appearance) and `layered` (Sugiyama's layered
 drawing, as dagre's: a node in the layer of its longest path from a node

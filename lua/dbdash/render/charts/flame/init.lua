@@ -3,6 +3,10 @@
 local content = require("dbdash.render.content.chart")
 
 local M = {
+  -- the columns' roles (columns/init.lua): path (folded stacks), or id and parent; label a
+  -- node's name, value its own value
+  roles = { path = {}, id = {}, parent = {}, label = {}, value = {} },
+  role_sets = { { "path" }, { "id", "parent" } },
   renderers = { "flame", "icicle", "table" },
   -- on a node: <CR> drills into it, <BS> back up
   -- (show.root: view state; lib/tree.lua)

@@ -1,6 +1,6 @@
 {
  "title": "Flame",
- "description": "A flame graph shows a tree: each frame as wide as its value (its own and its children's),\nits children above it. The rows are folded stacks (`path_column`, steps split by\n`separator`) or an adjacency list (`id_column`, `parent_column`). See\n`:help dbdash-chart-flame`.\n\n**Keys**\n\n- `<CR>` on a frame drills into it: it becomes the root, its frames fill the width; `<BS>`\n  goes back up a level (`<C-]>` drills too).\n- `gh` on a frame: its path and value; `gy` copies the value.\n",
+ "description": "A flame graph shows a tree: each frame as wide as its value (its own and its children's),\nits children above it. The rows are folded stacks (role `path`, steps split by\n`separator`) or an adjacency list (roles `id` and `parent`). See\n`:help dbdash-chart-flame`.\n\n**Keys**\n\n- `<CR>` on a frame drills into it: it becomes the root, its frames fill the width; `<BS>`\n  goes back up a level (`<C-]>` drills too).\n- `gh` on a frame: its path and value; `gy` copies the value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,12 +17,18 @@
    "query": {
     "sql": "SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20\nUNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15\nUNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main;write', 5\nUNION ALL SELECT 'main', 10\n"
    },
+   "columns": {
+    "stack": {
+     "role": "path"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "flame (default): folded stacks, format",
     "description": "Each row a stack and its time; the same name's frames share a color (the palette's,\npicked by the name). `format` writes the values.\n",
-    "path_column": "stack",
-    "value_column": "ms",
     "format": "{:.0f} ms"
    }
   },
@@ -30,14 +36,24 @@
    "query": {
     "sql": "SELECT 1 AS id, NULL AS parent, 'company' AS name, 0 AS people\nUNION ALL SELECT 2, 1, 'engineering', 4 UNION ALL SELECT 3, 2, 'platform', 12\nUNION ALL SELECT 4, 2, 'product', 9 UNION ALL SELECT 5, 1, 'sales', 7\nUNION ALL SELECT 6, 5, 'emea', 5 UNION ALL SELECT 7, 1, 'support', 6\n"
    },
+   "columns": {
+    "id": {
+     "role": "id"
+    },
+    "parent": {
+     "role": "parent"
+    },
+    "name": {
+     "role": "label"
+    },
+    "people": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "icicle: an adjacency list, separator, colors",
-    "description": "The root at the top (`chart { renderer: icicle }`). Rows as `id_column` and\n`parent_column` (empty: a root), named by `label_column`. `frame.<name> { color }`\ncolors a name's frames.\n",
-    "id_column": "id",
-    "parent_column": "parent",
-    "label_column": "name",
-    "value_column": "people"
+    "description": "The root at the top (`chart { renderer: icicle }`). Rows as columns of roles `id` and\n`parent` (empty: a root), named by role `label`. `frame.<name> { color }`\ncolors a name's frames.\n"
    },
    "style": {
     "chart": {
@@ -55,12 +71,18 @@
    "query": {
     "sql": "SELECT 'shop/orders/2026' AS path, 420 AS mb UNION ALL SELECT 'shop/orders/2025', 380\nUNION ALL SELECT 'shop/users', 120 UNION ALL SELECT 'logs/app', 300\nUNION ALL SELECT 'logs/audit', 90\n"
    },
+   "columns": {
+    "path": {
+     "role": "path"
+    },
+    "mb": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "separator: paths of tables",
     "description": "`separator: /` splits paths such as schema/table/partition; the root is \"all\".\n",
-    "path_column": "path",
-    "value_column": "mb",
     "separator": "/"
    }
   },
@@ -68,12 +90,18 @@
    "query": {
     "sql": "SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20\nUNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15\nUNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10\n"
    },
+   "columns": {
+    "stack": {
+     "role": "path"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "chart { --color-by: self }",
     "description": "`chart { --color-by: self }` colors each frame by its own value along the color\nscale (`--color-scheme: reds`): the hot frames stand out (`value`: by its whole;\n`name`, the default, a color per name).\n",
-    "path_column": "stack",
-    "value_column": "ms",
     "unit": "ms"
    },
    "style": {
@@ -87,12 +115,18 @@
    "query": {
     "sql": "SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20\nUNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15\nUNION ALL SELECT 'main;write;fsync', 25 UNION ALL SELECT 'main', 10\n"
    },
+   "columns": {
+    "stack": {
+     "role": "path"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "renderer: table",
     "description": "`chart { renderer: table }` lists the functions (Grafana's flame graph table): a line\nper name, its frames' own values (self) and wholes (total), the most self first.\n",
-    "path_column": "stack",
-    "value_column": "ms",
     "unit": "ms"
    },
    "style": {
@@ -105,12 +139,18 @@
    "query": {
     "sql": "SELECT 'main;query;parse' AS stack, 30 AS ms UNION ALL SELECT 'main;query;plan', 20\nUNION ALL SELECT 'main;query;exec;scan', 35 UNION ALL SELECT 'main;query;exec;sort', 15\nUNION ALL SELECT 'main;gc', 10\n"
    },
+   "columns": {
+    "stack": {
+     "role": "path"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "flame",
     "title": "max_depth",
     "description": "`max_depth: 2` draws two levels under the root; deeper frames are left out.\n",
-    "path_column": "stack",
-    "value_column": "ms",
     "max_depth": 2
    }
   }

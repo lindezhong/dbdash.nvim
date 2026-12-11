@@ -1,5 +1,5 @@
 -- What a graph's renderers share: drawing nodes at their positions (x, y in 0..1) and the
--- links between them on a pixel canvas, each node a dot and its name; size_column: a
+-- links between them on a pixel canvas, each node a dot and its name; role size: a
 -- circle as large as its value (ECharts symbolSize); edge-label { display: block }: each
 -- link's value at its middle (ECharts edgeLabel).
 local C = require("dbdash.render.charts.lib.common")
@@ -8,16 +8,16 @@ local W = require("dbdash.util.width")
 
 local M = {}
 
----Each node's group (group_column: of the first row it is the source of; else "other"),
----and the groups in order of appearance; nil without group_column (ECharts categories).
+---Each node's group (role group: of the first row it is the source of; else "other"), and
+---the groups in order of appearance; nil without a column of role group (ECharts
+---categories).
 ---@return table<string, string>? group_of, string[]? groups
 function M.groups(rs, show, nodes)
-  local nn = require("dbdash.util.null").nn
-  if not nn(show.group_column) then
+  local gi = C.role_opt(rs, show, "group")
+  if not gi then
     return nil
   end
-  local gi = C.col(rs, show.group_column, "group_column")
-  local si = C.col(rs, nn(show.source_column), "source_column")
+  local si = C.role(rs, show, "source")
   local group_of, groups, seen = {}, {}, {}
   for _, row in ipairs(rs.rows) do
     local name = C.text(row[si])
@@ -36,15 +36,14 @@ function M.groups(rs, show, nodes)
   return group_of, groups
 end
 
----Each node's size (size_column: of the first row it is the source of), nil without it.
+---Each node's size (role size: of the first row it is the source of), nil without it.
 ---@return table<string, number>?
 function M.sizes(rs, show)
-  local nn = require("dbdash.util.null").nn
-  if not nn(show.size_column) then
+  local zi = C.role_opt(rs, show, "size")
+  if not zi then
     return nil
   end
-  local zi = C.col(rs, show.size_column, "size_column")
-  local si = C.col(rs, nn(show.source_column), "source_column")
+  local si = C.role(rs, show, "source")
   local out = {}
   for _, row in ipairs(rs.rows) do
     local name, v = C.text(row[si]), C.num(row[zi])

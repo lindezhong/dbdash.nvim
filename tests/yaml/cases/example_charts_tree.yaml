@@ -8,7 +8,7 @@ title: "Tree"
 description: |
   A tree shows each node and the edges to its children: indented lines (a query plan's
   shape), or from the left, from the top or round its root on a canvas. The rows are paths
-  (`path_column`, `separator`) or an adjacency list (`id_column`, `parent_column`).
+  (role `path`, `separator`) or an adjacency list (roles `id` and `parent`).
   See `:help dbdash-chart-tree`.
 
   **Keys**
@@ -35,6 +35,11 @@ panels:
         UNION ALL SELECT 3, 1, 'Hash', 5
         UNION ALL SELECT 4, 3, 'Seq Scan on users', 60
         UNION ALL SELECT 5, 3, 'Index Scan on items', 15
+    columns:
+      id: { role: id }
+      parent: { role: parent }
+      op: { role: label }
+      cost: { role: value }
     show:
       type: tree
       title: "indent (default): a query plan, value, bar"
@@ -43,10 +48,6 @@ panels:
         `value { display: block }` writes its cost with its children's;
         `bar { display: block }` a bar of its share of the root's; `edge { --arrow: true }`
         draws ├→ into each child.
-      id_column: id
-      parent_column: parent
-      label_column: op
-      value_column: cost
     style:
       value: { display: block }
       bar: { display: block }
@@ -56,6 +57,9 @@ panels:
         SELECT 'src/app/main.lua' AS path, 120 AS lines
         UNION ALL SELECT 'src/app/view.lua', 300 UNION ALL SELECT 'src/lib/json.lua', 80
         UNION ALL SELECT 'src/lib/http/client.lua', 150 UNION ALL SELECT 'test/app_spec.lua', 90
+    columns:
+      path: { role: path }
+      lines: { role: value }
     show:
       type: tree
       title: "horizontal: paths, max_depth, leaf"
@@ -63,9 +67,7 @@ panels:
         Paths split by `/`; several roots go under "all". `max_depth: 3` collapses deeper
         nodes ("▸ N": how many are under it). `leaf { content: ○ }` marks the leaves;
         `edge { --arrow: true }` an arrow into each child.
-      path_column: path
       separator: /
-      value_column: lines
       max_depth: 3
     style:
       chart: { renderer: horizontal }
@@ -76,6 +78,9 @@ panels:
         SELECT 'ceo' AS id, NULL AS parent UNION ALL SELECT 'cto', 'ceo'
         UNION ALL SELECT 'cfo', 'ceo' UNION ALL SELECT 'dev', 'cto'
         UNION ALL SELECT 'ops', 'cto' UNION ALL SELECT 'acct', 'cfo'
+    columns:
+      id: { role: id }
+      parent: { role: parent }
     show:
       type: tree
       title: "vertical: --orient, --edge, --fork, mark_lines"
@@ -83,8 +88,6 @@ panels:
         From the bottom up (`--orient: bt`), straight edges (`--edge: polyline`; with
         `orthogonal` `--fork` says where an elbow turns). `mark_lines` draws a dashed line at
         a level (the root's 0).
-      id_column: id
-      parent_column: parent
       mark_lines: [{ value: 1, label: "level 1" }]
     style:
       chart: { renderer: vertical, --orient: bt, --edge: polyline, --fork: 0.3 }
@@ -93,6 +96,9 @@ panels:
         SELECT 'web/api/auth' AS path, 30 AS rps UNION ALL SELECT 'web/api/orders', 80
         UNION ALL SELECT 'web/api/search', 50 UNION ALL SELECT 'web/static', 20
         UNION ALL SELECT 'web/admin/users', 10
+    columns:
+      path: { role: path }
+      rps: { role: value }
     show:
       type: tree
       title: "radial: size_by_value, label { --position }"
@@ -100,9 +106,7 @@ panels:
         Round the root (ECharts layout radial); `size_by_value` draws each node as a circle
         by its value (symbolSize). `label { --position: right }` puts every label right of its
         node (else they point outward).
-      path_column: path
       separator: /
-      value_column: rps
       size_by_value: true
     style:
       chart: { renderer: radial }

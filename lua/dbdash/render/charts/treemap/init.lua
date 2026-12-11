@@ -4,6 +4,10 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
+  -- the columns' roles (columns/init.lua): path, or id and parent, else label (and group:
+  -- a group's labels inside it); value a node's own value
+  roles = { path = {}, id = {}, parent = {}, label = {}, group = {}, value = {} },
+  role_sets = { { "path" }, { "id", "parent" }, { "label", "value" } },
   renderers = { "squarified" },
   -- on a node: <CR> drills into it, <BS> back up
   -- (show.root: view state; lib/tree.lua)

@@ -1,5 +1,5 @@
--- Nodes and links of rows, which sankey and graph charts share: source_column and
--- target_column name a link's ends, value_column its weight (else 1 per row); the rows of
+-- Nodes and links of rows, which sankey and graph charts share: the columns of roles source
+-- and target name a link's ends, of role value its weight (else 1 per row); the rows of
 -- the same pair add up. The nodes are in order of appearance.
 -- A node is a region (M.hit: its name, its weights in and out); <CR> on one focuses it
 -- (show.focus: view state, ECharts emphasis focus adjacency): the links and nodes not
@@ -35,9 +35,9 @@ local M = {}
 ---not a positive number, are left out).
 ---@return dbdash.render.charts.links.Node[] nodes, dbdash.render.charts.links.Link[] links
 function M.build(rs, show)
-  local si = C.col(rs, nn(show.source_column), "source_column")
-  local ti = C.col(rs, nn(show.target_column), "target_column")
-  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
+  local si = C.role(rs, show, "source")
+  local ti = C.role(rs, show, "target")
+  local vi = C.role_opt(rs, show, "value")
   local nodes, by_name, links, by_pair = {}, {}, {}, {}
   local function node(name)
     local n = by_name[name]

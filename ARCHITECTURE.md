@@ -976,6 +976,7 @@ render/charts/gauge/
 | `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
 | `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
 | `roles` | no | `name → { required, multi, of }`: the parts a column plays in its charts (a panel's `columns`, `role:`): one column's or several's (`multi`), needed (`required`: true, or `fn(show)`, e.g. a heat map's value without bins), of another column (`of`: an error bar's); a `show.<role>_column(s)` of one is a config error; none: its columns have no role |
+| `role_sets` | no | alternatives of roles, one of which must be there whole (`{ { "path" }, { "id", "parent" } }`: a tree's) |
 | `column_props` | no | `name → check`: the properties of its columns only it reads (a kind: string, number, boolean, list, ...; or a function returning what is wrong) |
 | `keys` | no | its key sheet (`selector → { key → action }`): the UA origin of its realm's documents, with the dashboard's default keys |
 | `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |

@@ -4,11 +4,21 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
+  -- the columns' roles (columns/init.lua): a link's source and target nodes, value its
+  -- weight (else 1 per row); group a
+  -- node's group, size its size (of the first row it is the source of)
+  roles = {
+    source = { required = true },
+    target = { required = true },
+    value = {},
+    group = {},
+    size = {},
+  },
   renderers = { "force", "circle", "layered" },
   -- <CR> on a node focuses it: its links and neighbours bright (show.focus: view state)
   keys = require("dbdash.render.charts.lib.links").keys("graph"),
   actions = require("dbdash.render.charts.lib.links").actions,
-  -- series[name] (one per node: its dot's and name's color; group_column: one per group),
+  -- series[name] (one per node: its dot's and name's color; role group: one per group),
   -- edge, edge-label (parts of the chart)
   parts = content.parts(function(rs, show)
     local nodes = require("dbdash.render.charts.lib.links").build(rs, show)

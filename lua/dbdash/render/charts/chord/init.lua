@@ -5,6 +5,9 @@ local G = require("dbdash.render.charts.lib.groups")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): a link's source and target nodes, value its
+  -- weight (else 1 per row)
+  roles = { source = { required = true }, target = { required = true }, value = {} },
   renderers = { "canvas" },
   -- <CR> on a node focuses it: its links and neighbours bright (show.focus: view state)
   keys = require("dbdash.render.charts.lib.links").keys("chord"),

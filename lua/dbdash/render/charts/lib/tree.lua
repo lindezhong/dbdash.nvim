@@ -1,8 +1,8 @@
--- Trees of rows, which flame graphs and sunbursts share: from a path column (folded stacks:
--- "main;query;parse", show.separator, default ";") or from id and parent columns (an
--- adjacency list: parent empty for a root); a node's value is its own (value_column, else
--- 1 per row) plus its children's. A layout gives each node its share of its parent's span.
--- A node's path is its names from under the root; show.root (a path: view state, the
+-- Trees of rows, which flame graphs and sunbursts share: from the column of role path
+-- (folded stacks: "main;query;parse", show.separator, default ";") or from those of roles id
+-- and parent (an adjacency list: parent empty for a root); a node's value is its own (role
+-- value, else 1 per row) plus its children's. A layout gives each node its share of its
+-- parent's span. A node's path is its names from under the root; show.root (a path: view state, the
 -- drilled-into node) makes that node the root. Their regions' datum is the node's (M.hit):
 -- the keys of these charts (M.actions) drill into a node, back up, open or close one.
 local C = require("dbdash.render.charts.lib.common")
@@ -62,10 +62,11 @@ local function add_path(root, steps, v)
   at.self = at.self + v
 end
 
----The tree of path_column: a node per path's step (the same path's rows add up).
+---The tree of the column of role path: a node per path's step (the same path's rows add
+---up).
 local function from_paths(rs, show, root)
-  local pi = C.col(rs, nn(show.path_column), "path_column")
-  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
+  local pi = C.role(rs, show, "path")
+  local vi = C.role_opt(rs, show, "value")
   local sep = nn(show.separator) or ";"
   for _, row in ipairs(rs.rows) do
     local v = vi and C.num(row[vi]) or (not vi and 1) or nil
@@ -82,12 +83,12 @@ local function from_paths(rs, show, root)
   end
 end
 
----The tree of id_column / parent_column (label_column names a node, else its id).
+---The tree of the columns of roles id and parent (role label names a node, else its id).
 local function from_parents(rs, show, root)
-  local ii = C.col(rs, nn(show.id_column), "id_column")
-  local pi = C.col(rs, nn(show.parent_column), "parent_column")
-  local li = nn(show.label_column) and C.col(rs, show.label_column, "label_column")
-  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
+  local ii = C.role(rs, show, "id")
+  local pi = C.role(rs, show, "parent")
+  local li = C.role_opt(rs, show, "label")
+  local vi = C.role_opt(rs, show, "value")
   local nodes, parent_of, row_of, order = {}, {}, {}, {}
   for r, row in ipairs(rs.rows) do
     local id = C.text(row[ii])
@@ -126,18 +127,19 @@ local function from_parents(rs, show, root)
   depths(root)
 end
 
----The tree of the rows: path_column, else id_column and parent_column (else `paths`: a
----list of { steps, value } its caller made, a treemap's groups and labels). Its root is
+---The tree of the rows: role path, else roles id and parent (else `paths`: a list of
+---{ steps, value } its caller made, a treemap's groups and labels). Its root is
 ---named `root_name` ("all"); show.branch_values: remainder (default) or total.
 ---@param paths { steps: string[], value: number }[]?
 ---@return dbdash.render.charts.tree.Node root
 function M.build(rs, show, root_name, paths)
   local root = node(root_name or "all")
-  if paths and not nn(show.path_column) and not nn(show.id_column) then
+  local by_path, by_id = C.role_name(show, "path"), C.role_name(show, "id")
+  if paths and not by_path and not by_id then
     for _, p in ipairs(paths) do
       add_path(root, p.steps, p.value)
     end
-  elseif nn(show.path_column) or not nn(show.id_column) then
+  elseif by_path or not by_id then
     from_paths(rs, show, root)
   else
     from_parents(rs, show, root)

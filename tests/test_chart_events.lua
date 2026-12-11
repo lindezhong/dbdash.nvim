@@ -270,7 +270,8 @@ T["trees: a node's region and datum; <CR> drills into it, <BS> back up"] = funct
   for _, t in ipairs({ "flame", "treemap", "sunburst", "tree" }) do
     local d = start(
       vim.list_extend(vim.deepcopy(STACKS), {
-        ("show: { type: %s, path_column: stack, value_column: n }"):format(t),
+        "columns: { stack: { role: path }, n: { role: value } }",
+        ("show: { type: %s }"):format(t),
       }),
       t
     )
@@ -316,7 +317,8 @@ end
 T["tree: <CR> on a node closes it (its hidden count), again opens it"] = function()
   local d = start(
     vim.list_extend(vim.deepcopy(STACKS), {
-      "show: { type: tree, path_column: stack, value_column: n }",
+      "columns: { stack: { role: path }, n: { role: value } }",
+      "show: { type: tree }",
     }),
     "toggle"
   )
@@ -345,7 +347,8 @@ end
 T["tree on a canvas: a node's marker, its label and the cells between are one region"] = function()
   local d = start(
     vim.list_extend(vim.deepcopy(STACKS), {
-      "show: { type: tree, path_column: stack, value_column: n }",
+      "columns: { stack: { role: path }, n: { role: value } }",
+      "show: { type: tree }",
       "style: { chart: { renderer: horizontal } }",
     }),
     "marker"
@@ -407,7 +410,8 @@ T["graph, sankey, chord: <CR> on a node focuses it (the others muted), again: no
       "  sql: |",
       "    SELECT 'a' AS s, 'b' AS t, 3 AS v UNION ALL SELECT 'b', 'c', 2",
       "    UNION ALL SELECT 'x', 'y', 4",
-      ("show: { type: %s, source_column: s, target_column: t, value_column: v }"):format(t),
+      "columns: { s: { role: source }, t: { role: target }, v: { role: value } }",
+      ("show: { type: %s }"):format(t),
     }, "focus_" .. t)
     local p = d.panels[1]
     local h = region(d, "chart", function(x)

@@ -4,8 +4,8 @@
 --   █Engineering 42 █Sales 31 █Ops 18
 --   ███████████████ █████████ ██████
 --   ███████████████ █████████ ██████
--- The tree (lib/tree): path_column, or id_column and parent_column, else group_column and
--- label_column (a group's rows inside it) or label_column alone; value_column. A node
+-- The tree (lib/tree): role path, or roles id and parent, else roles group and label (a
+-- group's rows inside it) or label alone; role value. A node
 -- deeper than max_depth is drawn whole. chart { --tiling } lays children out (d3's):
 -- squarify (default: near square; a cell counts as one column wide and two tall), binary,
 -- slice (one under the other), dice (side by side), slice-dice (by depth, in turns).
@@ -27,10 +27,10 @@ local M = { name = "squarified" }
 ---@return dbdash.render.charts.tree.Node
 function M.tree(rs, show)
   local paths
-  if not nn(show.path_column) and not nn(show.id_column) then
-    local li = C.col(rs, nn(show.label_column), "label_column")
-    local vi = C.col(rs, nn(show.value_column), "value_column")
-    local gi = nn(show.group_column) and C.col(rs, show.group_column, "group_column")
+  if not C.role_name(show, "path") and not C.role_name(show, "id") then
+    local li = C.role(rs, show, "label")
+    local vi = C.role(rs, show, "value")
+    local gi = C.role_opt(rs, show, "group")
     paths = {}
     for _, row in ipairs(rs.rows) do
       local v = C.num(row[vi])

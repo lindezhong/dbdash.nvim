@@ -1,5 +1,5 @@
 -- What a tree chart's renderers share (ECharts tree): the tree of the rows (lib/tree: a
--- path column, or id and parent columns; label_column, value_column), drawn from its root
+-- path column, or id and parent columns; roles label, value), drawn from its root
 -- (the rows' one root, else "all" over several), its children in the rows' order, the
 -- nodes deeper than show.max_depth collapsed (ECharts initialTreeDepth: "▸ N", how many
 -- are hidden); the places of its nodes (leaves one after another, a parent in the middle

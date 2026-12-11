@@ -5,6 +5,10 @@ local G = require("dbdash.render.charts.lib.groups")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): path (folded stacks), or id and parent; label a
+  -- node's name, value its own value
+  roles = { path = {}, id = {}, parent = {}, label = {}, value = {} },
+  role_sets = { { "path" }, { "id", "parent" } },
   renderers = { "canvas" },
   -- on a node: <CR> drills into it, <BS> back up
   -- (show.root: view state; lib/tree.lua)

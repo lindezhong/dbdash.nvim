@@ -17,13 +17,21 @@
    "query": {
     "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "calls": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "chord",
     "title": "canvas (default): link-value",
-    "description": "Calls between services: each an arc as long as its calls in and out, each flow a\nchord. `link-value { display: block }` writes each chord's calls.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "calls"
+    "description": "Calls between services: each an arc as long as its calls in and out, each flow a\nchord. `link-value { display: block }` writes each chord's calls.\n"
    },
    "style": {
     "link-value": {
@@ -35,13 +43,21 @@
    "query": {
     "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "calls": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "chord",
     "title": "--start-angle, --angle, --direction, --pad-angle, --min-angle, canvas: quadrant",
-    "description": "The arcs from 3 o'clock (`--start-angle: 90`) counterclockwise over 300 degrees, 6\ndegrees apart, none under 20 (ECharts startAngle, endAngle, padAngle, minAngle).\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "calls"
+    "description": "The arcs from 3 o'clock (`--start-angle: 90`) counterclockwise over 300 degrees, 6\ndegrees apart, none under 20 (ECharts startAngle, endAngle, padAngle, minAngle).\n"
    },
    "style": {
     "chart": {
@@ -58,13 +74,21 @@
    "query": {
     "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "calls": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "chord",
     "title": "--ring, --link-color: target, label inside, canvas: block",
-    "description": "A thicker ring (`--ring: 0.7`), chords in their targets' colors, the names inside\nthe ring.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "calls"
+    "description": "A thicker ring (`--ring: 0.7`), chords in their targets' colors, the names inside\nthe ring.\n"
    },
    "style": {
     "chart": {
@@ -81,13 +105,21 @@
    "query": {
     "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "calls": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "chord",
     "title": "canvas: halfblock",
-    "description": "On the halfblock canvas.\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "calls"
+    "description": "On the halfblock canvas.\n"
    },
    "style": {
     "chart": {
@@ -99,13 +131,21 @@
    "query": {
     "sql": "SELECT 'web' AS src, 'api' AS dst, 50 AS calls UNION ALL SELECT 'api', 'db', 30\nUNION ALL SELECT 'api', 'cache', 20 UNION ALL SELECT 'worker', 'db', 25\nUNION ALL SELECT 'web', 'cdn', 15 UNION ALL SELECT 'worker', 'queue', 10\n"
    },
+   "columns": {
+    "src": {
+     "role": "source"
+    },
+    "dst": {
+     "role": "target"
+    },
+    "calls": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "chord",
     "title": "canvas: ascii, label hidden",
-    "description": "On the ascii canvas, without the names (`label { display: none }`).\n",
-    "source_column": "src",
-    "target_column": "dst",
-    "value_column": "calls"
+    "description": "On the ascii canvas, without the names (`label { display: none }`).\n"
    },
    "style": {
     "chart": {
