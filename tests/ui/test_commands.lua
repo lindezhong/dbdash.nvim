@@ -1223,7 +1223,8 @@ T[":DbDashStyle re-renders cached data with another style"] = function()
     "database: { url: 'sqlite:///:memory:' }",
     "query:",
     "  sql: WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23) SELECT n AS hour, n * n AS v FROM h",
-    "show: { type: line, x_column: hour, y_column: v, interval: 1h }",
+    "columns: { hour: { role: x }, v: { role: y } }",
+    "show: { type: line, interval: 1h }",
   }, dir .. "/oneline.yaml")
   child.cmd("DbDashStart oneline.yaml")
   child.lua(

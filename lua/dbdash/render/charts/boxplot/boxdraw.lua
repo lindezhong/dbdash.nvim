@@ -103,18 +103,18 @@ function M.stats(values, whiskers, method)
   }
 end
 
----The values of each category (category_column, else one box of value_column), in the
+---The values of each category (role category, else one box of role value), in the
 ---order they come, with their statistics, the range of all values and the values of each
 ---category, sorted (nil: no data).
 ---@return string[]? order, table[]? stats, number? lo, number? hi, number[][]? values
 function M.groups(rs, show)
-  local vi = C.col(rs, nn(show.value_column), "value_column")
-  local ci = nn(show.category_column) and C.col(rs, show.category_column, "category_column")
+  local vi = C.role(rs, show, "value")
+  local ci = C.role_opt(rs, show, "category")
   local groups, order = {}, {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])
     if v then
-      local cat = ci and C.text(row[ci]) or tostring(nn(show.value_column))
+      local cat = ci and C.text(row[ci]) or tostring(C.role_name(show, "value"))
       if not groups[cat] then
         groups[cat] = {}
         order[#order + 1] = cat

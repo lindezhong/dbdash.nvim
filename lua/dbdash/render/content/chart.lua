@@ -40,22 +40,22 @@ end
 ---Series names of an xy chart (as render/charts/lib/xy.lua collects them).
 function M.xy_series(rs, show)
   if show.type == "scatter" or show.type == "bubble" then
-    local xi = C.col(rs, nn(show.x_column), "x_column")
-    local yi = C.col(rs, nn(show.y_column), "y_column")
-    local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
+    local xi = C.role(rs, show, "x")
+    local yi = C.role(rs, show, "y")
+    local ci = C.role_opt(rs, show, "color")
     local seen, out = {}, {}
     for _, row in ipairs(rs.rows) do
       if C.num(row[xi]) and C.num(row[yi]) then
         local cat = ci and C.text(row[ci]) or ""
         if not seen[cat] then
           seen[cat] = true
-          out[#out + 1] = cat ~= "" and cat or nn(show.y_column)
+          out[#out + 1] = cat ~= "" and cat or C.role_name(show, "y")
         end
       end
     end
     return out
   end
-  if nn(show.series_column) then
+  if C.role_name(show, "series") then
     local _, long = C.long(rs, show)
     return vim.tbl_map(function(s)
       return s.label
@@ -68,13 +68,13 @@ end
 
 ---Bar chart: series names, and the categories in result order (before sorting).
 function M.bar_model(rs, show)
-  if nn(show.series_column) then
+  if C.role_name(show, "series") then
     local xaxis, long = C.long(rs, show)
     return vim.tbl_map(function(s)
       return s.label
     end, long), xaxis.labels
   end
-  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local xi = C.role(rs, show, "x")
   local series = C.series(rs, show)
   local cats = {}
   for _, row in ipairs(rs.rows) do

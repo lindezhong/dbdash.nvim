@@ -58,14 +58,15 @@ panels:
           columns = { { name = "keyspace", type = "string" }, { name = "tables", type = "integer" } },
           rows = out,
         }
+    columns:
+      keyspace: { role: x }
+      tables: { role: y }
     show:
       type: bar
       title: "Tables per keyspace"
       description: |
         Tables per keyspace: CQL has no GROUP BY across partitions here, so
         `query.transform` counts the rows of `system_schema.tables` in Lua.
-      x_column: keyspace
-      y_column: tables
       interval: 1m
     style:
       panel: { grid-column: span 2 }

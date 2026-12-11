@@ -132,11 +132,12 @@ query:
     - name: hours
       type: int
       default: 24
+columns:
+  hour: { role: x }
+  signups: { role: y }
 show:
   type: line
   title: Signups per hour
-  x_column: hour
-  y_column: signups
   interval: 60s
 ```
 
@@ -228,7 +229,8 @@ style:
 panels:
   - id: orders
     query: { sql: "SELECT ..." }
-    show: { type: line, x_column: day, y_column: total }
+    columns: { day: { role: x }, total: { role: y } }
+    show: { type: line }
     style:
       panel: { grid-column: "span 2" }
       chart: { canvas: quadrant }

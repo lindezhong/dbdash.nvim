@@ -218,6 +218,27 @@ T["config: retired fields say what is written instead"] = function()
   )
 end
 
+T["config: a chart's show.<role>_column(s) are gone: its columns have roles"] = function()
+  local _, e = load(BASE .. "show: { type: line, x_column: day }\n")
+  eq(
+    e.message:find(
+      "[chart] show.x_column is gone: a column's role (columns: { <name>: { role: x } })",
+      1,
+      true
+    ) ~= nil,
+    true
+  )
+  _, e = load(BASE .. "show: { type: parallel, y_columns: [a, b] }\n")
+  eq(e.message:find("show.y_columns is gone", 1, true) ~= nil, true)
+  eq(e.message:find("role: dimension", 1, true) ~= nil, true)
+  -- a heat map's value is required without bins only
+  _, e = load(BASE .. "columns: { a: { role: x }, b: { role: y } }\nshow: { type: heatmap }\n")
+  eq(e.message:find("needs a column with role 'value'", 1, true) ~= nil, true)
+  assert(
+    load(BASE .. "columns: { a: { role: x }, b: { role: y } }\nshow: { type: heatmap, bins: 4 }\n")
+  )
+end
+
 T["config: edit is renamed write; a row's key is its columns of key: true"] = function()
   local _, e = load(BASE .. "edit: { table: t, key: id }\n")
   eq(e.message:find("[dashboard] edit is renamed write", 1, true) ~= nil, true)

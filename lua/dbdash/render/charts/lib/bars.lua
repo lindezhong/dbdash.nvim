@@ -861,7 +861,7 @@ local function ordered(bars, show)
   return bars
 end
 
----Bars from x_column and y_column / y_columns / series_column (bar charts), sorted and
+---Bars from role x and role y / role y / role series (bar charts), sorted and
 ---cut to style.top. Returns the bars and the legend (several series).
 ---A single series' bar color: its value's class (thresholds_style: series, Grafana's
 ---color from thresholds), else the series'.
@@ -962,7 +962,7 @@ end
 
 function M.from_show(rs, show, ctx)
   local bars, legend = {}, nil
-  if nn(show.series_column) then
+  if C.role_name(show, "series") then
     local xaxis, long = C.long(rs, show)
     legend = {}
     for i, s in ipairs(long) do
@@ -990,7 +990,7 @@ function M.from_show(rs, show, ctx)
   else
     local xaxis = C.x_axis(rs, show) -- its labels: a time axis' are times (C.time_labels)
     local series = C.series(rs, show)
-    local fi = nn(show.from_column) and C.col(rs, show.from_column, "from_column")
+    local fi = C.role_opt(rs, show, "from")
     local vf = C.axes(show).ynumber
     local entries = {} -- (several series: their legend)
     if #series > 1 then
@@ -1019,7 +1019,7 @@ function M.from_show(rs, show, ctx)
             elo = below,
             ehi = above,
             value = from and v - from or v,
-            from = from or nil, -- from_column: a bar from it to the value (a dumbbell)
+            from = from or nil, -- role from: a bar from it to the value (a dumbbell)
             text = from and (N.text(from, vf) .. "–" .. N.text(v, vf)) or nil,
             group = bar_group(ctx, k, series_color(ctx, show, v, label)),
             item = k,
@@ -1090,26 +1090,24 @@ function M.options(show, ctx, legend)
   }
 end
 
----Histogram bins from value_column. bins defaults to Sturges' rule; bin_width and
+---Histogram bins from role value. bins defaults to Sturges' rule; bin_width and
 ---bin_range fix the bins (Vega-Lite bin.step / extent); cumulative adds up (true or
 ---increasing; decreasing: from the right); normalize (Plotly histnorm): percent or
 ---probability (of all values), density (per unit of the value) or probability_density
----(both); series_column: a set of heights per group over the same bins.
+---(both); a column of role series: a set of heights per group over the same bins.
 -- bins by result: the DOM build (render/content/chart.lua) and the renderer share them
 local bin_cache = setmetatable({}, { __mode = "k" })
 
 ---The bins of a result (without colors), computed once per result and settings.
 function M.bins(rs, show)
   local key = vim.json.encode({
-    show.value_column,
+    vim.inspect(show.columns),
     show.bins,
     show.bin_width,
     show.bin_range,
     show.cumulative,
     show.normalize,
     show.histfunc,
-    show.y_column,
-    show.series_column,
   })
   local hit = bin_cache[rs]
   if hit and hit.key == key then
@@ -1134,7 +1132,7 @@ function M.histogram(rs, show, ctx)
       group = ctx and bar_group(ctx, i, group) or group,
       item = i,
     }
-    if b.groups then -- series_column: a bar per group, side by side
+    if b.groups then -- role series: a bar per group, side by side
       legend = legend or {}
       out[i].segments = {}
       for k, gr in ipairs(b.groups) do
@@ -1149,11 +1147,11 @@ function M.histogram(rs, show, ctx)
 end
 
 ---Each bin's height (Plotly histfunc): count of its values, else the sum, avg, min or max
----of y_column over its rows (0 when it has none).
+---of role y over its rows (0 when it has none).
 local function bin_heights(rs, show, lo, hi, bw, nb, keep)
   local func = nn(show.histfunc) or "count"
-  local vi = C.col(rs, nn(show.value_column), "value_column")
-  local yi = func ~= "count" and C.col(rs, nn(show.y_column), "y_column (histfunc)")
+  local vi = C.role(rs, show, "value")
+  local yi = func ~= "count" and C.role(rs, show, "y")
   local acc = {}
   for i = 1, nb do
     acc[i] = { n = 0, sum = 0 }
@@ -1215,7 +1213,7 @@ end
 
 function M.compute_bins(rs, show)
   local spec = N.spec(show) -- the bins are of the values
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local vi = C.role(rs, show, "value")
   local vals = {}
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])
@@ -1243,7 +1241,7 @@ function M.compute_bins(rs, show)
     end
     bw = nb > 0 and (hi - lo) / nb or 1
   end
-  local groups, gi = nil, nn(show.series_column) and C.col(rs, show.series_column, "series_column")
+  local groups, gi = nil, C.role_opt(rs, show, "series")
   local sets = {}
   if gi then -- a set of heights per group (Plotly's overlaid histograms)
     groups = {}

@@ -1,6 +1,6 @@
 {
  "title": "Line chart",
- "description": "A line chart draws one or more series over an x axis: `x_column` and `y_column` (or\n`y_columns`, or `series_column` for long data). The default is a braille canvas; the\nstyle rule `chart { canvas }` picks another pixel grid and `chart { renderer: asciichart }`\ndraws box lines.\nSee `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n- On the time-axis panel (\"a time x axis ...\"): `+` / `-` on a point zoom in / out around\n  it, `<` / `>` move the range, `=` shows all again. The range is two arguments\n  (`zoom_from`, `zoom_to`, on the argument line); the panel queries again with them.\n",
+ "description": "A line chart draws one or more series over an x axis: a column of role `x` and columns of role\n`y` (or one with a column of role `series`, long data). The default is a braille canvas; the\nstyle rule `chart { canvas }` picks another pixel grid and `chart { renderer: asciichart }`\ndraws box lines. See `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n- On the time-axis panel (\"a time x axis ...\"): `+` / `-` on a point zoom in / out around\n  it, `<` / `>` move the range, `=` shows all again. The range is two arguments\n  (`zoom_from`, `zoom_to`, on the argument line); the panel queries again with them.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,25 +17,27 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 60 + 40 * w + abs(random() % 20) AS visits,\n       (60 + 40 * w) * 0.6 AS mobile, (60 + 40 * w) * 0.4 AS desktop\nFROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y",
+     "label": "All"
+    },
+    "mobile": {
+     "role": "y",
+     "label": "Mobile"
+    },
+    "desktop": {
+     "role": "y",
+     "label": "Desktop"
+    }
+   },
    "show": {
     "type": "line",
-    "title": "y_columns, legend, axes (canvas: braille, the default)",
-    "description": "Three series from `y_columns`, each with a `label`, colored by `series.<label>`\nrules; the legend sits on the `right` (default) or `bottom` (`legend { --position }`);\n`axes.y_axis` sets a title, `min_value` and a Python `format` for the tick labels.\nBraille draws 2 x 4 dots per character.\n",
-    "x_column": "hour",
-    "y_columns": [
-     {
-      "column": "visits",
-      "label": "All"
-     },
-     {
-      "column": "mobile",
-      "label": "Mobile"
-     },
-     {
-      "column": "desktop",
-      "label": "Desktop"
-     }
-    ],
+    "title": "several of role y, legend, axes (canvas: braille, the default)",
+    "description": "Three series from columns of role `y`, each with a `label`, colored by `series.<label>`\nrules; the legend sits on the `right` (default) or `bottom` (`legend { --position }`);\n`axes.y_axis` sets a title, `min_value` and a Python `format` for the tick labels.\nBraille draws 2 x 4 dots per character.\n",
     "axes": {
      "x_axis": {
       "title": "Hour"
@@ -67,12 +69,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "chart { canvas: quadrant }",
-    "description": "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts.",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts."
    },
    "style": {
     "chart": {
@@ -84,12 +92,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "chart { canvas: block }",
-    "description": "`chart { canvas: block }`: one full block per pixel (coarse but bold).",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`chart { canvas: block }`: one full block per pixel (coarse but bold)."
    },
    "style": {
     "chart": {
@@ -101,12 +115,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "chart { canvas: halfblock }",
-    "description": "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄).",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄)."
    },
    "style": {
     "chart": {
@@ -118,12 +138,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "chart { canvas: ascii }",
-    "description": "`chart { canvas: ascii }`: plain ASCII characters, for any terminal or font.",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`chart { canvas: ascii }`: plain ASCII characters, for any terminal or font."
    },
    "style": {
     "chart": {
@@ -135,12 +161,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "chart { renderer: asciichart }",
-    "description": "`chart { renderer: asciichart }` draws the line with box characters (╭─╯) instead of a\npixel canvas. Try it on any line chart with `:DbDashStyle line asciichart`.\n",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`chart { renderer: asciichart }` draws the line with box characters (╭─╯) instead of a\npixel canvas. Try it on any line chart with `:DbDashStyle line asciichart`.\n"
    },
    "style": {
     "chart": {
@@ -152,13 +184,21 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 13)\nSELECT printf('%02d', n) AS day, k AS region, 50 + abs(random() % 50) AS orders\nFROM d, (SELECT 'EU' AS k UNION ALL SELECT 'US' UNION ALL SELECT 'APAC')\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "orders": {
+     "role": "y"
+    },
+    "region": {
+     "role": "series"
+    }
+   },
    "show": {
     "type": "line",
-    "title": "series_column: long data",
-    "description": "Long data (one row per x and series) with `series_column`: one line per value of\n`region`, colored from the palette (`chart { palette: tableau }` here; `theme`\nfollows the colorscheme); `legend { --position: bottom }` puts the legend below.\n",
-    "x_column": "day",
-    "y_column": "orders",
-    "series_column": "region"
+    "title": "role series: long data",
+    "description": "Long data (one row per x and series) with a column of role `series`: one line per value of\n`region`, colored from the palette (`chart { palette: tableau }` here; `theme`\nfollows the colorscheme); `legend { --position: bottom }` puts the legend below.\n"
    },
    "style": {
     "chart": {
@@ -173,12 +213,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.877583 + c * 0.479426, c * 0.877583 - w * 0.479426 FROM h WHERE n < 11)\nSELECT n AS x, 20 + 15 * w AS y FROM h\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "series { --fill }, point { display: block }",
-    "description": "`series { --fill: true }` fills under the line (Chart.js `fill`); `point { display: block }` marks every point.",
-    "x_column": "x",
-    "y_column": "y"
+    "description": "`series { --fill: true }` fills under the line (Chart.js `fill`); `point { display: block }` marks every point."
    },
    "style": {
     "series": {
@@ -193,12 +239,18 @@
    "query": {
     "sql": "SELECT 1 AS t, 3 AS level UNION ALL SELECT 2, 3 UNION ALL SELECT 3, 7 UNION ALL SELECT 4, 5\nUNION ALL SELECT 5, 9 UNION ALL SELECT 6, 9 UNION ALL SELECT 7, 4\n"
    },
+   "columns": {
+    "t": {
+     "role": "x"
+    },
+    "level": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "series { --curve: step-after }",
-    "description": "Steps instead of slopes (Chart.js `stepped`): `--curve: step` / `step-before` (the\nvalue changes at the start), `step-after`, `step-middle`. Good for states and\ncounters.\n",
-    "x_column": "t",
-    "y_column": "level"
+    "description": "Steps instead of slopes (Chart.js `stepped`): `--curve: step` / `step-before` (the\nvalue changes at the start), `step-after`, `step-middle`. Good for states and\ncounters.\n"
    },
    "style": {
     "series": {
@@ -210,12 +262,18 @@
    "query": {
     "sql": "SELECT 1 AS t, 4 AS v UNION ALL SELECT 2, 6 UNION ALL SELECT 3, NULL UNION ALL SELECT 4, NULL\nUNION ALL SELECT 5, 8 UNION ALL SELECT 6, 5 UNION ALL SELECT 7, 7\n"
    },
+   "columns": {
+    "t": {
+     "role": "x"
+    },
+    "v": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "point { content }, nulls: gap",
     "description": "`point { display: block, content: \"●\" }` marks each point with a character (Chart.js\n`pointStyle`); `nulls: gap` leaves a gap where the value is NULL instead of\njoining across it (`connect`, the default; `zero` draws it at 0).\n",
-    "x_column": "t",
-    "y_column": "v",
     "nulls": "gap"
    },
    "style": {
@@ -229,13 +287,19 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, users) AS (SELECT 0, 1.0 UNION ALL SELECT n + 1, users * 2.4 FROM h WHERE n < 11)\nSELECT n AS month, round(users) AS users FROM h\n"
    },
+   "columns": {
+    "month": {
+     "role": "x"
+    },
+    "users": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "axes: scale: log, ticks; grid lines",
     "subtitle": "users per month, log scale",
     "description": "A log y axis (Chart.js `type: logarithmic`) for growth over orders of magnitude;\n`ticks` asks for about that many x ticks, `grid.x` / `grid.y { display: block }` draw\ngrid lines at the ticks.\n`subtitle` adds a muted line under the title.\n",
-    "x_column": "month",
-    "y_column": "users",
     "axes": {
      "x_axis": {
       "ticks": 6
@@ -258,12 +322,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.968912 + c * 0.247404, c * 0.968912 - w * 0.247404 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 50 + 30 * w + abs(random() % 15) AS latency FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "latency": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "mark_lines, mark_points",
     "description": "Reference lines (ECharts `markLine`): a fixed value with a label, or `mean`, `min`,\n`max` of the data, on the `y` (default) or `x` axis; a line's `class` styles it\n(`mark.slo { color }`). `mark_points` labels each series' `max` and `min` (ECharts\n`markPoint`).\n",
-    "x_column": "hour",
-    "y_column": "latency",
     "mark_lines": [
      {
       "value": 90,
@@ -294,12 +364,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n, w, c) AS (SELECT 0, 0.0, 1.0 UNION ALL\n  SELECT n + 1, w * 0.944957 + c * 0.327195, c * 0.944957 - w * 0.327195 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 60 + 40 * w AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "x_label, y_label; plot height, chart max-width, no legend",
     "description": "`x_label` / `y_label` are short for the axis titles; `plot { height }` fixes the plot\nrows, `chart { max-width }` caps the chart width; `legend { display: none }` hides\nthe legend.\n",
-    "x_column": "hour",
-    "y_column": "visits",
     "x_label": "hour of day",
     "y_label": "visits"
    },
@@ -319,18 +395,23 @@
    "query": {
     "sql": "SELECT 'Mon' AS day, 120 AS ms, 15 AS sd UNION ALL SELECT 'Tue', 135, 25\nUNION ALL SELECT 'Wed', 110, 10 UNION ALL SELECT 'Thu', 160, 30\nUNION ALL SELECT 'Fri', 140, 20\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "sd": {
+     "role": "error",
+     "of": "ms"
+    },
+    "ms": {
+     "role": "y",
+     "label": "latency"
+    }
+   },
    "show": {
     "type": "line",
-    "title": "error bars: error_column",
-    "description": "A `y_columns` entry's `error_column` draws ± its value through each point (the mean\nlatency ± its standard deviation); `errorbar { color }` colors them.\n",
-    "x_column": "day",
-    "y_columns": [
-     {
-      "column": "ms",
-      "label": "latency",
-      "error_column": "sd"
-     }
-    ]
+    "title": "error bars: role error",
+    "description": "A column of role `error` (`of`: its column of role `y`) draws ± its value through each\npoint (the mean latency ± its standard deviation); `errorbar { color }` colors them.\n"
    },
    "style": {
     "errorbar": {
@@ -342,14 +423,18 @@
    "query": {
     "sql": "SELECT 'Mon' AS day, 820 AS p99 UNION ALL SELECT 'Tue', 1250 UNION ALL SELECT 'Wed', 2400\nUNION ALL SELECT 'Thu', 1730 UNION ALL SELECT 'Fri', 960\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "p99": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "unit: ms, axes.y_axis.decimals",
     "description": "The show's `unit` writes the values and the y axis' ticks in it (`ms`: 1250 is\n1.25 s); `axes.y_axis` may set its own `unit`, `decimals` and `prefix`.\n`mark_points` writes the extremes in it too. `:help dbdash-chart-numbers`.\n",
-    "x_column": "day",
-    "y_columns": [
-     "p99"
-    ],
     "unit": "ms",
     "mark_points": [
      "max"
@@ -365,15 +450,21 @@
    "query": {
     "sql": "WITH RECURSIVE h(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM h WHERE i < 47)\nSELECT * FROM (\n  SELECT strftime('%Y-%m-%d %H:%M', 'now', '-' || ((47 - i) * 30) || ' minutes')\n           AS ts, 100 + abs(random() % 80) AS p50, 300 + abs(random() % 200) AS p99\n  FROM h)\nWHERE 1 = 1\n{% if args.zoom_from %} AND ts >= '{{ args.zoom_from }}'{% endif %}\n{% if args.zoom_to %} AND ts <= '{{ args.zoom_to }}'{% endif %}\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "p50": {
+     "role": "y"
+    },
+    "p99": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "a time x axis: axes.x_axis.scale: time, mark_lines at now, zoom",
     "description": "`axes.x_axis.scale: time` reads the x column as times (SQLite's are strings; a date\nor datetime column is a time axis without it; `time_zone`): the\npoints are at their times, the ticks on round times of the machine's zone. The\nquery's times are UTC (SQLite's own; `time_zone` defaults to UTC): its 'localtime'\nis NULL with Windows' winsqlite3.dll.\n`mark_lines` on the x axis take times or `now`. `:help dbdash-chart-time-axes`.\n`zoom` names the arguments of its range: `+` / `-` zoom in and out at the point\nunder the cursor, `<` / `>` move, `=` shows it all (the query reads them).\n",
-    "x_column": "ts",
-    "y_columns": [
-     "p50",
-     "p99"
-    ],
     "unit": "ms",
     "axes": {
      "x_axis": {
@@ -398,14 +489,18 @@
    "query": {
     "sql": "SELECT 1 AS month, -800 AS profit UNION ALL SELECT 2, -20 UNION ALL SELECT 3, 0\nUNION ALL SELECT 4, 15 UNION ALL SELECT 5, 300 UNION ALL SELECT 6, 4500\n"
    },
+   "columns": {
+    "month": {
+     "role": "x"
+    },
+    "profit": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "axes.y_axis: scale: symlog, linear_threshold, soft_min, soft_max",
     "description": "`scale: symlog` is a log scale that is linear around zero (up to\n`linear_threshold`, default 1), so it shows zero and negative values too (Grafana's\nsymlog); `soft_min` and `soft_max` make the axis reach at least -1000 and 10000,\nfurther when the data does (Chart.js `suggestedMin` / `suggestedMax`).\n",
-    "x_column": "month",
-    "y_columns": [
-     "profit"
-    ],
     "axes": {
      "y_axis": {
       "scale": "symlog",
@@ -420,14 +515,18 @@
    "query": {
     "sql": "SELECT 1 AS lap, 82.4 AS seconds UNION ALL SELECT 2, 80.1 UNION ALL SELECT 3, 79.6\nUNION ALL SELECT 4, 81.0 UNION ALL SELECT 5, 78.9\n"
    },
+   "columns": {
+    "lap": {
+     "role": "x"
+    },
+    "seconds": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "axes.y_axis.reverse",
     "description": "`reverse: true` draws an axis from its end (Chart.js `reverse`, ECharts `inverse`):\nhere the fastest lap is on top. On `x_axis` it puts the largest value at the left.\n",
-    "x_column": "lap",
-    "y_columns": [
-     "seconds"
-    ],
     "axes": {
      "y_axis": {
       "reverse": true
@@ -439,14 +538,18 @@
    "query": {
     "sql": "SELECT 1 AS lap, 82.4 AS seconds UNION ALL SELECT 2, 80.1 UNION ALL SELECT 3, 79.6\nUNION ALL SELECT 4, 81.0 UNION ALL SELECT 5, 78.9\n"
    },
+   "columns": {
+    "lap": {
+     "role": "x"
+    },
+    "seconds": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "axes.*.placement: y right, x top",
     "description": "`placement` moves an axis (Grafana `axisPlacement`): a y axis `right` (default left),\nan x axis `top` (default bottom); `hidden` drops its ticks and title.\n",
-    "x_column": "lap",
-    "y_columns": [
-     "seconds"
-    ],
     "y_label": "seconds",
     "axes": {
      "x_axis": {
@@ -462,16 +565,24 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 80 + abs(random() % 60) AS api,\n       40 + abs(random() % 30) AS db, 10 + abs(random() % 90) AS cache\nFROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "api": {
+     "role": "y"
+    },
+    "db": {
+     "role": "y"
+    },
+    "cache": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "legend_calcs; legend { --display-mode: table, --sort }",
     "description": "`legend_calcs` adds each series' calculations to the legend (Grafana `legend.calcs`;\nthe reducers of a stat's `reduce`), in the values' `unit`.\n`legend { --display-mode: table }` writes them as a table, a column each;\n`--sort: mean` with `--sort-desc: true` puts the largest mean first; `--position`\nis right, bottom, top or left.\n",
-    "x_column": "hour",
-    "y_columns": [
-     "api",
-     "db",
-     "cache"
-    ],
     "unit": "ms",
     "decimals": 0,
     "legend_calcs": [
@@ -493,16 +604,24 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 900 + abs(random() % 200) AS total,\n       80 + abs(random() % 40) AS errors, 20 + abs(random() % 20) AS retries\nFROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "total": {
+     "role": "y"
+    },
+    "errors": {
+     "role": "y"
+    },
+    "retries": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "series { display: none }",
-    "description": "`series.<name> { display: none }` hides a series (Chart.js `hidden`): it is not drawn,\nnot in the legend and not in the axis' range, so the others fill the plot (here the\nlarge `total` is hidden).\n",
-    "x_column": "hour",
-    "y_columns": [
-     "total",
-     "errors",
-     "retries"
-    ]
+    "description": "`series.<name> { display: none }` hides a series (Chart.js `hidden`): it is not drawn,\nnot in the legend and not in the axis' range, so the others fill the plot (here the\nlarge `total` is hidden).\n"
    },
    "style": {
     "series.total": {
@@ -514,14 +633,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 30 + abs(random() % 70) AS cpu FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "cpu": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "thresholds, thresholds_style: dashed+area",
     "description": "`thresholds_style` draws the thresholds on the plot (Grafana's thresholds style):\n`line` / `dashed` a line at each step, `area` each step's band behind the data,\n`series` each point in its value's class color. `threshold.<class> { color,\nbackground-color }` colors them (`:help dbdash-thresholds`).\n",
-    "x_column": "hour",
-    "y_columns": [
-     "cpu"
-    ],
     "unit": "percent",
     "thresholds": [
      {
@@ -544,14 +667,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 200 + abs(random() % 300) AS latency FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "latency": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "mark_areas: a range of values, a range of x",
     "description": "`mark_areas` draws bands behind the data (ECharts `markArea`): from `from` to `to` of\nthe values (axis y, the default), or of the x axis (axis x: here the hours 09:00 to\n17:00); `label` is written at its top left, `mark-area.<class>` colors it.\n",
-    "x_column": "hour",
-    "y_columns": [
-     "latency"
-    ],
     "unit": "ms",
     "mark_areas": [
      {
@@ -573,15 +700,21 @@
    "query": {
     "sql": "SELECT 'Mon' AS day, 12 AS api, 30 AS web UNION ALL SELECT 'Tue', 18, 26\nUNION ALL SELECT 'Wed', 15, 33 UNION ALL SELECT 'Thu', 22, 29 UNION ALL SELECT 'Fri', 19, 35\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "api": {
+     "role": "y"
+    },
+    "web": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "value { display }, end-label { display }",
-    "description": "`value { display: block }` writes each point's value over it (ECharts `label`),\n`end-label { display: block }` the series' name after its last point (ECharts\n`endLabel`; with it the legend can go: `legend { display: none }`).\n",
-    "x_column": "day",
-    "y_columns": [
-     "api",
-     "web"
-    ]
+    "description": "`value { display: block }` writes each point's value over it (ECharts `label`),\n`end-label { display: block }` the series' name after its last point (ECharts\n`endLabel`; with it the legend can go: `legend { display: none }`).\n"
    },
    "style": {
     "value": {
@@ -599,16 +732,24 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d:00', n) AS hour, 40 + abs(random() % 20) AS p50,\n       90 + abs(random() % 60) AS p99, 20 + abs(random() % 10) AS p1\nFROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "p99": {
+     "role": "y"
+    },
+    "p50": {
+     "role": "y"
+    },
+    "p1": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "fill_between: a band between two series",
     "description": "`fill_between: [p99, p1]` fills the space between two series in the first one's\ncolor (Grafana `fillBelowTo`): the band of latencies around the median;\n`series { --dash: 2 }` dashes its edges (Grafana `lineStyle: dash`).\n",
-    "x_column": "hour",
-    "y_columns": [
-     "p99",
-     "p50",
-     "p1"
-    ],
     "unit": "ms",
     "fill_between": [
      "p99",
@@ -630,14 +771,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)\nSELECT i AS t, abs(random() % 50) + (CASE WHEN i % 4999 = 0 THEN 200 ELSE 0 END) AS v\nFROM n\n"
    },
+   "columns": {
+    "t": {
+     "role": "x"
+    },
+    "v": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "sampling: lttb (20000 points)",
     "description": "`sampling` draws a series of more points than the plot has pixel columns from about\none point a column (ECharts `sampling`): `lttb` keeps its shape, the spikes too;\n`max`, `min` and `average` keep each bucket's largest, smallest or mean value.\n",
-    "x_column": "t",
-    "y_columns": [
-     "v"
-    ],
     "sampling": "lttb"
    }
   }

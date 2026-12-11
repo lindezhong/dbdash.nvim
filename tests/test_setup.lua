@@ -121,7 +121,8 @@ T["defaults apply where a config or URL sets nothing"] = function()
   -- its own 15
   local rs =
     require("tests.helpers").ok("sqlite:///:memory:", "SELECT 1 AS x, 2 AS y UNION ALL SELECT 2, 5")
-  local show = { type = "line", x_column = "x", y_column = "y", title = "" }
+  local show =
+    require("tests.helpers").roles({ type = "line", x_column = "x", y_column = "y", title = "" })
   local short = #require("dbdash.render").render(rs, show, { width = 60, height = 40 }).lines
   dbdash.setup({})
   local tall = #require("dbdash.render").render(rs, show, { width = 60, height = 40 }).lines

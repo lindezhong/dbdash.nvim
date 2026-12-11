@@ -75,10 +75,9 @@ local LINE = {
   "  sql: |",
   "    SELECT 'mon' AS day, 3 AS visits, 1 AS signups UNION ALL",
   "    SELECT 'tue', 7, 2 UNION ALL SELECT 'wed', 5, 4",
+  "columns: { day: { role: x }, visits: { role: y }, signups: { role: y } }",
   "show:",
   "  type: line",
-  "  x_column: day",
-  "  y_columns: [visits, signups]",
   "  legend: right",
   "keys:",
   "  series: { '<C-l>': { set: { picked: '{{ datum.series }}={{ datum.x }}={{ node.value }}' } } }",
@@ -143,10 +142,9 @@ T["every series turned off: the axes and the legend stay, <CR> on an item turns 
     local lines = {
       "query:",
       "  sql: \"SELECT 'mon' AS day, 3 AS a, 1 AS b UNION ALL SELECT 'tue', 7, 2\"",
+      "columns: { day: { role: x }, a: { role: y }, b: { role: y } }",
       "show:",
       "  type: " .. c[1],
-      "  x_column: day",
-      "  y_columns: [a, b]",
       "  legend: right",
       "  hidden_series: [a, b]",
     }
@@ -170,7 +168,8 @@ T["bars: each segment a region of its bar, its datum category, series and value"
     "query:",
     "  sql: |",
     "    SELECT 'a' AS k, 3 AS x, 1 AS y UNION ALL SELECT 'b', 5, 2",
-    "show: { type: bar, x_column: k, y_columns: [x, y] }",
+    "columns: { k: { role: x }, x: { role: y }, y: { role: y } }",
+    "show: { type: bar }",
   })
   local h = region(d, "bar", function(x)
     return x.category == "b" and x.series == "x"
@@ -181,7 +180,8 @@ T["bars: each segment a region of its bar, its datum category, series and value"
   -- horizontal too
   d = start({
     "query: { sql: \"SELECT 'a' AS k, 3 AS v UNION ALL SELECT 'b', 5\" }",
-    "show: { type: bar, x_column: k, y_columns: [v], renderer: horizontal }",
+    "columns: { k: { role: x }, v: { role: y } }",
+    "show: { type: bar, renderer: horizontal }",
   }, "horizontal")
   h = region(d, "bar", function(x)
     return x.category == "a"
@@ -225,10 +225,9 @@ T["zoom: + - < > = set the arguments of a time axis' range (show.zoom)"] = funct
     "    SELECT ts, v FROM t WHERE 1 = 1",
     "    {% if args.from %} AND ts >= '{{ args.from }}'{% endif %}",
     "    {% if args.to %} AND ts <= '{{ args.to }}'{% endif %}",
+    "columns: { ts: { role: x }, v: { role: y } }",
     "show:",
     "  type: line",
-    "  x_column: ts",
-    "  y_columns: [v]",
     "  axes: { x_axis: { scale: time } }",
     "  zoom: { from: args.from, to: args.to }",
   }, "zoom")
@@ -481,7 +480,8 @@ T["i edits where something edits (a table's cell, a form's field), elsewhere a n
     "panels:",
     "  - query: { sql: \"SELECT 'a' AS k, 1 AS v\" }",
     "  - query: { sql: \"SELECT 'a' AS k, 1 AS v\" }",
-    "    show: { type: bar, x_column: k, y_column: v }",
+    "    columns: { k: { role: x }, v: { role: y } }",
+    "    show: { type: bar }",
   }, "edit_note")
   local notes = {}
   local orig = vim.notify

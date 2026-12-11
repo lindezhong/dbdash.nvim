@@ -320,6 +320,140 @@ function M.columns(list, rs)
   return require("dbdash.columns").validate(m, "columns", "table", {})
 end
 
+---A show written the tests' short way, its columns' roles as show.<role>_column(s) (as
+---before roles: y_columns' entries { column, label, error_column, error_low_column,
+---error_high_column, transform = "negative", stack_group, mark, axis, ... }), as the
+---columns of those roles (show.columns, checked against the chart type). A chart type
+---without roles keeps its show as it is.
+function M.roles(show, partial)
+  local reg = require("dbdash.render.registry")
+  local ok, t = pcall(reg.type, show.type or "table", require("dbdash.util.realm").new())
+  local short = false
+  for k in pairs(show) do
+    short = short or (type(k) == "string" and k:match("_columns?$") ~= nil)
+  end
+  if not (ok and t and t.roles and short) then
+    return show
+  end
+  local map = require("dbdash.util.map")
+  local defs = map.new()
+  local out = {}
+  local function def(name)
+    local d = defs[name]
+    if not d then
+      d = {}
+      map.set(defs, name, d)
+    end
+    return d
+  end
+  local function add(name, role, extra)
+    local d = def(name)
+    d.role = d.role == nil and role or (type(d.role) == "table" and d.role or { d.role })
+    if type(d.role) == "table" and not vim.tbl_contains(d.role, role) then
+      table.insert(d.role, role)
+    end
+    for k, v in pairs(extra or {}) do
+      d[k] = v
+    end
+  end
+  for _, c in ipairs(show.columns or {}) do -- (already columns: as they are)
+    for k, v in pairs(c.raw) do
+      def(c.name)[k] = v
+    end
+  end
+  for k, v in pairs(show) do
+    local role = type(k) == "string" and k:match("^(.-)_columns?$")
+    if role == "y" and t.roles.dimension then -- (parallel, splom, parcats)
+      role = "dimension"
+    end
+    local known = role and t.roles[role] ~= nil
+    if known and v ~= vim.NIL then -- (vim.NIL: none)
+      for _, e in ipairs(type(v) == "table" and v or { v }) do
+        if type(e) == "string" then
+          add(e, role)
+        else
+          local extra = {}
+          for ek, ev in pairs(e) do
+            if ek == "transform" then
+              extra.negative = ev == "negative" or nil
+            elseif not ek:match("_column$") and ek ~= "column" then
+              extra[ek] = ev
+            end
+          end
+          add(e.column, role, extra)
+          for _, er in ipairs({ "error", "error_low", "error_high" }) do
+            if e[er .. "_column"] then
+              add(e[er .. "_column"], er, { of = e.column })
+            end
+          end
+        end
+      end
+    elseif not known and k ~= "columns" then
+      out[k] = v
+    end
+  end
+  if partial then -- (a part of a show, given to one function: its roles only)
+    local roles = {}
+    for r, spec in pairs(t.roles) do
+      roles[r] = { multi = spec.multi, of = spec.of }
+    end
+    t = vim.tbl_extend("force", t, { roles = roles })
+    t.role_sets = nil
+  end
+  local valid, cols = pcall(require("dbdash.columns").validate, defs, "columns", show.type, t, show)
+  if not valid then
+    local e = cols --[[@as any]]
+    error(type(e) == "table" and (e.path .. ": " .. e.message) or e, 2)
+  end
+  out.columns = cols
+  return out
+end
+
+---The render module, its charts' shows written the tests' short way (M.roles).
+function M.role_render()
+  local render = require("dbdash.render")
+  return setmetatable({
+    render = function(rs, show, o)
+      return render.render(rs, M.roles(show), o)
+    end,
+  }, { __index = render })
+end
+
+---A chart module (`name`) whose functions take shows written the tests' short way: an
+---argument with show.<role>_column(s) is converted (M.roles) as a show of `chart` (its
+---own `type` else).
+function M.roles_module(name, chart)
+  local mod = require(name)
+  return setmetatable({}, {
+    __index = function(_, k)
+      local f = mod[k]
+      if type(f) ~= "function" then
+        return f
+      end
+      return function(...)
+        local args = { ... }
+        for i = 1, select("#", ...) do
+          local a = args[i]
+          if type(a) == "table" and getmetatable(a) == nil then
+            for key in pairs(a) do
+              if type(key) == "string" and key:match("_columns?$") then
+                local show = vim.tbl_extend("keep", a, { type = chart })
+                local out = M.roles(show, true)
+                if out ~= show then
+                  out.type = a.type
+                  args[i] = out
+                end
+                break
+              end
+            end
+          end
+        end
+        return f(unpack(args, 1, select("#", ...)))
+      end
+    end,
+  })
+end
+
 ---Run `fn` with example/extend on the runtimepath (a driver and a chart type of the
 ---user's: ARCHITECTURE.md#extending), as a user's ~/.config/nvim would have them; then
 ---without it again.

@@ -22,12 +22,18 @@
     "sql": "-- One reading per second for a minute, each emitted as a result of one row.\nfor i = 1, 60 do\n  dbdash.emit({\n    columns = { { name = \"at\", type = \"time\" }, { name = \"load\", type = \"integer\" } },\n    rows = { { os.date(\"%H:%M:%S\"), 40 + math.random(0, 30) } },\n  })\n  dbdash.sleep(1000)\nend\n",
     "transform": "-- Keep the last 30 readings in store to draw them.\nstore.points = store.points or {}\ntable.insert(store.points, rs.rows[1])\nwhile #store.points > 30 do table.remove(store.points, 1) end\nreturn { columns = rs.columns, rows = store.points }\n"
    },
+   "columns": {
+    "at": {
+     "role": "x"
+    },
+    "load": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "dbdash.emit(): one reading per second",
     "description": "One row emitted per second; the panel shows new data at most once per `interval`.\n",
-    "x_column": "at",
-    "y_column": "load",
     "interval": "2s"
    }
   },

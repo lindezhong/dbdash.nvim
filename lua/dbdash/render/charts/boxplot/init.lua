@@ -3,18 +3,19 @@
 local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 local C = require("dbdash.render.charts.lib.common")
-local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): value, a box per category
+  roles = { value = { required = true }, category = {} },
   renderers = { "boxdraw", "vertical" },
   -- series (a box) > value, outlier, far-outlier, point, mean
   parts = content.parts(function(rs, show)
-    local vi = C.col(rs, nn(show.value_column), "value_column")
-    local ci = nn(show.category_column) and C.col(rs, show.category_column, "category_column")
+    local vi = C.role(rs, show, "value")
+    local ci = C.role_opt(rs, show, "category")
     local seen, order = {}, {}
     for _, row in ipairs(rs.rows) do
       if C.num(row[vi]) then
-        local cat = ci and C.text(row[ci]) or tostring(nn(show.value_column))
+        local cat = ci and C.text(row[ci]) or tostring(C.role_name(show, "value"))
         if not seen[cat] then
           seen[cat] = true
           order[#order + 1] = cat

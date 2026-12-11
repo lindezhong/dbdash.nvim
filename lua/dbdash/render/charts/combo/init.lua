@@ -7,8 +7,22 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): x, each y a series (its mark and axis)
+  roles = { x = { required = true }, y = { required = true, multi = true } },
+  column_props = {
+    mark = function(v)
+      if not ({ bar = true, line = true, area = true, point = true })[v] then
+        return "bar, line, area or point"
+      end
+    end,
+    axis = function(v)
+      if type(v) ~= "string" or not v:match("^y%d*$") then
+        return "y, or a right axis: y2, y3, ..."
+      end
+    end,
+  },
   renderers = { "vertical" },
-  -- series[name] (one per y_columns entry), legend > legend-item, mark
+  -- series[name] (one per role y entry), legend > legend-item, mark
   -- <CR> on a legend's item turns its series off or on (show.hidden_series)
   keys = { ["chart.combo legend-item"] = { ["<CR>"] = "toggle_series" } },
   parts = content.parts(function(rs, show)

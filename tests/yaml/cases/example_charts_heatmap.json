@@ -1,6 +1,6 @@
 {
  "title": "Heat map",
- "description": "A heat map colors a grid: `x_column` across, `y_column` down, `value_column` the color.\nThe default renderer packs two rows into one line (half blocks); `chart { renderer:\nblock }` gives every row a line and can write the values. See `:help dbdash-charts`.\n",
+ "description": "A heat map colors a grid: a column of role `x` across, a column of role `y` down, a column of\nrole `value` the color. The default renderer packs two rows into one line (half blocks);\n`chart { renderer: block }` gives every row a line and can write the values.\nSee `:help dbdash-charts`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,26 +17,42 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),\nh(n) AS (SELECT 8 UNION ALL SELECT n + 1 FROM h WHERE n < 18)\nSELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,\n       abs((d.n * 7 + h.n * 13) % 50) AS requests\nFROM d, h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "day": {
+     "role": "y"
+    },
+    "requests": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "halfblock (default)",
-    "description": "Two rows of the grid per line (▀ with a foreground and a background color), a legend of\nthe scale underneath.\n",
-    "x_column": "hour",
-    "y_column": "day",
-    "value_column": "requests"
+    "description": "Two rows of the grid per line (▀ with a foreground and a background color), a legend of\nthe scale underneath.\n"
    }
   },
   {
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),\nh(n) AS (SELECT 8 UNION ALL SELECT n + 1 FROM h WHERE n < 18)\nSELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,\n       abs((d.n * 7 + h.n * 13) % 50) AS requests\nFROM d, h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "day": {
+     "role": "y"
+    },
+    "requests": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "renderer: block, value { display: block }, unit",
     "description": "`chart { renderer: block }` gives every row its own line; `value { display: block }`\nwrites each value in its cell (black or white, whichever reads better), in the\nshow's `unit` (`reqps`: req/s) with no decimals.\n",
-    "x_column": "hour",
-    "y_column": "day",
-    "value_column": "requests",
     "unit": "reqps",
     "decimals": 0
    },
@@ -53,13 +69,21 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),\nh(n) AS (SELECT 8 UNION ALL SELECT n + 1 FROM h WHERE n < 18)\nSELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,\n       abs((d.n * 7 + h.n * 13) % 50) AS requests\nFROM d, h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "day": {
+     "role": "y"
+    },
+    "requests": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "--color-scale, scale_min, scale_max",
     "description": "Your own colors from low to high (`chart { --color-scale }`, \"#rrggbb\" stops, ECharts\n`inRange.color`) over a fixed range of the data (`scale_min` / `scale_max`): values\noutside take the end colors.\n",
-    "x_column": "hour",
-    "y_column": "day",
-    "value_column": "requests",
     "scale_min": 0,
     "scale_max": 60
    },
@@ -79,13 +103,21 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),\nh(n) AS (SELECT 8 UNION ALL SELECT n + 1 FROM h WHERE n < 18)\nSELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,\n       abs((d.n * 7 + h.n * 13) % 50) AS requests\nFROM d, h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "day": {
+     "role": "y"
+    },
+    "requests": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "--color-steps (piecewise), legend { display: none }",
-    "description": "`chart { --color-steps }` colors by thresholds instead of a gradient (ECharts piecewise\nvisualMap): a value takes the color of the highest step it reaches. `legend {\ndisplay: none }` hides the scale.\n",
-    "x_column": "hour",
-    "y_column": "day",
-    "value_column": "requests"
+    "description": "`chart { --color-steps }` colors by thresholds instead of a gradient (ECharts piecewise\nvisualMap): a value takes the color of the highest step it reaches. `legend {\ndisplay: none }` hides the scale.\n"
    },
    "style": {
     "chart": {
@@ -114,12 +146,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)\nSELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n\n"
    },
+   "columns": {
+    "kb": {
+     "role": "x"
+    },
+    "ms": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "bins: a 2D histogram",
-    "description": "`bins: [10, 8]` bins the numbers of x_column and y_column (10 bins across, 8 up)\nand counts the rows in each cell; with value_column each cell is its sum. Where a\nscatter has too many points, the density shows.\n",
-    "x_column": "kb",
-    "y_column": "ms",
+    "description": "`bins: [10, 8]` bins the numbers of the columns of roles x and y (10 bins across, 8 up)\nand counts the rows in each cell; with a column of role value each cell is its sum. Where a\nscatter has too many points, the density shows.\n",
     "bins": [
      10,
      8
@@ -135,12 +173,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)\nSELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n\n"
    },
+   "columns": {
+    "kb": {
+     "role": "x"
+    },
+    "ms": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "--color-scheme, --color-reverse",
     "description": "`chart { --color-scheme }` picks a named scale (matplotlib's viridis, magma,\nplasma, inferno, cividis, turbo; ColorBrewer's blues, greens, reds, oranges,\npurples, greys, ylorrd, rdylgn, rdbu, spectral); `--color-reverse: true` runs it\nfrom high to low (Plotly `reversescale`).\n",
-    "x_column": "kb",
-    "y_column": "ms",
     "bins": [
      10,
      8
@@ -158,13 +202,21 @@
    "query": {
     "sql": "WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6),\n     h(j) AS (SELECT 0 UNION ALL SELECT j + 1 FROM h WHERE j < 7)\nSELECT 'day ' || i AS day, 'h' || (j * 3) AS hour,\n       ((i * 7 + j * 13) % 40) - 15 AS change\nFROM d, h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "day": {
+     "role": "y"
+    },
+    "change": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "heatmap",
     "title": "scale_mid, filter_min, y reverse, cell { --gap }",
     "description": "`scale_mid: 0` puts 0 in the middle of a diverging scale (Plotly zmid);\n`filter_min: -10`, `filter_max: 20` leave the cells outside them blank (Grafana\nfilterValues).\n`axes.y_axis.reverse` turns the rows around; `cell { --gap: 1 }` keeps a blank\ncolumn between cells.\n",
-    "x_column": "hour",
-    "y_column": "day",
-    "value_column": "change",
     "scale_mid": 0,
     "filter_min": -10,
     "filter_max": 20,

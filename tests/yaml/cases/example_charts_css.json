@@ -21,12 +21,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "series, value, label colors",
-    "description": "A chart's parts are elements: `series { color }` colors the data, `value` the\nnumbers, `label` the categories.\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "A chart's parts are elements: `series { color }` colors the data, `value` the\nnumbers, `label` the categories.\n"
    },
    "style": {
     "series": {
@@ -45,12 +51,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "panel { background-color, padding }",
-    "description": "The panel's box: `background-color`, and `padding` like CSS (`[1, 2]`: one line\nabove and below, two columns left and right).\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "The panel's box: `background-color`, and `padding` like CSS (`[1, 2]`: one line\nabove and below, two columns left and right).\n"
    },
    "style": {
     "panel": {
@@ -66,12 +78,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "panel { border, border-color }",
-    "description": "A box around the panel (`border`: single, rounded, heavy, double, dashed or ascii)\nwith the title in its top line, like a fieldset; `border-color` colors it.\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "A box around the panel (`border`: single, rounded, heavy, double, dashed or ascii)\nwith the title in its top line, like a fieldset; `border-color` colors it.\n"
    },
    "style": {
     "panel": {
@@ -84,12 +102,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "plot { border: double }, axis { color }",
-    "description": "The plot's own frame (`plot { border }`: single, rounded, heavy, double, dashed,\nascii or none) and the tick labels' color (`axis { color }`).\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "The plot's own frame (`plot { border }`: single, rounded, heavy, double, dashed,\nascii or none) and the tick labels' color (`axis { color }`).\n"
    },
    "style": {
     "plot": {
@@ -105,12 +129,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "axis { display: none }, plot { border: none }",
-    "description": "`display: none` takes an element out: `axis` hides the tick labels and axis titles,\n`plot { border: none }` the frame.\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "`display: none` takes an element out: `axis` hides the tick labels and axis titles,\n`plot { border: none }` the frame.\n"
    },
    "style": {
     "axis": {
@@ -167,12 +197,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "panel-title { text-align: right }",
-    "description": "The title's position: `text-align` left, center or right.",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "The title's position: `text-align` left, center or right."
    },
    "style": {
     "panel-title": {
@@ -184,12 +220,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "panel-title { display: none } (this title is hidden)",
-    "description": "`display: none` on the title; K still shows this description.",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "`display: none` on the title; K still shows this description."
    },
    "style": {
     "panel-title": {
@@ -293,12 +335,18 @@
    "query": {
     "sql": "SELECT 'Books' AS category, 240 AS sales UNION ALL SELECT 'Food', 700\nUNION ALL SELECT 'Home', 480 UNION ALL SELECT 'Sports', 350\n"
    },
+   "columns": {
+    "category": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "one bar: bar[category=Books], legend items",
-    "description": "Every bar is an element with its category and series (`bar[category=Books]`, or\n`bar.Books`) and a `value` inside: color one bar and its label, or hide one value\n(`bar[category=Food] value { display: none }`).\n",
-    "x_column": "category",
-    "y_column": "sales"
+    "description": "Every bar is an element with its category and series (`bar[category=Books]`, or\n`bar.Books`) and a `value` inside: color one bar and its label, or hide one value\n(`bar[category=Food] value { display: none }`).\n"
    },
    "style": {
     "bar[category=Books]": {
@@ -338,12 +386,18 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "sales": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "--accent and var()",
-    "description": "A property starting with `--` is a custom property (`:help dbdash-css-custom`): set\nit once, `chart { --accent: ... }`, and read it anywhere below with `var(--accent)`\nor `var(--name, fallback)`, as in CSS.\n",
-    "x_column": "region",
-    "y_column": "sales"
+    "description": "A property starting with `--` is a custom property (`:help dbdash-css-custom`): set\nit once, `chart { --accent: ... }`, and read it anywhere below with `var(--accent)`\nor `var(--name, fallback)`, as in CSS.\n"
    },
    "style": {
     "chart": {

@@ -1,5 +1,5 @@
 -- A contour plot on a pixel canvas (Plotly contour, histogram2dcontour): the grid of a heat
--- map (x_column, y_column, value_column; bins: a 2D histogram of points, histfunc,
+-- map (role x, role y, role value; bins: a 2D histogram of points, histfunc,
 -- normalize), its contour lines by marching squares (show.levels: N, or { start, end, step
 -- }; Plotly ncontours, contours.start / end / size), and its cells' colors behind them
 -- (chart { --coloring }: fill, the default, a band's color; heatmap, a cell's value's;

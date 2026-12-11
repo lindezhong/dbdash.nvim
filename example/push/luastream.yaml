@@ -42,13 +42,14 @@ panels:
         table.insert(store.points, rs.rows[1])
         while #store.points > 30 do table.remove(store.points, 1) end
         return { columns = rs.columns, rows = store.points }
+    columns:
+      at: { role: x }
+      load: { role: y }
     show:
       type: line
       title: "dbdash.emit(): one reading per second"
       description: |
         One row emitted per second; the panel shows new data at most once per `interval`.
-      x_column: at
-      y_column: load
       interval: 2s
 
   - database:

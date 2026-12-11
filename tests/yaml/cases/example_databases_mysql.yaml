@@ -26,13 +26,14 @@ panels:
         WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
         SELECT LPAD(n, 2, '0') AS hour, FLOOR(50 + 30 * SIN(n / 4) + RAND() * 20) AS orders
         FROM h
+    columns:
+      hour: { role: x }
+      orders: { role: y }
     show:
       type: area
       title: "Orders per hour (recursive CTE)"
       description: |
         Orders per hour of a day, made by a recursive CTE.
-      x_column: hour
-      y_column: orders
       interval: 1m
 
   - query:

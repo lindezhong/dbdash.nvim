@@ -4,6 +4,13 @@ local content = require("dbdash.render.content.chart")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): x and y a cell's, value its color (with bins: a
+  -- 2D histogram of x and y, value summed)
+  roles = {
+    x = { required = true },
+    y = { required = true },
+    value = { required = require("dbdash.render.charts.heatmap.common").unbinned },
+  },
   renderers = { "halfblock", "block" },
   -- cell[x][y]
   parts = content.parts(function(rs, show)

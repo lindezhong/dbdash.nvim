@@ -996,7 +996,7 @@ Elements                                                 *dbdash-css-elements*
                      series:nth-child(N), series.<name>, series.other;
                      > point (lines, scatter: the markers; violins: the
                      values; radars: the vertices), errorbar
-                     (lines, bars: y_columns' error_column), > value
+                     (lines, bars: the columns of role error), > value
                      (lines, areas: each point's), end-label (lines,
                      areas: the name at the end), series-label (a
                      stream's names), outlier, far-outlier,
@@ -1259,11 +1259,12 @@ are rejected with a line and column.
 A panel's `show` says what to show: `show.type` (default `table`) and the
 fields of that type. A chart reads its data from one shape whatever the
 source (|dbdash-result|): a result set, its columns by name, each with a type
-(integer, number, boolean, string, json) and its rows. `show` names the
-columns a chart uses (`x_column`, `y_columns`, `value_column`, ...); a column
-the result does not have is shown in place of the chart, with the columns it
-has: >
-  column 'sales' (show.y_column) not found; available: region, amount
+(integer, number, boolean, string, json) and its rows. The columns a chart
+uses are its roles' in the panel's `columns` (`role: x`, `role: y`, ...:
+|dbdash-columns|), or `show` fields naming them (`value_column`, ...); a
+column the result does not have is shown in place of the chart, with the
+columns it has: >
+  column 'sales' (role y) not found; available: region, amount
 <A field written wrong (a missing required one, a wrong type) is a config
 error when the config loads; whether the columns are there, and hold
 numbers where numbers are needed, is known once a result comes. Numbers in
@@ -1271,14 +1272,14 @@ string columns are read as numbers; NULLs and text that is not a number are
 left out.
 
   type       shows                               reads
-  line       series over an x axis               x_column, y_columns
-  area       the same, filled (stacked)          x_column, y_columns
-  bar        a value per category                x_column, y_column(s)
-  histogram  how values are spread, in bins      value_column
-  boxplot    the spread per category             value_column, category
-  heatmap    a value per x / y cell, as a color  x_column, y_column, value
-  scatter    x / y points                        x_column, y_column
-  bubble     points sized by a value             + size_column
+  line       series over an x axis               roles x, y
+  area       the same, filled (stacked)          roles x, y
+  bar        a value per category                roles x, y
+  histogram  how values are spread, in bins      role value
+  boxplot    the spread per category             roles value, category
+  heatmap    a value per x / y cell, as a color  roles x, y, value
+  scatter    x / y points                        roles x, y
+  bubble     points sized by a value             + role size
   pie        shares of a whole                   label_column, value_column
   stat       one big value, its change           value_column(s)
   gauge      one value between min and max       value_column, min, max
@@ -1287,23 +1288,23 @@ left out.
   status     each thing's state at each time     x_column, series, value
   calendar   a value per day, as a color         x_column, value_column
   candlestick  open, high, low, close per period x_column, open_column, ...
-  waterfall  how a total is reached              x_column, y_column
+  waterfall  how a total is reached              roles x, y
   funnel     stages that narrow                  label_column, value_column
   gantt      tasks from their start to their end label, start, end_column
-  combo      bars and lines, a left and right axis x_column, y_columns
+  combo      bars and lines, a left and right axis roles x, y
   bullet     a value against its target          label, value, target_column
   treemap    shares as nested rectangles         label_column, value_column
-  radar      measures of each series on spokes   label_column, y_columns
-  violin     the spread per category, a density  value_column, category
+  radar      measures of each series on spokes   roles label, y
+  violin     the spread per category, a density  roles value, category
   flame      a tree of values as stacked frames  path_column or id, parent
   sunburst   a tree of values as rings           path_column or id, parent
   tree       a tree's nodes and their edges      path_column or id, parent
   traces     a trace's spans along its time      span_id, start, duration
-  contour    a grid's contour lines and bands    x_column, y_column, value
+  contour    a grid's contour lines and bands    roles x, y, value
   splom      every pair of measures as a scatter y_columns
   parcats    rows' paths through categories      y_columns
   chord      flows between nodes round a ring    source, target_column
-  parallel   each row as a line across measures  y_columns
+  parallel   each row as a line across measures  role dimension
   sankey     flows between nodes                 source, target_column
   graph      nodes and the links between them    source, target_column
   text       rows as lines of text               (any)
@@ -1523,21 +1524,27 @@ clock: >yaml
       SELECT ts, v FROM metrics WHERE 1 = 1
       {% if args.from %} AND ts >= '{{ args.from }}'{% endif %}
       {% if args.to %} AND ts <= '{{ args.to }}'{% endif %}
-  show: { type: line, x_column: ts, zoom: { from: args.from, to: args.to } }
+  columns: { ts: { role: x }, v: { role: y } }
+  show: { type: line, zoom: { from: args.from, to: args.to } }
 <
 
 Series                                                  *dbdash-chart-series*
 
-Line, area and bar charts take their series in one of two shapes:
+Line, area and bar charts take their series in one of two shapes (the
+columns' roles, |dbdash-columns|):
 
-- wide: one column per series, `y_columns: [visits, orders]` (each a name
-  or `{ column, label }`), or one, `y_column: visits`; the x values are
-  `x_column`;
-- long: one row per x and series, `x_column`, `y_column` and
-  `series_column`, whose values name the series (one per distinct value,
-  in order of appearance): >sql
+- wide: a column of role y per series, in the order of `columns` (its
+  `label` the series' name); the x values are the column of role x: >yaml
+    columns:
+      day:    { role: x }
+      visits: { role: y }
+      orders: { role: y, label: Orders }
+<- long: one row per x and series, the columns of roles x, y and series,
+  whose values name the series (one per distinct value, in order of
+  appearance): >sql
     SELECT day, region, sum(amount) AS total FROM sales GROUP BY 1, 2
-<  with `x_column: day`, `y_column: total`, `series_column: region`.
+<  with `columns: { day: { role: x }, total: { role: y }, region: { role:
+  series } }`.
 
 An x column of numbers is a numeric axis; anything else is categories in the
 order of the rows. A series is the `series` element `series:nth-child(N)`
@@ -1619,17 +1626,24 @@ Series over an x axis: >
 series columns (long, |dbdash-chart-series|): >sql
   SELECT day, visits, orders FROM traffic ORDER BY day
 <>yaml
-  show: { type: line, x_column: day, y_columns: [visits, orders] }
-<Fields:
+  columns: { day: { role: x }, visits: { role: y }, orders: { role: y } }
+  show: { type: line }
+<Roles (|dbdash-columns|):
 
-  x_column       the x values (required)
-  y_column       one series' values; or
-  y_columns      several: names or `{ column, label, transform,
-                 stack_group }` (`transform: negative` draws it below
-                 zero, Grafana negative-Y, its labels and legend keep its
-                 values; `stack_group`: stacked, it is stacked on the
-                 others of its group only, ECharts stack)
-  series_column  long data: the series of each row
+  x              the x values (required)
+  y              a series' values, a column each (required); its
+                 `negative: true` draws it below zero (Grafana negative-Y,
+                 its labels and legend keep its values), its `stack_group`
+                 (stacked) stacks it on the others of its group only
+                 (ECharts stack)
+  series         long data: the series of each row
+  label          a text by each point
+  error          an error bar of ± its value through each point of the
+                 series `of` names (`errorbar`); or `error_low` and
+                 `error_high`: how far it goes below and above
+
+Fields:
+
   fill_between   `[a, b]` (or pairs `[[a, b], ...]`): the space between two
                  series filled in a's color (Grafana fillBelowTo; series
                  labels or columns), e.g. a min-max band
@@ -1639,8 +1653,6 @@ series columns (long, |dbdash-chart-series|): >sql
   nulls          what a NULL value is: connect (default: left out, the
                  line goes on), gap (it breaks the line; Chart.js
                  spanGaps: false) or zero (0; a bar of 0)
-  y_columns entries' `error_column` (±), or `error_low_column` and
-  `error_high_column`: an error bar through each point (`errorbar`)
   axes, x_label, y_label, mark_lines, mark_points, trend_line
                  |dbdash-chart-axes|
 
@@ -1671,7 +1683,9 @@ A line chart filled down to the axis, the series stacked or not: >
       0 │⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿│
         └───────────────────────────────────┘
          Mon  Tue  Wed   Thu   Fri  Sat   Sun
-<Data and fields: those of a line chart (|dbdash-chart-line|), and
+<Data, roles and fields: those of a line chart (|dbdash-chart-line|):
+x, y, series, label, error, error_low, error_high; a y column's
+`negative` and `stack_group`; and
 
   stacked        true: each series on the ones before it; percent: stacked
                  to 100%; stream: stacked and centered on zero, each x's
@@ -1698,11 +1712,22 @@ A value per category, several series side by side or stacked: >
 value and series columns (long, |dbdash-chart-series|): >sql
   SELECT region, sum(amount) AS sales FROM orders GROUP BY region
 <>yaml
-  show: { type: bar, x_column: region, y_column: sales }
-<Fields:
+  columns: { region: { role: x }, sales: { role: y } }
+  show: { type: bar }
+<Roles (|dbdash-columns|):
 
-  x_column       the categories (required)
-  y_column, y_columns, series_column   the values (|dbdash-chart-series|)
+  x              the categories (required)
+  y, series      the values (|dbdash-chart-series|; y required)
+  label          a text by each bar
+  from           where each bar starts (one series): a bar from it to the
+                 value, a range (its text "from–to"); as lollipops a
+                 dumbbell, a dot at each end
+  error          an error bar of ± its value on each bar of the series
+                 `of` names (├──┤, ┬│┴; `errorbar`); or `error_low` and
+                 `error_high`: how far it goes below and above
+
+Fields:
+
   stacked        true: a category's segments on top of each other (the
                  value shown is the total); percent: their shares of it,
                  each bar to 100%; negative values grow from zero
@@ -1713,11 +1738,6 @@ value and series columns (long, |dbdash-chart-series|): >sql
                  without the zoom)
   axes.y_axis    min_value, max_value, format, unit; mark_lines on the
                  value axis (|dbdash-chart-axes|)
-  y_columns entries' `error_column` (±), or `error_low_column` and
-  `error_high_column`: an error bar on each bar (├──┤, ┬│┴; `errorbar`)
-  from_column    where each bar starts (one series): a bar from it to the
-                 value, a range (its text "from–to"); as lollipops a
-                 dumbbell, a dot at each end
 
 Style: `series { color }`, `bar { width, --gap, --background, --min-length
 }` (`width`: columns or lines per bar; `--gap`: blank ones between
@@ -1730,10 +1750,10 @@ bar), `bar[category=Food]` / `bar.<category>` one bar, `chart {
 --color-scale, --color-steps }` (each bar in its value's color, as a heat
 map's: |dbdash-chart-heatmap|), `legend`.
 Renderers: `horizontal` (default), `vertical`, `lollipop` (a stem to a
-dot at the value, a row each; with from_column a dumbbell): >
+dot at the value, a row each; with a column of role from a dumbbell): >
     North ─────────────────────────────────────● 120
     South ────────────────────────● 80
-     East ●──────────────● 40–95   (from_column)
+     East ●──────────────● 40–95   (role from)
 <and `pictorial` (rows of symbols, ECharts pictorialBar): >
     North  ● ● ● ● ● ● ● ● ● ● ● ●                 120
     South  ● ● ● ● ● ● ● ● ◐                       85
@@ -1760,12 +1780,20 @@ How the values of one column are spread, counted in bins: >
 <Data: one numeric column, one row per value: >sql
   SELECT duration_ms FROM requests WHERE ts > now() - interval '1 hour'
 <>yaml
-  show: { type: histogram, value_column: duration_ms }
-<Fields:
+  columns: { duration_ms: { role: value } }
+  show: { type: histogram }
+<Roles (|dbdash-columns|):
 
-  value_column   the values (required)
+  value          the values (required)
+  y              what histfunc sums (or averages, ...) over a bin's rows
+  series         a group per value of it: its bars side by side over the
+                 same bins, in the legend (overlaid histograms)
+
+Fields:
+
   histfunc       a bin's height: count (default) of its values, or sum,
-                 avg, min or max of `y_column` over its rows (Plotly)
+                 avg, min or max of the column of role y over its rows
+                 (Plotly)
   bins           how many bins (default: Sturges' rule)
   bin_width      the width of every bin (Vega-Lite bin.step)
   bin_range      `[from, to]`: where the bins start and end; values outside
@@ -1775,8 +1803,6 @@ How the values of one column are spread, counted in bins: >
   normalize      count (default), percent or probability (of all values),
                  density (per unit of the value) or probability_density
                  (both; Plotly histnorm)
-  series_column  a group per value of it: its bars side by side over the
-                 same bins, in the legend (overlaid histograms)
   mark_lines     values of the data: the bin each falls in is colored (and
                  labeled when horizontal)
 
@@ -1801,12 +1827,15 @@ The spread of values per category: median, quartiles, whiskers, outliers: >
 (one box per category; without it one box): >sql
   SELECT service, duration_ms FROM requests
 <>yaml
-  show: { type: boxplot, category_column: service,
-          value_column: duration_ms }
-<Fields:
+  columns: { service: { role: category }, duration_ms: { role: value } }
+  show: { type: boxplot }
+<Roles (|dbdash-columns|):
 
-  value_column     the values (required)
-  category_column  one box per value of it
+  value            the values (required)
+  category         one box per value of it
+
+Fields:
+
   whiskers         iqr (default: 1.5 IQR), minmax (the extremes), or two
                    percentiles such as `[5, 95]`; values beyond them are
                    outliers
@@ -1841,12 +1870,17 @@ A value per x / y cell, as a color (colors do not show here): >
 <Data: an x column, a y column and a value column, one row per cell: >sql
   SELECT hour, weekday, count(*) AS n FROM events GROUP BY 1, 2
 <>yaml
-  show: { type: heatmap, x_column: hour, y_column: weekday,
-          value_column: n }
-<Fields:
+  columns:
+    hour:    { role: x }
+    weekday: { role: y }
+    n:       { role: value }
+  show: { type: heatmap }
+<Roles (|dbdash-columns|):
 
-  x_column, y_column, value_column   the cells (all required, but
-                 value_column with bins)
+  x, y, value    the cells (all required, but value with bins)
+
+Fields:
+
   scale_min      the value at the low end of the colors (default: the
                  smallest)
   scale_max      the value at the high end (default: the largest)
@@ -1855,12 +1889,14 @@ A value per x / y cell, as a color (colors do not show here): >
   filter_min, filter_max
                  cells below or above them left blank, the colors the
                  range of the rest (Grafana filterValues)
-  bins           a 2D histogram (Plotly histogram2d): x_column and y_column
-                 numbers binned N ways each (or `[nx, ny]`), each cell the
-                 count of its rows, or the sum of value_column; the largest
-                 y on top (the bins' labels in the axes' number fields)
-  histfunc       with bins: a cell's sum of value_column (default with it),
-                 count (default without), avg, min or max
+  bins           a 2D histogram (Plotly histogram2d): the numbers of roles
+                 x and y binned N ways each (or `[nx, ny]`), each cell the
+                 count of its rows, or the sum of its values (role value);
+                 the largest y on top (the bins' labels in the axes' number
+                 fields)
+  histfunc       with bins: a cell's sum of its values (default with a
+                 column of role value), count (default without), avg, min
+                 or max
   normalize      with bins: percent, probability, density (per unit of a
                  cell's area) or probability_density (Plotly histnorm)
   format, unit, decimals, prefix
@@ -1900,18 +1936,23 @@ x / y points, one series per value of a color column: >
 series: >sql
   SELECT bytes, duration_ms, kind FROM requests
 <>yaml
-  show: { type: scatter, x_column: bytes, y_column: duration_ms,
-          color_column: kind }
-<Fields:
+  columns:
+    bytes:       { role: x }
+    duration_ms: { role: y }
+    kind:        { role: color }
+  show: { type: scatter }
+<Roles (|dbdash-columns|):
 
-  x_column, y_column   the points (both required, numbers)
-  color_column   one series per value of it (Chart.js datasets)
-  label_column   a text right of each point (Plotly mode text)
-  color_by_column
-                 each point colored by its number along a color scale,
+  x, y           the points (both required, numbers)
+  color          one series per value of it (Chart.js datasets)
+  label          a text right of each point (Plotly mode text)
+  color_by       each point colored by its number along a color scale,
                  the scale under the chart (Plotly marker.color; `chart {
                  --color-scale, --color-scheme, --color-reverse,
                  --color-steps }` as a heat map's)
+
+Fields:
+
   axes, mark_lines, mark_points, trend_line   |dbdash-chart-axes|
 
 Style: `series { color, --lines }` (`--lines: true` joins the points in
@@ -1938,11 +1979,17 @@ Scatter points sized by a value: >
 columns: >sql
   SELECT x, y, population, continent, name FROM cities
 <>yaml
-  show: { type: bubble, x_column: x, y_column: y,
-          size_column: population, color_column: continent }
-<Fields: those of a scatter chart (|dbdash-chart-scatter|), and
+  columns:
+    x:          { role: x }
+    y:          { role: y }
+    population: { role: size }
+    continent:  { role: color }
+  show: { type: bubble }
+<Roles and fields: those of a scatter chart (|dbdash-chart-scatter|: x, y,
+color, label, color_by), and
 
-  size_column    the size of each point (its radius follows the value)
+  size           (a role) the size of each point (its radius follows the
+                 value)
   size_range     `[min, max]`: smallest and largest radius, in canvas
                  pixels
 
@@ -2364,15 +2411,21 @@ totals are three colors, which do not show here): >
 optionally a measure column whose `total` rows are the total so far: >sql
   SELECT step, amount, measure FROM cash_flow ORDER BY position
 <>yaml
-  show: { type: waterfall, x_column: step, y_column: amount,
-          measure_column: measure }
-<Fields:
+  columns:
+    step:    { role: x }
+    amount:  { role: y }
+    measure: { role: measure }
+  show: { type: waterfall }
+<Roles (|dbdash-columns|):
 
-  x_column        the steps (required)
-  y_column        the change of each (required; a total row's is not read)
-  measure_column  `total`: the total so far, a bar from base; `absolute`:
-                  the total set to y_column (Plotly's); anything else
-                  (relative) a change
+  x               the steps (required)
+  y               the change of each (required; a total row's is not read)
+  measure         `total`: the total so far, a bar from base; `absolute`:
+                  the total set to y (Plotly's); anything else (relative)
+                  a change
+
+Fields:
+
   base            where the total starts (default 0; Plotly base)
   text_info       a change's text: delta (default), final (the total
                   after it) or initial (before it)
@@ -2505,21 +2558,25 @@ cumulative share as a line): >
          * 1.0 / sum(count(*)) OVER () AS share
   FROM returns GROUP BY cause ORDER BY n DESC
 <>yaml
+  columns:
+    cause: { role: x }
+    n:     { role: y }
+    share: { role: y, mark: line, axis: y2 }
   show:
     type: combo
-    x_column: cause
-    y_columns:
-      - n
-      - { column: share, mark: line, axis: y2 }
     axes: { y2_axis: { min_value: 0, max_value: 1, format: "{:.0%}" } }
-<The x values are categories in row order, a slot each. Fields:
+<The x values are categories in row order, a slot each. Roles
+(|dbdash-columns|):
 
-  x_column       the x values (required)
-  y_columns      the series: names (bars on the left axis) or `{ column,
-                 label, mark: bar | line | area | point, axis: y | y2 | y3
-                 ... }` (area: a line filled down to zero, behind the
-                 bars; point: no line; y2, y3 and further: right axes,
-                 outwards in their order; Chart.js yAxisID)
+  x              the x values (required)
+  y              the series, a column each (required): bars on the left
+                 axis, or as its `mark: bar | line | area | point` on its
+                 `axis: y | y2 | y3 ...` (area: a line filled down to zero,
+                 behind the bars; point: no line; y2, y3 and further: right
+                 axes, outwards in their order; Chart.js yAxisID)
+
+Fields:
+
   stacked        true: the bars of an x value on top of each other
   axes.y_axis, axes.y2_axis, axes.y3_axis ...   the left and right axes:
                  title, min_value, max_value, format, unit, decimals
@@ -2645,16 +2702,23 @@ Several measures of each series as a polygon on spokes, a spoke per measure
 and a series column (long), one row per measure: >sql
   SELECT measure, model_a, model_b FROM scores
 <>yaml
-  show: { type: radar, label_column: measure, y_columns: [model_a, model_b],
-          max: 100 }
-<Three measures or more; a missing value is 0. Fields:
+  columns:
+    measure: { role: label }
+    model_a: { role: y }
+    model_b: { role: y }
+  show: { type: radar, max: 100 }
+<Three measures or more; a missing value is 0. Roles (|dbdash-columns|):
 
-  label_column   the measures, a spoke each in row order (required)
-  y_columns      the series (wide): names or `{ column, label }`; or
-  y_column, series_column   long: a series per value of series_column
+  label          the measures, a spoke each in row order (required)
+  y              the series (wide), a column each (required); or one, and
+  series         long: a series per value of it
+  max            each spoke's end, from its row
+
+Fields:
+
   max            the scale's end on every spoke (default the largest value)
   axes_range     a spoke's own range: `[{ label, min, max }]` (ECharts
-                 indicator); max_column: each spoke's end from its row
+                 indicator)
 
 Style: a series is `series:nth-child(N)` / `series.<label>` (`color`;
 `--fill: true` fills its polygon) > `point` (`display: block` marks its
@@ -2687,13 +2751,19 @@ the median a line across it (Plotly violin): >
 value, and optionally a category column: >sql
   SELECT service, duration_ms FROM requests
 <>yaml
-  show: { type: violin, category_column: service,
-          value_column: duration_ms }
+  columns: { service: { role: category }, duration_ms: { role: value } }
+  show: { type: violin }
 <A violin spans its values, from the smallest to the largest, and is as
-wide as the others at its peak. Fields:
+wide as the others at its peak. Roles (|dbdash-columns|):
 
-  value_column     the values (required)
-  category_column  one violin per value of it
+  value            the values (required)
+  category         one violin per value of it
+  split            vertical: its first two values each get a half of every
+                   violin, their own density (Plotly split violins), a
+                   series each in the legend
+
+Fields:
+
   bandwidth        the kernel's width in the values' units (default
                    Silverman's rule of thumb: 0.9 min(sd, IQR / 1.34) n^-1/5)
   side             both (default), positive (the right or upper half only)
@@ -2702,9 +2772,6 @@ wide as the others at its peak. Fields:
                    count (by how many values it has; Plotly scalemode)
   span_mode        hard (default: its smallest to its largest value) or
                    soft (two bandwidths further; Plotly spanmode)
-  split_column     vertical: its first two values each get a half of every
-                   violin, their own density (Plotly split violins), a
-                   series each in the legend
   axes             |dbdash-chart-axes|
 
 Style: a violin is a series (`series:nth-child(N) { color }`) > `median`
@@ -2930,8 +2997,9 @@ contour; with `bins`, histogram2dcontour): >
     3 │             ⠈⡆         ⠑⠢⢄⣀⣀⣀⣀⠤⠔⠚           ⣠⠃         │
     2 │                 ⠈⠑⠒⠤⣀               ⣀⣀⡠⠔⠒⠁             │
     1 │                      ⠉⠉⠉⠑⠒⠒⠒⠒5⠒⠒⠒⠊⠉⠉                   │
-<Data: as a heat map's (|dbdash-chart-heatmap|): x_column, y_column and
-value_column a cell each, or with `bins` points binned in two dimensions.
+<Data: as a heat map's (|dbdash-chart-heatmap|): roles x, y and value
+(|dbdash-columns|) a cell each, or with `bins` points binned in two
+dimensions.
 The cells are a regular grid in the order of the x and y labels (numbers:
 the largest y on top). Fields: those of a heat map (scale_min, scale_max,
 scale_mid, bins, filter_min, filter_max), and
@@ -2943,8 +3011,8 @@ scale_mid, bins, filter_min, filter_max), and
                  `[a, b]` (Plotly contours.type: constraint)
   connect_gaps   true: a missing cell takes its neighbours' mean (Plotly
                  connectgaps)
-  histfunc       with bins: a cell's sum (default with value_column), count
-                 (default without), avg, min or max of value_column
+  histfunc       with bins: a cell's sum (default with a column of role
+                 value), count (default without), avg, min or max of it
   normalize      with bins: percent, probability, density (per unit of a
                  cell's area) or probability_density (Plotly histnorm)
 
@@ -3087,21 +3155,29 @@ together (ECharts parallel, Plotly parcoords): >
 the lines by: >sql
   SELECT host, cpu, mem, disk, net, role FROM host_stats
 <>yaml
-  show: { type: parallel, y_columns: [cpu, mem, disk, net],
-          color_column: role }
+  columns:
+    cpu:  { role: dimension }
+    mem:  { role: dimension }
+    disk: { role: dimension }
+    net:  { role: dimension }
+    role: { role: color }
+  show: { type: parallel }
 <Each axis runs from its measure's smallest value (the bottom) to its largest
 (the top), written over and under it; a missing value breaks a row's line.
-Fields:
+Roles (|dbdash-columns|):
 
-  y_columns      the measures, an axis each (two or more): names or
-                 `{ column, label }`; a column of text is a category axis,
-                 its values in order of appearance
-  axes_range     an axis' range: `[{ label, min, max, reverse }]` (ECharts
-                 parallelAxis; reverse: its largest at the bottom)
-  color_column   a series per value of it (its color, the legend)
-  color_by_column  each line colored by its number along a color scale
+  dimension      the measures, an axis each (two or more, required; its
+                 `label` the axis' name); a column of text is a category
+                 axis, its values in order of appearance
+  color          a series per value of it (its color, the legend)
+  color_by       each line colored by its number along a color scale
                  (Plotly line.color; chart { --color-scale, --color-scheme
                  } as a heat map's)
+
+Fields:
+
+  axes_range     an axis' range: `[{ label, min, max, reverse }]` (ECharts
+                 parallelAxis; reverse: its largest at the bottom)
   axes.y_axis    format, unit, decimals, prefix: the axes' ends
                  (|dbdash-chart-numbers|; else the show's)
 

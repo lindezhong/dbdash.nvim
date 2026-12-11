@@ -74,12 +74,18 @@
     "sql": "SELECT abs(random() % 100) AS orders",
     "transform": "-- Keep each refresh's result in a list (the last 20) and show the list.\nstore.history = store.history or {}\ntable.insert(store.history, { at = os.date(\"%H:%M:%S\"), orders = rs.rows[1][1] })\nwhile #store.history > 20 do\n  table.remove(store.history, 1)\nend\nreturn {\n  columns = { { name = \"at\", type = \"time\" }, rs.columns[1] },\n  rows = vim.tbl_map(function(h)\n    return { h.at, h.orders }\n  end, store.history),\n}\n"
    },
+   "columns": {
+    "at": {
+     "role": "x"
+    },
+    "orders": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "History kept in store (last 20 refreshes)",
     "description": "`store` keeps the last 20 values; the line shows them.\n",
-    "x_column": "at",
-    "y_column": "orders",
     "interval": "2s"
    },
    "style": {

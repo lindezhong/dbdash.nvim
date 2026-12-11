@@ -1020,20 +1020,6 @@
        "type": "string",
        "description": "The legend label; series.<label> in style sheets."
       },
-      "mark": {
-       "enum": [
-        "bar",
-        "line",
-        "area",
-        "point"
-       ],
-       "default": "bar",
-       "description": "combo: drawn as bars, a line, an area (a line filled down to zero, behind the bars) or points."
-      },
-      "stack_group": {
-       "type": "string",
-       "description": "area, line (stacked): the stack it is in, stacked on the others of it only (ECharts stack, Grafana stacking group)."
-      },
       "scale": {
        "enum": [
         "linear",
@@ -1060,30 +1046,6 @@
         ]
        },
        "description": "parcats: these categories first, in this order (Plotly categoryarray)."
-      },
-      "transform": {
-       "enum": [
-        "negative"
-       ],
-       "description": "line, area: negative draws the series below zero (Grafana negative-Y, e.g. sent against received); its labels and legend keep its values."
-      },
-      "axis": {
-       "type": "string",
-       "pattern": "^y([2-9]|[1-9][0-9])?$",
-       "default": "y",
-       "description": "combo: on the left axis (y) or a right one (y2, y3, ...: axes.y2_axis, axes.y3_axis, ...; outwards in their order)."
-      },
-      "error_column": {
-       "type": "string",
-       "description": "line, bar: an error bar of ± this column's value at each point."
-      },
-      "error_low_column": {
-       "type": "string",
-       "description": "line, bar: how far an error bar goes below the value."
-      },
-      "error_high_column": {
-       "type": "string",
-       "description": "line, bar: how far it goes above."
       }
      }
     }
@@ -1574,11 +1536,7 @@
     },
     "x_column": {
      "type": "string",
-     "description": "The x values or categories (line, bar, scatter, ...)."
-    },
-    "y_column": {
-     "type": "string",
-     "description": "The y values: one series (line, bar, scatter, ...)."
+     "description": "The x values or dates (candlestick, calendar, ...)."
     },
     "open_column": {
      "type": "string",
@@ -1613,10 +1571,6 @@
      ],
      "default": "both",
      "description": "violin: both halves, or only the right / upper (positive) or the left / lower one (Plotly side)."
-    },
-    "split_column": {
-     "type": "string",
-     "description": "violin (vertical): its first two values each get a half of every violin (Plotly split violins)."
     },
     "bandwidth": {
      "type": "number",
@@ -1680,10 +1634,6 @@
     "group_column": {
      "type": "string",
      "description": "treemap: the group of each row: the groups' rectangles first, their rows inside (one level); graph: a node's group (of the first row it is the source of), a series each."
-    },
-    "from_column": {
-     "type": "string",
-     "description": "bar: where each bar starts (one series): a bar from it to the value, a range; as lollipops a dumbbell (a dot at each end)."
     },
     "target_column": {
      "type": "string",
@@ -1811,10 +1761,6 @@
      "default": false,
      "description": "traces: only the spans on the critical path."
     },
-    "measure_column": {
-     "type": "string",
-     "description": "waterfall: `total` in it makes a row the total so far (a bar from base), `absolute` sets the total to y_column (Plotly's); other values (relative) change the total by y_column."
-    },
     "base": {
      "type": "number",
      "default": 0,
@@ -1868,7 +1814,7 @@
     },
     "series_column": {
      "type": "string",
-     "description": "line, area, bar, radar: long data, the series of each row; timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color); histogram: a group per value, its bars side by side over the same bins; pie: the series of a stacked rose (circle, --rose)."
+     "description": "timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color); pie: the series of a stacked rose (circle, --rose)."
     },
     "merge": {
      "description": "timeline: the same state in consecutive rows is one span (Grafana's merge equal consecutive values; default true); false keeps each row's. table: columns whose value shows once while the rows under it have it too (a column merges while the ones before it do).",
@@ -1939,7 +1885,7 @@
     },
     "y_columns": {
      "type": "array",
-     "description": "Several series (line, area, bar, combo, radar), the dimensions (parallel, splom, parcats).",
+     "description": "The dimensions (splom, parcats).",
      "items": {
       "$ref": "#/definitions/series"
      }
@@ -1998,23 +1944,19 @@
     },
     "value_column": {
      "type": "string",
-     "description": "histogram, boxplot, heatmap, pie; stat and gauge: the value (default the first numeric column)."
-    },
-    "category_column": {
-     "type": "string",
-     "description": "boxplot, violin: a box or violin per value of it."
+     "description": "pie, calendar, ...; stat and gauge: the value (default the first numeric column)."
     },
     "label_column": {
      "type": "string",
-     "description": "A name per row (pie, funnel, treemap, ...); scatter, bubble: a text right of each point."
+     "description": "A name per row (pie, funnel, treemap, ...)."
     },
     "size_column": {
      "type": "string",
-     "description": "bubble, splom: each point's size; graph: a node's size (of the first row it is the source of; ECharts symbolSize)."
+     "description": "splom: each point's size; graph: a node's size (of the first row it is the source of; ECharts symbolSize)."
     },
     "color_column": {
      "type": "string",
-     "description": "scatter, bubble, parallel, splom, parcats: a series per value of this column (its color, the legend)."
+     "description": "splom, parcats: a series per value of this column (its color, the legend)."
     },
     "bins": {
      "description": "histogram: how many bins (default Sturges' rule); heatmap: a 2D histogram of x_column and y_column (numbers), N bins each way or [nx, ny], each cell the sum of value_column or its rows' count.",
@@ -2134,11 +2076,7 @@
     },
     "color_by_column": {
      "type": "string",
-     "description": "parallel, parcats: each line or path, scatter, bubble, splom: each point colored by its number along a color scale (Plotly line.color, marker.color)."
-    },
-    "max_column": {
-     "type": "string",
-     "description": "radar: each spoke's end, the column's value in its row."
+     "description": "parcats: each path, splom: each point colored by its number along a color scale (Plotly line.color, marker.color)."
     },
     "delta_mode": {
      "enum": [
@@ -2418,115 +2356,6 @@
      "if": {
       "properties": {
        "type": {
-        "enum": [
-         "line",
-         "area",
-         "bar",
-         "combo"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column"
-      ],
-      "anyOf": [
-       {
-        "required": [
-         "y_column"
-        ]
-       },
-       {
-        "required": [
-         "y_columns"
-        ]
-       }
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "scatter",
-         "bubble"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "y_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "histogram",
-         "boxplot",
-         "violin"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "value_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "heatmap",
-         "contour"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "y_column"
-      ],
-      "if": {
-       "not": {
-        "required": [
-         "bins"
-        ]
-       }
-      },
-      "then": {
-       "required": [
-        "value_column"
-       ]
-      }
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
         "const": "gantt"
        }
       },
@@ -2663,7 +2492,6 @@
       "properties": {
        "type": {
         "enum": [
-         "parallel",
          "splom",
          "parcats"
         ]
@@ -2676,53 +2504,6 @@
      "then": {
       "required": [
        "y_columns"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "radar"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "label_column"
-      ],
-      "anyOf": [
-       {
-        "required": [
-         "y_column"
-        ]
-       },
-       {
-        "required": [
-         "y_columns"
-        ]
-       }
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "waterfall"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "y_column"
       ]
      }
     },
@@ -3087,6 +2868,48 @@
    "additionalProperties": false,
    "description": "A column's definition (:help dbdash-columns).",
    "properties": {
+    "role": {
+     "description": "What it is in the chart: a role of the panel's chart type (x, y, series, value, ...; its help section's Roles), or a list of them.",
+     "oneOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      }
+     ]
+    },
+    "of": {
+     "type": "string",
+     "description": "error, error_low, error_high: the column (of role y) whose error bars it gives."
+    },
+    "stack_group": {
+     "type": "string",
+     "description": "area, line (stacked): the stack it is in, stacked on the others of it only (ECharts stack, Grafana stacking group)."
+    },
+    "negative": {
+     "type": "boolean",
+     "description": "line, area: drawn below zero (Grafana negative-Y, e.g. sent against received); its labels and legend keep its values."
+    },
+    "mark": {
+     "enum": [
+      "bar",
+      "line",
+      "area",
+      "point"
+     ],
+     "default": "bar",
+     "description": "combo: drawn as bars, a line, an area (a line filled down to zero, behind the bars) or points."
+    },
+    "axis": {
+     "type": "string",
+     "pattern": "^y([2-9]|[1-9][0-9])?$",
+     "default": "y",
+     "description": "combo: on the left axis (y) or a right one (y2, y3, ...: axes.y2_axis, axes.y3_axis, ...; outwards in their order)."
+    },
     "label": {
      "type": "string",
      "description": "Its name as shown."

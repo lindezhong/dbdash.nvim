@@ -7,7 +7,7 @@
 title: "Waterfall"
 description: |
   A waterfall shows each row as a change of a running total: its bar floats from where the
-  total stood (`bar.increase`, `bar.decrease`); a row whose `measure_column` is `total` is
+  total stood (`bar.increase`, `bar.decrease`); a row whose column of role `measure` is `total` is
   the total so far, from zero (`bar.total`). See `:help dbdash-chart-waterfall`.
 
 database:
@@ -26,29 +26,31 @@ panels:
         UNION ALL SELECT 'Sales', 60, 'relative' UNION ALL SELECT 'Refunds', -25, 'relative'
         UNION ALL SELECT 'Q1', NULL, 'total' UNION ALL SELECT 'Costs', -40, 'relative'
         UNION ALL SELECT 'Tax', -15, 'relative' UNION ALL SELECT 'End', NULL, 'total'
+    columns:
+      step: { role: x }
+      amount: { role: y }
+      measure: { role: measure }
     show:
       type: waterfall
-      title: "vertical (default): measure_column, mark_lines"
+      title: "vertical (default): role measure, mark_lines"
       description: |
-        `measure_column` marks the totals; a mark line at the start's level.
-      x_column: step
-      y_column: amount
-      measure_column: measure
+        A column of role `measure` marks the totals; a mark line at the start's level.
       mark_lines:
         - { value: 100, label: start }
   - query:
       sql: |
         SELECT 'Jan' AS month, 40 AS change UNION ALL SELECT 'Feb', -12
         UNION ALL SELECT 'Mar', 25 UNION ALL SELECT 'Apr', -30 UNION ALL SELECT 'May', 18
+    columns:
+      month: { role: x }
+      change: { role: y }
     show:
       type: waterfall
       title: "horizontal: no totals, colors, values inside"
       description: |
-        Without `measure_column` every row is a change. `bar.increase { color }` and
+        Without a column of role `measure` every row is a change. `bar.increase { color }` and
         `bar.decrease { color }` color them, `value { --position: inside }` writes the
         values inside the bars' ends; `axes.y_axis.format` formats them.
-      x_column: month
-      y_column: change
       axes:
         y_axis: { format: "{:+.0f}" }
     style:
@@ -62,17 +64,18 @@ panels:
         UNION ALL SELECT 'Sales', 420, 'relative' UNION ALL SELECT 'Costs', -310, 'relative'
         UNION ALL SELECT 'Q1', 0, 'total' UNION ALL SELECT 'Restated', 1050, 'absolute'
         UNION ALL SELECT 'Sales', 380, 'relative' UNION ALL SELECT 'Close', 0, 'total'
+    columns:
+      step: { role: x }
+      amount: { role: y }
+      m: { role: measure }
     show:
       type: waterfall
       title: "measure absolute, base, text_info, connector"
       description: |
-        `absolute` in measure_column sets the total to the row's value (Plotly's);
+        `absolute` in the column of role measure sets the total to the row's value (Plotly's);
         `base: 800` starts the axis' bars there; `text_info: final` writes the total after
         each change; `connector { display: block }` draws ┄ from each total to the next bar
         (`--connect: spanning` across the bars, as here; `between` only between them).
-      x_column: step
-      y_column: amount
-      measure_column: m
       base: 800
       text_info: final
     style:

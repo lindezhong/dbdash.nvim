@@ -194,7 +194,8 @@ T["config: lua:// is a database type; the template renders the script"] = functi
     "    local rows = {}",
     "    for i = 1, {{ args.n }} do rows[i] = { i, i * args.n } end",
     "    return { columns = { 'i', 'x' }, rows = rows }",
-    "show: { type: bar, x_column: i, y_column: x }",
+    "columns: { i: { role: x }, x: { role: y } }",
+    "show: { type: bar }",
   }, f)
   local cfg = assert(require("dbdash.config").load(f))
   eq(cfg.database.type, "lua")

@@ -60,14 +60,15 @@ panels:
         SELECT printf('%02d:00', n % 24) AS hour,
                50 + abs(random() % 100) AS visits
         FROM h
+    columns:
+      hour: { role: x }
+      visits: { role: y }
     show:
       type: line
       title: "Visits per hour"
       description: |
         Random visits for each of the last **{{ args.hours }}** hours, from
         `{{ meta.db_type }}` (panel {{ meta.panel_index }}, every {{ meta.interval // 1000 }}s).
-      x_column: hour
-      y_column: visits
       interval: 10s
     style:
       panel: { grid-column: span 2 }
@@ -125,6 +126,9 @@ panels:
         return dbdash.from_records(rs:get(1, "body"), {
           { name = "login", type = "string" }, { name = "contributions", type = "integer" },
         })
+    columns:
+      login: { role: x }
+      contributions: { role: y }
     show:
       type: bar
       title: "Top Neovim contributors"
@@ -132,8 +136,6 @@ panels:
         Commits of the top 8 contributors to
         [neovim/neovim](https://github.com/neovim/neovim), from `{{ meta.db_url }}`.
         Unauthenticated API calls are limited to 60 an hour, hence the 10m interval.
-      x_column: login
-      y_column: contributions
       interval: 10m                 # unauthenticated GitHub API calls: 60 an hour
     style:
       panel: { grid-column: span 2 }

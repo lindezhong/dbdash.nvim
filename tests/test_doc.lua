@@ -313,7 +313,82 @@ T["the schema has no key twice in a mapping"] = function()
   eq(dups, {})
 end
 
-T["each chart type draws with just the columns its schema requires"] = function()
+---Draw `ty` with columns named `names` (6 rows of small integers); its first line if it
+---says a column is missing or required, or the error.
+local function draw_failure(ty, show, names)
+  local cols = {}
+  for _, name in ipairs(names) do
+    cols[#cols + 1] = { name = name, type = "integer" }
+  end
+  local rows = {}
+  for i = 1, 6 do
+    local row = {}
+    for k = 1, #cols do
+      row[k] = (i * 7 + k * 3) % 11 + 1
+    end
+    if ty == "flame" or ty == "sunburst" or ty == "tree" then
+      row[1] = "a;b" .. i
+    end
+    rows[i] = row
+  end
+  local rs = require("dbdash.db.resultset").new(cols, rows)
+  local ok, out = pcall(require("dbdash.render").render, rs, show, { width = 60, height = 14 })
+  local first = ok and out.lines[1] or tostring(out)
+  if not ok or first:find("not found", 1, true) or first:find("required", 1, true) then
+    return ty .. ": " .. first
+  end
+end
+
+T["each chart type's roles and column properties are in its help section"] = function()
+  local reg = require("dbdash.render.registry")
+  local absent = {}
+  for _, ty in ipairs(reg.type_names(realm())) do
+    local t = assert(reg.type(ty, realm()))
+    local text = help_section("dbdash-chart-" .. ty)
+    local names = vim.list_extend(vim.tbl_keys(t.roles or {}), vim.tbl_keys(t.column_props or {}))
+    if t.roles and not text:find("[Rr]oles") then
+      absent[#absent + 1] = ty .. ": (no Roles)"
+    end
+    for _, name in ipairs(names) do
+      if not text:find("%f[%w_]" .. vim.pesc(name) .. "%f[^%w_]") then
+        absent[#absent + 1] = ty .. ": " .. name
+      end
+    end
+  end
+  table.sort(absent)
+  eq(absent, {})
+end
+
+T["each chart type draws with just the columns of its required roles"] = function()
+  local reg = require("dbdash.render.registry")
+  local failed = {}
+  for _, ty in ipairs(reg.type_names(realm())) do
+    local t = assert(reg.type(ty, realm()))
+    if t.roles then
+      local defs, names = {}, {}
+      local roles = vim.tbl_keys(t.roles)
+      table.sort(roles)
+      for _, role in ipairs(roles) do
+        local req = t.roles[role].required
+        if req == true or type(req) == "function" and req({ type = ty }) then
+          defs[role], names[#names + 1] = { role = role }, role
+        end
+      end
+      for _, role in ipairs((t.role_sets or {})[1] or {}) do
+        defs[role], names[#names + 1] = { role = role }, role
+      end
+      local show = {
+        type = ty,
+        columns = require("dbdash.columns").validate(defs, "columns", ty, t, { type = ty }),
+      }
+      failed[#failed + 1] = draw_failure(ty, show, names)
+    end
+  end
+  table.sort(failed)
+  eq(failed, {})
+end
+
+T["each chart type without roles draws with just the columns its schema requires"] = function()
   local _, show_def = schema_show()
   local reg = require("dbdash.render.registry")
   local failed = {}
@@ -331,30 +406,13 @@ T["each chart type draws with just the columns its schema requires"] = function(
       vim.list_extend(fields, inner.required)
     end
     for _, ty in ipairs(types) do
-      local show = { type = ty }
-      local cols = {}
+      local show, names = { type = ty }, {}
       for _, f in ipairs(fields) do
         local name = f:gsub("_columns?$", "")
         show[f] = f == "y_columns" and { name } or name
-        cols[#cols + 1] = { name = name, type = "integer" }
+        names[#names + 1] = name
       end
-      local rows = {}
-      for i = 1, 6 do
-        local row = {}
-        for k = 1, #cols do
-          row[k] = (i * 7 + k * 3) % 11 + 1
-        end
-        if ty == "flame" or ty == "sunburst" or ty == "tree" then
-          row[1] = "a;b" .. i
-        end
-        rows[i] = row
-      end
-      local rs = require("dbdash.db.resultset").new(cols, rows)
-      local ok, out = pcall(require("dbdash.render").render, rs, show, { width = 60, height = 14 })
-      local first = ok and out.lines[1] or tostring(out)
-      if not ok or first:find("not found", 1, true) or first:find("required", 1, true) then
-        failed[#failed + 1] = ty .. ": " .. first
-      end
+      failed[#failed + 1] = draw_failure(ty, show, names)
     end
   end
   table.sort(failed)

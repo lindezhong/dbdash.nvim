@@ -6,9 +6,9 @@
 
 title: "Box plot"
 description: |
-  A box plot summarizes `value_column` per `category_column`: the box spans the first to
-  the third quartile with the median inside, whiskers reach the furthest values within
-  1.5 IQR, and points beyond are outliers. See `:help dbdash-charts`.
+  A box plot summarizes the values (role `value`) per category (role `category`): the box spans
+  the first to the third quartile with the median inside, whiskers reach the furthest values
+  within 1.5 IQR, and points beyond are outliers. See `:help dbdash-charts`.
 
 database:
   url: "sqlite:///:memory:"
@@ -26,6 +26,9 @@ panels:
         SELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,
                20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms
         FROM n
+    columns:
+      service: { role: category }
+      ms: { role: value }
     show:
       type: boxplot
       title: "boxdraw (default): outliers, means"
@@ -33,8 +36,6 @@ panels:
         One box per service; outliers past the whiskers show as • (`outlier { display: none }`
         hides them), `mean { display: block }` marks the mean with +. `series.<category>`
         rules color the boxes.
-      category_column: service
-      value_column: ms
     style:
       "series.api": { color: "#61afef" }
       "series.web": { color: "#98c379" }
@@ -46,14 +47,15 @@ panels:
         SELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,
                20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms
         FROM n
+    columns:
+      service: { role: category }
+      ms: { role: value }
     show:
       type: boxplot
       title: "chart { renderer: vertical }"
       description: |
         `chart { renderer: vertical }` draws upright boxes, one column per category, with a
         value axis on the left (`:DbDashStyle boxplot vertical`).
-      category_column: service
-      value_column: ms
       axes:
         y_axis: { title: "ms" }
     style:
@@ -64,6 +66,9 @@ panels:
         SELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,
                20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms
         FROM n
+    columns:
+      service: { role: category }
+      ms: { role: value }
     show:
       type: boxplot
       title: "whiskers: minmax, value { display: block }"
@@ -71,8 +76,6 @@ panels:
         `whiskers: minmax` reaches the smallest and largest values (no outliers); `[5, 95]`
         would use two percentiles. `value { display: block }` writes q1, the median and q3
         under each box.
-      category_column: service
-      value_column: ms
       whiskers: minmax
     style:
       value: { display: block }
@@ -82,13 +85,14 @@ panels:
         SELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,
                20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms
         FROM n
+    columns:
+      ms: { role: value }
     show:
       type: boxplot
       title: "one box (no category), whiskers: [10, 90]"
       description: |
-        Without `category_column` all values make one box. `whiskers: [10, 90]` puts the
+        Without a column of role `category` all values make one box. `whiskers: [10, 90]` puts the
         whiskers at the 10th and 90th percentiles; the rest are outliers.
-      value_column: ms
       whiskers: [10, 90]
   - query:
       sql: |
@@ -96,6 +100,9 @@ panels:
         SELECT CASE i % 2 WHEN 0 THEN 'api' ELSE 'web' END AS service,
                20 + (i * 37) % 60 + CASE WHEN i % 13 = 0 THEN 300 ELSE 0 END AS ms
         FROM n
+    columns:
+      service: { role: category }
+      ms: { role: value }
     show:
       type: boxplot
       title: "points: suspected, quartile_method, --notched, mean { --sd }"
@@ -105,8 +112,6 @@ panels:
         `quartile_method: exclusive` takes the medians of the halves. `--notched` narrows
         each box at its median's confidence interval; `mean { --sd }` marks the standard
         deviation around the mean as ‹ ›.
-      category_column: service
-      value_column: ms
       points: suspected
       quartile_method: exclusive
     style:

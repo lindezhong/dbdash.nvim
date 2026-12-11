@@ -1,6 +1,6 @@
 -- The CSS-like box around a chart (paint/box.lua) and the part styles (render/init.lua).
 local box = require("dbdash.paint.box")
-local render = require("dbdash.render")
+local render = require("tests.helpers").role_render()
 local resultset = require("dbdash.db.resultset")
 local eq = MiniTest.expect.equality
 local T = MiniTest.new_set()

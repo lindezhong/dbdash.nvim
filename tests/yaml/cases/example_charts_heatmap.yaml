@@ -6,9 +6,10 @@
 
 title: "Heat map"
 description: |
-  A heat map colors a grid: `x_column` across, `y_column` down, `value_column` the color.
-  The default renderer packs two rows into one line (half blocks); `chart { renderer:
-  block }` gives every row a line and can write the values. See `:help dbdash-charts`.
+  A heat map colors a grid: a column of role `x` across, a column of role `y` down, a column of
+  role `value` the color. The default renderer packs two rows into one line (half blocks);
+  `chart { renderer: block }` gives every row a line and can write the values.
+  See `:help dbdash-charts`.
 
 database:
   url: "sqlite:///:memory:"
@@ -27,15 +28,16 @@ panels:
         SELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,
                abs((d.n * 7 + h.n * 13) % 50) AS requests
         FROM d, h
+    columns:
+      hour: { role: x }
+      day: { role: y }
+      requests: { role: value }
     show:
       type: heatmap
       title: "halfblock (default)"
       description: |
         Two rows of the grid per line (▀ with a foreground and a background color), a legend of
         the scale underneath.
-      x_column: hour
-      y_column: day
-      value_column: requests
   - query:
       sql: |
         WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 5),
@@ -43,6 +45,10 @@ panels:
         SELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,
                abs((d.n * 7 + h.n * 13) % 50) AS requests
         FROM d, h
+    columns:
+      hour: { role: x }
+      day: { role: y }
+      requests: { role: value }
     show:
       type: heatmap
       title: "renderer: block, value { display: block }, unit"
@@ -50,9 +56,6 @@ panels:
         `chart { renderer: block }` gives every row its own line; `value { display: block }`
         writes each value in its cell (black or white, whichever reads better), in the
         show's `unit` (`reqps`: req/s) with no decimals.
-      x_column: hour
-      y_column: day
-      value_column: requests
       unit: reqps
       decimals: 0
     style:
@@ -65,6 +68,10 @@ panels:
         SELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,
                abs((d.n * 7 + h.n * 13) % 50) AS requests
         FROM d, h
+    columns:
+      hour: { role: x }
+      day: { role: y }
+      requests: { role: value }
     show:
       type: heatmap
       title: "--color-scale, scale_min, scale_max"
@@ -72,9 +79,6 @@ panels:
         Your own colors from low to high (`chart { --color-scale }`, "#rrggbb" stops, ECharts
         `inRange.color`) over a fixed range of the data (`scale_min` / `scale_max`): values
         outside take the end colors.
-      x_column: hour
-      y_column: day
-      value_column: requests
       scale_min: 0
       scale_max: 60
     style:
@@ -86,6 +90,10 @@ panels:
         SELECT 'Day ' || d.n AS day, printf('%02d', h.n) AS hour,
                abs((d.n * 7 + h.n * 13) % 50) AS requests
         FROM d, h
+    columns:
+      hour: { role: x }
+      day: { role: y }
+      requests: { role: value }
     show:
       type: heatmap
       title: "--color-steps (piecewise), legend { display: none }"
@@ -93,9 +101,6 @@ panels:
         `chart { --color-steps }` colors by thresholds instead of a gradient (ECharts piecewise
         visualMap): a value takes the color of the highest step it reaches. `legend {
         display: none }` hides the scale.
-      x_column: hour
-      y_column: day
-      value_column: requests
     style:
       chart:
         renderer: block
@@ -108,15 +113,16 @@ panels:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
         SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    columns:
+      kb: { role: x }
+      ms: { role: y }
     show:
       type: heatmap
       title: "bins: a 2D histogram"
       description: |
-        `bins: [10, 8]` bins the numbers of x_column and y_column (10 bins across, 8 up)
-        and counts the rows in each cell; with value_column each cell is its sum. Where a
+        `bins: [10, 8]` bins the numbers of the columns of roles x and y (10 bins across, 8 up)
+        and counts the rows in each cell; with a column of role value each cell is its sum. Where a
         scatter has too many points, the density shows.
-      x_column: kb
-      y_column: ms
       bins: [10, 8]
     style:
       chart: { renderer: block }
@@ -124,6 +130,9 @@ panels:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)
         SELECT (i * 37) % 100 AS kb, ((i * 37) % 100) * 0.6 + (i * 53) % 40 AS ms FROM n
+    columns:
+      kb: { role: x }
+      ms: { role: y }
     show:
       type: heatmap
       title: "--color-scheme, --color-reverse"
@@ -132,8 +141,6 @@ panels:
         plasma, inferno, cividis, turbo; ColorBrewer's blues, greens, reds, oranges,
         purples, greys, ylorrd, rdylgn, rdbu, spectral); `--color-reverse: true` runs it
         from high to low (Plotly `reversescale`).
-      x_column: kb
-      y_column: ms
       bins: [10, 8]
     style:
       chart: { renderer: block, --color-scheme: ylorrd, --color-reverse: true }
@@ -144,6 +151,10 @@ panels:
         SELECT 'day ' || i AS day, 'h' || (j * 3) AS hour,
                ((i * 7 + j * 13) % 40) - 15 AS change
         FROM d, h
+    columns:
+      hour: { role: x }
+      day: { role: y }
+      change: { role: value }
     show:
       type: heatmap
       title: "scale_mid, filter_min, y reverse, cell { --gap }"
@@ -153,9 +164,6 @@ panels:
         filterValues).
         `axes.y_axis.reverse` turns the rows around; `cell { --gap: 1 }` keeps a blank
         column between cells.
-      x_column: hour
-      y_column: day
-      value_column: change
       scale_mid: 0
       filter_min: -10
       filter_max: 20

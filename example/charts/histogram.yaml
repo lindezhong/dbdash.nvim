@@ -6,7 +6,7 @@
 
 title: "Histogram"
 description: |
-  A histogram counts the values of `value_column` in bins. `bins` sets how many
+  A histogram counts the values of the column of role `value` in bins. `bins` sets how many
   (default: Sturges' rule), `bin_width` and `bin_range` fix them. Horizontal by default;
   `chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.
 
@@ -25,13 +25,14 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
         SELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score
         FROM n
+    columns:
+      score: { role: value }
     show:
       type: histogram
       title: "horizontal (default): bins, series { color }"
       description: |
         Horizontal bars, one per bin, labeled `[from, to)`; `bins: 10` asks for ten bins (the
         default follows Sturges' rule); the rule `series { color }` colors them.
-      value_column: score
       bins: 10
     style:
       series: { color: "#c678dd" }
@@ -40,13 +41,14 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
         SELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score
         FROM n
+    columns:
+      score: { role: value }
     show:
       type: histogram
       title: "chart { renderer: vertical }, value { display: none }"
       description: |
         Columns labeled with their lower edge (`:DbDashStyle histogram vertical`);
         `value { display: none }` hides the counts.
-      value_column: score
       bins: 12
     style:
       chart: { renderer: vertical }
@@ -56,13 +58,14 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
         SELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score
         FROM n
+    columns:
+      score: { role: value }
     show:
       type: histogram
       title: "bin_width, bin_range"
       description: |
         `bin_width: 10` makes every bin 10 wide and `bin_range: [0, 100]` fixes where they
         start and end (Vega-Lite `bin.step`, `bin.extent`); values outside are left out.
-      value_column: score
       bin_width: 10
       bin_range: [0, 100]
   - query:
@@ -70,13 +73,14 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
         SELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score
         FROM n
+    columns:
+      score: { role: value }
     show:
       type: histogram
       title: "normalize: percent, cumulative"
       description: |
         `normalize: percent` shows each bin's share of all values (`density`: per unit of the
         value); `cumulative` adds the bins up, so the last one is 100%.
-      value_column: score
       bin_width: 10
       axes:
         y_axis: { format: "{:.0f}%" }
@@ -89,13 +93,14 @@ panels:
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)
         SELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score
         FROM n
+    columns:
+      score: { role: value }
     show:
       type: histogram
       title: "mark_lines: mean, a limit"
       description: |
         `mark_lines` are values of the data: the bin each falls in is colored and labeled
         (here the mean, and a pass mark of 60 with `class: pass`, colored by `mark.pass`).
-      value_column: score
       bin_width: 10
       mark_lines:
         - { value: mean }
@@ -106,14 +111,15 @@ panels:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)
         SELECT 18 + abs(random() % 60) AS age, abs(random() % 200) AS spend FROM n
+    columns:
+      age: { role: value }
+      spend: { role: y }
     show:
       type: histogram
-      title: "histfunc: sum of y_column"
+      title: "histfunc: sum of role y"
       description: |
-        `histfunc: sum` makes each bin the sum of `y_column` over its rows instead of their
-        count (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.
-      value_column: age
-      y_column: spend
+        `histfunc: sum` makes each bin the sum of the column of role `y` over its rows instead
+        of their count (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.
       histfunc: sum
       bin_width: 10
   - query:
@@ -122,16 +128,17 @@ panels:
         SELECT CASE WHEN i % 3 = 0 THEN 'mobile' ELSE 'desktop' END AS device,
                20 + abs(random() % 80) + (CASE WHEN i % 3 = 0 THEN 40 ELSE 0 END) AS ms
         FROM n
+    columns:
+      ms: { role: value }
+      device: { role: series }
     show:
       type: histogram
-      title: "series_column, normalize: probability, cumulative: decreasing"
+      title: "role series, normalize: probability, cumulative: decreasing"
       description: |
-        `series_column` makes a group per device over the same bins, their bars side by
+        A column of role `series` makes a group per device over the same bins, their bars side by
         side (Plotly's overlaid histograms). `normalize: probability` shows each bin's
         share of its group (`density`, `probability_density` per unit of the value);
         `cumulative: decreasing` adds up from the right: the share at or above each bin.
-      value_column: ms
-      series_column: device
       bin_width: 20
       normalize: probability
       cumulative: decreasing

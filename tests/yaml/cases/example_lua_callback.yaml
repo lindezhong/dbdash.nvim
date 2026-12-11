@@ -122,13 +122,14 @@ panels:
             return { h.at, h.orders }
           end, store.history),
         }
+    columns:
+      at: { role: x }
+      orders: { role: y }
     show:
       type: line
       title: "History kept in store (last 20 refreshes)"
       description: |
         `store` keeps the last 20 values; the line shows them.
-      x_column: at
-      y_column: orders
       interval: 2s
     style:
       panel: { grid-column: span 2 }

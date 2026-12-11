@@ -2,7 +2,8 @@
 -- tests/golden/<type>/<renderer>[-<canvas>]/<case>.txt
 local fx = require("tests.render.fixtures")
 local helpers = require("tests.helpers")
-local render = require("dbdash.render")
+-- (the charts' columns written show.<role>_column: helpers.roles)
+local render = helpers.role_render()
 local resultset = require("dbdash.db.resultset")
 ---A realm of no directories: Neovim's runtimepath (util/realm.lua).
 local function realm()
@@ -131,7 +132,7 @@ T["combo: right axes y2, y3, outwards"] = function()
 end
 
 T["calendar: days to dates without os.date (before 1970 too)"] = function()
-  local K = require("dbdash.render.charts.calendar.common")
+  local K = helpers.roles_module("dbdash.render.charts.calendar.common", "calendar")
   eq({ K.civil(0) }, { 1970, 1, 1 })
   eq({ K.civil(-1) }, { 1969, 12, 31 })
   eq({ K.civil(-25567) }, { 1900, 1, 1 })
@@ -352,7 +353,7 @@ T["missing columns are reported in place of the chart"] = function()
     { type = "line", x_column = "nope", y_column = "visits" },
     SIZE
   )
-  eq(out.lines[1], "column 'nope' (show.x_column) not found; available: hour, visits, signups")
+  eq(out.lines[1], "column 'nope' (role x) not found; available: hour, visits, signups")
   eq(out.hl[1].group, "DbDashError")
   out = render.render(
     fx.hourly_visits(),
@@ -573,7 +574,10 @@ end
 
 local function xy(rows, show, cols, style)
   cols = cols or { { name = "x", type = "integer" }, { name = "y", type = "integer" } }
-  show.x_column, show.y_column = show.x_column or "x", show.y_column or "y"
+  show.x_column = show.x_column or "x"
+  if not show.y_columns then
+    show.y_column = show.y_column or "y"
+  end
   local out =
     render.render(resultset.new(cols, rows), show, { width = 60, height = 14, style = style })
   return out, table.concat(out.lines, "\n")
@@ -723,7 +727,7 @@ T["error bars: lines and bars, symmetric and low / high"] = function()
   golden({ type = "bar", x_column = "day", y_columns = sym }, rs, "errors")
   golden({ type = "bar", x_column = "day", y_columns = lohi }, rs, "errors", chart("vertical"))
   -- the axis takes the ends in; error { display: none } hides them
-  local C = require("dbdash.render.charts.lib.common")
+  local C = helpers.roles_module("dbdash.render.charts.lib.common", "line")
   local s = C.series(rs, { y_columns = lohi })[1]
   eq({ C.error_of(s, rs.rows[1]) }, { 30, 60 })
   local hidden = text_of(
@@ -772,7 +776,7 @@ T["histogram: histfunc sums, averages, min or max of y_column per bin"] = functi
     { { name = "age", type = "integer" }, { name = "spend", type = "integer" } },
     { { 21, 10 }, { 25, 30 }, { 34, 50 }, { 38, 70 }, { 45, 20 }, { 47, 40 } }
   )
-  local B = require("dbdash.render.charts.lib.bars")
+  local B = helpers.roles_module("dbdash.render.charts.lib.bars", "histogram")
   local function heights(func)
     local bins = B.compute_bins(rs, {
       value_column = "age",
@@ -875,7 +879,7 @@ T["histogram: normalize (Plotly histnorm), cumulative decreasing, series_column"
     { { name = "v", type = "number" }, { name = "g", type = "string" } },
     { { 1, "a" }, { 2, "a" }, { 2, "b" }, { 3, "b" }, { 4, "b" }, { 4, "a" } }
   )
-  local B = require("dbdash.render.charts.lib.bars")
+  local B = helpers.roles_module("dbdash.render.charts.lib.bars", "histogram")
   local function heights(extra)
     local show =
       vim.tbl_extend("force", { value_column = "v", bins = 3, bin_range = { 1, 4 } }, extra)
@@ -905,7 +909,7 @@ T["histogram: normalize (Plotly histnorm), cumulative decreasing, series_column"
 end
 
 T["boxplot: quartile_method, points, --notched, mean { --sd }"] = function()
-  local B = require("dbdash.render.charts.boxplot.boxdraw")
+  local B = helpers.roles_module("dbdash.render.charts.boxplot.boxdraw", "boxplot")
   local v = { 1, 2, 3, 4, 5, 6, 7 }
   eq({ B.quartiles(v, "linear") }, { 2.5, 4, 5.5 })
   eq({ B.quartiles(v, "exclusive") }, { 2, 4, 6 })
@@ -1075,7 +1079,7 @@ T["histogram: bin_width, bin_range, cumulative, percent"] = function()
     rows[i] = { i * 10 - 5 }
   end
   local rs = resultset.new({ { name = "v", type = "integer" } }, rows)
-  local B = require("dbdash.render.charts.lib.bars")
+  local B = helpers.roles_module("dbdash.render.charts.lib.bars", "histogram")
   local bins = B.histogram(
     rs,
     { value_column = "v", bin_width = 25, bin_range = { 0, 100 } },
@@ -1100,7 +1104,7 @@ end
 -- boxplot, heatmap, pie, stat and text options -------------------------------------------
 
 T["boxplot: whiskers, values, vertical renderer"] = function()
-  local B = require("dbdash.render.charts.boxplot.boxdraw")
+  local B = helpers.roles_module("dbdash.render.charts.boxplot.boxdraw", "boxplot")
   local vals = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 100 }
   eq(#B.stats(vim.deepcopy(vals)).outliers, 1)
   eq(#B.stats(vim.deepcopy(vals), "minmax").outliers, 0)
@@ -1141,7 +1145,7 @@ T["heatmap: a 2D histogram (bins), counts and sums"] = function()
   local show = { type = "heatmap", x_column = "kb", y_column = "ms", bins = { 10, 8 } }
   golden(show, rs, "bins", chart("block"))
   golden(show, rs, "bins")
-  local H = require("dbdash.render.charts.heatmap.common")
+  local H = helpers.roles_module("dbdash.render.charts.heatmap.common", "heatmap")
   local g = H.compute_grid(rs, show)
   local total = 0
   for _, v in pairs(g.values) do
@@ -1172,7 +1176,7 @@ T["heatmap: scale_mid, filter_min / filter_max, y reverse, cell { --gap }"] = fu
   } }
   local sc = CS.colors({ scale_mid = 0 }, { lo = -10, hi = 90 }, ctx) --[[@as table]]
   eq({ sc.lo, sc.hi }, { -90, 90 }) -- even around 0 (Plotly zmid)
-  local H = require("dbdash.render.charts.heatmap.common")
+  local H = helpers.roles_module("dbdash.render.charts.heatmap.common", "heatmap")
   local g = H.grid(rs, vim.tbl_extend("force", show, { filter_min = 0, filter_max = 60 }))
   eq({ H.get(g, "a", "r"), H.get(g, "a", "s"), g.lo, g.hi }, { nil, nil, 10, 50 })
   g = H.grid(rs, vim.tbl_extend("force", show, { axes = { y_axis = { reverse = true } } }))
@@ -1300,7 +1304,7 @@ T["stat: reduce, prefix, label, delta_mode, several values"] = function()
     { { name = "a", type = "integer" }, { name = "b", type = "integer" } },
     { { 10, 1 }, { 30, 2 } }
   )
-  local C = require("dbdash.render.charts.stat.common")
+  local C = helpers.roles_module("dbdash.render.charts.stat.common", "stat")
   for reduce, want in pairs({
     first = 10,
     last = 30,
@@ -1394,7 +1398,7 @@ T["gauge: arc and bar, thresholds' bands, --angle"] = function()
 end
 
 T["gauge: range, value, classes, levels, errors"] = function()
-  local G = require("dbdash.render.charts.gauge.common")
+  local G = helpers.roles_module("dbdash.render.charts.gauge.common", "gauge")
   eq({ G.range({}) }, { 0, 100 })
   eq({ G.range({ min = -10, max = 10 }) }, { -10, 10 })
   eq({ G.fraction(150, 0, 100), G.fraction(-5, 0, 100), G.fraction(25, 0, 100) }, { 1, 0, 0.25 })
@@ -1491,7 +1495,7 @@ T["bargauge: horizontal and vertical, basic, gradient and lcd"] = function()
 end
 
 T["bargauge: sort, top, range, levels per row"] = function()
-  local B = require("dbdash.render.charts.bargauge.common")
+  local B = helpers.roles_module("dbdash.render.charts.bargauge.common", "bargauge")
   local items =
     B.items(disks(), { label_column = "disk", value_column = "used", sort = "desc", top = 2 })
   eq(items, { { label = "/var", value = 93 }, { label = "/", value = 72 } })
@@ -1780,7 +1784,7 @@ T["bar: times as labels, by their step or axes.x_axis.format"] = function()
       { { "2026-11-27", 5 }, { "2026-11-28", 9 }, { "2026-11-29", 7 } }
     )
     golden({ type = "bar", x_column = "day", y_columns = { "n" } }, days, "time_labels")
-    local C = require("dbdash.render.charts.lib.common")
+    local C = helpers.roles_module("dbdash.render.charts.lib.common", "line")
     eq(C.time_labels({ 0, 3600 }, 2, {}), { "01-01 00:00", "01-01 01:00" })
     eq(C.time_labels({ 0, 30 }, 2, {}), { "00:00:00", "00:00:30" })
     eq(
@@ -1821,14 +1825,14 @@ T["timeline: values in blocks, row height, merge"] = function()
     }))
     eq(plain:find("█up", 1, true) == nil and plain:find("up█", 1, true) == nil, true)
   end)
-  local TL = require("dbdash.render.charts.timeline.common")
+  local TL = helpers.roles_module("dbdash.render.charts.timeline.common", "timeline")
   -- api: up, down, up, up (18:00): the last two are one span; unmerged, four
   eq(#TL.rows(services(), TIMELINE)[1].spans, 3)
   eq(#TL.rows(services(), vim.tbl_extend("force", TIMELINE, { merge = false }))[1].spans, 4)
 end
 
 T["timeline: spans, thresholds as states, time_zone, now"] = function()
-  local TL = require("dbdash.render.charts.timeline.common")
+  local TL = helpers.roles_module("dbdash.render.charts.timeline.common", "timeline")
   local things, states, lo, hi = TL.rows(services(), TIMELINE)
   eq(states, { "up", "down", "degraded" })
   eq(#things, 2)
@@ -1915,7 +1919,7 @@ T["calendar: block and halfblock, week_start, color-steps"] = function()
 end
 
 T["calendar: vertical, month-divider, a block a year"] = function()
-  local K = require("dbdash.render.charts.calendar.common")
+  local K = helpers.roles_module("dbdash.render.charts.calendar.common", "calendar")
   for d = -800, 21000, 211 do
     eq(K.day_number(K.civil(d)), d)
   end
@@ -1944,7 +1948,7 @@ T["calendar: vertical, month-divider, a block a year"] = function()
 end
 
 T["calendar: days of the machine's calendar, sums, range, the latest weeks"] = function()
-  local K = require("dbdash.render.charts.calendar.common")
+  local K = helpers.roles_module("dbdash.render.charts.calendar.common", "calendar")
   in_zone(0, function()
     eq(K.weekday(K.day_of(require("dbdash.util.time").parse("2026-11-30"))), 0) -- a Monday
     local rs = require("dbdash.db.resultset").new(
@@ -2093,7 +2097,7 @@ T["candlestick: ohlc bars, volume, width"] = function()
 end
 
 T["candlestick: color_by, doji"] = function()
-  local K = require("dbdash.render.charts.candlestick.common")
+  local K = helpers.roles_module("dbdash.render.charts.candlestick.common", "candlestick")
   local rs = require("dbdash.db.resultset").new({
     { name = "q", type = "string" },
     { name = "o", type = "number" },
@@ -2117,7 +2121,7 @@ T["candlestick: color_by, doji"] = function()
 end
 
 T["candlestick: rising and falling, time order, categories, the latest that fit"] = function()
-  local K = require("dbdash.render.charts.candlestick.common")
+  local K = helpers.roles_module("dbdash.render.charts.candlestick.common", "candlestick")
   in_zone(0, function()
     local list = K.candles(prices(), CANDLES)
     eq({ #list, list[1].label, list[1].open, list[1].close }, { 12, "11-02", 100, 95 })
@@ -2180,7 +2184,7 @@ T["waterfall: vertical and horizontal, totals"] = function()
 end
 
 T["waterfall: measure absolute, base, text_info, connector"] = function()
-  local Wf = require("dbdash.render.charts.waterfall.common")
+  local Wf = helpers.roles_module("dbdash.render.charts.waterfall.common", "waterfall")
   local rs = require("dbdash.db.resultset").new({
     { name = "step", type = "string" },
     { name = "amount", type = "number" },
@@ -2224,7 +2228,7 @@ T["waterfall: measure absolute, base, text_info, connector"] = function()
 end
 
 T["waterfall: steps float from the running total, classes"] = function()
-  local Wf = require("dbdash.render.charts.waterfall.common")
+  local Wf = helpers.roles_module("dbdash.render.charts.waterfall.common", "waterfall")
   local steps = Wf.steps(ledger(), WATERFALL)
   eq(
     vim.tbl_map(function(st)
@@ -2287,7 +2291,7 @@ T["funnel: min / max, --min-size / --max-size, connector"] = function()
     "vertical_connector",
     { chart = { renderer = "vertical" }, connector = { display = "block" } }
   )
-  local F = require("dbdash.render.charts.funnel.common")
+  local F = helpers.roles_module("dbdash.render.charts.funnel.common", "funnel")
   local ctx = {
     css = {
       get = function()
@@ -2303,7 +2307,7 @@ T["funnel: min / max, --min-size / --max-size, connector"] = function()
 end
 
 T["funnel: sort, percent of the first or the previous"] = function()
-  local F = require("dbdash.render.charts.funnel.common")
+  local F = helpers.roles_module("dbdash.render.charts.funnel.common", "funnel")
   local list = F.stages(stages(), FUNNEL)
   eq(
     vim.tbl_map(function(st)
@@ -2381,7 +2385,7 @@ T["gantt: progress, milestones, status classes"] = function()
   in_zone(0, function()
     golden(show, rs, "progress", { ["task.active progress"] = { color = "#00ff00" } })
   end)
-  local tasks = require("dbdash.render.charts.gantt.bars").tasks(rs, show)
+  local tasks = helpers.roles_module("dbdash.render.charts.gantt.bars", "gantt").tasks(rs, show)
   eq(
     vim.tbl_map(function(t)
       return { t.progress or false, t.status or false }
@@ -2402,7 +2406,7 @@ T["gantt: progress, milestones, status classes"] = function()
 end
 
 T["gantt: tasks in row order, ends before starts left out, groups"] = function()
-  local Gt = require("dbdash.render.charts.gantt.bars")
+  local Gt = helpers.roles_module("dbdash.render.charts.gantt.bars", "gantt")
   local tasks, groups, lo, hi = Gt.tasks(project(), GANTT)
   eq(
     vim.tbl_map(function(t)
@@ -2422,12 +2426,13 @@ local function causes()
     { name = "n", type = "integer" },
     { name = "cum", type = "number" },
     { name = "m", type = "integer" },
+    { name = "trend", type = "integer" }, -- (m again: a column plays one series)
   }, {
-    { "Late", 120, 0.4, 30 },
-    { "Damaged", 80, 0.67, 50 },
-    { "Wrong", 45, 0.82, 20 },
-    { "Lost", 30, 0.92, 40 },
-    { "Other", 25, 1.0, 10 },
+    { "Late", 120, 0.4, 30, 30 },
+    { "Damaged", 80, 0.67, 50, 50 },
+    { "Wrong", 45, 0.82, 20, 20 },
+    { "Lost", 30, 0.92, 40, 40 },
+    { "Other", 25, 1.0, 10, 10 },
   })
 end
 
@@ -2445,13 +2450,13 @@ T["combo: bars and a line on a right axis, stacked bars"] = function()
   golden({
     type = "combo",
     x_column = "cause",
-    y_columns = { "n", "m", { column = "m", label = "trend", mark = "line" } },
+    y_columns = { "n", "m", { column = "trend", label = "trend", mark = "line" } },
     stacked = true,
   }, causes(), "stacked", { bar = { ["--gap"] = 2 } })
 end
 
 T["combo: series marks and axes, ranges"] = function()
-  local Cb = require("dbdash.render.charts.combo.vertical")
+  local Cb = helpers.roles_module("dbdash.render.charts.combo.vertical", "combo")
   local list = Cb.series(causes(), PARETO)
   eq(
     vim.tbl_map(function(s)
@@ -2494,7 +2499,7 @@ T["bullet: delta_reference, a column or a number"] = function()
   local show = vim.tbl_extend("force", BULLET, { delta_reference = "t" })
   golden(show, kpis(), "delta")
   golden(show, kpis(), "delta", { chart = { renderer = "vertical" } })
-  local B = require("dbdash.render.charts.bullet.common")
+  local B = helpers.roles_module("dbdash.render.charts.bullet.common", "bullet")
   local items = B.items(kpis(), vim.tbl_extend("force", BULLET, { delta_reference = 100 }))
   eq(B.delta(items[1], { delta_colors = "inverted" }), { text = "↓ 8.0%", class = "up" })
   eq(B.delta(items[3], { delta_mode = "absolute" }).text, "↑ 4")
@@ -2502,7 +2507,7 @@ T["bullet: delta_reference, a column or a number"] = function()
 end
 
 T["bullet: range, bands, levels per row"] = function()
-  local B = require("dbdash.render.charts.bullet.common")
+  local B = helpers.roles_module("dbdash.render.charts.bullet.common", "bullet")
   local items = B.items(kpis(), BULLET)
   eq({ #items, items[3].target }, { 3, 90 })
   eq({ B.range(BULLET, items) }, { 0, 120 })
@@ -2570,7 +2575,7 @@ T["status: chart { --cell-width }"] = function()
 end
 
 T["status: states by threshold; timeline and status share lib/states"] = function()
-  local S = require("dbdash.render.charts.lib.states")
+  local S = helpers.roles_module("dbdash.render.charts.lib.states", "status")
   local rs = require("dbdash.db.resultset").new({
     { name = "t", type = "integer" },
     { name = "k", type = "string" },
@@ -2628,7 +2633,7 @@ T["treemap: squarified, grouped, values in rectangles"] = function()
 end
 
 T["treemap: the layout covers the area, near square; items and groups"] = function()
-  local Tm = require("dbdash.render.charts.treemap.squarified")
+  local Tm = helpers.roles_module("dbdash.render.charts.treemap.squarified", "treemap")
   local rects = Tm.layout({ 6, 6, 4, 3, 2, 2, 1 }, 0, 0, 6, 4) -- Bruls et al.'s example
   local area = 0
   for i, r in ipairs(rects) do
@@ -2672,7 +2677,7 @@ T["treemap: a tree (path_column), group-label, max_depth, tilings"] = function()
   for _, tiling in ipairs({ "binary", "slice", "dice", "slice-dice" }) do
     golden(show, disk(), "tiling_" .. tiling, { chart = { ["--tiling"] = tiling } })
   end
-  local Tm = require("dbdash.render.charts.treemap.squarified")
+  local Tm = helpers.roles_module("dbdash.render.charts.treemap.squarified", "treemap")
   for _, tiling in ipairs({ "squarify", "binary", "slice", "dice", "slice-dice" }) do
     local area = 0
     for _, r in pairs(Tm.tile(tiling, { 5, 3, 2 }, 0, 0, 10, 4, 0)) do
@@ -2744,7 +2749,7 @@ T["radar: --grid-shape, --rings, point, ring { --fill }"] = function()
 end
 
 T["radar: axes_range and max_column, a range per measure"] = function()
-  local Rd = require("dbdash.render.charts.radar.canvas")
+  local Rd = helpers.roles_module("dbdash.render.charts.radar.canvas", "radar")
   local measures = Rd.data(cars(), RADAR)
   local r = Rd.ranges(cars(), {
     label_column = "m",
@@ -2767,7 +2772,7 @@ T["radar: axes_range and max_column, a range per measure"] = function()
 end
 
 T["radar: wide and long data, too few measures"] = function()
-  local Rd = require("dbdash.render.charts.radar.canvas")
+  local Rd = helpers.roles_module("dbdash.render.charts.radar.canvas", "radar")
   local measures, series = Rd.data(cars(), RADAR)
   eq({ measures[1], #measures, series[2].label, series[2].values[2] }, { "speed", 5, "b", 90 })
   local long = require("dbdash.db.resultset").new({
@@ -2821,7 +2826,7 @@ T["violin: side, split_column, points"] = function()
     row[3] = math.floor((k - 1) / 2) % 2 == 0 and "us" or "eu" -- each service's in turn
   end
   golden(vim.tbl_extend("force", VIOLIN, { split_column = "region" }), rs, "split")
-  local V = require("dbdash.render.charts.violin.common")
+  local V = helpers.roles_module("dbdash.render.charts.violin.common", "violin")
   local names, split =
     V.split(rs, vim.tbl_extend("force", VIOLIN, { split_column = "region" }), { "api", "web" })
   eq(names, { "us", "eu" })
@@ -2851,8 +2856,8 @@ T["violin: a ridgeline, lower hills over the ones above"] = function()
 end
 
 T["violin: scale_mode, span_mode, mean"] = function()
-  local V = require("dbdash.render.charts.violin.common")
-  local B = require("dbdash.render.charts.boxplot.boxdraw")
+  local V = helpers.roles_module("dbdash.render.charts.violin.common", "violin")
+  local B = helpers.roles_module("dbdash.render.charts.boxplot.boxdraw", "boxplot")
   local values = { { 1, 2, 3, 4 }, { 1, 2, 3, 4, 5, 6, 7, 8 } }
   local stats = { B.stats(vim.deepcopy(values[1])), B.stats(vim.deepcopy(values[2])) }
   local function peak(d)
@@ -2876,9 +2881,11 @@ T["violin: scale_mode, span_mode, mean"] = function()
 end
 
 T["violin: bandwidth, density"] = function()
-  local V = require("dbdash.render.charts.violin.common")
+  local V = helpers.roles_module("dbdash.render.charts.violin.common", "violin")
   local values = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }
-  local st = require("dbdash.render.charts.boxplot.boxdraw").stats(vim.deepcopy(values))
+  local st = helpers
+    .roles_module("dbdash.render.charts.boxplot.boxdraw", "boxplot")
+    .stats(vim.deepcopy(values))
   local h = V.bandwidth(values, {}, st)
   eq(h > 0 and h < 3, true)
   eq(V.bandwidth(values, { bandwidth = 0.5 }, st), 0.5)
@@ -2921,7 +2928,7 @@ T["flame: --color-by self | value, the table renderer"] = function()
     { chart = { ["--color-by"] = "self", ["--color-scheme"] = "reds" } }
   )
   golden(FLAME, stacks(), "functions", chart("table"))
-  local Fl = require("dbdash.render.charts.flame.common")
+  local Fl = helpers.roles_module("dbdash.render.charts.flame.common", "flame")
   local rs = require("dbdash.db.resultset").new(
     { { name = "stack", type = "string" }, { name = "ms", type = "number" } },
     { { "main;f;f;g", 10 }, { "main;f", 5 }, { "main;g", 3 } }
@@ -3089,7 +3096,7 @@ T["parallel: category axes, axes_range with reverse, color_by_column"] = functio
     color_by_column = "net",
   }
   golden(show, hosts(), "categories")
-  local P = require("dbdash.render.charts.parallel.canvas")
+  local P = helpers.roles_module("dbdash.render.charts.parallel.canvas", "parallel")
   local axes, lines = P.data(hosts(), show)
   eq({ axes[1].categories, axes[1].lo, axes[1].hi }, { { "web", "db" }, 1, 2 })
   eq({ axes[2].lo, axes[2].hi, axes[2].reverse }, { 0, 1, true })
@@ -3099,13 +3106,13 @@ T["parallel: category axes, axes_range with reverse, color_by_column"] = functio
 end
 
 T["parallel: axes' ranges, groups, too few measures"] = function()
-  local Pc = require("dbdash.render.charts.parallel.canvas")
+  local Pc = helpers.roles_module("dbdash.render.charts.parallel.canvas", "parallel")
   local axes, lines, groups = Pc.data(hosts(), PARALLEL)
   eq({ #axes, axes[1].label, #lines, groups }, { 4, "cpu", 12, { "web", "db" } })
   eq({ axes[1].lo, axes[1].hi }, { 0.07, 0.96 })
   eq(lines[5].values[3], nil) -- a missing value breaks the line
   local text = text_of(render.render(hosts(), { type = "parallel", y_columns = { "cpu" } }, SIZE))
-  eq(text:find("two y_columns", 1, true) ~= nil, true)
+  eq(text:find("two dimensions", 1, true) ~= nil, true)
 end
 
 local function funnel_links()
@@ -3144,8 +3151,9 @@ T["sankey: nodes in columns, bands as wide as the flows"] = function()
 end
 
 T["sankey: --node-align, the vertical renderer"] = function()
-  local S = require("dbdash.render.charts.sankey.canvas")
-  local nodes = require("dbdash.render.charts.lib.links").build(funnel_links(), SANKEY)
+  local S = helpers.roles_module("dbdash.render.charts.sankey.canvas", "sankey")
+  local nodes =
+    helpers.roles_module("dbdash.render.charts.lib.links", "sankey").build(funnel_links(), SANKEY)
   local function cols(align)
     local col = S.columns(nodes, align)
     local out = {}
@@ -3180,7 +3188,7 @@ T["sankey: --link-color target, link-value"] = function()
 end
 
 T["links: nodes, pairs adding up; a sankey's cycle is an error"] = function()
-  local L = require("dbdash.render.charts.lib.links")
+  local L = helpers.roles_module("dbdash.render.charts.lib.links", "sankey")
   local nodes, links = L.build(funnel_links(), SANKEY)
   eq({ #nodes, #links, nodes[1].name, nodes[1].out, nodes[2].into }, { 6, 7, "visits", 100, 50 })
   local twice = require("dbdash.db.resultset").new(
@@ -3225,8 +3233,9 @@ T["graph: force and circle layouts"] = function()
 end
 
 T["graph: layered, size_column, edge-label"] = function()
-  local Lay = require("dbdash.render.charts.graph.layered")
-  local nodes = require("dbdash.render.charts.lib.links").build(services_graph(), GRAPH)
+  local Lay = helpers.roles_module("dbdash.render.charts.graph.layered", "graph")
+  local nodes =
+    helpers.roles_module("dbdash.render.charts.lib.links", "sankey").build(services_graph(), GRAPH)
   local layer, last = Lay.layers(nodes)
   local of = {}
   for _, n in ipairs(nodes) do
@@ -3238,7 +3247,7 @@ T["graph: layered, size_column, edge-label"] = function()
     { { name = "a", type = "string" }, { name = "b", type = "string" } },
     { { "a", "b" }, { "b", "c" }, { "c", "a" } }
   )
-  local cn = require("dbdash.render.charts.lib.links").build(cyc, GRAPH)
+  local cn = helpers.roles_module("dbdash.render.charts.lib.links", "sankey").build(cyc, GRAPH)
   local cl, clast = Lay.layers(cn)
   eq({ cl[cn[1]], cl[cn[2]], cl[cn[3]], clast }, { 0, 1, 2, 2 })
   golden(GRAPH, services_graph(), "layered", { chart = { renderer = "layered" } })
@@ -3268,9 +3277,9 @@ T["graph: group_column, edge { --arrow }"] = function()
   end
   local show = vim.tbl_extend("force", GRAPH, { group_column = "tier" })
   golden(show, rs, "groups_arrows", { edge = { ["--arrow"] = true } })
-  local Gr = require("dbdash.render.charts.graph.common")
-  local C = require("dbdash.render.charts.lib.common")
-  local nodes = require("dbdash.render.charts.lib.links").build(rs, show)
+  local Gr = helpers.roles_module("dbdash.render.charts.graph.common", "graph")
+  local C = helpers.roles_module("dbdash.render.charts.lib.common", "line")
+  local nodes = helpers.roles_module("dbdash.render.charts.lib.links", "sankey").build(rs, show)
   local group_of, groups = Gr.groups(rs, show, nodes)
   eq(groups, { "front", "back", "other", "data" })
   eq({ assert(group_of).postgres, assert(group_of).queue }, { "other", "data" })
@@ -3289,8 +3298,8 @@ T["graph: group_column, edge { --arrow }"] = function()
 end
 
 T["graph: the force layout is the same each time, in 0..1, linked nodes nearer"] = function()
-  local Fo = require("dbdash.render.charts.graph.force")
-  local L = require("dbdash.render.charts.lib.links")
+  local Fo = helpers.roles_module("dbdash.render.charts.graph.force", "graph")
+  local L = helpers.roles_module("dbdash.render.charts.lib.links", "sankey")
   local function positions()
     local nodes, links = L.build(services_graph(), GRAPH)
     Fo.layout(nodes, links, 2)
@@ -3443,7 +3452,7 @@ T["gauge: neutral, --segments, pointer, value_columns, sparkline"] = function()
     style = { sparkline = { display = "block" } },
   })
   eq(table.concat(o.lines, "\n"):find("▁", 1, true) ~= nil, true)
-  local G = require("dbdash.render.charts.gauge.common")
+  local G = helpers.roles_module("dbdash.render.charts.gauge.common", "gauge")
   eq({ G.filled({ neutral = 0 }, -40, -100, 100) }, { 0.3, 0.5 })
   eq({ G.filled({}, 50, 0, 100) }, { 0, 0.5 })
   eq(
@@ -3474,7 +3483,7 @@ T["gauge: ticks, tick labels, threshold labels, --ticks"] = function()
   local text = table.concat(o.lines, "\n")
   -- nice ticks (0, 50, 100), the thresholds' values (70, 90)
   eq({ text:find("50", 1, true) ~= nil, text:find("70", 1, true) ~= nil }, { true, true })
-  local G = require("dbdash.render.charts.gauge.common")
+  local G = helpers.roles_module("dbdash.render.charts.gauge.common", "gauge")
   eq(
     G.mark_line({ { f = 0, label = "0" }, { f = 0.01, label = "1" }, { f = 1, label = "9" } }, 10),
     "0        9"
@@ -3496,7 +3505,7 @@ T["numbers: format, else unit, else decimals; prefix, no_value; fallbacks"] = fu
   eq({ spec.unit, spec.decimals, spec.format }, { "s", 0, nil })
   eq({ N.custom(N.spec({})), N.custom(N.spec({ decimals = 1 })) }, { false, true })
   -- a y axis' spec falls back to the show's; an x axis has its own
-  local axes = require("dbdash.render.charts.lib.common").axes({
+  local axes = helpers.roles_module("dbdash.render.charts.lib.common", "line").axes({
     unit = "ms",
     axes = { y_axis = { decimals = 0 }, x_axis = {} },
   })
@@ -3529,7 +3538,7 @@ T["stat: no rows, unknown column"] = function()
 end
 
 T["stat: values for the history"] = function()
-  local C = require("dbdash.render.charts.stat.common")
+  local C = helpers.roles_module("dbdash.render.charts.stat.common", "stat")
   eq(C.track(stat_rs(5), {}), 5)
   eq(C.track(stat_rs("12.5", "decimal"), {}), 12.5)
   eq(C.track(stat_rs(5), { value_column = "label" }), nil)
@@ -3670,7 +3679,7 @@ local TRACES = {
 T["traces: spans in tree order, the critical path, errors, events"] = function()
   in_zone(0, function()
     golden(TRACES, spans(), "orders")
-    local Tr = require("dbdash.render.charts.traces.common")
+    local Tr = helpers.roles_module("dbdash.render.charts.traces.common", "traces")
     local t = Tr.traces(spans(), TRACES)[1]
     local names, crit = {}, {}
     for _, s in ipairs(t.spans) do
@@ -3687,7 +3696,7 @@ end
 
 T["traces: filter (service, span, durations, tags), matches_only, critical_path_only"] = function()
   in_zone(0, function()
-    local Tr = require("dbdash.render.charts.traces.common")
+    local Tr = helpers.roles_module("dbdash.render.charts.traces.common", "traces")
     local function names(extra)
       local out = {}
       for _, s in ipairs(Tr.traces(spans(), vim.tbl_extend("force", TRACES, extra))[1].spans) do
@@ -3754,7 +3763,7 @@ local CONTOUR =
   { type = "contour", x_column = "x", y_column = "y", value_column = "z", levels = 5, decimals = 0 }
 
 T["contour: marching squares, levels, coloring, constraint, connect_gaps"] = function()
-  local K = require("dbdash.render.charts.contour.canvas")
+  local K = helpers.roles_module("dbdash.render.charts.contour.canvas", "contour")
   -- a 2 x 2 grid crossing 5 on two edges: one segment
   local z = { { 0, 10 }, { 0, 10 } } -- z[i][j]: x index i, y index j
   eq(K.segments(z, 2, 2, 5), { { 1, 0.5, 0, 0.5 } })
@@ -3799,7 +3808,7 @@ local function machines()
 end
 
 T["splom: dimensions (category, log), diagonal, half, colors"] = function()
-  local S = require("dbdash.render.charts.splom.canvas")
+  local S = helpers.roles_module("dbdash.render.charts.splom.canvas", "splom")
   local dims = S.dimensions(
     machines(),
     { y_columns = { "x", { column = "z", label = "zed", scale = "log" }, "g" } }
@@ -3839,7 +3848,7 @@ local function passengers()
 end
 
 T["parcats: dimensions, paths, sort_paths, bundle, shapes"] = function()
-  local Pc = require("dbdash.render.charts.parcats.canvas")
+  local Pc = helpers.roles_module("dbdash.render.charts.parcats.canvas", "parcats")
   local dims = Pc.dimensions(passengers(), {
     y_columns = { { column = "class", categories = { "crew" }, order = "asc" }, "sex" },
   })
@@ -3866,7 +3875,7 @@ T["parcats: dimensions, paths, sort_paths, bundle, shapes"] = function()
 end
 
 T["chord: arcs by flow, pad and min angles, chords, labels"] = function()
-  local Ch = require("dbdash.render.charts.chord.canvas")
+  local Ch = helpers.roles_module("dbdash.render.charts.chord.canvas", "chord")
   local nodes = { { into = 0, out = 30 }, { into = 30, out = 0 }, { into = 0, out = 0.3 } }
   local arcs = Ch.arcs(nodes, 360, 0, 36)
   eq(arcs[3].to - arcs[3].from >= 0.1 - 1e-9, true) -- at least 36 degrees
@@ -3909,7 +3918,7 @@ T["area: stacked: stream, series-label, --boundary-gap"] = function()
 end
 
 T["bar: pictorial (--unit, --repeat, --clip, --symbol-gap, --orient)"] = function()
-  local Pi = require("dbdash.render.charts.bar.pictorial")
+  local Pi = helpers.roles_module("dbdash.render.charts.bar.pictorial", "bar")
   local rows = { { value = 120 }, { value = 85 }, { value = 40 } }
   local c = Pi.counts(rows, { ["--unit"] = 10, ["--clip"] = true }, 40, 2)
   eq({ c[1].whole, c[2].whole, c[2].half, c[3].whole }, { 12, 8, true, 4 })
@@ -3943,7 +3952,7 @@ T["pie: a stacked rose (series_column, --rose, --radial-scale, stacked: false)"]
     { name = "wind", type = "string" },
     { name = "n", type = "number" },
   }, rows)
-  local R = require("dbdash.render.charts.pie.rose")
+  local R = helpers.roles_module("dbdash.render.charts.pie.rose", "pie")
   local cats, series, values =
     R.data(rs, { label_column = "dir", series_column = "wind", value_column = "n" })
   eq(
@@ -3963,13 +3972,13 @@ T["pie: a stacked rose (series_column, --rose, --radial-scale, stacked: false)"]
     { chart = { renderer = "circle", ["--rose"] = "area" }, ring = { display = "block" } }
   )
   -- elsewhere a category's rows add up
-  local P = require("dbdash.render.charts.pie.common")
+  local P = helpers.roles_module("dbdash.render.charts.pie.common", "pie")
   local items = P.items(rs, show, nil)
   eq({ #items, items[1].label, items[1].value }, { 4, "N", 7 })
 end
 
 T["funnel: triangle (areas by share, --base-ratio, --aspect, --text-position)"] = function()
-  local Tr = require("dbdash.render.charts.funnel.triangle")
+  local Tr = helpers.roles_module("dbdash.render.charts.funnel.triangle", "funnel")
   eq(Tr.depth(0.5, 1), 0.5) -- a rectangle: halfway down
   eq(math.abs(Tr.depth(1, 0.3) - 1) < 1e-9, true)
   local t = Tr.depth(0.5, 0) -- a triangle: the top half of the area above 1 - sqrt(1/2)

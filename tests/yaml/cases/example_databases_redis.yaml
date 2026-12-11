@@ -49,14 +49,15 @@ panels:
           columns = { { name = "metric", type = "string" }, { name = "bytes", type = "integer" } },
           rows = out,
         }
+    columns:
+      metric: { role: x }
+      bytes: { role: y }
     show:
       type: bar
       title: "Memory (INFO memory)"
       description: |
         `INFO memory` gives section / key / value rows; `query.transform` keeps three of them
         as numbers for the bars.
-      x_column: metric
-      y_column: bytes
       interval: 10s
 
   - query: { sql: "INFO clients" }

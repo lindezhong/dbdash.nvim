@@ -6,6 +6,18 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): x, then each y a series (or one y, and a series
+  -- per value of the series column); from: a bar from it (a dumbbell); error bars of a y
+  roles = {
+    x = { required = true },
+    y = { required = true, multi = true },
+    series = {},
+    from = {},
+    label = {},
+    error = { multi = true, of = true }, -- an error bar of ± its value (`of`: its series)
+    error_low = { multi = true, of = true }, -- how far one goes below
+    error_high = { multi = true, of = true }, -- how far one goes above
+  },
   renderers = { "horizontal", "vertical", "lollipop", "pictorial" },
   -- series, bar[category][series] > value, legend > legend-item (several series), mark
   -- <CR> on a legend's item turns its series off or on (show.hidden_series)
@@ -26,7 +38,7 @@ local M = {
     }
   end, { G.series({ "point", "errorbar" }), G.legend(), G.marks(), G.bars() }),
   style = {
-    ["chart.bar errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
+    ["chart.bar errorbar"] = { color = "DbDashText" }, -- error bars (columns of role error)
   },
   properties = P.pick({
     "gap",

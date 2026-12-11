@@ -190,6 +190,14 @@ M.SCENARIOS = {
   end,
 }
 
+-- (the shows are written the tests' short way: tests/helpers.lua M.roles)
+for kind, f in pairs(M.SCENARIOS) do
+  M.SCENARIOS[kind] = function(...)
+    local data, show = f(...)
+    return data, require("tests.helpers").roles(show)
+  end
+end
+
 ---How many items a scenario of `size` has (rows, points, cells, ...): costs grow with it.
 function M.items(kind, size)
   if kind == "heatmap" then

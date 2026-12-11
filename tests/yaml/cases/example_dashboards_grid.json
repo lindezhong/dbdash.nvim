@@ -28,12 +28,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)\nSELECT printf('%02d', n) AS hour, 50 + abs(random() % 100) AS visits FROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "trend: area across two columns, row auto",
-    "description": "`panel { grid-area: trend }` puts this panel in the **trend** area, which spans the\nfirst two columns. Its row is `auto`: at least the plot's `min-height` (6 rows\nhere, 8 by default), growing up to its full height (15) when the window has room.\n",
-    "x_column": "hour",
-    "y_column": "visits"
+    "description": "`panel { grid-area: trend }` puts this panel in the **trend** area, which spans the\nfirst two columns. Its row is `auto`: at least the plot's `min-height` (6 rows\nhere, 8 by default), growing up to its full height (15) when the window has room.\n"
    },
    "style": {
     "panel": {
@@ -96,12 +102,18 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 30)\nSELECT n AS day, abs(random() % 100) AS load FROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "load": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "wide: minmax(10, 1fr) fills the rest of the window",
-    "description": "The third row is `minmax(10, 1fr)`: at least 10 lines, and whatever the window has\nleft (CSS `fr`). A chart in a fixed or `fr` row fills its cell, so this one grows\nwith the window. With nothing left (a short window) the row is 10 lines, less than\nthis chart needs: it is cut at the bottom (no bottom border, no x axis), as a\nminimum given as a number does not grow for its panel (CSS). Use\n`minmax(min-content, 1fr)` to keep it whole.\n",
-    "x_column": "day",
-    "y_column": "load"
+    "description": "The third row is `minmax(10, 1fr)`: at least 10 lines, and whatever the window has\nleft (CSS `fr`). A chart in a fixed or `fr` row fills its cell, so this one grows\nwith the window. With nothing left (a short window) the row is 10 lines, less than\nthis chart needs: it is cut at the bottom (no bottom border, no x axis), as a\nminimum given as a number does not grow for its panel (CSS). Use\n`minmax(min-content, 1fr)` to keep it whole.\n"
    },
    "style": {
     "panel": {

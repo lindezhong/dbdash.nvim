@@ -1,6 +1,6 @@
 {
  "title": "Combo",
- "description": "A combo chart draws each `y_columns` entry as bars (`mark: bar`, the default) or a line\n(`mark: line`), on the left axis (`axis: y`) or the right one (`axis: y2`,\n`axes.y2_axis`). See `:help dbdash-chart-combo`.\n\n**Keys**\n\n- `gh` on a bar or a point: its category, series and value; `gy` copies the value.\n- `<CR>` on a legend's item turns its series (bars or line) off, muted in the legend;\n  again: on.\n",
+ "description": "A combo chart draws each column of role `y` as bars (`mark: bar`, the default) or a line\n(`mark: line`), on the left axis (`axis: y`) or the right one (`axis: y2`,\n`axes.y2_axis`). See `:help dbdash-chart-combo`.\n\n**Keys**\n\n- `gh` on a bar or a point: its category, series and value; `gy` copies the value.\n- `<CR>` on a legend's item turns its series (bars or line) off, muted in the legend;\n  again: on.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,23 +17,25 @@
    "query": {
     "sql": "SELECT 'Late' AS cause, 120 AS n, 0.40 AS share UNION ALL SELECT 'Damaged', 80, 0.67\nUNION ALL SELECT 'Wrong', 45, 0.82 UNION ALL SELECT 'Lost', 30, 0.92\nUNION ALL SELECT 'Other', 25, 1.00\n"
    },
+   "columns": {
+    "cause": {
+     "role": "x"
+    },
+    "n": {
+     "role": "y",
+     "label": "returns"
+    },
+    "share": {
+     "role": "y",
+     "label": "cumulative",
+     "mark": "line",
+     "axis": "y2"
+    }
+   },
    "show": {
     "type": "combo",
     "title": "a Pareto chart: a line on the right axis, mark_lines",
     "description": "The counts as bars on the left axis, their cumulative share as a line on the right\none (`axes.y2_axis`: title, range, format). A mark line at the mean of the left\naxis' values.\n",
-    "x_column": "cause",
-    "y_columns": [
-     {
-      "column": "n",
-      "label": "returns"
-     },
-     {
-      "column": "share",
-      "label": "cumulative",
-      "mark": "line",
-      "axis": "y2"
-     }
-    ],
     "axes": {
      "y_axis": {
       "title": "returns"
@@ -58,19 +60,25 @@
    "query": {
     "sql": "SELECT 'Mon' AS day, 40 AS web, 25 AS app, 70 AS goal UNION ALL SELECT 'Tue', 55, 30, 70\nUNION ALL SELECT 'Wed', 35, 45, 70 UNION ALL SELECT 'Thu', 60, 20, 70\nUNION ALL SELECT 'Fri', 50, 35, 70\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "web": {
+     "role": "y"
+    },
+    "app": {
+     "role": "y"
+    },
+    "goal": {
+     "role": "y",
+     "mark": "line"
+    }
+   },
    "show": {
     "type": "combo",
     "title": "stacked bars and a line, bar { --gap }, colors",
     "description": "`stacked: true` stacks the bars of each x value (the lines are not stacked);\n`bar { --gap }` sets the blank columns between the x values;\n`series:nth-child(N) { color }` colors a series.\n",
-    "x_column": "day",
-    "y_columns": [
-     "web",
-     "app",
-     {
-      "column": "goal",
-      "mark": "line"
-     }
-    ],
     "stacked": true
    },
    "style": {
@@ -86,25 +94,29 @@
    "query": {
     "sql": "SELECT 'Jan' AS month, 120 AS orders, 0.12 AS refund_rate, 900 AS p99\nUNION ALL SELECT 'Feb', 150, 0.18, 1400 UNION ALL SELECT 'Mar', 90, 0.09, 2100\nUNION ALL SELECT 'Apr', 130, 0.11, 1200\n"
    },
+   "columns": {
+    "month": {
+     "role": "x"
+    },
+    "orders": {
+     "role": "y"
+    },
+    "refund_rate": {
+     "role": "y",
+     "label": "refunds",
+     "mark": "line",
+     "axis": "y2"
+    },
+    "p99": {
+     "role": "y",
+     "mark": "line",
+     "axis": "y3"
+    }
+   },
    "show": {
     "type": "combo",
     "title": "axes y2, y3: several right axes",
     "description": "A series' `axis` may be any of y2, y3, ... (Chart.js `yAxisID`): each is a right\naxis, outwards in their order, with its own `axes.y3_axis` (title, range, format,\nunit).\n",
-    "x_column": "month",
-    "y_columns": [
-     "orders",
-     {
-      "column": "refund_rate",
-      "label": "refunds",
-      "mark": "line",
-      "axis": "y2"
-     },
-     {
-      "column": "p99",
-      "mark": "line",
-      "axis": "y3"
-     }
-    ],
     "axes": {
      "y2_axis": {
       "title": "refunds",
@@ -121,22 +133,26 @@
    "query": {
     "sql": "SELECT 'Jan' AS month, 120 AS orders, 300 AS visits, 90 AS target\nUNION ALL SELECT 'Feb', 150, 340, 110 UNION ALL SELECT 'Mar', 90, 280, 130\nUNION ALL SELECT 'Apr', 170, 390, 150\n"
    },
+   "columns": {
+    "month": {
+     "role": "x"
+    },
+    "orders": {
+     "role": "y"
+    },
+    "visits": {
+     "role": "y",
+     "mark": "area"
+    },
+    "target": {
+     "role": "y",
+     "mark": "point"
+    }
+   },
    "show": {
     "type": "combo",
     "title": "mark: area, point",
-    "description": "A series' `mark` may be `area` (a line filled down to zero, behind the bars) or\n`point` (its values without a line) besides `bar` and `line`.\n",
-    "x_column": "month",
-    "y_columns": [
-     "orders",
-     {
-      "column": "visits",
-      "mark": "area"
-     },
-     {
-      "column": "target",
-      "mark": "point"
-     }
-    ]
+    "description": "A series' `mark` may be `area` (a line filled down to zero, behind the bars) or\n`point` (its values without a line) besides `bar` and `line`.\n"
    }
   }
  ]

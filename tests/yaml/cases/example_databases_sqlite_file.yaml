@@ -27,6 +27,9 @@ query:
     INSERT INTO samples VALUES (strftime('%H:%M:%S', 'now'), abs(random() % 100));
     SELECT at, value FROM samples ORDER BY rowid DESC LIMIT 30
 
+columns:
+  at: { role: x }
+  value: { role: y }
 show:
   type: line
   title: "Logged samples (newest first)"
@@ -34,8 +37,6 @@ show:
     Each refresh inserts a sample and the chart shows the last ones (newest first in the
     query, ordered by time on the axis).
   interval: 5s
-  x_column: at
-  y_column: value
 
 style:
   countdown: { display: block, content: "{time}s" }

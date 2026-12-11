@@ -91,16 +91,16 @@ function M.densities(values, stats, show, lo, hi, steps)
   return out, 1, scale
 end
 
----The two values of split_column (its first two, in order of appearance) and each
----category's values of each (sorted); nil without split_column (Plotly's split violins).
+---The two values of role split (its first two, in order of appearance) and each
+---category's values of each (sorted); nil without role split (Plotly's split violins).
 ---@return string[]? names, { [1]: number[], [2]: number[] }[]? values
 function M.split(rs, show, order)
-  if not nn(show.split_column) then
+  if not C.role_name(show, "split") then
     return nil
   end
-  local si = C.col(rs, show.split_column, "split_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
-  local ci = nn(show.category_column) and C.col(rs, show.category_column, "category_column")
+  local si = C.role(rs, show, "split")
+  local vi = C.role(rs, show, "value")
+  local ci = C.role_opt(rs, show, "category")
   local names, index, by = {}, {}, {}
   for k, cat in ipairs(order) do
     by[cat] = k
@@ -115,7 +115,7 @@ function M.split(rs, show, order)
       names[#names + 1] = s
       index[s] = #names
     end
-    local k = by[ci and C.text(row[ci]) or tostring(nn(show.value_column))]
+    local k = by[ci and C.text(row[ci]) or tostring(C.role_name(show, "value"))]
     if v and k and index[s] then
       table.insert(out[k][index[s]], v)
     end

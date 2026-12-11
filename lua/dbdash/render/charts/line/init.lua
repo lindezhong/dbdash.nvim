@@ -6,6 +6,18 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): x, then each y a series (or one y, and a series
+  -- per value of the series column: long data); error bars of a y
+  roles = {
+    x = { required = true },
+    y = { required = true, multi = true },
+    series = {},
+    label = {},
+    error = { multi = true, of = true }, -- an error bar of ± its value (`of`: its series)
+    error_low = { multi = true, of = true }, -- how far one goes below
+    error_high = { multi = true, of = true }, -- how far one goes above
+  },
+  column_props = { stack_group = "string", negative = "boolean" },
   renderers = { "canvas", "asciichart" },
   canvas = "braille",
   -- series (> point, errorbar), legend > legend-item, mark (mark_lines)
@@ -25,7 +37,7 @@ local M = {
   properties = P.pick({ "curve", "dash", "fill", "position", "display-mode", "sort", "sort-desc" }),
   style = {
     ["chart.line point"] = { display = "none" }, -- markers on lines
-    ["chart.line errorbar"] = { color = "DbDashText" }, -- error bars (y_columns' error_column)
+    ["chart.line errorbar"] = { color = "DbDashText" }, -- error bars (columns of role error)
     ["chart.line value"] = { display = "none" }, -- each point's value (value { display })
     ["chart.line end-label"] = { display = "none" }, -- the series' name at its end
   },

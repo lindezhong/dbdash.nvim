@@ -1,6 +1,6 @@
 {
  "title": "Box plot",
- "description": "A box plot summarizes `value_column` per `category_column`: the box spans the first to\nthe third quartile with the median inside, whiskers reach the furthest values within\n1.5 IQR, and points beyond are outliers. See `:help dbdash-charts`.\n",
+ "description": "A box plot summarizes the values (role `value`) per category (role `category`): the box spans\nthe first to the third quartile with the median inside, whiskers reach the furthest values\nwithin 1.5 IQR, and points beyond are outliers. See `:help dbdash-charts`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,12 +17,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,\n       20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms\nFROM n\n"
    },
+   "columns": {
+    "service": {
+     "role": "category"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "boxplot",
     "title": "boxdraw (default): outliers, means",
-    "description": "One box per service; outliers past the whiskers show as • (`outlier { display: none }`\nhides them), `mean { display: block }` marks the mean with +. `series.<category>`\nrules color the boxes.\n",
-    "category_column": "service",
-    "value_column": "ms"
+    "description": "One box per service; outliers past the whiskers show as • (`outlier { display: none }`\nhides them), `mean { display: block }` marks the mean with +. `series.<category>`\nrules color the boxes.\n"
    },
    "style": {
     "series.api": {
@@ -43,12 +49,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,\n       20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms\nFROM n\n"
    },
+   "columns": {
+    "service": {
+     "role": "category"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "boxplot",
     "title": "chart { renderer: vertical }",
     "description": "`chart { renderer: vertical }` draws upright boxes, one column per category, with a\nvalue axis on the left (`:DbDashStyle boxplot vertical`).\n",
-    "category_column": "service",
-    "value_column": "ms",
     "axes": {
      "y_axis": {
       "title": "ms"
@@ -65,12 +77,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,\n       20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms\nFROM n\n"
    },
+   "columns": {
+    "service": {
+     "role": "category"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "boxplot",
     "title": "whiskers: minmax, value { display: block }",
     "description": "`whiskers: minmax` reaches the smallest and largest values (no outliers); `[5, 95]`\nwould use two percentiles. `value { display: block }` writes q1, the median and q3\nunder each box.\n",
-    "category_column": "service",
-    "value_column": "ms",
     "whiskers": "minmax"
    },
    "style": {
@@ -83,11 +101,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT CASE i % 3 WHEN 0 THEN 'api' WHEN 1 THEN 'web' ELSE 'db' END AS service,\n       20 + (i * 37) % 60 + CASE WHEN i % 17 = 0 THEN 120 ELSE 0 END AS ms\nFROM n\n"
    },
+   "columns": {
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "boxplot",
     "title": "one box (no category), whiskers: [10, 90]",
-    "description": "Without `category_column` all values make one box. `whiskers: [10, 90]` puts the\nwhiskers at the 10th and 90th percentiles; the rest are outliers.\n",
-    "value_column": "ms",
+    "description": "Without a column of role `category` all values make one box. `whiskers: [10, 90]` puts the\nwhiskers at the 10th and 90th percentiles; the rest are outliers.\n",
     "whiskers": [
      10,
      90
@@ -98,12 +120,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)\nSELECT CASE i % 2 WHEN 0 THEN 'api' ELSE 'web' END AS service,\n       20 + (i * 37) % 60 + CASE WHEN i % 13 = 0 THEN 300 ELSE 0 END AS ms\nFROM n\n"
    },
+   "columns": {
+    "service": {
+     "role": "category"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "boxplot",
     "title": "points: suspected, quartile_method, --notched, mean { --sd }",
     "description": "`points: suspected` marks outliers past 3 IQR as ◆ (`far-outlier`); `all` would put\nevery value on a line under its box, `none` stretch the whiskers to the extremes.\n`quartile_method: exclusive` takes the medians of the halves. `--notched` narrows\neach box at its median's confidence interval; `mean { --sd }` marks the standard\ndeviation around the mean as ‹ ›.\n",
-    "category_column": "service",
-    "value_column": "ms",
     "points": "suspected",
     "quartile_method": "exclusive"
    },

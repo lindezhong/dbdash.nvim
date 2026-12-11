@@ -6,7 +6,7 @@
 --          │ ██  ██  ██  ██  ██  ██  ██ │
 --        0 │ ██  ██  ██  ██  ██  ██  ██ │ 0%
 --          └──────────────────────────────┘
--- y_columns entries are { column, label, mark: bar | line, axis: y | y2 | y3 ... }: bars side by
+-- role y entries are { column, label, mark: bar | line, axis: y | y2 | y3 ... }: bars side by
 -- side (or stacked, show.stacked) in each x value's slot, lines (on a braille canvas, over
 -- the bars) through the slots' middles; a series on y2, y3, ... uses a right axis
 -- (axes.y2_axis, axes.y3_axis, ...; outwards in their order). The x values are categories
@@ -25,13 +25,13 @@ local M = { name = "vertical" }
 ---@field axis string y, or a right axis: y2, y3, ...
 ---@field n integer? its number among all of them (shown ones: C.shown)
 
----The series of y_columns (names, or { column, label, mark, axis }; a name is a bar on y).
+---The series: the columns of role y, each its `mark` (bar, line, area, point; default
+---bar) and `axis` (y, or a right one: y2, y3, ...).
 ---@return dbdash.render.charts.combo.Series[]
 function M.series(rs, show)
   local out = {}
-  local list = nn(show.y_columns) or {}
   for i, s in ipairs(C.series(rs, show)) do
-    local spec = type(list[i]) == "table" and list[i] or {}
+    local spec = s.def.raw
     out[i] = {
       label = s.label,
       index = s.index,
@@ -210,7 +210,7 @@ local function legend_of(ctx, show, rs, series, axes)
 end
 
 function M.render(rs, show, ctx)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
+  local xi = C.role(rs, show, "x")
   local series, off = {}, {} -- the shown ones (C.shown), each keeping its number n
   local all = M.series(rs, show)
   for i, s in ipairs(all) do

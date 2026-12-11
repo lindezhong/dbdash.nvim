@@ -68,6 +68,14 @@ end
 ---@field keys table<string, table>? its default key sheet (the UA origin's; css/keys.lua)
 ---@field actions table<string, fun(ev: dbdash.events.Event)>? its actions by name: listeners
 ---  of the `action` event on its charts' nodes (ARCHITECTURE.md#events)
+---@field roles table<string, dbdash.RoleSpec>? the parts its columns play (columns/init.lua)
+---@field role_sets string[][]? alternatives of roles, one of which must be there whole
+---@field column_props table<string, any>? the properties of its columns only it reads
+
+---@class dbdash.RoleSpec
+---@field required boolean|(fun(show: table): boolean)|nil needed (by the show: a function)
+---@field multi boolean? several columns may have it
+---@field of boolean? it belongs to another column (`of`: an error bar's series)
 
 ---@class dbdash.render.Paging
 ---@field page string the argument of the page number (1 the first)

@@ -114,7 +114,7 @@ dashboard's realm (one per dashboard). The sections below draw each part in deta
 ┌────────────┐      ┌──────────────┐      ┌────────────────────────┐         ┆  │ paint's      │ ║
 │ css, hl    │      │ layout       │raster│ render: the chart type,│         ┆  │ regions; the │ ║
 │ cascade    │─────►│ the grid     │─────►│ its renderers          │┄┄┄┄┄┄┄┄┄┘  │ key sheets'  │ ║
-│ key sheets │      │              │      │ read show.*_column     │        ┌──►│ rule; focus  │ ║
+│ key sheets │      │              │      │ read columns' roles    │        ┌──►│ rule; focus  │ ║
 └────────────┘      └──────────────┘      │ of the result set      │        │   └──────────────┘ ║
                             │             └────────────────────────┘        │key,                ║
                             ▼                                               │cursor              ▼
@@ -574,11 +574,12 @@ lua://, luastream:// emit        the code's result, checked (db/lua_result.lua) 
      result, checked: each column a name and a logical type, each value as its  │
      type writes it (db/resultset.lua VALUES); anything else an error ──────────┘
   ─► Panel.state.result ─► commit ─► the chart's content (its type's parts) and its renderer:
-     each reads the columns the show names, by name: x_column, y_columns, series_column (long
-     data), label_column, value_column, category_column, color_column, size_column, ...
-     (render/charts/lib/common.lua: C.col; a missing one is a render error with the columns
-     there are; C.num reads numbers, NULL and text that is none are left out); a table's and
-     a text's, the panel's columns (columns.shown: show.columns, show.column_state)
+     each reads its columns by their roles (the panel's `columns`: role x, y, series, value,
+     ...; render/charts/lib/common.lua: C.role, C.role_opt, C.series), or by the show fields
+     that name them (C.col: value_column, ...; types not moved to roles yet); a missing one is
+     a render error with the columns there are; C.num reads numbers, NULL and text that is
+     none are left out; a table's and a text's, the panel's columns (columns.shown:
+     show.columns, show.column_state)
 ```
 
 A panel's `columns` (`columns/init.lua`) are what its result's columns are to it, one model
@@ -959,7 +960,7 @@ render/charts/gauge/
 | File | Needed | What it is |
 |---|---|---|
 | `init.lua` | yes | the type, a table of the fields below |
-| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target; `datum`: what of its data is there; `sticky`: a header kept in view) (`dbdash.render.Output`): the chart in its box, from the result set's columns its show names (`C.col(rs, show.x_column, "x_column")`, [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
+| `<renderer>.lua` | one at least | `render(rs, show, ctx)` → lines, highlights and where its elements are (`hits`: rows, columns, node; a key's target; `datum`: what of its data is there; `sticky`: a header kept in view) (`dbdash.render.Output`): the chart in its box, from the result set's columns of its roles (`C.role(rs, show, "x")`, `C.series(rs, show)`; [Results](#results)); reads its parts' computed styles (`ctx.css:part(tag, spec)`, `:get`, `:hl`) |
 | `validate.lua` | no | `[chart <type>]`: the show of the panels of this type (after chart) |
 | other files | no | its own code (shared by its renderers) |
 
@@ -974,7 +975,7 @@ render/charts/gauge/
 | `properties` | no | its custom properties (`--name → { parse, inherited, initial, damage }`), registered in its realm's documents |
 | `highlights` | no | its own highlight groups (`name → attributes`, usually a link, named DbDash<Type>...), default=true so `:hi` wins |
 | `levels` | no | `levels(rs, show)` → `{ [source] = { level, step, value, below, column } }`: what its thresholds reach in a result (`render/thresholds.lua`: `steps`, `level`), by source (stat: `value`; table: a column); dashboard/thresholds.lua notifies when one rises to a step with `notify` |
-| `roles` | no | `name → { required, multi, of }`: the parts a column plays in its charts (a panel's `columns`, `role:`): one column's or several's (`multi`), needed (`required`), of another column (`of`: an error bar's); none: its columns have no role |
+| `roles` | no | `name → { required, multi, of }`: the parts a column plays in its charts (a panel's `columns`, `role:`): one column's or several's (`multi`), needed (`required`: true, or `fn(show)`, e.g. a heat map's value without bins), of another column (`of`: an error bar's); a `show.<role>_column(s)` of one is a config error; none: its columns have no role |
 | `column_props` | no | `name → check`: the properties of its columns only it reads (a kind: string, number, boolean, list, ...; or a function returning what is wrong) |
 | `keys` | no | its key sheet (`selector → { key → action }`): the UA origin of its realm's documents, with the dashboard's default keys |
 | `actions` | no | `name → fn(ev)`: listeners of the `action` event on its charts' nodes (`ev.target`, `ev.detail`: name, action, lhs, count, register, panel; `ev.dashboard`: what an action may do) |

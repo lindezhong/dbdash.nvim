@@ -13,6 +13,89 @@ function M.fail(msg, ...)
   require("dbdash.util.error").raise("render", msg:format(...))
 end
 
+-- The panel's columns by role (columns/init.lua: show.columns, a chart type's `roles`) ----
+
+-- the columns joined to a result, by result and show.columns (weak: a result's lifetime)
+local joined = setmetatable({}, { __mode = "k" })
+
+---The panel's columns joined to `rs` (columns.resolve), once per result.
+---@return dbdash.ResolvedColumn[]
+function M.columns(rs, show)
+  local defs = nn(show.columns) or {}
+  local by = joined[rs] or setmetatable({}, { __mode = "k" })
+  joined[rs] = by
+  if not by[defs] then
+    by[defs] = require("dbdash.columns").resolve(defs, rs)
+  end
+  return by[defs]
+end
+
+---The name of the column of `role` in show.columns (its definition: no result needed).
+---@return string?
+function M.role_name(show, role)
+  for _, c in ipairs(nn(show.columns) or {}) do
+    if vim.tbl_contains(c.roles, role) then
+      return c.name
+    end
+  end
+end
+
+---A resolved column's position, failing when it is not in the result.
+local function index_of(rs, c, role)
+  if not c.index then
+    M.fail(
+      "column '%s' (role %s) not found; available: %s",
+      c.name,
+      role,
+      table.concat(rs:column_names(), ", ")
+    )
+  end
+  return c.index
+end
+
+---The position of the column of `role`, failing without one (or not in the result).
+---@return integer
+function M.role(rs, show, role)
+  local c = require("dbdash.columns").role(M.columns(rs, show), role)
+  if not c then
+    M.fail(
+      "a column of role '%s' is required for this chart (columns: { <name>: { role: %s } })",
+      role,
+      role
+    )
+  end
+  return index_of(rs, c, role)
+end
+
+---The position of the column of `role`, or nil without one (failing when it has one that is
+---not in the result).
+---@return integer?
+function M.role_opt(rs, show, role)
+  local c = require("dbdash.columns").role(M.columns(rs, show), role)
+  return c and index_of(rs, c, role)
+end
+
+---The columns of a role (several: y, value, ...), in order, each in the result.
+---@return dbdash.ResolvedColumn[]
+function M.role_cols(rs, show, role)
+  local out = require("dbdash.columns").roles(M.columns(rs, show), role)
+  for _, c in ipairs(out) do
+    index_of(rs, c, role)
+  end
+  return out
+end
+
+---The column of an error role (error, error_low, error_high) that is `of` a column: its
+---position, or nil.
+---@return integer?
+function M.role_of(rs, show, role, of)
+  for _, c in ipairs(require("dbdash.columns").roles(M.columns(rs, show), role)) do
+    if c.def.of == of then
+      return index_of(rs, c, role)
+    end
+  end
+end
+
 ---Column index, failing with the available names when missing.
 function M.col(rs, name, field)
   if not name then
@@ -65,7 +148,7 @@ local NUMERIC = { integer = true, number = true, decimal = true }
 ---since the epoch, others become categories.
 ---@return dbdash.render.XAxis
 function M.x_axis(rs, show)
-  local i = M.col(rs, nn(show.x_column), "x_column")
+  local i = M.role(rs, show, "x")
   local is_time = M.is_time(rs, i, show)
   local numeric = is_time or NUMERIC[rs.columns[i].type] == true
   local values, labels = {}, {}
@@ -138,14 +221,14 @@ end
 ---@field label string
 ---@field points { x: number, y: number }[]
 
----Long data (one row per x and series, show.series_column) as series: the distinct x
----values in order of appearance, one series per distinct series_column value.
+---Long data (one row per x and series, a column of role series) as series: the distinct x
+---values in order of appearance, one series per distinct value of the series column.
 ---@return dbdash.render.XAxis xaxis
 ---@return dbdash.render.LongSeries[] series
 function M.long(rs, show)
-  local xi = M.col(rs, nn(show.x_column), "x_column")
-  local yi = M.col(rs, nn(show.y_column), "y_column")
-  local si = M.col(rs, nn(show.series_column), "series_column")
+  local xi = M.role(rs, show, "x")
+  local yi = M.role(rs, show, "y")
+  local si = M.role(rs, show, "series")
   local is_time = M.is_time(rs, xi, show)
   local numeric = is_time or NUMERIC[rs.columns[xi].type] == true
   local nulls = M.nulls(show)
@@ -195,11 +278,12 @@ end
 ---@field column string
 ---@field index integer
 ---@field label string
----@field negative boolean? transform: negative
----@field stack string? stack_group
+---@field negative boolean? its column's negative: true
+---@field stack string? its column's stack_group
+---@field def dbdash.Column its column's definition (a chart type's own properties: mark, ...)
 
 ---The error of series `s` in `row`: how far below and above its value its error bar goes
----(error_column, else error_low_column / error_high_column); nil without one.
+---(its column of role error, else error_low / error_high); nil without one.
 ---@return number? below, number? above
 function M.error_of(s, row)
   if s.err then
@@ -212,40 +296,34 @@ function M.error_of(s, row)
   end
 end
 
----Series from y_columns (list of strings or {column, label, error_column, ...}) or y_column.
+---Series: the columns of role y, in order: each its label, its error bars (the columns of
+---role error, or error_low and error_high, `of` it), `negative` (drawn below zero) and
+---`stack_group`. `role`: the series' role (default y; parallel's: dimension).
 ---@return dbdash.render.Series[]
-function M.series(rs, show)
+function M.series(rs, show, role)
+  role = role or "y"
   local out = {}
-  local list = nn(show.y_columns)
-  if type(list) == "string" then
-    list = { list }
-  end
-  if not list or #list == 0 then
-    local y = nn(show.y_column)
-    if not y then
-      M.fail("show.y_column or show.y_columns is required for this chart")
-    end
-    list = { y }
-  end
-  for _, s in ipairs(list) do
-    local col = type(s) == "string" and s or nn(s.column)
-    local i = M.col(rs, col, "y_columns")
-    local spec = type(s) == "table" and s or {}
-    local function col_of(field)
-      return nn(spec[field]) and M.col(rs, spec[field], "y_columns." .. field) or nil
-    end
+  for _, c in ipairs(M.role_cols(rs, show, role)) do
+    local raw = c.def.raw
     out[#out + 1] = {
-      column = col,
-      index = i,
-      label = nn(spec.label) or col,
-      -- error bars: error_column (±), or error_low_column / error_high_column
-      err = col_of("error_column"),
-      err_lo = col_of("error_low_column"),
-      err_hi = col_of("error_high_column"),
-      -- transform: negative draws it below zero (Grafana negative-Y; its values stay)
-      negative = nn(spec.transform) == "negative",
-      stack = nn(spec.stack_group) and tostring(nn(spec.stack_group)) or nil,
+      column = c.name,
+      index = c.index,
+      label = c.label,
+      err = M.role_of(rs, show, "error", c.name),
+      err_lo = M.role_of(rs, show, "error_low", c.name),
+      err_hi = M.role_of(rs, show, "error_high", c.name),
+      -- negative: drawn below zero (Grafana negative-Y; its values stay)
+      negative = nn(raw.negative) == true,
+      stack = nn(raw.stack_group) and tostring(nn(raw.stack_group)) or nil,
+      def = c.def,
     }
+  end
+  if #out == 0 then
+    M.fail(
+      "a column of role '%s' is required for this chart (columns: { <name>: { role: %s } })",
+      role,
+      role
+    )
   end
   return out
 end

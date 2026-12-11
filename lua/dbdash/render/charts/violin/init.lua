@@ -4,6 +4,8 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
+  -- the columns' roles (columns/init.lua): value, a violin per category, split in two halves
+  roles = { value = { required = true }, category = {}, split = {} },
   renderers = { "vertical", "horizontal", "ridgeline" },
   -- series[name] (a violin; split: each half's) > median, mean, box, point; legend (split)
   parts = content.parts(function(rs, show)

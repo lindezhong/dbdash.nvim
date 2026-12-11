@@ -81,13 +81,14 @@ panels:
         FROM players
         GROUP BY rank
         ORDER BY min(score) DESC
+    columns:
+      rank: { role: x }
+      players: { role: y }
     show:
       type: bar
       title: "Players per rank (a loop over sorted mappings)"
       description: |
         A loop over mappings sorted with `sort(attribute=...)`, grouped and drawn as bars.
-      x_column: rank
-      y_column: players
     style:
       panel: { grid-column: span 2 }
 

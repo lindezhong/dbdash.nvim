@@ -26,6 +26,10 @@ panels:
                round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
                      + 0.3 * a.i, 2) AS z
         FROM n a, n b WHERE b.i <= 8
+    columns:
+      x: { role: x }
+      y: { role: y }
+      z: { role: value }
     show:
       type: contour
       title: "canvas (default): levels, level-label, --coloring: fill"
@@ -33,9 +37,6 @@ panels:
         A hill on a slope: `levels: 6` asks for about six levels at nice values; each band
         is in its middle value's color behind the lines. `level-label { display: block }`
         writes each level's value on its line.
-      x_column: x
-      y_column: y
-      value_column: z
       levels: 6
       decimals: 0
     style:
@@ -47,15 +48,16 @@ panels:
                round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
                      + 0.3 * a.i, 2) AS z
         FROM n a, n b WHERE b.i <= 8
+    columns:
+      x: { role: x }
+      y: { role: y }
+      z: { role: value }
     show:
       type: contour
       title: "--coloring: heatmap, levels { start, end, step }, line { --dash }"
       description: |
         Each cell in its value's color (`--coloring: heatmap`), the levels from 2 to 12 every
         2, the lines dashed.
-      x_column: x
-      y_column: y
-      value_column: z
       levels: { start: 2, end: 12, step: 2 }
     style:
       chart: { --coloring: heatmap, --color-scheme: viridis }
@@ -67,14 +69,15 @@ panels:
                round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
                      + 0.3 * a.i, 2) AS z
         FROM n a, n b WHERE b.i <= 8
+    columns:
+      x: { role: x }
+      y: { role: y }
+      z: { role: value }
     show:
       type: contour
       title: "--coloring: lines, canvas: quadrant"
       description: |
         The lines in their levels' colors, nothing behind them; on the quadrant canvas.
-      x_column: x
-      y_column: y
-      value_column: z
     style:
       chart: { --coloring: lines, canvas: quadrant }
   - query:
@@ -84,15 +87,16 @@ panels:
                round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
                      + 0.3 * a.i, 2) AS z
         FROM n a, n b WHERE b.i <= 8
+    columns:
+      x: { role: x }
+      y: { role: y }
+      z: { role: value }
     show:
       type: contour
       title: "constraint, region, canvas: block"
       description: |
         `constraint: { op: ">", value: 6 }` draws the boundary at 6 and fills where the
         values are above it (`region { color }`; Plotly contours.type: constraint).
-      x_column: x
-      y_column: y
-      value_column: z
       constraint: { op: ">", value: 6 }
     style:
       chart: { canvas: block }
@@ -104,14 +108,15 @@ panels:
                round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0
                      + 0.3 * a.i, 2) AS z
         FROM n a, n b WHERE b.i <= 8
+    columns:
+      x: { role: x }
+      y: { role: y }
+      z: { role: value }
     show:
       type: contour
       title: "--coloring: none, canvas: halfblock"
       description: |
         Only the lines (`--coloring: none`), on the halfblock canvas.
-      x_column: x
-      y_column: y
-      value_column: z
     style:
       chart: { --coloring: none, canvas: halfblock }
   - query:
@@ -121,6 +126,10 @@ panels:
                i % 13 AS ms
         FROM n
         WHERE i % 3 <> 0 OR i < 40
+    columns:
+      x: { role: x }
+      y: { role: y }
+      ms: { role: value }
     show:
       type: contour
       title: "bins, histfunc, normalize, connect_gaps, canvas: ascii"
@@ -128,9 +137,6 @@ panels:
         Points binned 8 x 8 (Plotly histogram2dcontour): each cell the mean of ms
         (`histfunc: avg`), as a share of all (`normalize: probability`); `connect_gaps`
         fills the empty cells from their neighbours. On the ascii canvas.
-      x_column: x
-      y_column: y
-      value_column: ms
       bins: 8
       histfunc: avg
       normalize: probability

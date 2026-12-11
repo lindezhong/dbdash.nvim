@@ -6,6 +6,8 @@ local P = require("dbdash.render.charts.lib.properties")
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): x a step's name, y its change, measure its kind
+  roles = { x = { required = true }, y = { required = true }, measure = {} },
   renderers = { "vertical", "horizontal" },
   -- bar[category] (.increase, .decrease, .total, .absolute) > value, mark, connector
   parts = content.parts(function(rs, show)

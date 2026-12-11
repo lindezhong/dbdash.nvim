@@ -335,10 +335,14 @@ local function column(name, def, path, props)
   return c
 end
 
----The roles a chart type plays its columns in: { name = { required, multi, of } }.
----@param roles table<string, { required: boolean?, multi: boolean?, of: boolean? }>?
-local function check_roles(list, roles, chart, path)
-  roles = roles or {}
+---The roles a chart type plays its columns in: `roles` { name = { required, multi, of } }
+---(required: true, or a function of the show: true when the show needs it); `role_sets`
+---alternatives of which one must be there whole ({ { "path" }, { "id", "parent" } }: path,
+---or id and parent).
+---@param t dbdash.render.ChartType?
+---@param show table the show as written
+local function check_roles(list, t, chart, path, show)
+  local roles = t and t.roles or {}
   local by = {}
   for _, c in ipairs(list) do
     for _, r in ipairs(c.roles) do
@@ -375,9 +379,28 @@ local function check_roles(list, roles, chart, path)
     if not spec.multi and #cols > 1 then
       fail(cols[2].path .. ".role", "role '%s' is one column's (%s has it)", r, cols[1].name)
     end
-    if spec.required and #cols == 0 then
+    local required = spec.required
+    if type(required) == "function" then
+      required = required(show) == true
+    end
+    if required == true and #cols == 0 then
       fail(path, "chart type '%s' needs a column with role '%s'", chart, r)
     end
+  end
+  local sets = t and t.role_sets
+  if sets and #sets > 0 then
+    local texts = {}
+    for i, set in ipairs(sets) do
+      local whole = true
+      for _, r in ipairs(set) do
+        whole = whole and by[r] ~= nil
+      end
+      if whole then
+        return
+      end
+      texts[i] = table.concat(set, " and ")
+    end
+    fail(path, "chart type '%s' needs columns with roles %s", chart, table.concat(texts, "; or "))
   end
 end
 
@@ -387,8 +410,9 @@ end
 ---@param path string where it is ("columns", "panels[0].columns")
 ---@param chart string the chart type's name
 ---@param t table? the chart type
+---@param show table? the show as written (a role required by it)
 ---@return dbdash.Column[] in order
-function M.validate(raw, path, chart, t)
+function M.validate(raw, path, chart, t, show)
   local map = require("dbdash.util.map")
   raw = nn(raw)
   local list = {}
@@ -401,7 +425,7 @@ function M.validate(raw, path, chart, t)
         column(tostring(name), def, path .. "." .. tostring(name), t and t.column_props or {})
     end
   end
-  check_roles(list, t and t.roles, chart, path)
+  check_roles(list, t, chart, path, show or {})
   return list
 end
 

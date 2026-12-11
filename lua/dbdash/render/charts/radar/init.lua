@@ -5,6 +5,14 @@ local G = require("dbdash.render.charts.lib.groups")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): label a spoke's; each y a polygon (or one y,
+  -- and a polygon per value of the series column: long data); max a spoke's range
+  roles = {
+    label = { required = true },
+    y = { required = true, multi = true },
+    series = {},
+    max = {},
+  },
   renderers = { "canvas" },
   -- series[name] (one per series) > point, legend > legend-item; spoke, ring, label
   -- (parts of the chart)

@@ -7,8 +7,8 @@
 --          ⢣    ⠣⠤⠜   ⡸
 --           ⠑⢄⣀⣀⣀⣀⣀⠔⠉
 --               range
--- The measures are label_column's rows; the series y_columns (or y_column with
--- series_column: one per value of it). The scale is 0 to show.max (default the largest
+-- The measures are role label's rows; the series role y (or role y with
+-- role series: one per value of it). The scale is 0 to show.max (default the largest
 -- value). series { --fill: true } fills a polygon; point { display: block } marks its
 -- vertices (content: the marker, ●). chart { --grid-shape: polygon | circle } (ECharts
 -- radar shape), --rings: N (splitNumber, default 2); ring { --fill: true } fills every
@@ -19,12 +19,12 @@ local nn = require("dbdash.util.null").nn
 
 local M = { name = "canvas" }
 
----The measures (label_column's rows, in order) and the series: { label, values } with a
----value per measure (nil when missing): y_columns (wide) or y_column by series_column
+---The measures (role label's rows, in order) and the series: { label, values } with a
+---value per measure (nil when missing): role y (wide) or role y by role series
 ---(long).
 ---@return string[] measures, { label: string, values: (number?)[] }[] series
 function M.data(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
+  local li = C.role(rs, show, "label")
   local measures, index = {}, {}
   for _, row in ipairs(rs.rows) do
     local m = C.text(row[li])
@@ -34,9 +34,9 @@ function M.data(rs, show)
     end
   end
   local series = {}
-  if nn(show.series_column) then
-    local si = C.col(rs, show.series_column, "series_column")
-    local yi = C.col(rs, nn(show.y_column), "y_column")
+  if C.role_name(show, "series") then
+    local si = C.role(rs, show, "series")
+    local yi = C.role(rs, show, "y")
     local by = {}
     for _, row in ipairs(rs.rows) do
       local name = C.text(row[si])
@@ -60,17 +60,17 @@ end
 
 ---Each measure's range { lo, hi } (ECharts indicator min / max): 0 to the shared max (show.max,
 ---else the largest value), or show.axes_range's entry of its label ({ label, min, max }),
----or max_column's value in its row.
+---or role max's value in its row.
 ---@return { [1]: number, [2]: number }[]
 function M.ranges(rs, show, measures, max)
   local out, by = {}, {}
   for _, e in ipairs(nn(show.axes_range) or {}) do
     by[tostring(nn(e.label))] = e
   end
-  local mi = nn(show.max_column) and C.col(rs, show.max_column, "max_column")
+  local mi = C.role_opt(rs, show, "max")
   local row_max = {}
   if mi then
-    local li = C.col(rs, nn(show.label_column), "label_column")
+    local li = C.role(rs, show, "label")
     for _, row in ipairs(rs.rows) do
       local m = C.text(row[li])
       row_max[m] = row_max[m] or C.num(row[mi])

@@ -1,6 +1,6 @@
 {
  "title": "Bubble chart",
- "description": "A bubble chart is a scatter plot with sizes: (`x_column`, `y_column`) per row, the\ncircle's area by `size_column`, groups by `color_column`, a text by `label_column`.\nSee `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n",
+ "description": "A bubble chart is a scatter plot with sizes: (the columns of roles `x` and `y`) per row, the\ncircle's area by a column of role `size`, groups by a column of role `color`, a text by a\ncolumn of role `label`. See `:help dbdash-charts`.\n\n**Keys**\n\n- `gh` on a point: its series, x and value in a float (moving closes it); `gy` copies the\n  value.\n- `<CR>` on a legend's item: its series is turned off (no longer drawn, its item muted);\n  `<CR>` on it again turns it on. With every series off the axes and the legend stay.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,15 +17,27 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    },
+    "class": {
+     "role": "color"
+    },
+    "company": {
+     "role": "label"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "size, color and label columns (canvas: braille)",
-    "description": "`size_column` sets each circle's area, `color_column` groups the bubbles (colored by\n`series.<group>` rules), `label_column` writes a text next to each.\n",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
-    "color_column": "class",
-    "label_column": "company",
+    "description": "A column of role `size` sets each circle's area, a column of role `color` groups the\nbubbles (colored by `series.<group>` rules), a column of role `label` writes a text next\nto each.\n",
     "axes": {
      "x_axis": {
       "title": "Revenue"
@@ -51,13 +63,21 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "size_range, trend_line, point { content }",
     "description": "`size_range: [min, max]` is the smallest and largest radius in canvas pixels (Chart.js\n`radius`); `trend_line: linear` fits a dashed line through the centers; the style\nrule `point { content: \"+\" }` marks each center with a character.\n",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
     "size_range": [
      2,
      10
@@ -74,14 +94,24 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    },
+    "class": {
+     "role": "color"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "chart { canvas: quadrant }",
-    "description": "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts.",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
-    "color_column": "class"
+    "description": "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts."
    },
    "style": {
     "chart": {
@@ -93,14 +123,24 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    },
+    "class": {
+     "role": "color"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "chart { canvas: block }",
-    "description": "`chart { canvas: block }`: one full block per pixel: coarse but bold.",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
-    "color_column": "class"
+    "description": "`chart { canvas: block }`: one full block per pixel: coarse but bold."
    },
    "style": {
     "chart": {
@@ -112,14 +152,24 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    },
+    "class": {
+     "role": "color"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "chart { canvas: halfblock }",
-    "description": "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄).",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
-    "color_column": "class"
+    "description": "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄)."
    },
    "style": {
     "chart": {
@@ -131,14 +181,24 @@
    "query": {
     "sql": "SELECT company, revenue, margin, cap,\n       CASE WHEN cap > 800 THEN 'Large' WHEN cap > 400 THEN 'Mid' ELSE 'Small' END AS class\nFROM (\n  SELECT 'Apple' AS company, 80 AS revenue, 25 AS margin, 1400 AS cap\n  UNION ALL SELECT 'Google', 70, 22, 1100 UNION ALL SELECT 'Tesla', 30, 35, 600\n  UNION ALL SELECT 'Netflix', 20, 15, 250 UNION ALL SELECT 'Adobe', 25, 40, 300\n  UNION ALL SELECT 'Meta', 50, 30, 700\n)\n"
    },
+   "columns": {
+    "revenue": {
+     "role": "x"
+    },
+    "margin": {
+     "role": "y"
+    },
+    "cap": {
+     "role": "size"
+    },
+    "class": {
+     "role": "color"
+    }
+   },
    "show": {
     "type": "bubble",
     "title": "chart { canvas: ascii }",
-    "description": "`chart { canvas: ascii }`: plain ASCII, for any terminal or font.",
-    "x_column": "revenue",
-    "y_column": "margin",
-    "size_column": "cap",
-    "color_column": "class"
+    "description": "`chart { canvas: ascii }`: plain ASCII, for any terminal or font."
    },
    "style": {
     "chart": {

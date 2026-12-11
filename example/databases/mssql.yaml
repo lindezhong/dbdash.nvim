@@ -38,13 +38,14 @@ panels:
         SELECT FORMAT(DATEFROMPARTS(YEAR(GETDATE()), i, 1), 'MMM') AS month,
                ABS(CHECKSUM(NEWID())) % 100 + 50 AS sales
         FROM n
+    columns:
+      month: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "Sales per month (recursive CTE)"
       description: |
         Twelve months made by a recursive CTE, a random amount each.
-      x_column: month
-      y_column: sales
       interval: 1m
 
   - query:

@@ -1,9 +1,9 @@
 -- Bar chart as lollipops: a stem from the axis to a dot at the value, a row each (a
--- lollipop chart); with show.from_column a dot at each end (a dumbbell). The rest as
+-- lollipop chart); with role from a dot at each end (a dumbbell). The rest as
 -- horizontal bars': labels, values, marks, the legend of several series.
 --   North ────────────────────────● 120
 --   South ────────────────● 80
---    East ──────────●───────────● 40–95   (from_column: a dumbbell)
+--    East ──────────●───────────● 40–95   (role from: a dumbbell)
 local bars = require("dbdash.render.charts.lib.bars")
 
 local M = {

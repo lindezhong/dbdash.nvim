@@ -46,15 +46,21 @@
    "query": {
     "sql": "SELECT 'North' AS region, 120 AS customers, 30 AS new\nUNION ALL SELECT 'South', 80, 12 UNION ALL SELECT 'East', 45, 20\n"
    },
+   "columns": {
+    "region": {
+     "role": "x"
+    },
+    "customers": {
+     "role": "y"
+    },
+    "new": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "Customers",
     "description": "`<CR>` on a bar picks its region; on a legend's item: its series off.",
-    "x_column": "region",
-    "y_columns": [
-     "customers",
-     "new"
-    ],
     "hidden_series": [
      "new"
     ]

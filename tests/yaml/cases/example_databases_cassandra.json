@@ -45,12 +45,18 @@
     "sql": "SELECT keyspace_name, table_name FROM system_schema.tables",
     "transform": "-- Tables per keyspace (CQL has no GROUP BY across partitions here).\nlocal count = {}\nfor _, r in ipairs(rs.rows) do count[r[1]] = (count[r[1]] or 0) + 1 end\nlocal out = {}\nfor k, n in pairs(count) do out[#out + 1] = { k, n } end\ntable.sort(out, function(a, b) return a[2] > b[2] end)\nreturn {\n  columns = { { name = \"keyspace\", type = \"string\" }, { name = \"tables\", type = \"integer\" } },\n  rows = out,\n}\n"
    },
+   "columns": {
+    "keyspace": {
+     "role": "x"
+    },
+    "tables": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "Tables per keyspace",
     "description": "Tables per keyspace: CQL has no GROUP BY across partitions here, so\n`query.transform` counts the rows of `system_schema.tables` in Lua.\n",
-    "x_column": "keyspace",
-    "y_column": "tables",
     "interval": "1m"
    },
    "style": {

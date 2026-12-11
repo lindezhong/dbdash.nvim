@@ -29,14 +29,15 @@ style:
 panels:
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "series, value, label colors"
       description: |
         A chart's parts are elements: `series { color }` colors the data, `value` the
         numbers, `label` the categories.
-      x_column: region
-      y_column: sales
     style:
       series: { color: "#e5c07b" }
       value: { color: "#98c379" }
@@ -44,54 +45,58 @@ panels:
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "panel { background-color, padding }"
       description: |
         The panel's box: `background-color`, and `padding` like CSS (`[1, 2]`: one line
         above and below, two columns left and right).
-      x_column: region
-      y_column: sales
     style:
       panel: { background-color: "#1e2030", padding: [1, 2] }
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "panel { border, border-color }"
       description: |
         A box around the panel (`border`: single, rounded, heavy, double, dashed or ascii)
         with the title in its top line, like a fieldset; `border-color` colors it.
-      x_column: region
-      y_column: sales
     style:
       panel: { border: rounded, border-color: "#61afef" }
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: line
       title: "plot { border: double }, axis { color }"
       description: |
         The plot's own frame (`plot { border }`: single, rounded, heavy, double, dashed,
         ascii or none) and the tick labels' color (`axis { color }`).
-      x_column: region
-      y_column: sales
     style:
       plot: { border: double, border-color: "#5c6370" }
       axis: { color: "#56b6c2" }
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: line
       title: "axis { display: none }, plot { border: none }"
       description: |
         `display: none` takes an element out: `axis` hides the tick labels and axis titles,
         `plot { border: none }` the frame.
-      x_column: region
-      y_column: sales
     style:
       axis: { display: none }
       plot: { border: none }
@@ -127,23 +132,25 @@ panels:
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "panel-title { text-align: right }"
       description: "The title's position: `text-align` left, center or right."
-      x_column: region
-      y_column: sales
     style:
       panel-title: { text-align: right }
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "panel-title { display: none } (this title is hidden)"
       description: "`display: none` on the title; K still shows this description."
-      x_column: region
-      y_column: sales
     style:
       panel-title: { display: none }
       panel: { border: dashed }
@@ -210,6 +217,9 @@ panels:
       sql: |
         SELECT 'Books' AS category, 240 AS sales UNION ALL SELECT 'Food', 700
         UNION ALL SELECT 'Home', 480 UNION ALL SELECT 'Sports', 350
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "one bar: bar[category=Books], legend items"
@@ -217,8 +227,6 @@ panels:
         Every bar is an element with its category and series (`bar[category=Books]`, or
         `bar.Books`) and a `value` inside: color one bar and its label, or hide one value
         (`bar[category=Food] value { display: none }`).
-      x_column: category
-      y_column: sales
     style:
       "bar[category=Books]": { color: "#e06c75" }
       "bar[category=Books] value": { color: "#e06c75", font-weight: bold }
@@ -243,6 +251,9 @@ panels:
 
   - query:
       sql: SELECT 'North' AS region, 120 AS sales UNION ALL SELECT 'South', 80 UNION ALL SELECT 'East', 95 UNION ALL SELECT 'West', 60
+    columns:
+      region: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "--accent and var()"
@@ -250,8 +261,6 @@ panels:
         A property starting with `--` is a custom property (`:help dbdash-css-custom`): set
         it once, `chart { --accent: ... }`, and read it anywhere below with `var(--accent)`
         or `var(--name, fallback)`, as in CSS.
-      x_column: region
-      y_column: sales
     style:
       chart: { --accent: "#c678dd" }
       series: { color: var(--accent) }

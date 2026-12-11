@@ -1,4 +1,4 @@
--- Parallel coordinates on a pixel canvas (braille by default): an axis per y_columns entry,
+-- Parallel coordinates on a pixel canvas (braille by default): an axis per role y entry,
 -- each from its smallest value (the bottom) to its largest (the top), and each row a line
 -- through its values (ECharts parallel, Plotly parcoords):
 --   cpu    mem    disk   net
@@ -6,7 +6,7 @@
 --   ⡇⠑⠢⣀  ⡇   ⢀⡠⡇⠤⠒⠊⢹
 --   ⡇   ⠈⠑⡗⠒⠉⠁ ⡇   ⢸
 --   0.4    0.5    0.3    0.2
--- color_column makes a series of each of its values (the legend names them).
+-- role color makes a series of each of its values (the legend names them).
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
 local N = require("dbdash.render.charts.lib.numbers")
@@ -25,7 +25,7 @@ local function value_of(a, v)
 end
 
 ---The axes ({ label, index, lo, hi, reverse, categories? }), the rows ({ values, group,
----color? }) and the groups (the values of color_column in order, else one). A column of
+---color? }) and the groups (the values of role color in order, else one). A column of
 ---text is a category axis (its values in order of appearance, evenly); show.axes_range
 ---({ label, min, max, reverse }) sets an axis' range (ECharts parallelAxis).
 function M.data(rs, show)
@@ -33,7 +33,7 @@ function M.data(rs, show)
   for _, e in ipairs(nn(show.axes_range) or {}) do
     ranges[tostring(nn(e.label))] = e
   end
-  for i, s in ipairs(C.series(rs, show)) do
+  for i, s in ipairs(C.series(rs, show, "dimension")) do
     local a = { label = s.label, index = s.index }
     if not NUMERIC[rs.columns[s.index].type] then
       a.categories, a.index_of = {}, {}
@@ -60,8 +60,8 @@ function M.data(rs, show)
     a.reverse = nn(r.reverse) == true
     axes[i] = a
   end
-  local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
-  local cb = nn(show.color_by_column) and C.col(rs, show.color_by_column, "color_by_column")
+  local ci = C.role_opt(rs, show, "color")
+  local cb = C.role_opt(rs, show, "color_by")
   local groups, seen, lines = {}, {}, {}
   for _, row in ipairs(rs.rows) do
     local g = ci and C.text(row[ci]) or "rows"
@@ -120,14 +120,14 @@ local function add_legend(ctx, out, groups, color)
   end
 end
 
----Each line's color: its group's (color_column), else (color_by_column) its value's along
+---Each line's color: its group's (role color), else (role color_by) its value's along
 ---a color scale (Plotly line.color; lib/colorscale).
 local function line_colors(ctx, show, groups, lines)
   local color = {}
   for i, g in ipairs(groups) do
     color[i] = C.color(ctx, show, i, nil, g)
   end
-  if not nn(show.color_by_column) then
+  if not C.role_name(show, "color_by") then
     return function(l)
       return color[l.group]
     end
@@ -148,7 +148,7 @@ end
 function M.render(rs, show, ctx)
   local axes, lines, groups = M.data(rs, show)
   if #axes < 2 then
-    local msg = "(parallel coordinates need two y_columns or more)"
+    local msg = "(parallel coordinates need two dimensions or more)"
     return {
       lines = { msg },
       hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },

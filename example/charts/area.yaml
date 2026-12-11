@@ -7,10 +7,10 @@
 
 title: "Area chart"
 description: |
-  An area chart fills under each series: `x_column` and `y_columns` (or `y_column`,
-  `series_column`). `stacked: true` piles the series up, `stacked: percent` scales every
-  x to 100%. Colors are style rules: `series.<label> { color }` here, for every panel.
-  See `:help dbdash-charts` and `:help dbdash-css`.
+  An area chart fills under each series: a column of role `x` and columns of role `y` (or one of
+  role `y` and one of role `series`). `stacked: true` piles the series up, `stacked: percent`
+  scales every x to 100%. Colors are style rules: `series.<label> { color }` here, for every
+  panel. See `:help dbdash-charts` and `:help dbdash-css`.
 
   **Keys**
 
@@ -40,17 +40,17 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      desktop: { role: y, label: Desktop }
+      mobile: { role: y, label: Mobile }
+      tablet: { role: y, label: Tablet }
     show:
       type: area
       title: "stacked: true (canvas braille)"
       description: |
         `stacked: true` piles the series up, each on the one before (ECharts `stack`); the
         top line is the total. Braille draws 2 x 4 dots per character.
-      x_column: month
-      y_columns:
-        - { column: desktop, label: Desktop }
-        - { column: mobile, label: Mobile }
-        - { column: tablet, label: Tablet }
       stacked: true
   - query:
       sql: |
@@ -59,17 +59,17 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      desktop: { role: y, label: Desktop }
+      mobile: { role: y, label: Mobile }
+      tablet: { role: y, label: Tablet }
     show:
       type: area
       title: "stacked: percent"
       description: |
         `stacked: percent` scales every month to 100% (a 100% stacked area): the share of each
         series, not its size.
-      x_column: month
-      y_columns:
-        - { column: desktop, label: Desktop }
-        - { column: mobile, label: Mobile }
-        - { column: tablet, label: Tablet }
       axes:
         y_axis: { max_value: 100, format: "{:.0f}%" }
       stacked: percent
@@ -80,17 +80,17 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      desktop: { role: y, label: Desktop }
+      mobile: { role: y, label: Mobile }
+      tablet: { role: y, label: Tablet }
     show:
       type: area
       title: "overlapping (stacked: false), axes.y_axis.max_value"
       description: |
         Without `stacked` the areas overlap, the first series in front. `axes.y_axis`
         `min_value` / `max_value` fix the scale so refreshes do not rescale it.
-      x_column: month
-      y_columns:
-        - { column: desktop, label: Desktop }
-        - { column: mobile, label: Mobile }
-        - { column: tablet, label: Tablet }
       axes:
         y_axis: { min_value: 0, max_value: 100 }
   - query:
@@ -100,12 +100,13 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      mobile: { role: y }
     show:
       type: area
       title: "chart { canvas: quadrant }"
       description: "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts."
-      x_column: month
-      y_column: mobile
     style:
       chart: { canvas: quadrant }
   - query:
@@ -115,12 +116,13 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      mobile: { role: y }
     show:
       type: area
       title: "chart { canvas: block }"
       description: "`chart { canvas: block }`: one full block per pixel: coarse but bold."
-      x_column: month
-      y_column: mobile
     style:
       chart: { canvas: block }
   - query:
@@ -130,12 +132,13 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      mobile: { role: y }
     show:
       type: area
       title: "chart { canvas: halfblock }"
       description: "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄)."
-      x_column: month
-      y_column: mobile
     style:
       chart: { canvas: halfblock }
   - query:
@@ -145,12 +148,13 @@ panels:
                30 + abs(random() % 30) AS desktop, 40 + abs(random() % 40) AS mobile,
                10 + abs(random() % 15) AS tablet
         FROM m
+    columns:
+      month: { role: x }
+      mobile: { role: y }
     show:
       type: area
       title: "chart { canvas: ascii }"
       description: "`chart { canvas: ascii }`: plain ASCII, for any terminal or font."
-      x_column: month
-      y_column: mobile
     style:
       chart: { canvas: ascii }
   - query:
@@ -159,17 +163,17 @@ panels:
         SELECT printf('%02d:00', n) AS hour, 200 + abs(random() % 300) AS received,
                50 + abs(random() % 150) AS sent
         FROM h
+    columns:
+      hour: { role: x }
+      received: { role: y }
+      sent: { role: y, negative: true }
     show:
       type: area
-      title: "y_columns' transform: negative"
+      title: "a y column's negative: true"
       description: |
-        `transform: negative` on a `y_columns` entry draws it below zero (Grafana's
+        `negative: true` on a column of role `y` draws it below zero (Grafana's
         negative-Y), so received and sent face each other; its legend and labels keep the
         values as they are.
-      x_column: hour
-      y_columns:
-        - received
-        - { column: sent, transform: negative }
       unit: decbytes
       legend_calcs: [max]
   - query:
@@ -179,25 +183,30 @@ panels:
                20 + abs(random() % 20) AS api_in, 10 + abs(random() % 10) AS web_out,
                5 + abs(random() % 10) AS api_out
         FROM h
+    columns:
+      hour: { role: x }
+      web_in: { role: y, stack_group: in }
+      api_in: { role: y, stack_group: in }
+      web_out: { role: y, stack_group: out }
+      api_out: { role: y, stack_group: out }
     show:
       type: area
-      title: "stacked, y_columns' stack_group"
+      title: "stacked, a y column's stack_group"
       description: |
         With `stacked: true`, `stack_group` stacks a series on the others of its group only
         (ECharts `stack`): the inbound series make one stack, the outbound another.
-      x_column: hour
       stacked: true
-      y_columns:
-        - { column: web_in, stack_group: in }
-        - { column: api_in, stack_group: in }
-        - { column: web_out, stack_group: out }
-        - { column: api_out, stack_group: out }
   - query:
       sql: |
         WITH RECURSIVE d(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM d WHERE i < 30)
         SELECT i AS day, 20 + (i * 7) % 15 AS search, 10 + (i * 3) % 12 AS social,
                5 + (i * 5) % 9 AS direct
         FROM d
+    columns:
+      day: { role: x }
+      search: { role: y }
+      social: { role: y }
+      direct: { role: y }
     show:
       type: area
       title: "stacked: stream, series-label, --boundary-gap"
@@ -205,8 +214,6 @@ panels:
         `stacked: stream` centers the stack on zero (a stream graph, ECharts themeRiver);
         `series-label { display: block }` writes each source where its band is widest;
         `--boundary-gap: 0.1` keeps a tenth of the height over and under it.
-      x_column: day
-      y_columns: [search, social, direct]
       stacked: stream
     style:
       chart: { --boundary-gap: 0.1 }

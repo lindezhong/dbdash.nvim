@@ -33,12 +33,18 @@
     "sql": "INFO memory",
     "transform": "-- INFO gives rows of { section, key, value }: keep a few, as numbers.\nlocal keep = { used_memory = true, used_memory_peak = true, used_memory_rss = true }\nlocal out = {}\nfor _, r in ipairs(rs.rows) do\n  if keep[r[2]] then out[#out + 1] = { r[2], tonumber(r[3]) } end\nend\nreturn {\n  columns = { { name = \"metric\", type = \"string\" }, { name = \"bytes\", type = \"integer\" } },\n  rows = out,\n}\n"
    },
+   "columns": {
+    "metric": {
+     "role": "x"
+    },
+    "bytes": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "Memory (INFO memory)",
     "description": "`INFO memory` gives section / key / value rows; `query.transform` keeps three of them\nas numbers for the bars.\n",
-    "x_column": "metric",
-    "y_column": "bytes",
     "interval": "10s"
    }
   },

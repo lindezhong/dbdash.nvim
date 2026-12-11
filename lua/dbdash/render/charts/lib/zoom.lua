@@ -58,7 +58,7 @@ local function data_range(rs, show)
   if not (rs and rs.columns) then
     return nil
   end
-  local ok, xi = pcall(C.col, rs, nn(show.x_column), "x_column")
+  local ok, xi = pcall(C.role, rs, show, "x")
   if not ok then
     return nil
   end

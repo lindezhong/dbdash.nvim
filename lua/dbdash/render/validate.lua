@@ -84,7 +84,24 @@ end
 local function columns(ctx, p, t)
   local C = require("dbdash.columns")
   local path = p.prefix .. "columns"
-  local ok, list = pcall(C.validate, p.raw.columns, path, p.show.type, t)
+  -- a chart type's roles are its columns': show.<role>_column(s) is gone
+  local map = require("dbdash.util.map")
+  local raw_show = nn(p.raw.show)
+  for k in map.pairs(type(raw_show) == "table" and raw_show or {}) do
+    local role = type(k) == "string" and k:match("^(.-)_columns?$") or nil
+    if role == "y" and t and t.roles and not t.roles.y and t.roles.dimension then
+      role = "dimension" -- (parallel, splom, parcats: y_columns were their dimensions)
+    end
+    if role and t and t.roles and t.roles[role] then
+      ctx:fail(
+        p.prefix .. "show." .. k,
+        "show.%s is gone: a column's role (columns: { <name>: { role: %s } })",
+        k,
+        role
+      )
+    end
+  end
+  local ok, list = pcall(C.validate, p.raw.columns, path, p.show.type, t, p.show)
   if not ok then
     local e = list --[[@as any]]
     if type(e) == "table" and e.path then

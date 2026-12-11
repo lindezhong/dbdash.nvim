@@ -41,15 +41,16 @@ panels:
         FROM generate_series(current_date - {{ args.days - 1 }}, current_date, interval '1 day') AS d,
              unnest(ARRAY{{ args.kinds | list }}::text[]) AS k
         ORDER BY d, k
+    columns:
+      day: { role: x }
+      requests: { role: y }
+      kind: { role: series }
     show:
       type: line
       title: "Requests per kind (generate_series)"
       description: |
         One line per kind (`series_column`) over the last `{{ args.days }}` days, made with
         `generate_series` and `unnest`.
-      x_column: day
-      y_column: requests
-      series_column: kind
       interval: 1m
 
   - query:
@@ -60,14 +61,15 @@ panels:
         WHERE k IN {{ args.kinds | sql_in }}
         GROUP BY k ORDER BY total DESC
         LIMIT {{ args.top | sql_limit }}
+    columns:
+      kind: { role: x }
+      total: { role: y }
     show:
       type: bar
       title: "Totals of the chosen kinds (sql_in, sql_limit)"
       description: |
         {% raw %}`WHERE k IN {{ args.kinds | sql_in }}`{% endraw %} and {% raw %}`LIMIT {{ args.top | sql_limit }}`{% endraw %}: the
         filters write the arguments as PostgreSQL literals.
-      x_column: kind
-      y_column: total
       interval: 1m
 
   - query:

@@ -57,6 +57,9 @@ query:
       rows = rows,
     }
 
+columns:
+  day: { role: x }
+  load: { role: y }
 show:
   args_show: true
   type: line
@@ -65,6 +68,4 @@ show:
     `{{ args.days }}` days of load computed in Lua (`args.base`, a sine wave when
     `args.wave`), the host name from `dbdash.system()`; `dbdash.null` is NULL inside a row
     and `dbdash.checkpoint()` lets the editor run during long loops.
-  x_column: day
-  y_column: load
   interval: 60s

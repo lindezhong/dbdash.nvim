@@ -1174,21 +1174,6 @@ configs (|dbdash-examples|). Every field has a tag:
               description: >-
                 The legend label; series.<label> in style sheets.
 <
-                                             *dbdash-schema-series.mark* >yaml
-            mark:
-              enum: [bar, line, area, point]
-              default: bar
-              description: >-
-                combo: drawn as bars, a line, an area (a line filled down to
-                zero, behind the bars) or points.
-<
-                                      *dbdash-schema-series.stack_group* >yaml
-            stack_group:
-              type: string
-              description: >-
-                area, line (stacked): the stack it is in, stacked on the
-                others of it only (ECharts stack, Grafana stacking group).
-<
                                             *dbdash-schema-series.scale* >yaml
             scale:
               enum: [linear, log]
@@ -1208,41 +1193,6 @@ configs (|dbdash-examples|). Every field has a tag:
               description: >-
                 parcats: these categories first, in this order (Plotly
                 categoryarray).
-<
-                                        *dbdash-schema-series.transform* >yaml
-            transform:
-              enum: [negative]
-              description: >-
-                line, area: negative draws the series below zero (Grafana
-                negative-Y, e.g. sent against received); its labels and
-                legend keep its values.
-<
-                                             *dbdash-schema-series.axis* >yaml
-            axis:
-              type: string
-              pattern: "^y([2-9]|[1-9][0-9])?$"
-              default: y
-              description: >-
-                combo: on the left axis (y) or a right one (y2, y3, ...:
-                axes.y2_axis, axes.y3_axis, ...; outwards in their order).
-<
-                                     *dbdash-schema-series.error_column* >yaml
-            error_column:
-              type: string
-              description: >-
-                line, bar: an error bar of ± this column's value at each
-                point.
-<
-                                 *dbdash-schema-series.error_low_column* >yaml
-            error_low_column:
-              type: string
-              description: >-
-                line, bar: how far an error bar goes below the value.
-<
-                                *dbdash-schema-series.error_high_column* >yaml
-            error_high_column:
-              type: string
-              description: "line, bar: how far it goes above."
 
 <
                                                *dbdash-schema-def-track* >yaml
@@ -1744,12 +1694,7 @@ configs (|dbdash-examples|). Every field has a tag:
                                            *dbdash-schema-show.x_column* >yaml
         x_column:
           type: string
-          description: "The x values or categories (line, bar, scatter, ...)."
-<
-                                           *dbdash-schema-show.y_column* >yaml
-        y_column:
-          type: string
-          description: "The y values: one series (line, bar, scatter, ...)."
+          description: "The x values or dates (candlestick, calendar, ...)."
 <
                                         *dbdash-schema-show.open_column* >yaml
         open_column:
@@ -1786,13 +1731,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             violin: both halves, or only the right / upper (positive) or the
             left / lower one (Plotly side).
-<
-                                       *dbdash-schema-show.split_column* >yaml
-        split_column:
-          type: string
-          description: >-
-            violin (vertical): its first two values each get a half of every
-            violin (Plotly split violins).
 <
                                           *dbdash-schema-show.bandwidth* >yaml
         bandwidth:
@@ -1886,13 +1824,6 @@ configs (|dbdash-examples|). Every field has a tag:
             treemap: the group of each row: the groups' rectangles first,
             their rows inside (one level); graph: a node's group (of the
             first row it is the source of), a series each.
-<
-                                        *dbdash-schema-show.from_column* >yaml
-        from_column:
-          type: string
-          description: >-
-            bar: where each bar starts (one series): a bar from it to the
-            value, a range; as lollipops a dumbbell (a dot at each end).
 <
                                       *dbdash-schema-show.target_column* >yaml
         target_column:
@@ -2037,14 +1968,6 @@ configs (|dbdash-examples|). Every field has a tag:
           default: false
           description: "traces: only the spans on the critical path."
 <
-                                     *dbdash-schema-show.measure_column* >yaml
-        measure_column:
-          type: string
-          description: >-
-            waterfall: `total` in it makes a row the total so far (a bar from
-            base), `absolute` sets the total to y_column (Plotly's); other
-            values (relative) change the total by y_column.
-<
                                                *dbdash-schema-show.base* >yaml
         base:
           type: number
@@ -2096,11 +2019,9 @@ configs (|dbdash-examples|). Every field has a tag:
         series_column:
           type: string
           description: >-
-            line, area, bar, radar: long data, the series of each row;
             timeline, status: the thing of each row (a row of blocks each);
-            gantt: the group of each task (its color); histogram: a group
-            per value, its bars side by side over the same bins; pie: the
-            series of a stacked rose (circle, --rose).
+            gantt: the group of each task (its color); pie: the series of a
+            stacked rose (circle, --rose).
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:
@@ -2174,8 +2095,7 @@ configs (|dbdash-examples|). Every field has a tag:
         y_columns:
           type: array
           description: >-
-            Several series (line, area, bar, combo, radar), the dimensions
-            (parallel, splom, parcats).
+            The dimensions (splom, parcats).
           items: { $ref: "#/definitions/series" }
 <
                                          *dbdash-schema-show.mark_lines* >yaml
@@ -2222,34 +2142,28 @@ configs (|dbdash-examples|). Every field has a tag:
         value_column:
           type: string
           description: >-
-            histogram, boxplot, heatmap, pie; stat and gauge: the value
-            (default the first numeric column).
-<
-                                    *dbdash-schema-show.category_column* >yaml
-        category_column:
-          type: string
-          description: "boxplot, violin: a box or violin per value of it."
+            pie, calendar, ...; stat and gauge: the value (default the first
+            numeric column).
 <
                                        *dbdash-schema-show.label_column* >yaml
         label_column:
           type: string
           description: >-
-            A name per row (pie, funnel, treemap, ...); scatter, bubble: a
-            text right of each point.
+            A name per row (pie, funnel, treemap, ...).
 <
                                         *dbdash-schema-show.size_column* >yaml
         size_column:
           type: string
           description: >-
-            bubble, splom: each point's size; graph: a node's size (of the
-            first row it is the source of; ECharts symbolSize).
+            splom: each point's size; graph: a node's size (of the first row
+            it is the source of; ECharts symbolSize).
 <
                                        *dbdash-schema-show.color_column* >yaml
         color_column:
           type: string
           description: >-
-            scatter, bubble, parallel, splom, parcats: a series per value of
-            this column (its color, the legend).
+            splom, parcats: a series per value of this column (its color,
+            the legend).
 <
                                                *dbdash-schema-show.bins* >yaml
         bins:
@@ -2393,15 +2307,8 @@ configs (|dbdash-examples|). Every field has a tag:
         color_by_column:
           type: string
           description: >-
-            parallel, parcats: each line or path, scatter, bubble, splom: each
-            point colored by its number along a color scale (Plotly
-            line.color, marker.color).
-<
-                                         *dbdash-schema-show.max_column* >yaml
-        max_column:
-          type: string
-          description: >-
-            radar: each spoke's end, the column's value in its row.
+            parcats: each path, splom: each point colored by its number along
+            a color scale (Plotly line.color, marker.color).
 <
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
@@ -2661,27 +2568,6 @@ configs (|dbdash-examples|). Every field has a tag:
                   type: boolean
                   description: "The groups start closed."
       allOf:
-        - if:
-            properties: { type: { enum: [line, area, bar, combo] } }
-            required: [type]
-          then:
-            required: [x_column]
-            anyOf: [{ required: [y_column] }, { required: [y_columns] }]
-        - if:
-            properties: { type: { enum: [scatter, bubble] } }
-            required: [type]
-          then: { required: [x_column, y_column] }
-        - if:
-            properties: { type: { enum: [histogram, boxplot, violin] } }
-            required: [type]
-          then: { required: [value_column] }
-        - if:
-            properties: { type: { enum: [heatmap, contour] } }
-            required: [type]
-          then:
-            required: [x_column, y_column]
-            if: { not: { required: [bins] } }
-            then: { required: [value_column] }
         - if: { properties: { type: { const: gantt } }, required: [type] }
           then: { required: [label_column, start_column, end_column] }
         - if: { properties: { type: { const: traces } }, required: [type] }
@@ -2710,15 +2596,9 @@ configs (|dbdash-examples|). Every field has a tag:
             required: [type]
           then: { required: [source_column, target_column] }
         - if:
-            properties: { type: { enum: [parallel, splom, parcats] } }
+            properties: { type: { enum: [splom, parcats] } }
             required: [type]
           then: { required: [y_columns] }
-        - if: { properties: { type: { const: radar } }, required: [type] }
-          then:
-            required: [label_column]
-            anyOf: [{ required: [y_column] }, { required: [y_columns] }]
-        - if: { properties: { type: { const: waterfall } }, required: [type] }
-          then: { required: [x_column, y_column] }
         - if:
             properties: { type: { const: candlestick } }
             required: [type]
@@ -2982,6 +2862,54 @@ configs (|dbdash-examples|). Every field has a tag:
       additionalProperties: false
       description: "A column's definition (:help dbdash-columns)."
       properties:
+<
+                                             *dbdash-schema-column.role* >yaml
+        role:
+          description: >-
+            What it is in the chart: a role of the panel's chart type (x, y,
+            series, value, ...; its help section's Roles), or a list of them.
+          oneOf:
+            - type: string
+            - type: array
+              items: { type: string }
+<
+                                               *dbdash-schema-column.of* >yaml
+        of:
+          type: string
+          description: >-
+            error, error_low, error_high: the column (of role y) whose error
+            bars it gives.
+<
+                                      *dbdash-schema-column.stack_group* >yaml
+        stack_group:
+          type: string
+          description: >-
+            area, line (stacked): the stack it is in, stacked on the
+            others of it only (ECharts stack, Grafana stacking group).
+<
+                                         *dbdash-schema-column.negative* >yaml
+        negative:
+          type: boolean
+          description: >-
+            line, area: drawn below zero (Grafana negative-Y, e.g. sent
+            against received); its labels and legend keep its values.
+<
+                                             *dbdash-schema-column.mark* >yaml
+        mark:
+          enum: [bar, line, area, point]
+          default: bar
+          description: >-
+            combo: drawn as bars, a line, an area (a line filled down to
+            zero, behind the bars) or points.
+<
+                                             *dbdash-schema-column.axis* >yaml
+        axis:
+          type: string
+          pattern: "^y([2-9]|[1-9][0-9])?$"
+          default: y
+          description: >-
+            combo: on the left axis (y) or a right one (y2, y3, ...:
+            axes.y2_axis, axes.y3_axis, ...; outwards in their order).
 <
                                             *dbdash-schema-column.label* >yaml
         label: { type: string, description: "Its name as shown." }

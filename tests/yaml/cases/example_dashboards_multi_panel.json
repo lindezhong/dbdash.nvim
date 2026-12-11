@@ -47,12 +47,18 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < {{ args.hours }} - 1)\nSELECT printf('%02d:00', n % 24) AS hour,\n       50 + abs(random() % 100) AS visits\nFROM h\n"
    },
+   "columns": {
+    "hour": {
+     "role": "x"
+    },
+    "visits": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "line",
     "title": "Visits per hour",
     "description": "Random visits for each of the last **{{ args.hours }}** hours, from\n`{{ meta.db_type }}` (panel {{ meta.panel_index }}, every {{ meta.interval // 1000 }}s).\n",
-    "x_column": "hour",
-    "y_column": "visits",
     "interval": "10s"
    },
    "style": {
@@ -118,12 +124,18 @@
     "sql": "curl /repos/neovim/neovim/contributors -G -d per_page=8 \\\n  -H 'Accept: application/vnd.github+json'\n",
     "transform": "return dbdash.from_records(rs:get(1, \"body\"), {\n  { name = \"login\", type = \"string\" }, { name = \"contributions\", type = \"integer\" },\n})\n"
    },
+   "columns": {
+    "login": {
+     "role": "x"
+    },
+    "contributions": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "Top Neovim contributors",
     "description": "Commits of the top 8 contributors to\n[neovim/neovim](https://github.com/neovim/neovim), from `{{ meta.db_url }}`.\nUnauthenticated API calls are limited to 60 an hour, hence the 10m interval.\n",
-    "x_column": "login",
-    "y_column": "contributions",
     "interval": "10m"
    },
    "style": {

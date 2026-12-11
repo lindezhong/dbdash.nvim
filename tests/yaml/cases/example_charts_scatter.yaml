@@ -1,15 +1,15 @@
 # yaml-language-server: $schema=../dbdash.schema.yaml
 #
 # Scatter plot: every canvas and option, one panel each (press K on a panel). Points by
-# x_column / y_column, colored by color_column, with markers, a trend line, a log axis,
-# grid lines and reference lines (Chart.js / ECharts options).
-# Try: gh on a point, gy copies its value, <CR> on a legend's item turns its group off.
+# x / y (the columns' roles), colored by a column of role color, with markers, a trend line, a
+# log axis, grid lines and reference lines (Chart.js / ECharts options). Try: gh on a point,
+# gy copies its value, <CR> on a legend's item turns its group off.
 
 title: "Scatter plot"
 description: |
-  A scatter plot puts one point per row at (`x_column`, `y_column`); `color_column`
-  splits the points into groups, colored by `series.<group>` rules. See
-  `:help dbdash-charts`.
+  A scatter plot puts one point per row at (the columns of roles `x` and `y`); a column of role
+  `color` splits the points into groups, colored by `series.<group>` rules.
+  See `:help dbdash-charts`.
 
   **Keys**
 
@@ -35,15 +35,16 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
+      margin: { role: color }
     show:
       type: scatter
-      title: "color_column, series colors, x_label / y_label (canvas: braille)"
+      title: "role color, series colors, x_label / y_label (canvas: braille)"
       description: |
-        `color_column` makes one group per value, colored by `series.<name>` rules (or
+        A column of role `color` makes one group per value, colored by `series.<name>` rules (or
         `series:nth-child(N)` by position); `x_label` / `y_label` title the axes.
-      x_column: ad_spend
-      y_column: sales
-      color_column: margin
       x_label: "Advertising"
       y_label: "Sales"
     style:
@@ -57,14 +58,15 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
     show:
       type: scatter
       title: "trend_line: linear, point { content }"
       description: |
         `point { content: "●" }` draws each point as a character (Chart.js `pointStyle`);
         `trend_line: linear` adds a dashed least-squares line per group (ECharts regression).
-      x_column: ad_spend
-      y_column: sales
       trend_line: linear
     style:
       point: { content: "●" }
@@ -75,6 +77,9 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
     show:
       type: scatter
       title: "grid lines, axes ticks; mark_lines"
@@ -82,8 +87,6 @@ panels:
         `grid.x` / `grid.y { display: block }` draw grid lines at the ticks (Chart.js
         `grid.display`), `axes.x_axis.ticks` asks for about that many ticks; `mark_lines`
         adds reference lines: the mean sales, and x = 50.
-      x_column: ad_spend
-      y_column: sales
       axes:
         x_axis: { ticks: 5 }
       mark_lines:
@@ -102,14 +105,15 @@ panels:
                (1 + abs(random() % 900) / 100.0)
                  * (CASE abs(random() % 3) WHEN 0 THEN 1 WHEN 1 THEN 10 ELSE 100 END) AS ms
         FROM n
+    columns:
+      size_kb: { role: x }
+      ms: { role: y }
     show:
       type: scatter
       title: "axes: scale: log on both axes"
       description: |
         Log scales (Chart.js `type: logarithmic`) for values over several orders of magnitude:
         one tick per power of ten.
-      x_column: size_kb
-      y_column: ms
       axes:
         x_axis: { scale: log, title: "size (KB)" }
         y_axis: { scale: log, title: "time (ms)" }
@@ -120,13 +124,14 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
+      margin: { role: color }
     show:
       type: scatter
       title: "chart { canvas: quadrant }"
       description: "`chart { canvas: quadrant }`: 2 x 2 pixels per character (▗▄▖), works in most fonts."
-      x_column: ad_spend
-      y_column: sales
-      color_column: margin
     style:
       chart: { canvas: quadrant }
   - query:
@@ -136,13 +141,14 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
+      margin: { role: color }
     show:
       type: scatter
       title: "chart { canvas: block }"
       description: "`chart { canvas: block }`: one full block per pixel: coarse but bold."
-      x_column: ad_spend
-      y_column: sales
-      color_column: margin
     style:
       chart: { canvas: block }
   - query:
@@ -152,13 +158,14 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
+      margin: { role: color }
     show:
       type: scatter
       title: "chart { canvas: halfblock }"
       description: "`chart { canvas: halfblock }`: 1 x 2 pixels per character (▀ ▄)."
-      x_column: ad_spend
-      y_column: sales
-      color_column: margin
     style:
       chart: { canvas: halfblock }
   - query:
@@ -168,13 +175,14 @@ panels:
         SELECT ad_spend, ad_spend * 2 + abs(random() % 60) AS sales,
                CASE k WHEN 0 THEN 'High' WHEN 1 THEN 'Medium' ELSE 'Low' END AS margin
         FROM d
+    columns:
+      ad_spend: { role: x }
+      sales: { role: y }
+      margin: { role: color }
     show:
       type: scatter
       title: "chart { canvas: ascii }"
       description: "`chart { canvas: ascii }`: plain ASCII, for any terminal or font."
-      x_column: ad_spend
-      y_column: sales
-      color_column: margin
     style:
       chart: { canvas: ascii }
   - query:
@@ -184,6 +192,9 @@ panels:
                  AS at,
                abs(random() % 1000) AS ms
         FROM n
+    columns:
+      at: { role: x }
+      ms: { role: y }
     show:
       type: scatter
       title: "a time x axis: scale: time"
@@ -191,8 +202,6 @@ panels:
         `axes.x_axis.scale: time` reads the x column's strings (SQLite's, ISO 8601) as times:
         the points at their times, the ticks on round times of the machine's zone
         (`:help dbdash-chart-time-axes`).
-      x_column: at
-      y_column: ms
       axes: { x_axis: { scale: time } }
   - query:
       sql: |
@@ -201,18 +210,19 @@ panels:
         UNION ALL SELECT 'wed', 610, 140, 1.8
         UNION ALL SELECT 'thu', 450, 110, 0.9
         UNION ALL SELECT 'fri', 820, 210, 3.1
+    columns:
+      requests: { role: x }
+      ms: { role: y }
+      day: { role: label }
+      errors: { role: color_by }
     show:
       type: scatter
-      title: "label_column, color_by_column, series { --lines }"
+      title: "role label, role color_by, series { --lines }"
       description: |
-        `label_column` writes each point's day beside it; `color_by_column` colors each point
-        by its error rate along a color scale (Plotly marker.color), the scale under the
-        chart. `series { --lines: true }` joins the points in their order (Plotly mode
+        A column of role `label` writes each point's day beside it; a column of role `color_by`
+        colors each point by its error rate along a color scale (Plotly marker.color), the scale
+        under the chart. `series { --lines: true }` joins the points in their order (Plotly mode
         lines+markers).
-      x_column: requests
-      y_column: ms
-      label_column: day
-      color_by_column: errors
     style:
       chart: { --color-scheme: ylorrd }
       series: { --lines: true, --dash: 3 }

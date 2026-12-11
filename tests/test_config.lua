@@ -156,6 +156,7 @@ panels:
           default: Asia
         - name: n
           type: int
+    columns: { x: { role: x }, y: { role: y } }
     show:
       type: line
       interval: 30s
@@ -186,7 +187,7 @@ T["multi-panel configs"] = function()
   }, { 30000, false, "span 2", "sqlite" })
   eq(
     { p2.show.interval, p2.follows_global, p2.database.type, p2.query.sql_line, p2.style_rules },
-    { 300000, true, "redis", 25, nil }
+    { 300000, true, "redis", 26, nil }
   )
 end
 
@@ -246,6 +247,7 @@ local PANEL = [[
     sql: SELECT 1
     timeout: 5s
     args: [{ name: n, type: int, default: 3 }]
+  columns: { k: { role: x }, v: { role: y } }
   show: { type: bar, title: T, interval: 20s, args_show: true }
 ]]
 
@@ -327,7 +329,8 @@ T["fields of one chart cannot be top-level defaults"] = function()
   -- Without panels the top level is the panel: all of them are fine there.
   assert(
     load(
-      "database: { url: 'sqlite:///:memory:' }\nquery: { sql: x }\nshow: { type: bar, title: T }\n"
+      "database: { url: 'sqlite:///:memory:' }\nquery: { sql: x }\n"
+        .. "columns: { k: { role: x }, v: { role: y } }\nshow: { type: bar, title: T }\n"
     )
   )
 end

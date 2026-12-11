@@ -17,13 +17,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT a.i AS x, b.i AS y,\n       round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0\n             + 0.3 * a.i, 2) AS z\nFROM n a, n b WHERE b.i <= 8\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "z": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "canvas (default): levels, level-label, --coloring: fill",
     "description": "A hill on a slope: `levels: 6` asks for about six levels at nice values; each band\nis in its middle value's color behind the lines. `level-label { display: block }`\nwrites each level's value on its line.\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "z",
     "levels": 6,
     "decimals": 0
    },
@@ -37,13 +45,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT a.i AS x, b.i AS y,\n       round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0\n             + 0.3 * a.i, 2) AS z\nFROM n a, n b WHERE b.i <= 8\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "z": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "--coloring: heatmap, levels { start, end, step }, line { --dash }",
     "description": "Each cell in its value's color (`--coloring: heatmap`), the levels from 2 to 12 every\n2, the lines dashed.\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "z",
     "levels": {
      "start": 2,
      "end": 12,
@@ -64,13 +80,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT a.i AS x, b.i AS y,\n       round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0\n             + 0.3 * a.i, 2) AS z\nFROM n a, n b WHERE b.i <= 8\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "z": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "--coloring: lines, canvas: quadrant",
-    "description": "The lines in their levels' colors, nothing behind them; on the quadrant canvas.\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "z"
+    "description": "The lines in their levels' colors, nothing behind them; on the quadrant canvas.\n"
    },
    "style": {
     "chart": {
@@ -83,13 +107,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT a.i AS x, b.i AS y,\n       round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0\n             + 0.3 * a.i, 2) AS z\nFROM n a, n b WHERE b.i <= 8\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "z": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "constraint, region, canvas: block",
     "description": "`constraint: { op: \">\", value: 6 }` draws the boundary at 6 and fills where the\nvalues are above it (`region { color }`; Plotly contours.type: constraint).\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "z",
     "constraint": {
      "op": ">",
      "value": 6
@@ -108,13 +140,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i < 10)\nSELECT a.i AS x, b.i AS y,\n       round(12 - ((a.i - 5) * (a.i - 5) + (b.i - 4) * (b.i - 4)) / 3.0\n             + 0.3 * a.i, 2) AS z\nFROM n a, n b WHERE b.i <= 8\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "z": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "--coloring: none, canvas: halfblock",
-    "description": "Only the lines (`--coloring: none`), on the halfblock canvas.\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "z"
+    "description": "Only the lines (`--coloring: none`), on the halfblock canvas.\n"
    },
    "style": {
     "chart": {
@@ -127,13 +167,21 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 400)\nSELECT (i * 37) % 100 / 10.0 + (i % 7) AS x, (i * 53) % 100 / 10.0 + (i % 5) AS y,\n       i % 13 AS ms\nFROM n\nWHERE i % 3 <> 0 OR i < 40\n"
    },
+   "columns": {
+    "x": {
+     "role": "x"
+    },
+    "y": {
+     "role": "y"
+    },
+    "ms": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "contour",
     "title": "bins, histfunc, normalize, connect_gaps, canvas: ascii",
     "description": "Points binned 8 x 8 (Plotly histogram2dcontour): each cell the mean of ms\n(`histfunc: avg`), as a share of all (`normalize: probability`); `connect_gaps`\nfills the empty cells from their neighbours. On the ascii canvas.\n",
-    "x_column": "x",
-    "y_column": "y",
-    "value_column": "ms",
     "bins": 8,
     "histfunc": "avg",
     "normalize": "probability",

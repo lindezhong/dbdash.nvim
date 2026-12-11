@@ -8,8 +8,9 @@
 
 title: "Bar chart"
 description: |
-  A bar chart shows one value per category: `x_column` names the bars, `y_column` (or
-  `y_columns`, or `series_column` for long data) gives their lengths. Horizontal by
+  A bar chart shows one value per category: a column of role `x`
+  names the bars, columns of role `y` (or one with a column of role `series`, long data)
+  give their lengths. Horizontal by
   default; `chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.
 
   **Keys**
@@ -34,14 +35,15 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "horizontal (default): series { color }"
       description: |
         Horizontal bars, one line each, the value after the bar (`value { display: none }`
         hides it); `series { color }` colors every bar.
-      x_column: category
-      y_column: sales
     style:
       series: { color: "#61afef" }
   - query:
@@ -50,14 +52,15 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "chart { renderer: vertical }"
       description: |
         `chart { renderer: vertical }` draws columns with ⅛-cell tops, the value above each.
         Try it on any bar chart with `:DbDashStyle bar vertical`.
-      x_column: category
-      y_column: sales
     style:
       chart: { renderer: vertical }
   - query:
@@ -66,17 +69,17 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y, label: Sales }
+      target: { role: y, label: Target }
     show:
       type: bar
-      title: "y_columns: grouped (side by side)"
+      title: "several of role y: grouped (side by side)"
       description: |
-        Several `y_columns` draw one bar per series in each category, side by side (Chart.js
+        Several columns of role `y` draw one bar per series in each category, side by side (Chart.js
         grouped bars, the default), with a legend; `series.Sales` and `series.Target` color
         them by label.
-      x_column: category
-      y_columns:
-        - { column: sales, label: Sales }
-        - { column: target, label: Target }
     style:
       "series.Sales": { color: "#61afef" }
       "series.Target": { color: "#5c6370" }
@@ -85,16 +88,17 @@ panels:
         SELECT q AS quarter, r AS region, 100 + abs(random() % 200) AS sales
         FROM (SELECT 'Q1' AS q UNION ALL SELECT 'Q2' UNION ALL SELECT 'Q3' UNION ALL SELECT 'Q4'),
              (SELECT 'EU' AS r UNION ALL SELECT 'US' UNION ALL SELECT 'APAC')
+    columns:
+      quarter: { role: x }
+      sales: { role: y }
+      region: { role: series }
     show:
       type: bar
-      title: "series_column, stacked: true"
+      title: "role series, stacked: true"
       description: |
-        Long data (one row per quarter and region) with `series_column`, stacked
+        Long data (one row per quarter and region) with a column of role `series`, stacked
         (`stacked: true`, as in Chart.js): the column is the total, the value above it too.
         `chart { palette: tableau }` colors the regions.
-      x_column: quarter
-      y_column: sales
-      series_column: region
       stacked: true
     style:
       chart: { renderer: vertical, palette: tableau }
@@ -104,6 +108,9 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "sort: desc, top: 4, value { --position: inside }"
@@ -111,8 +118,6 @@ panels:
         `sort` orders the bars by value (`asc` / `desc`; the total when stacked), `top` keeps
         the first N (ECharts `dataZoom` without the zoom), `value { --position: inside }`
         writes the value inside the end of the bar (ECharts `label.position: insideRight`).
-      x_column: category
-      y_column: sales
       sort: desc
       top: 4
     style:
@@ -123,14 +128,15 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "bar { width, --gap }"
       description: |
         `bar { width }` is the columns per bar and `--gap` the columns between categories
         (Chart.js `barThickness`, `categoryPercentage`); horizontal bars take them in lines.
-      x_column: category
-      y_column: sales
     style:
       chart: { renderer: vertical }
       bar: { width: 2, --gap: 4 }
@@ -140,6 +146,9 @@ panels:
         UNION ALL SELECT 'Clothing', 610, 500 UNION ALL SELECT 'Books', 240, 300
         UNION ALL SELECT 'Home', 480, 450 UNION ALL SELECT 'Sports', 350, 400
         UNION ALL SELECT 'Food', 700, 650
+    columns:
+      category: { role: x }
+      sales: { role: y }
     show:
       type: bar
       title: "mark_lines, axes.y_axis: min_value, max_value"
@@ -147,8 +156,6 @@ panels:
         Reference lines on the value axis (ECharts `markLine`): a goal and the `mean`; a
         line's `class` styles it (`mark.goal { color }`). The value axis runs from
         `min_value` to `max_value` (the bars' baseline and end).
-      x_column: category
-      y_column: sales
       axes:
         y_axis: { min_value: 0, max_value: 1200 }
       mark_lines:
@@ -160,14 +167,15 @@ panels:
       sql: |
         SELECT 'Mon' AS day, 12 AS delta UNION ALL SELECT 'Tue', -8 UNION ALL SELECT 'Wed', 5
         UNION ALL SELECT 'Thu', -3 UNION ALL SELECT 'Fri', 9
+    columns:
+      day: { role: x }
+      delta: { role: y }
     show:
       type: bar
       title: "negative values, axes.y_axis.format"
       description: |
         Negative values grow left from zero; `axes.y_axis.format` is the Python format of the
         value labels (`"{:+d}"` would show the sign; text around the field is kept).
-      x_column: day
-      y_column: delta
       axes:
         y_axis: { format: "{:.0f} pts" }
   - query:
@@ -175,14 +183,15 @@ panels:
         SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
         UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
         UNION ALL SELECT 'West', 60, 62
+    columns:
+      region: { role: x }
+      this_year: { role: y }
     show:
       type: bar
       title: "lollipop: a stem to a dot"
       description: |
         `chart { renderer: lollipop }`: a stem from the axis to a dot at the value, a row
         each; lighter than solid bars when there are many categories.
-      x_column: region
-      y_column: this_year
     style:
       chart: { renderer: lollipop }
   - query:
@@ -190,29 +199,31 @@ panels:
         SELECT 'North' AS region, 90 AS last_year, 120 AS this_year
         UNION ALL SELECT 'South', 95, 80 UNION ALL SELECT 'East', 40, 95
         UNION ALL SELECT 'West', 60, 62
+    columns:
+      region: { role: x }
+      this_year: { role: y }
+      last_year: { role: from }
     show:
       type: bar
-      title: "from_column: a dumbbell (lollipop), a range (vertical)"
+      title: "role from: a dumbbell (lollipop), a range (vertical)"
       description: |
-        `from_column` starts each bar at another value: lollipops become dumbbells (a dot
+        A column of role `from` starts each bar at another value: lollipops become dumbbells (a dot
         at each end, last year to this year); bars become ranges.
-      x_column: region
-      y_column: this_year
-      from_column: last_year
     style:
       chart: { renderer: lollipop }
   - query:
       sql: |
         SELECT 'North' AS region, 90 AS low, 120 AS high
         UNION ALL SELECT 'South', 70, 95 UNION ALL SELECT 'East', 40, 95
+    columns:
+      region: { role: x }
+      high: { role: y }
+      low: { role: from }
     show:
       type: bar
-      title: "from_column, vertical: ranges"
-      x_column: region
-      y_column: high
-      from_column: low
+      title: "role from, vertical: ranges"
       description: |
-        Bars from `from_column` to the value: each region's range, low to high.
+        Bars from a column of role `from` to the value: each region's range, low to high.
     style:
       chart: { renderer: vertical }
   - query:
@@ -220,15 +231,17 @@ panels:
         SELECT 'Mon' AS day, 120 AS ms, 30 AS below, 60 AS above
         UNION ALL SELECT 'Tue', 135, 20, 40 UNION ALL SELECT 'Wed', 110, 25, 70
         UNION ALL SELECT 'Thu', 160, 50, 30
+    columns:
+      day: { role: x }
+      below: { role: error_low, of: ms }
+      above: { role: error_high, of: ms }
+      ms: { role: y, label: latency }
     show:
       type: bar
-      title: "error bars: error_low_column, error_high_column"
+      title: "error bars: role error_low, role error_high"
       description: |
         How far each bar's error bar goes below and above its value (the median from the
         5th to the 95th percentile): ├──┤ on horizontal bars, ┬│┴ on vertical ones.
-      x_column: day
-      y_columns:
-        - { column: ms, label: latency, error_low_column: below, error_high_column: above }
     style:
       chart: { renderer: vertical }
   - query:
@@ -236,6 +249,9 @@ panels:
         WITH RECURSIVE d(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM d WHERE i < 6)
         SELECT date('now', '-' || (6 - i) || ' days') AS day, 20 + abs(random() % 60) AS orders
         FROM d
+    columns:
+      day: { role: x }
+      orders: { role: y }
     show:
       type: bar
       title: "times as labels: axes.x_axis.scale: time, format"
@@ -244,8 +260,6 @@ panels:
         is labeled with its time in the machine's zone:
         `axes.x_axis.format` (an os.date format, here `%a %d`), else by the smallest step
         between the times (days: `%Y-%m-%d`).
-      x_column: day
-      y_columns: [orders]
       axes:
         x_axis: { scale: time, format: "%a %d" }
     style:
@@ -254,6 +268,9 @@ panels:
       sql: |
         SELECT 'Jan' AS month, -800 AS profit UNION ALL SELECT 'Feb', -150
         UNION ALL SELECT 'Mar', 300 UNION ALL SELECT 'Apr', 1200
+    columns:
+      month: { role: x }
+      profit: { role: y }
     show:
       type: bar
       title: "axes.y_axis.centered_zero"
@@ -261,8 +278,6 @@ panels:
         `centered_zero: true` puts zero in the middle of the value axis (Grafana
         `centeredZero`), so gains and losses of a different size are drawn on the same
         scale each side.
-      x_column: month
-      y_columns: [profit]
       axes:
         y_axis: { centered_zero: true }
     style:
@@ -272,14 +287,15 @@ panels:
       sql: |
         SELECT 'api' AS svc, 120 AS p99 UNION ALL SELECT 'db', 480 UNION ALL SELECT 'cache', 15
         UNION ALL SELECT 'auth', 260
+    columns:
+      svc: { role: x }
+      p99: { role: y }
     show:
       type: bar
       title: "thresholds_style: series, line"
       description: |
         `thresholds_style: series` colors each bar by its value's class (Grafana's color
         from thresholds); `line+area` would draw the steps behind them instead.
-      x_column: svc
-      y_columns: [p99]
       unit: ms
       thresholds:
         - { value: 0, class: success }
@@ -290,33 +306,40 @@ panels:
       sql: |
         SELECT 'North' AS region, 120 AS web, 80 AS app, 40 AS store
         UNION ALL SELECT 'South', 60, 90, 70 UNION ALL SELECT 'East', 30, 20, 110
+    columns:
+      region: { role: x }
+      web: { role: y }
+      app: { role: y }
+      store: { role: y }
     show:
       type: bar
       title: "stacked: percent"
       description: |
         `stacked: percent` stacks each bar's segments as their shares of it, every bar to
         100% (ECharts and Grafana percent stacking): the channels' mix per region.
-      x_column: region
-      y_columns: [web, app, store]
       stacked: percent
   - query:
       sql: |
         SELECT 'Mon' AS day, 12 AS errors UNION ALL SELECT 'Tue', 45 UNION ALL SELECT 'Wed', 8
         UNION ALL SELECT 'Thu', 70 UNION ALL SELECT 'Fri', 30
+    columns:
+      day: { role: x }
+      errors: { role: y }
     show:
       type: bar
       title: "chart { --color-scale }: bars by value"
       description: |
         `chart { --color-scale }` colors each bar by its value along the colors, low to high,
         as a heat map's (`--color-steps` piecewise; ECharts `visualMap`).
-      x_column: day
-      y_columns: [errors]
     style:
       chart: { renderer: vertical, --color-scale: ["#2e7d32", "#f9a825", "#c62828"] }
   - query:
       sql: |
         SELECT 'disk' AS resource, 72 AS used UNION ALL SELECT 'memory', 45
         UNION ALL SELECT 'cpu', 91 UNION ALL SELECT 'swap', 1
+    columns:
+      resource: { role: x }
+      used: { role: y }
     show:
       type: bar
       title: "bar { --background, --min-length }: tracks, the least length"
@@ -325,8 +348,6 @@ panels:
         (ECharts `showBackground`); with `axes.y_axis.max_value` the tracks show the
         whole. `--min-length: 2` draws a value's bar at least two cells long (ECharts
         `barMinHeight`), so `swap`'s 1% shows.
-      x_column: resource
-      y_columns: [used]
       unit: percent
       axes:
         y_axis: { min_value: 0, max_value: 100 }
@@ -336,14 +357,15 @@ panels:
       sql: |
         SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
         UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    columns:
+      region: { role: x }
+      stores: { role: y }
     show:
       type: bar
       title: "pictorial: --unit, --clip, --symbol-gap"
       description: |
         Rows of symbols (ECharts pictorialBar): a ■ per 10 stores (`--unit: 10`), the last
         one's part as ◐ (`--clip`), no gap between them (`--symbol-gap: 0`).
-      x_column: region
-      y_column: stores
     style:
       chart: { renderer: pictorial, --unit: 10, --clip: true, --symbol-gap: 0 }
       bar: { content: "■" }
@@ -351,13 +373,14 @@ panels:
       sql: |
         SELECT 'North' AS region, 120 AS stores UNION ALL SELECT 'South', 85
         UNION ALL SELECT 'East', 40 UNION ALL SELECT 'West', 67
+    columns:
+      region: { role: x }
+      stores: { role: y }
     show:
       type: bar
       title: "pictorial: --orient: bt, --repeat, --repeat-direction"
       description: |
         Columns of symbols up from the bottom (`--orient: bt`), five for the largest value
         (`--repeat: 5`); `--repeat-direction: end` starts them at the top.
-      x_column: region
-      y_column: stores
     style:
       chart: { renderer: pictorial, --orient: bt, --repeat: 5, --repeat-direction: end }

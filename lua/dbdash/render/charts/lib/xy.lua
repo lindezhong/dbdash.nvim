@@ -6,7 +6,7 @@
 -- stack centered on zero, ECharts themeRiver; series-label { display: block } the series'
 -- names at their widest, chart { --boundary-gap } room over and under),
 -- show.trend_line: linear, show.size_range (bubble radii); scatter and bubble:
--- label_column (each point's text), color_by_column (each point's color by its value along
+-- role label (each point's text), role color_by (each point's color by its value along
 -- chart { --color-scale, --color-scheme }, a scale under the chart; Plotly marker.color),
 -- series { --lines: true } (the points joined in their order; Plotly mode lines+markers).
 -- Appearance (CSS): series { curve: step | step-before | step-after | step-middle, fill,
@@ -63,8 +63,8 @@ M.numeric_ticks = numeric_ticks
 ---@field label string
 ---@field group string
 ---@field points dbdash.render.PlotPoint[]
----@field column string? its column (y_columns)
----@field stack string? its stack (y_columns' stack_group; stacked: the others' of it)
+---@field column string? its column (role y)
+---@field stack string? its stack (role y' stack_group; stacked: the others' of it)
 ---@field below integer? the series it is stacked on
 ---@field floor { x: number, y: number }[]? stacked: stream: the first's bottom edge
 ---@field hidden boolean? series { display: none }: no points, not in the legend
@@ -76,12 +76,12 @@ M.numeric_ticks = numeric_ticks
 local function collect(rs, show, ctx, kind)
   local series = {}
   if kind == "scatter" or kind == "bubble" then
-    local xi = C.col(rs, nn(show.x_column), "x_column")
-    local yi = C.col(rs, nn(show.y_column), "y_column")
-    local si = nn(show.size_column) and C.col(rs, show.size_column, "size_column")
-    local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
-    local li = nn(show.label_column) and C.col(rs, show.label_column, "label_column")
-    local vi = nn(show.color_by_column) and C.col(rs, show.color_by_column, "color_by_column")
+    local xi = C.role(rs, show, "x")
+    local yi = C.role(rs, show, "y")
+    local si = C.role_opt(rs, show, "size")
+    local ci = C.role_opt(rs, show, "color")
+    local li = C.role_opt(rs, show, "label")
+    local vi = C.role_opt(rs, show, "color_by")
     local by_cat, order = {}, {}
     local is_time = C.is_time(rs, xi, show)
     for _, row in ipairs(rs.rows) do
@@ -105,7 +105,7 @@ local function collect(rs, show, ctx, kind)
     end
     for i, cat in ipairs(order) do
       series[i] = {
-        label = cat ~= "" and cat or nn(show.y_column),
+        label = cat ~= "" and cat or C.role_name(show, "y"),
         group = C.color(ctx, show, i, nil, cat),
         points = by_cat[cat],
       }
@@ -113,7 +113,7 @@ local function collect(rs, show, ctx, kind)
     return series, { numeric = true, time = is_time }
   end
 
-  if nn(show.series_column) then -- long data: one series per value of series_column
+  if C.role_name(show, "series") then -- long data: one series per value of its column
     local xaxis, long = C.long(rs, show)
     for i, s in ipairs(long) do
       if xaxis.numeric then
@@ -137,7 +137,7 @@ local function collect(rs, show, ctx, kind)
       end
       if x and y then
         local below, above = C.error_of(s, row)
-        local sign = s.negative and -1 or 1 -- transform: negative mirrors it
+        local sign = s.negative and -1 or 1 -- (a column negative: true) mirrors it
         pts[#pts + 1] = {
           x = x,
           y = sign * y,
@@ -235,7 +235,7 @@ local function plotted_values(series, stacked, ys, xs)
     for _, p in ipairs(s.points) do
       all_y[#all_y + 1] = p.y
       p.real = p.y
-      p.value = p.value or p.y -- its value (transform: negative draws -value)
+      p.value = p.value or p.y -- its value (a column negative: true draws -value)
     end
   end
   local total = {} -- each stack's sum at each x
@@ -453,7 +453,7 @@ local function draw_point(canvas, p, marker, group)
   end
 end
 
----A point's text (label_column) right of it, when it fits.
+---A point's text (role label) right of it, when it fits.
 local function draw_text(canvas, p, group)
   if p.text then
     local col = math.floor(canvas:to_px(p.x) / canvas.px_x) + 1
@@ -925,9 +925,9 @@ local function draw_mark_points(plot)
   end
 end
 
----The color scale of color_by_column's values (lib/colorscale), nil without it.
+---The color scale of role color_by's values (lib/colorscale), nil without it.
 local function value_scale(ctx, show, series)
-  if not nn(show.color_by_column) then
+  if not C.role_name(show, "color_by") then
     return nil
   end
   local lo, hi
@@ -972,7 +972,7 @@ function M.render(rs, show, ctx, kind)
   }
   plot.tstyle = require("dbdash.render.charts.lib.bands").style(show)
   plot.cscale = value_scale(ctx, show, series)
-  ---A point's color: its color_by_column value's, its value's class (thresholds_style:
+  ---A point's color: its role color_by value's, its value's class (thresholds_style:
   ---series), else its series'.
   plot.color_of = function(p, s)
     if plot.cscale and p.cv then

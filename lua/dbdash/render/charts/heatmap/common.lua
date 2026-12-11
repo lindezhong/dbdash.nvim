@@ -30,6 +30,12 @@ local function keys(rs, i)
 end
 
 -- grids by result: the DOM build (render/content/chart.lua) and the renderer share one
+---True when the show draws its cells' values (no bins): its value role is then required.
+---@param show table
+function M.unbinned(show)
+  return nn(show.bins) == nil
+end
+
 local grids = setmetatable({}, { __mode = "k" })
 
 ---The grid of the rows: show.filter_min / filter_max leave the cells outside them blank
@@ -37,9 +43,7 @@ local grids = setmetatable({}, { __mode = "k" })
 ---@return { xs: string[], ys: string[], values: table<string, number>, lo: number, hi: number }
 function M.grid(rs, show)
   local key = vim.inspect({
-    show.x_column,
-    show.y_column,
-    show.value_column,
+    show.columns,
     nn(show.bins),
     show.histfunc,
     show.normalize,
@@ -75,8 +79,8 @@ function M.grid(rs, show)
   return g
 end
 
----The bins of a 2D histogram (show.bins: N, or { nx, ny }) over the numbers of x_column and
----y_column (Plotly histogram2d): each cell the sum of value_column in it, else the count of
+---The bins of a 2D histogram (show.bins: N, or { nx, ny }) over the numbers of role x and
+---role y (Plotly histogram2d): each cell the sum of role value in it, else the count of
 ---its rows (show.histfunc: count, sum, avg, min, max), normalized (show.normalize: percent,
 ---probability, density, probability_density; Plotly histnorm); the labels the bins' starts.
 local function binned_grid(rs, show)
@@ -86,9 +90,9 @@ local function binned_grid(rs, show)
   local nx = tonumber(type(bins) == "table" and nn(bins[1]) or bins) or 10
   local ny = tonumber(type(bins) == "table" and nn(bins[2]) or bins) or nx
   nx, ny = math.max(1, math.floor(nx)), math.max(1, math.floor(ny))
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local yi = C.col(rs, nn(show.y_column), "y_column")
-  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
+  local xi = C.role(rs, show, "x")
+  local yi = C.role(rs, show, "y")
+  local vi = C.role_opt(rs, show, "value")
   local pts, xlo, xhi, ylo, yhi = {}, nil, nil, nil, nil
   for _, row in ipairs(rs.rows) do
     local x, y = C.num(row[xi]), C.num(row[yi])
@@ -154,9 +158,9 @@ function M.compute_grid(rs, show)
   if nn(show.bins) then
     return binned_grid(rs, show)
   end
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local yi = C.col(rs, nn(show.y_column), "y_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local xi = C.role(rs, show, "x")
+  local yi = C.role(rs, show, "y")
+  local vi = C.role(rs, show, "value")
   local values, lo, hi = {}, nil, nil
   for _, row in ipairs(rs.rows) do
     local v = C.num(row[vi])

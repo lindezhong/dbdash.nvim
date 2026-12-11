@@ -1,6 +1,6 @@
 {
  "title": "Histogram",
- "description": "A histogram counts the values of `value_column` in bins. `bins` sets how many\n(default: Sturges' rule), `bin_width` and `bin_range` fix them. Horizontal by default;\n`chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.\n",
+ "description": "A histogram counts the values of the column of role `value` in bins. `bins` sets how many\n(default: Sturges' rule), `bin_width` and `bin_range` fix them. Horizontal by default;\n`chart { renderer: vertical }` draws columns. See `:help dbdash-charts`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,11 +17,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score\nFROM n\n"
    },
+   "columns": {
+    "score": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "histogram",
     "title": "horizontal (default): bins, series { color }",
     "description": "Horizontal bars, one per bin, labeled `[from, to)`; `bins: 10` asks for ten bins (the\ndefault follows Sturges' rule); the rule `series { color }` colors them.\n",
-    "value_column": "score",
     "bins": 10
    },
    "style": {
@@ -34,11 +38,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score\nFROM n\n"
    },
+   "columns": {
+    "score": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "histogram",
     "title": "chart { renderer: vertical }, value { display: none }",
     "description": "Columns labeled with their lower edge (`:DbDashStyle histogram vertical`);\n`value { display: none }` hides the counts.\n",
-    "value_column": "score",
     "bins": 12
    },
    "style": {
@@ -54,11 +62,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score\nFROM n\n"
    },
+   "columns": {
+    "score": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "histogram",
     "title": "bin_width, bin_range",
     "description": "`bin_width: 10` makes every bin 10 wide and `bin_range: [0, 100]` fixes where they\nstart and end (Vega-Lite `bin.step`, `bin.extent`); values outside are left out.\n",
-    "value_column": "score",
     "bin_width": 10,
     "bin_range": [
      0,
@@ -70,11 +82,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score\nFROM n\n"
    },
+   "columns": {
+    "score": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "histogram",
     "title": "normalize: percent, cumulative",
     "description": "`normalize: percent` shows each bin's share of all values (`density`: per unit of the\nvalue); `cumulative` adds the bins up, so the last one is 100%.\n",
-    "value_column": "score",
     "bin_width": 10,
     "axes": {
      "y_axis": {
@@ -94,11 +110,15 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200)\nSELECT round(50 + 15 * ((abs(random() % 1000) + abs(random() % 1000) + abs(random() % 1000)) / 1500.0 - 1) * 2.5) AS score\nFROM n\n"
    },
+   "columns": {
+    "score": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "histogram",
     "title": "mark_lines: mean, a limit",
     "description": "`mark_lines` are values of the data: the bin each falls in is colored and labeled\n(here the mean, and a pass mark of 60 with `class: pass`, colored by `mark.pass`).\n",
-    "value_column": "score",
     "bin_width": 10,
     "mark_lines": [
      {
@@ -121,12 +141,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)\nSELECT 18 + abs(random() % 60) AS age, abs(random() % 200) AS spend FROM n\n"
    },
+   "columns": {
+    "age": {
+     "role": "value"
+    },
+    "spend": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "histogram",
-    "title": "histfunc: sum of y_column",
-    "description": "`histfunc: sum` makes each bin the sum of `y_column` over its rows instead of their\ncount (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.\n",
-    "value_column": "age",
-    "y_column": "spend",
+    "title": "histfunc: sum of role y",
+    "description": "`histfunc: sum` makes each bin the sum of the column of role `y` over its rows instead\nof their count (also `avg`, `min`, `max`; Plotly `histfunc`): spending by age.\n",
     "histfunc": "sum",
     "bin_width": 10
    }
@@ -135,12 +161,18 @@
    "query": {
     "sql": "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 300)\nSELECT CASE WHEN i % 3 = 0 THEN 'mobile' ELSE 'desktop' END AS device,\n       20 + abs(random() % 80) + (CASE WHEN i % 3 = 0 THEN 40 ELSE 0 END) AS ms\nFROM n\n"
    },
+   "columns": {
+    "ms": {
+     "role": "value"
+    },
+    "device": {
+     "role": "series"
+    }
+   },
    "show": {
     "type": "histogram",
-    "title": "series_column, normalize: probability, cumulative: decreasing",
-    "description": "`series_column` makes a group per device over the same bins, their bars side by\nside (Plotly's overlaid histograms). `normalize: probability` shows each bin's\nshare of its group (`density`, `probability_density` per unit of the value);\n`cumulative: decreasing` adds up from the right: the share at or above each bin.\n",
-    "value_column": "ms",
-    "series_column": "device",
+    "title": "role series, normalize: probability, cumulative: decreasing",
+    "description": "A column of role `series` makes a group per device over the same bins, their bars side by\nside (Plotly's overlaid histograms). `normalize: probability` shows each bin's\nshare of its group (`density`, `probability_density` per unit of the value);\n`cumulative: decreasing` adds up from the right: the share at or above each bin.\n",
     "bin_width": 20,
     "normalize": "probability",
     "cumulative": "decreasing",

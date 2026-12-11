@@ -5,6 +5,13 @@ local P = require("dbdash.render.charts.lib.properties")
 local syntax = require("dbdash.css.properties").syntax
 
 local M = {
+  -- the columns' roles (columns/init.lua): x and y a cell's, value its color (with bins: a
+  -- 2D histogram of x and y, value summed)
+  roles = {
+    x = { required = true },
+    y = { required = true },
+    value = { required = require("dbdash.render.charts.heatmap.common").unbinned },
+  },
   renderers = { "canvas" },
   canvas = "braille",
   -- line, level-label, region, legend (parts of the chart)

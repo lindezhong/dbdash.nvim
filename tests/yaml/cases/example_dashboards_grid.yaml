@@ -43,6 +43,9 @@ panels:
       sql: |
         WITH RECURSIVE h(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM h WHERE n < 23)
         SELECT printf('%02d', n) AS hour, 50 + abs(random() % 100) AS visits FROM h
+    columns:
+      hour: { role: x }
+      visits: { role: y }
     show:
       type: line
       title: "trend: area across two columns, row auto"
@@ -50,8 +53,6 @@ panels:
         `panel { grid-area: trend }` puts this panel in the **trend** area, which spans the
         first two columns. Its row is `auto`: at least the plot's `min-height` (6 rows
         here, 8 by default), growing up to its full height (15) when the window has room.
-      x_column: hour
-      y_column: visits
     style:
       panel: { grid-area: trend }
       plot: { min-height: 6 }
@@ -98,6 +99,9 @@ panels:
       sql: |
         WITH RECURSIVE d(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM d WHERE n < 30)
         SELECT n AS day, abs(random() % 100) AS load FROM d
+    columns:
+      day: { role: x }
+      load: { role: y }
     show:
       type: bar
       title: "wide: minmax(10, 1fr) fills the rest of the window"
@@ -108,8 +112,6 @@ panels:
         this chart needs: it is cut at the bottom (no bottom border, no x axis), as a
         minimum given as a number does not grow for its panel (CSS). Use
         `minmax(min-content, 1fr)` to keep it whole.
-      x_column: day
-      y_column: load
     style:
       panel: { grid-area: wide }
       chart: { renderer: vertical }

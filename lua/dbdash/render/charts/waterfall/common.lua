@@ -1,5 +1,5 @@
 -- A waterfall's steps: each row a change of the running total (from where it stood, by
--- y_column) or, when measure_column says `total`, the total so far (a bar from zero).
+-- role y) or, when role measure says `total`, the total so far (a bar from zero).
 local C = require("dbdash.render.charts.lib.common")
 local nn = require("dbdash.util.null").nn
 
@@ -13,14 +13,14 @@ local M = {}
 ---@field before number the total before it
 ---@field after number the total after it
 
----The steps of the rows in order: x_column names them, y_column changes the total (from
----show.base, default 0); measure_column (relative, the default; total: the total so far;
+---The steps of the rows in order: role x names them, role y changes the total (from
+---show.base, default 0); role measure (relative, the default; total: the total so far;
 ---absolute: the total set to its value, Plotly's) makes a row a bar from base.
 ---@return dbdash.render.charts.waterfall.Step[]
 function M.steps(rs, show)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local yi = C.col(rs, nn(show.y_column), "y_column")
-  local mi = nn(show.measure_column) and C.col(rs, show.measure_column, "measure_column")
+  local xi = C.role(rs, show, "x")
+  local yi = C.role(rs, show, "y")
+  local mi = C.role_opt(rs, show, "measure")
   local base = tonumber(nn(show.base)) or 0
   local out, total = {}, base
   for _, row in ipairs(rs.rows) do

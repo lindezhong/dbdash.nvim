@@ -59,11 +59,17 @@
      "query": {
       "sql": "SELECT 'EU' AS region, 20 AS orders UNION ALL SELECT 'US', 15\nUNION ALL SELECT 'APAC', 7\n"
      },
+     "columns": {
+      "region": {
+       "role": "x"
+      },
+      "orders": {
+       "role": "y"
+      }
+     },
      "show": {
       "type": "bar",
       "title": "Orders by region",
-      "x_column": "region",
-      "y_column": "orders",
       "description": "In the open group By region."
      }
     },

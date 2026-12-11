@@ -50,12 +50,18 @@
    "query": {
     "sql": "{% set ranks = [{'name': 'gold', 'min': 80}, {'name': 'silver', 'min': 50},\n                {'name': 'bronze', 'min': 0}] %}\n{% include 'parts/players.sql' +%}\nSELECT CASE\n  {% for r in ranks | sort(attribute='min', reverse=true) %}\n  WHEN score >= {{ r.min }} THEN {{ r.name | title | sql_quote }}\n  {% endfor %}\n  END AS rank, count(*) AS players\nFROM players\nGROUP BY rank\nORDER BY min(score) DESC\n"
    },
+   "columns": {
+    "rank": {
+     "role": "x"
+    },
+    "players": {
+     "role": "y"
+    }
+   },
    "show": {
     "type": "bar",
     "title": "Players per rank (a loop over sorted mappings)",
-    "description": "A loop over mappings sorted with `sort(attribute=...)`, grouped and drawn as bars.\n",
-    "x_column": "rank",
-    "y_column": "players"
+    "description": "A loop over mappings sorted with `sort(attribute=...)`, grouped and drawn as bars.\n"
    },
    "style": {
     "panel": {
