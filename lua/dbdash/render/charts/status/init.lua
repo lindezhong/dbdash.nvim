@@ -4,6 +4,8 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
+  -- the columns' roles (columns/init.lua): x a time, series a thing, value its state
+  roles = { x = { required = true }, series = { required = true }, value = { required = true } },
   renderers = { "grid" },
   -- series[name] (one per state) > value, legend > legend-item, row (a thing's lines)
   parts = content.parts(function(rs, show)

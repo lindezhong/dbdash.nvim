@@ -1,6 +1,6 @@
 {
  "title": "Timeline",
- "description": "A timeline shows a row per thing (`series_column`), each cell in the color of the state\n(`value_column`) the thing is in at that time (`x_column`). A state lasts until the\nthing's next row. Times are shown in the machine's zone. See `:help dbdash-chart-timeline`.\n",
+ "description": "A timeline shows a row per thing (role `series`), each cell in the color of the state\n(role `value`) the thing is in at that time (role `x`). A state lasts until the thing's\nnext row. Times are shown in the machine's zone. See\n`:help dbdash-chart-timeline`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,13 +17,21 @@
    "query": {
     "sql": "SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state\nUNION ALL SELECT '2026-11-29 12:10', 'api', 'down'\nUNION ALL SELECT '2026-11-29 12:50', 'api', 'up'\nUNION ALL SELECT '2026-11-29 09:00', 'db', 'up'\nUNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'\nUNION ALL SELECT '2026-11-29 16:30', 'db', 'up'\nUNION ALL SELECT '2026-11-29 18:00', 'api', 'up'\nUNION ALL SELECT '2026-11-29 18:00', 'db', 'up'\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "state": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "timeline",
     "title": "states as series: series.<state> { color }, mark_lines",
     "description": "Each state is a series: `series.down { color }` colors it, else the palette. ISO\ntimes without a zone are UTC. A mark line at a time (`now` is the current time).\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "state",
     "mark_lines": [
      {
       "value": "2026-11-29 15:00",
@@ -48,13 +56,21 @@
    "query": {
     "sql": "SELECT '2026-11-29 08:00' AS t, 'pump' AS unit, 12 AS bar\nUNION ALL SELECT '2026-11-29 09:30', 'pump', 48\nUNION ALL SELECT '2026-11-29 11:00', 'pump', 95\nUNION ALL SELECT '2026-11-29 12:00', 'pump', 30\nUNION ALL SELECT '2026-11-29 08:00', 'fan', 20\nUNION ALL SELECT '2026-11-29 10:00', 'fan', 75\nUNION ALL SELECT '2026-11-29 12:00', 'fan', 75\n"
    },
+   "columns": {
+    "t": {
+     "role": "x"
+    },
+    "unit": {
+     "role": "series"
+    },
+    "bar": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "timeline",
     "title": "time_zone, thresholds, axes",
     "description": "`time_zone` says where the times are from.\nNumbers take the class of the threshold they reach as their state (else their own\ntext). `axes.x_axis` sets the range and the labels' format (os.date).\n",
-    "x_column": "t",
-    "series_column": "unit",
-    "value_column": "bar",
     "time_zone": "+01:00",
     "thresholds": [
      {
@@ -92,13 +108,21 @@
    "query": {
     "sql": "SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state\nUNION ALL SELECT '2026-11-29 11:00', 'api', 'up'\nUNION ALL SELECT '2026-11-29 12:10', 'api', 'maintenance'\nUNION ALL SELECT '2026-11-29 12:40', 'api', 'up'\nUNION ALL SELECT '2026-11-29 09:00', 'db', 'up'\nUNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'\nUNION ALL SELECT '2026-11-29 18:00', 'api', 'up'\nUNION ALL SELECT '2026-11-29 18:00', 'db', 'up'\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "state": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "timeline",
     "title": "values in blocks, row { height }, merge: false",
     "description": "The state is written in its blocks when it fits (Grafana's show values: auto);\n`value { text-overflow: ellipsis }` writes it cut when it does not, `text-align`\nplaces it, `display: none` hides it. `row { height: 3 }` gives each thing three\nlines; `merge: false` keeps each row's span (api's two `up` rows), a column apart.\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "state",
     "merge": false
    },
    "style": {
@@ -116,13 +140,21 @@
    "query": {
     "sql": "SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 200 AS code\nUNION ALL SELECT '2026-11-29 11:30', 'api', 503\nUNION ALL SELECT '2026-11-29 12:20', 'api', 200\nUNION ALL SELECT '2026-11-29 09:00', 'web', 200\nUNION ALL SELECT '2026-11-29 14:00', 'web', 429\nUNION ALL SELECT '2026-11-29 15:30', 'web', 200\nUNION ALL SELECT '2026-11-29 18:00', 'api', 200\nUNION ALL SELECT '2026-11-29 18:00', 'web', 200\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "code": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "timeline",
     "title": "mappings: values as states",
     "description": "`mappings` turn values into states (Grafana value mappings): 200 is `OK`, 500..599\n`server_error` with the class `danger`, 429 `throttled`; a state is named by its mapping's\ntext (else its class) and colored by `series.<state>`. `:help dbdash-chart-numbers`.\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "code",
     "mappings": [
      {
       "value": 200,
@@ -158,13 +190,21 @@
    "query": {
     "sql": "SELECT '2026-11-29 09:00' AS ts, 'api' AS svc, 'up' AS state\nUNION ALL SELECT '2026-11-29 12:10', 'api', 'down'\nUNION ALL SELECT '2026-11-29 12:50', 'api', 'up'\nUNION ALL SELECT '2026-11-29 09:00', 'db', 'up'\nUNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'\nUNION ALL SELECT '2026-11-29 16:30', 'db', 'up'\nUNION ALL SELECT '2026-11-29 18:00', 'api', 'up'\nUNION ALL SELECT '2026-11-29 18:00', 'db', 'up'\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "state": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "timeline",
     "title": "value { display: none }: colors only, the legend says which",
-    "description": "`value { display: none }` writes no state on the bars: what a color means is only in\nthe legend (here under the chart).\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "state"
+    "description": "`value { display: none }` writes no state on the bars: what a color means is only in\nthe legend (here under the chart).\n"
    },
    "style": {
     "series.up": {

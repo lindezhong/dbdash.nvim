@@ -2,7 +2,7 @@
 -- name indented by its depth (▌ before it on the critical path), a bar from its start to
 -- its end along the trace's time (◆ its events), its duration after it (lib/numbers:
 -- unit, decimals; ms without one); the offsets over the bars; a header per trace with
--- trace_column; the services in a legend.
+-- a column of role trace; the services in a legend.
 --   ┊ 0 ms                    120 ms                   240 ms
 --   ▌GET /orders     ██████████████████████████████████████ 240 ms
 --   ▌  auth            ████                                 20 ms
@@ -57,7 +57,7 @@ local function bar_cells(s, lo, hi, bw)
   return cells, events
 end
 
----One trace: its header (several traces, or trace_column), its offsets, its spans.
+---One trace: its header (several traces, or a column of role trace), its offsets, its spans.
 local function draw_trace(ctx, show, out, t, index, i0)
   local spec = spec_of(show)
   local texts, nw, dw = {}, 0, 0
@@ -69,7 +69,7 @@ local function draw_trace(ctx, show, out, t, index, i0)
   nw = math.min(nw, math.max(8, math.floor(ctx.width * 0.35)))
   local bw = math.max(4, ctx.width - 1 - nw - 1 - dw - 1)
   local ag = ctx.css:hl("axis")
-  if nn(show.trace_column) then
+  if C.role_name(show, "trace") then
     local head = ("%s  %d spans  %s"):format(t.id, t.all, N.text((t.finish - t.start) * 1000, spec))
     out.add(head, { { 0, #head, ctx.css:hl("trace") } })
   end

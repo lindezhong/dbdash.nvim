@@ -1,6 +1,6 @@
 -- States of things over time, which timeline and status share (and treemap, its values in
--- cells): rows grouped by thing (series_column), in time order (x_column), each with its
--- state (value_column: a threshold class or its text); each state a series (its color, the
+-- cells): rows grouped by thing (role series), in time order (role x), each with its
+-- state (role value: a threshold class or its text); each state a series (its color, the
 -- legend); a frame spec of a row per thing (row { height }); and a value written in a run
 -- of cells on their color.
 local C = require("dbdash.render.charts.lib.common")
@@ -36,9 +36,9 @@ end
 ---of appearance, and the time range (nil without rows whose time reads).
 ---@return dbdash.render.charts.states.Thing[] things, string[] states, number? lo, number? hi
 function M.things(rs, show)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local si = C.col(rs, nn(show.series_column), "series_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local xi = C.role(rs, show, "x")
+  local si = C.role(rs, show, "series")
+  local vi = C.role(rs, show, "value")
   local things, by_name, states, seen = {}, {}, {}, {}
   local lo, hi
   for _, row in ipairs(rs.rows) do

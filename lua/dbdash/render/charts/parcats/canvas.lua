@@ -1,10 +1,10 @@
 -- Parallel categories on a pixel canvas (braille by default; Plotly parcats): a column per
--- dimension (y_columns), its categories stacked in it as tall as their counts, and the
--- rows' paths through them as bands from one dimension's category to the next's (lib/flows;
--- chart { --shape: curve | linear }). y_columns' entries are a column or { column, label,
--- order: data | asc | desc, categories: [...] } (Plotly categoryorder, categoryarray: those
--- first, in that order). value_column counts each row (default 1). color_column: a series
--- per value, a path in its color (a legend); color_by_column: along a color scale. Within
+-- dimension (a column of role dimension), its categories stacked in it as tall as their
+-- counts, and the rows' paths through them as bands from one dimension's category to the
+-- next's (lib/flows; chart { --shape: curve | linear }). A dimension's column's options come
+-- first, in their order (Plotly categoryarray), then its other values in order of
+-- appearance. Role value counts each row (default 1); color: a series per value, a path in
+-- its color (a legend); color_by: along a color scale. Within
 -- a category the paths are in the order of their categories from the first dimension on
 -- (show.sort_paths: forward) or from the last (backward); chart { --bundle-colors: true }
 -- keeps a color's paths together (Plotly bundlecolors).
@@ -15,19 +15,19 @@ local nn = require("dbdash.util.null").nn
 
 local M = { name = "canvas" }
 
----The dimensions: { label, index (its column), categories (in order), at (a category's
----place in them) }.
+---The dimensions: { label, index (its column), categories (in order: its column's options
+---first, then the others in order of appearance), at (a category's place in them) }.
 function M.dimensions(rs, show)
   local out = {}
-  for _, e in ipairs(nn(show.y_columns) or {}) do
-    local col = type(e) == "table" and nn(e.column) or e
-    local i = C.col(rs, col, "y_columns")
-    local d = { label = type(e) == "table" and nn(e.label) or tostring(col), index = i }
+  for _, c in ipairs(C.series(rs, show, "dimension")) do
+    local i = c.index
+    local d = { label = c.label, index = i }
     local cats, at = {}, {}
-    for _, c in ipairs(type(e) == "table" and nn(e.categories) or {}) do
-      if not at[tostring(c)] then
-        cats[#cats + 1] = tostring(c)
-        at[tostring(c)] = #cats
+    for _, o in ipairs(c.def.options or {}) do
+      local v = tostring(o.value)
+      if not at[v] then
+        cats[#cats + 1] = v
+        at[v] = #cats
       end
     end
     local seen = {}
@@ -38,17 +38,6 @@ function M.dimensions(rs, show)
         seen[t] = true
         rest[#rest + 1] = t
       end
-    end
-    local order = type(e) == "table" and nn(e.order) or "data"
-    if order == "asc" or order == "desc" then
-      table.sort(rest, function(a, b)
-        local na, nb = tonumber(a), tonumber(b)
-        local lt = (na and nb) and na < nb or a < b
-        if order == "desc" then
-          lt = (na and nb) and na > nb or a > b
-        end
-        return lt
-      end)
     end
     for _, t in ipairs(rest) do
       cats[#cats + 1] = t
@@ -65,9 +54,9 @@ end
 ---order (forward: by the first dimension's category, then the next's; backward: from the
 ---last), a color's together with chart { --bundle-colors }.
 function M.paths(rs, show, dims, bundle)
-  local vi = nn(show.value_column) and C.col(rs, show.value_column, "value_column")
-  local ci = nn(show.color_column) and C.col(rs, show.color_column, "color_column")
-  local bi = nn(show.color_by_column) and C.col(rs, show.color_by_column, "color_by_column")
+  local vi = C.role_opt(rs, show, "value")
+  local ci = C.role_opt(rs, show, "color")
+  local bi = C.role_opt(rs, show, "color_by")
   local by, out, colors, color_at = {}, {}, {}, {}
   for _, row in ipairs(rs.rows) do
     local n = vi and C.num(row[vi]) or (not vi and 1) or nil
@@ -174,7 +163,7 @@ end
 function M.render(rs, show, ctx)
   local dims = M.dimensions(rs, show)
   if #dims < 2 then
-    local msg = "(parallel categories need two y_columns or more)"
+    local msg = "(parallel categories need two dimensions or more)"
     return {
       lines = { msg },
       hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },
@@ -211,7 +200,7 @@ function M.render(rs, show, ctx)
   end
   local blocks = place(dims, paths, scale, gap)
   local cscale
-  if nn(show.color_by_column) then
+  if C.role_name(show, "color_by") then
     local lo, hi
     for _, p in ipairs(paths) do
       if p.color then

@@ -4,18 +4,21 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 local P = require("dbdash.render.charts.lib.properties")
 local syntax = require("dbdash.css.properties").syntax
-local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): dimension a column of categories each (its
+  -- options first, in their order); value a row's weight, color a series per value,
+  -- color_by a color scale
+  roles = { dimension = { required = true, multi = true }, value = {}, color = {}, color_by = {} },
   renderers = { "canvas" },
   canvas = "braille",
-  -- series[name] (color_column: one per value), legend; category, label, dimension (parts
+  -- series[name] (role color: one per value), legend; category, label, dimension (parts
   -- of the chart)
   parts = content.parts(function(rs, show)
     local names = {}
-    if nn(show.color_column) then
-      local C = require("dbdash.render.charts.lib.common")
-      local ci, seen = C.col(rs, show.color_column, "color_column"), {}
+    local C = require("dbdash.render.charts.lib.common")
+    local ci, seen = C.role_opt(rs, show, "color"), {}
+    if ci then
       for _, row in ipairs(rs.rows) do
         local t = C.text(row[ci])
         if not seen[t] then
@@ -30,7 +33,7 @@ local M = {
     ["chart.parcats label"] = { color = "DbDashText" },
     ["chart.parcats dimension"] = { color = "DbDashHeader" },
   },
-  -- chart { --shape, --bundle-colors }; color_by_column's colors
+  -- chart { --shape, --bundle-colors }; role color_by's colors
   properties = vim.tbl_extend(
     "error",
     P.pick({ "position", "color-scale", "color-steps", "color-scheme", "color-reverse" }),

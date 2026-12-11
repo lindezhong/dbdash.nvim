@@ -4,6 +4,8 @@ local content = require("dbdash.render.content.chart")
 local P = require("dbdash.render.charts.lib.properties")
 
 local M = {
+  -- the columns' roles (columns/init.lua): x a time (its day), value added up per day
+  roles = { x = { required = true }, value = { required = true } },
   renderers = { "block", "halfblock", "vertical" },
   -- month (the labels over the weeks), weekday (the labels of the rows), cell.empty (a day
   -- without data), month-divider, year (over each year's block), legend: parts of the chart

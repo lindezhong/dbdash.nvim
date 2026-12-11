@@ -535,137 +535,6 @@
     "url"
    ],
    "additionalProperties": false,
-   "allOf": [
-    {
-     "if": {
-      "required": [
-       "url"
-      ],
-      "properties": {
-       "url": {
-        "pattern": "^sqlite3?://"
-       }
-      }
-     },
-     "then": {
-      "properties": {
-       "options": {
-        "propertyNames": {
-         "enum": [
-          "lib_path",
-          "readonly",
-          "create"
-         ]
-        }
-       }
-      }
-     }
-    },
-    {
-     "if": {
-      "required": [
-       "url"
-      ],
-      "properties": {
-       "url": {
-        "pattern": "^exec://"
-       }
-      }
-     },
-     "then": {
-      "properties": {
-       "options": {
-        "propertyNames": {
-         "enum": [
-          "interpreter",
-          "capture",
-          "delimiter",
-          "ok_codes",
-          "cwd",
-          "env",
-          "stdin"
-         ]
-        }
-       }
-      }
-     }
-    },
-    {
-     "if": {
-      "required": [
-       "url"
-      ],
-      "properties": {
-       "url": {
-        "pattern": "^luastream://"
-       }
-      }
-     },
-     "then": {
-      "properties": {
-       "options": {
-        "propertyNames": {
-         "enum": [
-          "cwd",
-          "delimiter"
-         ]
-        }
-       }
-      }
-     }
-    },
-    {
-     "if": {
-      "required": [
-       "url"
-      ],
-      "properties": {
-       "url": {
-        "pattern": "^webhook://"
-       }
-      }
-     },
-     "then": {
-      "properties": {
-       "options": {
-        "propertyNames": {
-         "enum": [
-          "tokens",
-          "delimiter",
-          "stream_types",
-          "max_body",
-          "max_connections",
-          "timeout",
-          "allowed_origins",
-          "allowed_hosts"
-         ]
-        }
-       }
-      }
-     }
-    },
-    {
-     "if": {
-      "required": [
-       "url"
-      ],
-      "properties": {
-       "url": {
-        "not": {
-         "pattern": "^(sqlite3?|exec|luastream|webhook)://"
-        }
-       }
-      }
-     },
-     "then": {
-      "properties": {
-       "options": {
-        "maxProperties": 0
-       }
-      }
-     }
-    }
-   ],
    "properties": {
     "type": {
      "description": "Database type; inferred from the URL scheme when omitted.",
@@ -1002,55 +871,6 @@
     }
    }
   },
-  "series": {
-   "oneOf": [
-    {
-     "type": "string"
-    },
-    {
-     "type": "object",
-     "required": [
-      "column"
-     ],
-     "properties": {
-      "column": {
-       "type": "string"
-      },
-      "label": {
-       "type": "string",
-       "description": "The legend label; series.<label> in style sheets."
-      },
-      "scale": {
-       "enum": [
-        "linear",
-        "log"
-       ],
-       "default": "linear",
-       "description": "splom: the dimension's axis (Plotly axis.type)."
-      },
-      "order": {
-       "enum": [
-        "data",
-        "asc",
-        "desc"
-       ],
-       "default": "data",
-       "description": "parcats: its categories' order (categoryorder)."
-      },
-      "categories": {
-       "type": "array",
-       "items": {
-        "type": [
-         "string",
-         "number"
-        ]
-       },
-       "description": "parcats: these categories first, in this order (Plotly categoryarray)."
-      }
-     }
-    }
-   ]
-  },
   "track": {
    "description": "A grid track: an integer, \"N%\", \"Nfr\", auto, min-content, max-content or \"minmax(a, b)\".",
    "oneOf": [
@@ -1252,7 +1072,7 @@
       "max"
      ],
      "default": "count",
-     "description": "histogram: a bin's height: the count of its values, or the sum, avg, min or max of y_column over its rows (Plotly histfunc); heatmap, contour with bins: a cell's, of value_column (default its sum, else the count)."
+     "description": "histogram: a bin's height: the count of its values, or the sum, avg, min or max of the y column over its rows (Plotly histfunc); heatmap, contour with bins: a cell's, of the value column (default its sum, else the count)."
     },
     "normalize": {
      "enum": [
@@ -1448,9 +1268,9 @@
      "type": "boolean",
      "description": "text: the last row first (newest on top)."
     },
-    "level_column": {
-     "type": "string",
-     "description": "text: a column of log levels, or auto (the first level word in the line, Grafana's): the line's class (line.error, ...)."
+    "level": {
+     "const": "auto",
+     "description": "text: without a column of role level, auto: a line's level is the first level word in it (Grafana's); its class (line.error, ...)."
     },
     "dedup": {
      "enum": [
@@ -1470,7 +1290,7 @@
       "error",
       "critical"
      ],
-     "description": "text: the lines of a lower level (level_column) left out; gl steps it: info, warning, error, all (view state)."
+     "description": "text: the lines of a lower level (role level, level) left out; gl steps it: info, warning, error, all (view state)."
     },
     "pretty_json": {
      "type": "boolean",
@@ -1534,26 +1354,6 @@
      "type": "string",
      "description": "The y axis' title (axes.y_axis.title)."
     },
-    "x_column": {
-     "type": "string",
-     "description": "The x values or dates (candlestick, calendar, ...)."
-    },
-    "open_column": {
-     "type": "string",
-     "description": "candlestick: the price at the start of each period."
-    },
-    "high_column": {
-     "type": "string",
-     "description": "candlestick: the highest price."
-    },
-    "low_column": {
-     "type": "string",
-     "description": "candlestick: the lowest price."
-    },
-    "close_column": {
-     "type": "string",
-     "description": "candlestick: the price at the end of each period."
-    },
     "percent": {
      "enum": [
       "first",
@@ -1593,10 +1393,6 @@
      "default": "hard",
      "description": "violin: from its smallest to its largest value, or two bandwidths further (Plotly spanmode)."
     },
-    "parent_column": {
-     "type": "string",
-     "description": "traces: each span's parent span."
-    },
     "branch_values": {
      "enum": [
       "remainder",
@@ -1625,54 +1421,6 @@
       "type": "number"
      },
      "description": "bullet: the upper ends of the qualitative bands behind the bars (e.g. [60, 90, 120]: poor, fair, good)."
-    },
-    "progress_column": {
-     "type": "string",
-     "description": "gantt: the share of each task done, 0 to 1 (Highcharts completed)."
-    },
-    "status_column": {
-     "type": "string",
-     "description": "gantt: a class on each task (task.<status>; done and crit are styled by default, Mermaid's tags); traces: a span's status (error, ERROR or 2: span.error)."
-    },
-    "start_column": {
-     "type": "string",
-     "description": "gantt, traces: when a task or span starts (a time)."
-    },
-    "end_column": {
-     "type": "string",
-     "description": "gantt: when it ends; traces: a span's end, instead of duration_column (a time, not before its start)."
-    },
-    "span_id_column": {
-     "type": "string",
-     "description": "traces: each span's id."
-    },
-    "name_column": {
-     "type": "string",
-     "description": "traces: a span's operation."
-    },
-    "service_column": {
-     "type": "string",
-     "description": "traces: a span's service (the series: its color)."
-    },
-    "duration_column": {
-     "type": "string",
-     "description": "traces: a span's duration, in milliseconds."
-    },
-    "trace_column": {
-     "type": "string",
-     "description": "traces: a span's trace (each under a header)."
-    },
-    "kind_column": {
-     "type": "string",
-     "description": "traces: a span's kind."
-    },
-    "events_column": {
-     "type": "string",
-     "description": "traces: a JSON array of a span's events' times (◆)."
-    },
-    "tags_column": {
-     "type": "string",
-     "description": "traces: a JSON object of a span's tags (filter.tags)."
     },
     "filter": {
      "type": "object",
@@ -1755,35 +1503,6 @@
      "default": "delta",
      "description": "waterfall: a change's text: the change, the total after it (final) or before it (initial); a total's is its total."
     },
-    "volume_column": {
-     "type": "string",
-     "description": "candlestick: the volume of each period, under the prices."
-    },
-    "overlay_columns": {
-     "type": "array",
-     "description": "candlestick: lines over the candles (moving averages; names or { column, label }), in the legend.",
-     "items": {
-      "oneOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "object",
-        "required": [
-         "column"
-        ],
-        "properties": {
-         "column": {
-          "type": "string"
-         },
-         "label": {
-          "type": "string"
-         }
-        }
-       }
-      ]
-     }
-    },
     "color_by": {
      "enum": [
       "open",
@@ -1791,10 +1510,6 @@
      ],
      "default": "open",
      "description": "candlestick: a candle is up when it closes at or above its open, or its previous period's close (Grafana's color strategy)."
-    },
-    "series_column": {
-     "type": "string",
-     "description": "timeline, status: the thing of each row (a row of blocks each); gantt: the group of each task (its color)."
     },
     "merge": {
      "description": "timeline: the same state in consecutive rows is one span (Grafana's merge equal consecutive values; default true); false keeps each row's. table: columns whose value shows once while the rows under it have it too (a column merges while the ones before it do).",
@@ -1863,13 +1578,6 @@
      "type": "string",
      "description": "The time columns': the zone of times without one: UTC (default), an offset such as +08:00, or local (the machine's). Times are shown in the machine's zone."
     },
-    "y_columns": {
-     "type": "array",
-     "description": "The dimensions (splom, parcats).",
-     "items": {
-      "$ref": "#/definitions/series"
-     }
-    },
     "mark_lines": {
      "type": "array",
      "description": "Reference lines (ECharts markLine): a value, or mean / min / max of the data; tree (horizontal, vertical): a level, the root's 0.",
@@ -1922,24 +1630,8 @@
       ]
      }
     },
-    "value_column": {
-     "type": "string",
-     "description": "calendar, timeline, status: the value."
-    },
-    "label_column": {
-     "type": "string",
-     "description": "gantt: a task's name."
-    },
-    "size_column": {
-     "type": "string",
-     "description": "splom: each point's size."
-    },
-    "color_column": {
-     "type": "string",
-     "description": "splom, parcats: a series per value of this column (its color, the legend)."
-    },
     "bins": {
-     "description": "histogram: how many bins (default Sturges' rule); heatmap: a 2D histogram of x_column and y_column (numbers), N bins each way or [nx, ny], each cell the sum of value_column or its rows' count.",
+     "description": "histogram: how many bins (default Sturges' rule); heatmap: a 2D histogram of the x and y columns (numbers), N bins each way or [nx, ny], each cell the sum of the value column or its rows' count.",
      "oneOf": [
       {
        "type": "integer",
@@ -2053,10 +1745,6 @@
        }
       }
      }
-    },
-    "color_by_column": {
-     "type": "string",
-     "description": "parcats: each path, splom: each point colored by its number along a color scale (Plotly line.color, marker.color)."
     },
     "delta_mode": {
      "enum": [
@@ -2256,139 +1944,7 @@
       }
      ]
     }
-   },
-   "allOf": [
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "gantt"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "label_column",
-       "start_column",
-       "end_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "traces"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "span_id_column",
-       "start_column"
-      ],
-      "anyOf": [
-       {
-        "required": [
-         "duration_column"
-        ]
-       },
-       {
-        "required": [
-         "end_column"
-        ]
-       }
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "splom",
-         "parcats"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "y_columns"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "candlestick"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "open_column",
-       "high_column",
-       "low_column",
-       "close_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "const": "calendar"
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "value_column"
-      ]
-     }
-    },
-    {
-     "if": {
-      "properties": {
-       "type": {
-        "enum": [
-         "timeline",
-         "status"
-        ]
-       }
-      },
-      "required": [
-       "type"
-      ]
-     },
-     "then": {
-      "required": [
-       "x_column",
-       "series_column",
-       "value_column"
-      ]
-     }
-    }
-   ]
+   }
   },
   "thresholds": {
    "type": "array",
@@ -2676,6 +2232,14 @@
      ],
      "default": "standard",
      "description": "stat, bullet (a value column): the change's class: its own direction (standard), up and down swapped (inverted: a rise is bad), or same."
+    },
+    "scale": {
+     "enum": [
+      "linear",
+      "log"
+     ],
+     "default": "linear",
+     "description": "splom (a dimension column): its axis (Plotly axis.type)."
     },
     "neutral": {
      "type": "number",

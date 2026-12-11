@@ -548,9 +548,8 @@ Where a field is written says what it applies to, with one chart or many:
                        `autoescape`; `show.interval`, `args_show`,
                        `refresh_hidden`, `thresholds`, `axes`, ...
   one panel only       `query.sql`, `transform`, `args`; `columns`;
-                       `show.type`, `title`, `description`, the
-                       `*_column` fields, `x_label`, `y_label`; a panel's
-                       own `style`
+                       `show.type`, `title`, `description`, `x_label`,
+                       `y_label`; a panel's own `style`
 
 Without `panels` the top level is the only panel, so every field is written
 there. With `panels` each panel is its top-level `query` and `show` with its
@@ -1261,9 +1260,8 @@ fields of that type. A chart reads its data from one shape whatever the
 source (|dbdash-result|): a result set, its columns by name, each with a type
 (integer, number, boolean, string, json) and its rows. The columns a chart
 uses are its roles' in the panel's `columns` (`role: x`, `role: y`, ...:
-|dbdash-columns|), or `show` fields naming them (`value_column`, ...); a
-column the result does not have is shown in place of the chart, with the
-columns it has: >
+|dbdash-columns|); a column the result does not have is shown in place of
+the chart, with the columns it has: >
   column 'sales' (role y) not found; available: region, amount
 <A field written wrong (a missing required one, a wrong type) is a config
 error when the config loads; whether the columns are there, and hold
@@ -1284,13 +1282,13 @@ left out.
   stat       one big value, its change           role value
   gauge      one value between min and max       role value; min, max
   bargauge   a bar per row between min and max   roles label, value
-  timeline   the state of each thing over time   x_column, series, value
-  status     each thing's state at each time     x_column, series, value
-  calendar   a value per day, as a color         x_column, value_column
-  candlestick  open, high, low, close per period x_column, open_column, ...
+  timeline   the state of each thing over time   roles x, series, value
+  status     each thing's state at each time     roles x, series, value
+  calendar   a value per day, as a color         roles x, value
+  candlestick  open, high, low, close per period roles x, open, high, ...
   waterfall  how a total is reached              roles x, y
   funnel     stages that narrow                  roles label, value
-  gantt      tasks from their start to their end label, start, end_column
+  gantt      tasks from their start to their end roles label, start, end
   combo      bars and lines, a left and right axis roles x, y
   bullet     a value against its target          roles label, value, target
   treemap    shares as nested rectangles         roles label, value
@@ -1299,10 +1297,10 @@ left out.
   flame      a tree of values as stacked frames  role path, or id, parent
   sunburst   a tree of values as rings           role path, or id, parent
   tree       a tree's nodes and their edges      role path, or id, parent
-  traces     a trace's spans along its time      span_id, start, duration
+  traces     a trace's spans along its time      roles span_id, start, ...
   contour    a grid's contour lines and bands    roles x, y, value
-  splom      every pair of measures as a scatter y_columns
-  parcats    rows' paths through categories      y_columns
+  splom      every pair of measures as a scatter role dimension
+  parcats    rows' paths through categories      role dimension
   chord      flows between nodes round a ring    roles source, target
   parallel   each row as a line across measures  role dimension
   sankey     flows between nodes                 roles source, target
@@ -2245,12 +2243,15 @@ its states (a Grafana state timeline; the colors do not show here): >
 one row per change (long data): >sql
   SELECT changed_at, service, status FROM service_events ORDER BY 1
 <>yaml
-  show: { type: timeline, x_column: changed_at, series_column: service,
-          value_column: status }
+  columns:
+    changed_at: { role: x }
+    service:    { role: series }
+    status:     { role: value }
+  show: { type: timeline }
 <A state lasts until the thing's next row; its last state until the latest
-time of the data (or `axes.x_axis.max_value`). Fields:
+time of the data (or `axes.x_axis.max_value`). Roles (|dbdash-columns|; all
+required): x (a time), series (the thing), value (its state). Fields:
 
-  x_column, series_column, value_column   the rows (all required)
   time_zone                the zone of the times (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
@@ -2288,13 +2289,16 @@ column and a state column, one row per thing and time: >sql
   SELECT date_trunc('hour', checked_at) AS hour, service, max(status)
   FROM checks GROUP BY 1, 2
 <>yaml
-  show: { type: status, x_column: hour, series_column: service,
-          value_column: max }
+  columns:
+    hour:    { role: x }
+    service: { role: series }
+    max:     { role: value }
+  show: { type: status }
 <Unlike a timeline's, a state does not last until the thing's next row: each
 row is its own cell, a column per distinct time of the rows (in order, a
-blank column between); when they do not fit, the latest show. Fields:
+blank column between); when they do not fit, the latest show. Roles (all
+required): x, series, value, as a timeline's. Fields:
 
-  x_column, series_column, value_column   the cells (all required)
   time_zone                the zone of the times (|dbdash-chart-time-axes|)
   thresholds        numbers as states: the class of the step a value
   thresholds_below  reaches (|dbdash-thresholds|), else its text
@@ -2327,11 +2331,13 @@ GitHub contribution graph; the colors do not show here): >
 <Data: a time column and a value column; the rows of a day are added up: >sql
   SELECT committed_at, 1 AS commits FROM commits
 <>yaml
-  show: { type: calendar, x_column: committed_at, value_column: commits }
+  columns: { committed_at: { role: x }, commits: { role: value } }
+  show: { type: calendar }
 <A day is a day of the machine's calendar (a time at 23:00 UTC is the next
-day 8 hours east). When the weeks do not fit, the latest ones show. Fields:
+day 8 hours east). When the weeks do not fit, the latest ones show. Roles
+(|dbdash-columns|; both required): x (a time: its day), value (added up per
+day). Fields:
 
-  x_column, value_column   the days (both required)
   time_zone                the zone of the times (|dbdash-chart-time-axes|)
   range          `[from, to]`: the days shown (times, or `now`; default the
                  data's)
@@ -2371,26 +2377,33 @@ rising and falling candles are two colors, which do not show here): >
 <Data: a period column and four prices, one row per period: >sql
   SELECT day, first_price, max_price, min_price, last_price FROM daily
 <>yaml
-  show: { type: candlestick, x_column: day, open_column: first_price,
-          high_column: max_price, low_column: min_price,
-          close_column: last_price }
+  columns:
+    day:         { role: x }
+    first_price: { role: open }
+    max_price:   { role: high }
+    min_price:   { role: low }
+    last_price:  { role: close }
+  show: { type: candlestick }
 <When every x value reads as a time the candles are in time order and their
 labels in the machine's zone (|dbdash-chart-time-axes|); else they are
 categories in row order. When they do not fit, the latest ones show.
+Roles (|dbdash-columns|):
+
+  x              the periods (required)
+  open, high, low, close   the prices (required; a row without all four as
+                 numbers is left out)
+  volume         the volume of each period, bars under the prices (a
+                 quarter of the rows; Grafana's mode both)
+  overlay        lines over the candles through their middles, e.g.
+                 moving averages (any number of columns; a series each, by
+                 its label: `series.<label> { color }`, in the legend)
+
 Fields:
 
-  x_column       the periods (required)
-  open_column, high_column, low_column, close_column   the prices
-                 (required; a row without all four as numbers is left out)
-  time_zone                the zone of the times
+  time_zone      the zone of the times
   axes           `x_axis.format` (os.date), `y_axis` (title, min_value,
                  max_value, format), |dbdash-chart-axes|
   mark_lines     price levels: numbers, or mean / min / max of the closes
-  volume_column  the volume of each period, bars under the prices (a
-                 quarter of the rows; Grafana's mode both)
-  overlay_columns  lines over the candles through their middles, e.g.
-                 moving averages (names or `{ column, label }`; a series
-                 each: `series.<label> { color }`, in the legend)
   color_by       open (default): up when it closes at or above its open;
                  previous_close: at or above the period before's close
                  (Grafana's color strategy)
@@ -2535,17 +2548,24 @@ its group (Mermaid gantt; the colors do not show here): >
 a group column: >sql
   SELECT title, started_at, due_at, team FROM tasks ORDER BY started_at
 <>yaml
-  show: { type: gantt, label_column: title, start_column: started_at,
-          end_column: due_at, series_column: team }
+  columns:
+    title:      { role: label }
+    started_at: { role: start }
+    due_at:     { role: end }
+    team:       { role: series }
+  show: { type: gantt }
 <The tasks are in row order; a row whose start or end is not a time, or that
-ends before it starts, is left out. Fields:
+ends before it starts, is left out. Roles (|dbdash-columns|):
 
-  label_column, start_column, end_column   the tasks (all required)
-  series_column  the group of each task (its color, the legend)
-  progress_column  the share of each task done, 0 to 1: the done part █, the
+  label, start, end   the tasks (all required)
+  series         the group of each task (its color, the legend)
+  progress       the share of each task done, 0 to 1: the done part █, the
                  rest ▒ (Highcharts completed)
-  status_column  a class on each task: `task.<status>` (Mermaid's tags:
+  status         a class on each task: `task.<status>` (Mermaid's tags:
                  `done` and `crit` are styled by default)
+
+Fields:
+
   time_zone                the zone of the times (|dbdash-chart-time-axes|)
   axes.x_axis    title, min_value, max_value, format, ticks
   mark_lines     lines at times (`now`: today, as a column of ┆ over the
@@ -2989,27 +3009,34 @@ Grafana's TraceSpanRow): >sql
   SELECT span_id, parent_span_id, name, service, start_time, duration_ms
   FROM spans WHERE trace_id = '{{ trace }}'
 <>yaml
-  show: { type: traces, span_id_column: span_id,
-          parent_column: parent_span_id, name_column: name,
-          service_column: service, start_column: start_time,
-          duration_column: duration_ms }
-<A span's children are in order of their start. Fields:
+  columns:
+    span_id:        { role: span_id }
+    parent_span_id: { role: parent }
+    name:           { role: name }
+    service:        { role: service }
+    start_time:     { role: start }
+    duration_ms:    { role: duration }
+  show: { type: traces }
+<A span's children are in order of their start. Roles (|dbdash-columns|):
 
-  span_id_column      each span's id (required)
-  parent_column       its parent's id (empty: a root)
-  name_column         its operation (default its id)
-  service_column      its service: the services are the series (the bars'
+  span_id             each span's id (required)
+  parent              its parent's id (empty: a root)
+  name                its operation (default its id)
+  service             its service: the services are the series (the bars'
                       colors, a legend)
-  start_column        when it starts, a time (required)
-  duration_column     how long it took, in milliseconds; or
-  end_column          when it ends, a time
-  trace_column        its trace: a trace each, under a header (its id, its
+  start               when it starts, a time (required)
+  duration            how long it took, in milliseconds; or
+  end                 when it ends, a time (one of the two is required)
+  trace               its trace: a trace each, under a header (its id, its
                       spans, its duration)
-  status_column       error, ERROR or 2 (OpenTelemetry's): span.error
-  kind_column         its kind, after its name
-  events_column       a JSON array of its events' times (or objects with a
+  status              error, ERROR or 2 (OpenTelemetry's): span.error
+  kind                its kind, after its name
+  events              a JSON array of its events' times (or objects with a
                       timestamp): ◆ on its bar
-  tags_column         a JSON object of its tags (for filter.tags)
+  tags                a JSON object of its tags (for filter.tags)
+
+Fields:
+
   filter              the spans that match (span.match; Grafana's span
                       filters): `{ service, service_op, span, span_op,
                       min_duration, max_duration, tags: [{ key, op, value
@@ -3091,27 +3118,34 @@ diagonal each one's histogram: >
     y    ⣠⠴⠆⠚⠈       ⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡇⡂⠆⠁ ⠠⠂⠄  ⡀⠦⠈
       ⠐⠖⠈⠁           ⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇⠇   ⠐⠐⠁  ⠘⠄
 <Data: a row per point, a column per dimension: >yaml
-  show: { type: splom, y_columns: [cpu, memory, { column: rps, scale: log }],
-          color_column: host }
-<Fields:
+  columns:
+    cpu:    { role: dimension }
+    memory: { role: dimension }
+    rps:    { role: dimension, scale: log }
+    host:   { role: color }
+  show: { type: splom }
+<Roles (|dbdash-columns|):
 
-  y_columns       the dimensions (two or more): a column, or `{ column,
-                  label, scale: linear | log }` (Plotly dimensions); a
-                  column that is not numbers is a category axis (its values
-                  in order of appearance)
-  color_column    a series per value of it: the points' colors, a legend
-  color_by_column each point colored by its number along a color scale, the
+  dimension       the dimensions (two or more, in the columns' order; its
+                  label the name; Plotly dimensions); a column that is not
+                  numbers is a category axis (its values in order of
+                  appearance)
+  color           a series per value of it: the points' colors, a legend
+  color_by        each point colored by its number along a color scale, the
                   scale under the plot (Plotly marker.color)
-  size_column     each point a circle by its value's square root (Plotly
+  size            each point a circle by its value's square root (Plotly
                   marker.size)
+
+A dimension column's property: `scale: linear | log` (its axis, Plotly
+axis.type).
 
 Style: `chart { --diagonal: histogram | label | none }` what the diagonal
 shows (its histograms in `diagonal`'s color; `label`: each dimension's name
 there instead of left of the rows and under the columns; Plotly
 diagonal.visible), `--half: both | lower | upper` the panels off the
 diagonal shown (Plotly showlowerhalf, showupperhalf), the colors of
-color_by_column as a heat map's (`--color-scale`, `--color-scheme`, ...);
-`series:nth-child(N)` / `series.<name>` (color_column's), `point {
+role color_by as a heat map's (`--color-scale`, `--color-scheme`, ...);
+`series:nth-child(N)` / `series.<name>` (role color's), `point {
 content }` (a marker character, else a dot; `color`), `label` (the names),
 `legend`. Renderer: `canvas` (braille by default; quadrant, block,
 halfblock, ascii). Example: `example/charts/splom.yaml`.
@@ -3128,27 +3162,34 @@ per path from one dimension's category to the next's: >
     ⣶⣶⢔3rd⢔⢔⢔⢄⢄⢄⢄⢄⢀⢀⢀⢀⢔⢔⢕⠕⠑⠁⠁               ⢀⢁⢕⢔⢔⢕⠕⠕⢕⠁⢁⢀⢀⢄⢔⢔⢔⢕⢕⢕⠕⠕⠿⠿
             ⢀⢀⢔⢔⢕⠕⠕⠁⠁  ⠁⠁⠁⠁⠑⠑⠑⢑⢑⢑⢑⢕⣿⣿⢕male⢔⢔⢔⢕⢕⠕⠕⢑⢁⢁⢁⢀⢀⢁⠐ ⠅⢑ ⠄⢄⢀⢀⢀⣀⣀
     ⠛⠛⠑crew⠁       ⢀⢀⢄⢔⢕⢕⠕⠕⠑⠁⠁⠁                      ⠄⠅⠅⠅child⠕⠿⠿
-<Data: a row per thing (or a count per combination, value_column): >yaml
-  show: { type: parcats, y_columns: [class, sex, age],
-          color_column: survived }
-<Fields:
+<Data: a row per thing (or a count per combination, role value): >yaml
+  columns:
+    class:    { role: dimension, options: [1st, 2nd, 3rd, crew] }
+    sex:      { role: dimension }
+    age:      { role: dimension }
+    survived: { role: color }
+  show: { type: parcats }
+<Roles (|dbdash-columns|):
 
-  y_columns       the dimensions (two or more): a column, or `{ column,
-                  label, order: data | asc | desc, categories: [...] }`
-                  (the categories in order of appearance, sorted, or
-                  these first; Plotly categoryorder, categoryarray)
-  value_column    how many each row counts (default 1)
-  color_column    a series per value: a path in its color, a legend
-  color_by_column a path's color along a color scale, the scale under it
+  dimension       the dimensions (two or more, in the columns' order; its
+                  label the name): its categories are its column's
+                  `options` first, in their order (Plotly categoryarray),
+                  then its other values in order of appearance
+  value           how many each row counts (default 1)
+  color           a series per value: a path in its color, a legend
+  color_by        a path's color along a color scale, the scale under it
                   (Plotly line.color)
+
+Fields:
+
   sort_paths      forward (default: the paths in a category by their
                   categories from the first dimension on) or backward (from
                   the last; Plotly sortpaths)
 
 Style: `chart { --shape: curve | linear }` the bands' shape (Plotly
 line.shape), `--bundle-colors: true` a color's paths together in each
-category (bundlecolors), the colors of color_by_column as a heat map's;
-`series:nth-child(N)` / `series.<name>` (color_column's), `category` (the
+category (bundlecolors), the colors of role color_by as a heat map's;
+`series:nth-child(N)` / `series.<name>` (role color's), `category` (the
 blocks), `label` (the categories' names, right of the blocks, left of the
 last's), `dimension` (the names over the columns), `legend`. Renderer:
 `canvas` (braille by default; quadrant, block, halfblock, ascii). Example:
@@ -3353,8 +3394,9 @@ template over the arguments: its show's `column_state`). Fields:
   highlight      `[{ pattern, class }]`: lines that match a Vim regex get a
                  class (`line.<class>`; the first rule that matches wins;
                  default warning)
-  level_column   a column of log levels, or `auto`: the first level word
-                 in the line (Grafana's): its class is the level
+  level          `auto`: without a column of role level (its log levels;
+                 Roles, |dbdash-columns|), the first level word in the line
+                 (Grafana's): its class is the level
                  (`line.critical`, `.error`, `.warning`, `.info`, `.debug`,
                  `.trace`, colored by default)
   dedup          exact, numbers (ignoring them) or signature (ignoring
@@ -5314,8 +5356,17 @@ A chart type: lua/dbdash/render/charts/{type}/ >
   {renderer}.lua its renderers (one at least)
   validate.lua   its checks (optional)
 <
-init.lua returns a table with `renderers` (names of the files next to it, the
-first the default; `canvas`: the default canvas of a canvas chart), `parts`
+init.lua returns a table with `roles` (the parts its columns play,
+|dbdash-columns|: `{ label = { required = true }, value = { multi = true } }`,
+`required` true or `fn(show)`, `multi` several columns, `of` another
+column's; `role_sets`: lists of roles of which one must be there whole;
+`column_props`: the column properties of its own, by name, a type name or a
+function returning an error message; the config's columns are checked
+against them, its code reads them with
+`require("dbdash.render.charts.lib.common")`: `role(rs, show, name)`,
+`role_opt`, `role_cols`, `series`), `renderers` (names of the files next to
+it, the first the default; `canvas`: the default canvas of a canvas chart),
+`parts`
 (its content as elements, styled by sheets:
 `require("dbdash.render.content.chart").parts(model, groups)` where `model(rs,
 show)` gives its items by kind and `groups` builds them as elements;

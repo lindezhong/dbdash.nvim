@@ -4,6 +4,23 @@ local content = require("dbdash.render.content.chart")
 local G = require("dbdash.render.charts.lib.groups")
 
 local M = {
+  -- the columns' roles (columns/init.lua): a span's span_id, start and end or duration;
+  -- parent, name, service, trace, status, kind, events, tags
+  roles = {
+    span_id = { required = true },
+    start = { required = true },
+    ["end"] = {},
+    duration = {},
+    parent = {},
+    name = {},
+    service = {},
+    trace = {},
+    status = {},
+    kind = {},
+    events = {},
+    tags = {},
+  },
+  role_sets = { { "end" }, { "duration" } },
   renderers = { "spans" },
   -- <CR> on a span: its details (tags, events) in a dialog
   keys = { ["chart.traces span"] = { ["<CR>"] = "span_details" } },

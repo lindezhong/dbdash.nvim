@@ -1,10 +1,10 @@
--- A traces chart's spans (Grafana's traces panel; its spans as TraceSpanRow): span_id_column,
--- parent_column (empty: a root), name_column, service_column, start_column (a time),
--- duration_column (milliseconds) or end_column; trace_column (a trace each), status_column
--- (an error's: span.error), kind_column, events_column (a JSON array of times: ◆),
--- tags_column (a JSON object: show.filter's tags). A trace's spans in tree order, each
--- one's children by their start; its critical path (span.critical; Jaeger's: from the
--- root's end back, the child that ends last before it, then before that one's start);
+-- A traces chart's spans (Grafana's traces panel; its spans as TraceSpanRow), its columns by
+-- role: span_id, parent (empty: a root), name, service, start (a time), duration
+-- (milliseconds) or end; trace (a trace each), status (an error's: span.error), kind,
+-- events (a JSON array of times: ◆), tags (a JSON object: show.filter's tags). A trace's
+-- spans in tree order, each one's children by their start; its critical path
+-- (span.critical; Jaeger's: from the root's end back, the child that ends last before it,
+-- then before that one's start);
 -- show.filter's matches (span.match; Grafana spanFilters), matches_only,
 -- critical_path_only.
 local C = require("dbdash.render.charts.lib.common")
@@ -24,7 +24,7 @@ local M = {}
 ---@field error boolean
 ---@field events number[] times, seconds
 ---@field tags table<string, string>
----@field trace string its trace_column's value ("" without one)
+---@field trace string its trace column's value ("" without one)
 ---@field children dbdash.render.charts.traces.Span[]
 ---@field depth integer
 ---@field critical boolean?
@@ -97,22 +97,23 @@ end
 
 ---The columns of the rows' spans.
 local function columns(rs, show)
-  local function opt(v, field)
-    return nn(v) and C.col(rs, v, field) or nil
+  local function opt(role)
+    return C.role_opt(rs, show, role)
   end
+  local finish = opt("end")
   return {
-    id = C.col(rs, nn(show.span_id_column), "span_id_column"),
-    parent = opt(show.parent_column, "parent_column"),
-    name = opt(show.name_column, "name_column"),
-    service = opt(show.service_column, "service_column"),
-    start = C.col(rs, nn(show.start_column), "start_column"),
-    finish = opt(show.end_column, "end_column"),
-    duration = not nn(show.end_column) and C.col(rs, nn(show.duration_column), "duration_column"),
-    trace = opt(show.trace_column, "trace_column"),
-    status = opt(show.status_column, "status_column"),
-    kind = opt(show.kind_column, "kind_column"),
-    events = opt(show.events_column, "events_column"),
-    tags = opt(show.tags_column, "tags_column"),
+    id = C.role(rs, show, "span_id"),
+    parent = opt("parent"),
+    name = opt("name"),
+    service = opt("service"),
+    start = C.role(rs, show, "start"),
+    finish = finish,
+    duration = not finish and C.role(rs, show, "duration") or nil,
+    trace = opt("trace"),
+    status = opt("status"),
+    kind = opt("kind"),
+    events = opt("events"),
+    tags = opt("tags"),
   }
 end
 

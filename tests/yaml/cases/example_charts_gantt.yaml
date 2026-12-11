@@ -6,8 +6,9 @@
 
 title: "Gantt"
 description: |
-  A gantt chart shows a row per task (`label_column`), its bar from `start_column` to
-  `end_column` on a time axis, in the machine's zone. See `:help dbdash-chart-gantt`.
+  A gantt chart shows a row per task (role `label`), its bar from its start to its end
+  (roles `start`, `end`) on a time axis, in the machine's zone. See
+  `:help dbdash-chart-gantt`.
 
 database:
   url: "sqlite:///:memory:"
@@ -26,16 +27,18 @@ panels:
         UNION ALL SELECT 'build', date('now', '-14 days'), date('now', '+2 days'), 'make'
         UNION ALL SELECT 'test', date('now', '-3 days'), date('now', '+8 days'), 'make'
         UNION ALL SELECT 'release', date('now', '+8 days'), date('now', '+10 days'), 'ship'
+    columns:
+      task: { role: label }
+      starts: { role: start }
+      ends: { role: end }
+      phase: { role: series }
     show:
       type: gantt
-      title: "bars (default): series_column, now"
+      title: "bars (default): role series, now"
       description: |
-        `series_column` groups the tasks: a group is a series (`series.<group> { color }`,
-        else the palette's), named in the legend. A mark line at `now`, today.
-      label_column: task
-      start_column: starts
-      end_column: ends
-      series_column: phase
+        A column of role `series` groups the tasks: a group is a series
+        (`series.<group> { color }`, else the palette's), named in the legend. A mark line at
+        `now`, today.
       mark_lines:
         - { value: now, label: today, class: danger }
     style:
@@ -49,18 +52,20 @@ panels:
         UNION ALL SELECT 'build', '2026-11-07', '2026-11-20', 0.6, 'active'
         UNION ALL SELECT 'test', '2026-11-16', '2026-11-25', 0.1, 'crit'
         UNION ALL SELECT 'launch', '2026-11-26', '2026-11-26', NULL, NULL
+    columns:
+      task: { role: label }
+      starts: { role: start }
+      ends: { role: end }
+      done: { role: progress }
+      status: { role: status }
     show:
       type: gantt
-      title: "progress_column, status_column, a milestone"
+      title: "role progress, role status, a milestone"
       description: |
-        `progress_column` (0 to 1) fills the done part of a bar (█, the rest ▒);
-        `status_column` puts a class on each task: `task.done` and `task.crit` are styled by
-        default, the others are yours. A task that ends when it starts is a milestone (◆).
-      label_column: task
-      start_column: starts
-      end_column: ends
-      progress_column: done
-      status_column: status
+        A column of role `progress` (0 to 1) fills the done part of a bar (█, the rest ▒); A
+        column of role `status` puts a class on each task: `task.done` and `task.crit` are
+        styled by default, the others are yours. A task that ends when it starts is a milestone
+        (◆).
     style:
       task.active: { color: DiagnosticInfo }
       task progress: { color: DiagnosticOk }
@@ -70,15 +75,16 @@ panels:
         SELECT 'backup' AS job, '2026-11-29 01:00' AS s, '2026-11-29 02:30' AS e
         UNION ALL SELECT 'reindex', '2026-11-29 02:00', '2026-11-29 04:15'
         UNION ALL SELECT 'report', '2026-11-29 05:00', '2026-11-29 05:20'
+    columns:
+      job: { role: label }
+      s: { role: start }
+      e: { role: end }
     show:
       type: gantt
       title: "time_zone, axes"
       description: |
         Hours of one night, read in a zone (`time_zone`); `axes.x_axis` sets the range, the
         labels' format and the axis title.
-      label_column: job
-      start_column: s
-      end_column: e
       time_zone: "+00:00"
       axes:
         x_axis:

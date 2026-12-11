@@ -1,6 +1,6 @@
 {
  "title": "Calendar",
- "description": "A calendar shows a value per day (`value_column`, the rows of a day added up) on the\nmachine's calendar: a column per week, a row per weekday, the months over them. The\ncolors are a heat map's (`--color-scale`, `--color-steps`). See\n`:help dbdash-chart-calendar`.\n",
+ "description": "A calendar shows a value per day (role `value`, the rows of a day added up; role `x` the\ntime) on the machine's calendar: a column per week, a row per weekday, the months over\nthem. The colors are a heat map's (`--color-scale`, `--color-steps`). See\n`:help dbdash-chart-calendar`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,24 +17,36 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 120)\nSELECT date('2026-08-01', '+' || n || ' days') AS day, (n * 7) % 13 AS commits\nFROM d WHERE n % 9 <> 4\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "commits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "calendar",
     "title": "block (default): days without data, the scale",
-    "description": "Each day a block in the color of its value along the default scale; a day without\nrows is `cell.empty { content: \"·\" }`. The scale is under the calendar\n(`legend { display: none }` hides it).\n",
-    "x_column": "day",
-    "value_column": "commits"
+    "description": "Each day a block in the color of its value along the default scale; a day without\nrows is `cell.empty { content: \"·\" }`. The scale is under the calendar\n(`legend { display: none }` hides it).\n"
    }
   },
   {
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 120)\nSELECT date('2026-08-01', '+' || n || ' days') || ' 22:30' AS day,\n       (n * 5) % 11 AS commits\nFROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "commits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "calendar",
     "title": "halfblock: week_start, time_zone, range",
     "description": "Two days per character, so twice the weeks fit. `week_start: sunday` puts Sunday on\ntop; `time_zone` says where the times are from (22:30 at -05:00 is the next day in\nUTC); `range` shows the days from one to another.\n",
-    "x_column": "day",
-    "value_column": "commits",
     "week_start": "sunday",
     "time_zone": "-05:00",
     "range": [
@@ -52,12 +64,18 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 90)\nSELECT date('2026-09-01', '+' || n || ' days') AS day,\n       (n * 3) % 17 AS commits\nFROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "commits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "calendar",
     "title": "--color-steps, scale_min, scale_max",
     "description": "`--color-steps` gives a color from each value up (GitHub's greens), `scale_min` /\n`scale_max` the range of `--color-scale`.\n",
-    "x_column": "day",
-    "value_column": "commits",
     "scale_min": 0,
     "scale_max": 20
    },
@@ -98,12 +116,18 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 60)\nSELECT date('2026-10-01', '+' || n || ' days') AS day, n % 10 AS commits FROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "commits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "calendar",
     "title": "--color-scale, legend off",
-    "description": "`--color-scale` lists the colors from low to high (\"#rrggbb\" stops); without the\nscale under it (`legend { display: none }`).\n",
-    "x_column": "day",
-    "value_column": "commits"
+    "description": "`--color-scale` lists the colors from low to high (\"#rrggbb\" stops); without the\nscale under it (`legend { display: none }`).\n"
    },
    "style": {
     "chart": {
@@ -121,12 +145,18 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 70)\nSELECT date('2026-11-15', '+' || n || ' days') AS day, (n * 7) % 11 AS commits FROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "commits": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "calendar",
     "title": "vertical, month-divider, a block a year",
-    "description": "The `vertical` renderer puts a week on each line and a weekday in each column\n(ECharts orient: vertical). Days of two years are a block each under its year;\n`month-divider { display: block }` draws │ where a month ends.\n",
-    "x_column": "day",
-    "value_column": "commits"
+    "description": "The `vertical` renderer puts a week on each line and a weekday in each column\n(ECharts orient: vertical). Days of two years are a block each under its year;\n`month-divider { display: block }` draws │ where a month ends.\n"
    },
    "style": {
     "chart": {

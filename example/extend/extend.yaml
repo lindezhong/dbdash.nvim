@@ -31,15 +31,17 @@ query:
   sql: "{{ args.count }}"
   args: [{ name: count, type: int, default: 8 }]
 
+columns:
+  label: { role: label }
+  value: { role: value }
+
 show:
   type: progress
   title: "n x 7 out of 70"
   description: |
-    `show.type: progress` (render/charts/progress/), its own `label_column`, `value_column`
-    and `max`. lua/helpers.lua, a module of this config's runtimepath, says how many rows
+    `show.type: progress` (render/charts/progress/), its own roles `label` and `value` and
+    its `max`. lua/helpers.lua, a module of this config's runtimepath, says how many rows
     fit under it: {% lua %}return require("helpers").fit(7, 70){% endlua %}.
-  label_column: label
-  value_column: value
   max: 70
   interval: 1h
 

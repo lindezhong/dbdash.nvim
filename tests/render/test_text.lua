@@ -27,7 +27,7 @@ T["one line per row; cells joined by spaces; strings as they are"] = function()
   eq(lines(r, { title = "Log" }), { "  start   1 true", "a", "b 2.5 false", "  " })
 end
 
-T["level_column (a column, or auto), its class and color"] = function()
+T["level (a column of role level, or show.level: auto), its class and color"] = function()
   local Tc = require("dbdash.render.charts.text.content")
   eq({
     Tc.level("2026 ERROR db down"),
@@ -42,7 +42,7 @@ T["level_column (a column, or auto), its class and color"] = function()
   })
   local out = render.render(
     r,
-    { type = "text", level_column = "lvl", columns = helpers.columns({ "msg" }, r) },
+    helpers.roles({ type = "text", level_column = "lvl", columns = helpers.columns({ "msg" }, r) }),
     { width = 40 }
   )
   local by_row = {}
@@ -52,7 +52,7 @@ T["level_column (a column, or auto), its class and color"] = function()
   eq({ by_row[0], by_row[1], by_row[2] }, { "DiagnosticInfo", "DiagnosticError", "DbDashText" })
   out = render.render(
     rs({ { "m", "string" } }, { { "x WARN y" } }),
-    { type = "text", level_column = "auto" },
+    { type = "text", level = "auto" },
     { width = 40 }
   )
   eq(out.hl[1].group, "DiagnosticWarn")

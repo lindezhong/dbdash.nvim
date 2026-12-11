@@ -545,63 +545,6 @@ configs (|dbdash-examples|). Every field has a tag:
       #   the
       #     config
       # loads), by the URL's scheme; databases without options take none.
-      allOf:
-        - if:
-            required: [url]
-            properties: { url: { pattern: "^sqlite3?://" } }
-          then:
-            properties:
-<
-                                        *dbdash-schema-database.options* >yaml
-              options:
-                propertyNames: { enum: [lib_path, readonly, create] }
-        - if:
-            required: [url]
-            properties: { url: { pattern: "^exec://" } }
-          then:
-            properties:
-              options:
-                propertyNames:
-                  enum:
-                    - interpreter
-                    - capture
-                    - delimiter
-                    - ok_codes
-                    - cwd
-                    - env
-                    - stdin
-        - if:
-            required: [url]
-            properties: { url: { pattern: "^luastream://" } }
-          then:
-            properties:
-              options: { propertyNames: { enum: [cwd, delimiter] } }
-        - if:
-            required: [url]
-            properties: { url: { pattern: "^webhook://" } }
-          then:
-            properties:
-              options:
-                propertyNames:
-                  enum:
-                    - tokens
-                    - delimiter
-                    - stream_types
-                    - max_body
-                    - max_connections
-                    - timeout
-                    - allowed_origins
-                    - allowed_hosts
-        - if:
-            required: [url]
-            properties:
-<
-                                            *dbdash-schema-database.url* >yaml
-              url:
-                not: { pattern: "^(sqlite3?|exec|luastream|webhook)://" }
-          then:
-            properties:
-              options: { maxProperties: 0 }
       properties:
 <
                                            *dbdash-schema-database.type* >yaml
@@ -628,6 +571,8 @@ configs (|dbdash-examples|). Every field has a tag:
             - luastream
             - exec
             - webhook
+<
+                                            *dbdash-schema-database.url* >yaml
         url:
           type: string
           description: |-
@@ -715,6 +660,8 @@ configs (|dbdash-examples|). Every field has a tag:
             - { type: string, minLength: 1 }
             - { type: array, minItems: 1, items: { type: string } }
           examples: ["pass show db/app"]
+<
+                                        *dbdash-schema-database.options* >yaml
         options:
           type: object
           description: >-
@@ -1157,44 +1104,6 @@ configs (|dbdash-examples|). Every field has a tag:
           additionalProperties: { $ref: "#/definitions/column" }
 
 <
-                                              *dbdash-schema-def-series* >yaml
-    series:
-      oneOf:
-        - type: string
-        - type: object
-          required: [column]
-          properties:
-<
-                                           *dbdash-schema-series.column* >yaml
-            column: { type: string }
-<
-                                            *dbdash-schema-series.label* >yaml
-            label:
-              type: string
-              description: >-
-                The legend label; series.<label> in style sheets.
-<
-                                            *dbdash-schema-series.scale* >yaml
-            scale:
-              enum: [linear, log]
-              default: linear
-              description: "splom: the dimension's axis (Plotly axis.type)."
-<
-                                            *dbdash-schema-series.order* >yaml
-            order:
-              enum: [data, asc, desc]
-              default: data
-              description: "parcats: its categories' order (categoryorder)."
-<
-                                       *dbdash-schema-series.categories* >yaml
-            categories:
-              type: array
-              items: { type: [string, number] }
-              description: >-
-                parcats: these categories first, in this order (Plotly
-                categoryarray).
-
-<
                                                *dbdash-schema-def-track* >yaml
     track:
       description: >-
@@ -1420,9 +1329,9 @@ configs (|dbdash-examples|). Every field has a tag:
           default: count
           description: >-
             histogram: a bin's height: the count of its values, or the sum,
-            avg, min or max of y_column over its rows (Plotly histfunc);
-            heatmap, contour with bins: a cell's, of value_column (default
-            its sum, else the count).
+            avg, min or max of the y column over its rows (Plotly histfunc);
+            heatmap, contour with bins: a cell's, of the value column
+            (default its sum, else the count).
 <
                                           *dbdash-schema-show.normalize* >yaml
         normalize:
@@ -1601,12 +1510,12 @@ configs (|dbdash-examples|). Every field has a tag:
           type: boolean
           description: "text: the last row first (newest on top)."
 <
-                                       *dbdash-schema-show.level_column* >yaml
-        level_column:
-          type: string
+                                              *dbdash-schema-show.level* >yaml
+        level:
+          const: auto
           description: >-
-            text: a column of log levels, or auto (the first level word in
-            the line, Grafana's): the line's class (line.error, ...).
+            text: without a column of role level, auto: a line's level is the
+            first level word in it (Grafana's); its class (line.error, ...).
 <
                                               *dbdash-schema-show.dedup* >yaml
         dedup:
@@ -1620,7 +1529,7 @@ configs (|dbdash-examples|). Every field has a tag:
         min_level:
           enum: [trace, debug, info, warning, error, critical]
           description: >-
-            text: the lines of a lower level (level_column) left out; gl
+            text: the lines of a lower level (role level, level) left out; gl
             steps it: info, warning, error, all (view state).
 <
                                         *dbdash-schema-show.pretty_json* >yaml
@@ -1691,31 +1600,6 @@ configs (|dbdash-examples|). Every field has a tag:
           type: string
           description: "The y axis' title (axes.y_axis.title)."
 <
-                                           *dbdash-schema-show.x_column* >yaml
-        x_column:
-          type: string
-          description: "The x values or dates (candlestick, calendar, ...)."
-<
-                                        *dbdash-schema-show.open_column* >yaml
-        open_column:
-          type: string
-          description: "candlestick: the price at the start of each period."
-<
-                                        *dbdash-schema-show.high_column* >yaml
-        high_column:
-          type: string
-          description: "candlestick: the highest price."
-<
-                                         *dbdash-schema-show.low_column* >yaml
-        low_column:
-          type: string
-          description: "candlestick: the lowest price."
-<
-                                       *dbdash-schema-show.close_column* >yaml
-        close_column:
-          type: string
-          description: "candlestick: the price at the end of each period."
-<
                                             *dbdash-schema-show.percent* >yaml
         percent:
           enum: [first, previous, total]
@@ -1755,12 +1639,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             violin: from its smallest to its largest value, or two
             bandwidths further (Plotly spanmode).
-<
-                                      *dbdash-schema-show.parent_column* >yaml
-        parent_column:
-          type: string
-          description: >-
-            traces: each span's parent span.
 <
                                       *dbdash-schema-show.branch_values* >yaml
         branch_values:
@@ -1802,70 +1680,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             bullet: the upper ends of the qualitative bands behind the bars
             (e.g. [60, 90, 120]: poor, fair, good).
-<
-                                    *dbdash-schema-show.progress_column* >yaml
-        progress_column:
-          type: string
-          description: >-
-            gantt: the share of each task done, 0 to 1 (Highcharts completed).
-<
-                                      *dbdash-schema-show.status_column* >yaml
-        status_column:
-          type: string
-          description: >-
-            gantt: a class on each task (task.<status>; done and crit are
-            styled by default, Mermaid's tags); traces: a span's status
-            (error, ERROR or 2: span.error).
-<
-                                       *dbdash-schema-show.start_column* >yaml
-        start_column:
-          type: string
-          description: "gantt, traces: when a task or span starts (a time)."
-<
-                                         *dbdash-schema-show.end_column* >yaml
-        end_column:
-          type: string
-          description: >-
-            gantt: when it ends; traces: a span's end, instead of
-            duration_column (a time, not before its start).
-<
-                                     *dbdash-schema-show.span_id_column* >yaml
-        span_id_column:
-          type: string
-          description: "traces: each span's id."
-<
-                                        *dbdash-schema-show.name_column* >yaml
-        name_column:
-          type: string
-          description: "traces: a span's operation."
-<
-                                     *dbdash-schema-show.service_column* >yaml
-        service_column:
-          type: string
-          description: "traces: a span's service (the series: its color)."
-<
-                                    *dbdash-schema-show.duration_column* >yaml
-        duration_column:
-          type: string
-          description: "traces: a span's duration, in milliseconds."
-<
-                                       *dbdash-schema-show.trace_column* >yaml
-        trace_column:
-          type: string
-          description: "traces: a span's trace (each under a header)."
-<
-                                        *dbdash-schema-show.kind_column* >yaml
-        kind_column: { type: string, description: "traces: a span's kind." }
-<
-                                      *dbdash-schema-show.events_column* >yaml
-        events_column:
-          type: string
-          description: "traces: a JSON array of a span's events' times (◆)."
-<
-                                        *dbdash-schema-show.tags_column* >yaml
-        tags_column:
-          type: string
-          description: "traces: a JSON object of a span's tags (filter.tags)."
 <
                                              *dbdash-schema-show.filter* >yaml
         filter:
@@ -1945,31 +1759,6 @@ configs (|dbdash-examples|). Every field has a tag:
             waterfall: a change's text: the change, the total after it
             (final) or before it (initial); a total's is its total.
 <
-                                      *dbdash-schema-show.volume_column* >yaml
-        volume_column:
-          type: string
-          description: >-
-            candlestick: the volume of each period, under the prices.
-<
-                                    *dbdash-schema-show.overlay_columns* >yaml
-        overlay_columns:
-          type: array
-          description: >-
-            candlestick: lines over the candles (moving averages; names or
-            { column, label }), in the legend.
-          items:
-            oneOf:
-              - type: string
-              - type: object
-                required: [column]
-                properties:
-<
-                             *dbdash-schema-show.overlay_columns.column* >yaml
-                  column: { type: string }
-<
-                              *dbdash-schema-show.overlay_columns.label* >yaml
-                  label: { type: string }
-<
                                            *dbdash-schema-show.color_by* >yaml
         color_by:
           enum: [open, previous_close]
@@ -1977,13 +1766,6 @@ configs (|dbdash-examples|). Every field has a tag:
           description: >-
             candlestick: a candle is up when it closes at or above its open,
             or its previous period's close (Grafana's color strategy).
-<
-                                      *dbdash-schema-show.series_column* >yaml
-        series_column:
-          type: string
-          description: >-
-            timeline, status: the thing of each row (a row of blocks each);
-            gantt: the group of each task (its color).
 <
                                               *dbdash-schema-show.merge* >yaml
         merge:
@@ -2053,13 +1835,6 @@ configs (|dbdash-examples|). Every field has a tag:
             (default), an offset such as +08:00, or local (the machine's).
             Times are shown in the machine's zone.
 <
-                                          *dbdash-schema-show.y_columns* >yaml
-        y_columns:
-          type: array
-          description: >-
-            The dimensions (splom, parcats).
-          items: { $ref: "#/definitions/series" }
-<
                                          *dbdash-schema-show.mark_lines* >yaml
         mark_lines:
           type: array
@@ -2100,37 +1875,13 @@ configs (|dbdash-examples|). Every field has a tag:
             markPoint).
           items: { enum: [max, min] }
 <
-                                       *dbdash-schema-show.value_column* >yaml
-        value_column:
-          type: string
-          description: >-
-            calendar, timeline, status: the value.
-<
-                                       *dbdash-schema-show.label_column* >yaml
-        label_column:
-          type: string
-          description: >-
-            gantt: a task's name.
-<
-                                        *dbdash-schema-show.size_column* >yaml
-        size_column:
-          type: string
-          description: >-
-            splom: each point's size.
-<
-                                       *dbdash-schema-show.color_column* >yaml
-        color_column:
-          type: string
-          description: >-
-            splom, parcats: a series per value of this column (its color,
-            the legend).
-<
                                                *dbdash-schema-show.bins* >yaml
         bins:
           description: >-
             histogram: how many bins (default Sturges' rule); heatmap: a 2D
-            histogram of x_column and y_column (numbers), N bins each way or
-            [nx, ny], each cell the sum of value_column or its rows' count.
+            histogram of the x and y columns (numbers), N bins each way or
+            [nx, ny], each cell the sum of the value column or its rows'
+            count.
           oneOf:
             - { type: integer, minimum: 1 }
             - type: array
@@ -2262,13 +2013,6 @@ configs (|dbdash-examples|). Every field has a tag:
 <
                                  *dbdash-schema-show.axes_range.reverse* >yaml
               reverse: { type: boolean }
-<
-                                    *dbdash-schema-show.color_by_column* >yaml
-        color_by_column:
-          type: string
-          description: >-
-            parcats: each path, splom: each point colored by its number along
-            a color scale (Plotly line.color, marker.color).
 <
                                          *dbdash-schema-show.delta_mode* >yaml
         delta_mode:
@@ -2465,31 +2209,6 @@ configs (|dbdash-examples|). Every field has a tag:
                 collapsed:
                   type: boolean
                   description: "The groups start closed."
-      allOf:
-        - if: { properties: { type: { const: gantt } }, required: [type] }
-          then: { required: [label_column, start_column, end_column] }
-        - if: { properties: { type: { const: traces } }, required: [type] }
-          then:
-            required: [span_id_column, start_column]
-            anyOf:
-              - { required: [duration_column] }
-              - { required: [end_column] }
-        - if:
-            properties: { type: { enum: [splom, parcats] } }
-            required: [type]
-          then: { required: [y_columns] }
-        - if:
-            properties: { type: { const: candlestick } }
-            required: [type]
-          then:
-            required:
-              [x_column, open_column, high_column, low_column, close_column]
-        - if: { properties: { type: { const: calendar } }, required: [type] }
-          then: { required: [x_column, value_column] }
-        - if:
-            properties: { type: { enum: [timeline, status] } }
-            required: [type]
-          then: { required: [x_column, series_column, value_column] }
 
 <
                                           *dbdash-schema-def-thresholds* >yaml
@@ -2771,6 +2490,13 @@ configs (|dbdash-examples|). Every field has a tag:
             stat, bullet (a value column): the change's class: its own
             direction (standard), up and down swapped (inverted: a rise is
             bad), or same.
+<
+                                            *dbdash-schema-column.scale* >yaml
+        scale:
+          enum: [linear, log]
+          default: linear
+          description: >-
+            splom (a dimension column): its axis (Plotly axis.type).
 <
                                           *dbdash-schema-column.neutral* >yaml
         neutral:

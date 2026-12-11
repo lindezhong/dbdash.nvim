@@ -1,6 +1,6 @@
 {
  "title": "Text",
- "description": "A text chart shows the result without a table: each row is its cells joined by\n`separator`; newlines in a cell start new lines and long lines wrap. Good for\nlogs, messages and `lua://` output. See `:help dbdash-charts`.\n\n**Keys**\n\n- On the \"level_column: auto\" panel: `]e` / `[e` move the cursor to the next / previous\n  error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a\n  message says which; lines under it are left out); `gd` turns the collapsing of repeated\n  lines off and on.\n",
+ "description": "A text chart shows the result without a table: each row is its cells joined by\n`separator`; newlines in a cell start new lines and long lines wrap. Good for\nlogs, messages and `lua://` output. See `:help dbdash-charts`.\n\n**Keys**\n\n- On the \"level: auto\" panel: `]e` / `[e` move the cursor to the next / previous\n  error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a\n  message says which; lines under it are left out); `gd` turns the collapsing of repeated\n  lines off and on.\n",
  "database": {
   "url": "sqlite3:///:memory:"
  },
@@ -131,9 +131,9 @@
    },
    "show": {
     "type": "text",
-    "title": "level_column: auto, dedup: numbers, pretty_json",
-    "description": "`level_column: auto` finds each line's level word (Grafana's), its class colors it\n(`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses\nthe repeated retries, the count after them (×3). `pretty_json` indents a JSON line.\n`min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump\nbetween the errors, `gd` turns dedup off and on.\n",
-    "level_column": "auto",
+    "title": "level: auto, dedup: numbers, pretty_json",
+    "description": "`level: auto` finds each line's level word (Grafana's), its class colors it\n(`line.error`, `.warning`, ...; or a column of role `level`). `dedup: numbers` collapses\nthe repeated retries, the count after them (×3). `pretty_json` indents a JSON line.\n`min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump\nbetween the errors, `gd` turns dedup off and on.\n",
+    "level": "auto",
     "dedup": "numbers",
     "min_level": "debug",
     "pretty_json": true

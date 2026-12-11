@@ -93,9 +93,10 @@ end
 
 T["their validators check their parts, and say so"] = function()
   local base = "database: { url: 'numbers://', options: { step: %s } }\n"
-    .. "query: { sql: '3' }\nshow: { type: progress, label_column: label%s }\n"
+    .. "query: { sql: '3' }\ncolumns: { label: { role: label }%s }\n"
+    .. "show: { type: progress%s }\n"
   eq(
-    err_of(base:format("0", ", value_column: value")):find(
+    err_of(base:format("0", ", value: { role: value }", "")):find(
       "[db numbers] step must be positive",
       1,
       true
@@ -103,7 +104,7 @@ T["their validators check their parts, and say so"] = function()
     true
   )
   eq(
-    err_of(base:format("1", ", value_column: value, max: -1")):find(
+    err_of(base:format("1", ", value: { role: value }", ", max: -1")):find(
       "[chart progress] max must be a positive number",
       1,
       true
@@ -111,12 +112,13 @@ T["their validators check their parts, and say so"] = function()
     true
   )
   eq(
-    err_of(base:format("1", "")):find("[chart progress] missing required field", 1, true) ~= nil,
+    err_of(base:format("1", "", "")):find("needs a column with role 'value'", 1, true) ~= nil,
     true
   )
   -- and the driver's options as every driver's: one it does not read
   eq(
-    err_of(base:format("1, nope: 1", ", value_column: value")):find("[db numbers]", 1, true) ~= nil,
+    err_of(base:format("1, nope: 1", ", value: { role: value }", "")):find("[db numbers]", 1, true)
+      ~= nil,
     true
   )
 end

@@ -5,8 +5,18 @@ local G = require("dbdash.render.charts.lib.groups")
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): a task's label, start and end; series its
+  -- group, progress its share done, status its class
+  roles = {
+    label = { required = true },
+    start = { required = true },
+    ["end"] = { required = true },
+    series = {},
+    progress = {},
+    status = {},
+  },
   renderers = { "bars" },
-  -- series[name] (one per group of series_column, else one), legend > legend-item, mark,
+  -- series[name] (one per group of role series, else one), legend > legend-item, mark,
   -- task[name] (one per task, .<status>) > progress, milestone
   parts = content.parts(function(rs, show)
     local tasks, groups = require("dbdash.render.charts.gantt.bars").tasks(rs, show)

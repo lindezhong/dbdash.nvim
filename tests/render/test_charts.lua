@@ -3830,7 +3830,7 @@ T["splom: dimensions (category, log), diagonal, half, colors"] = function()
     { chart = { ["--half"] = "lower", ["--diagonal"] = "label" } }
   )
   local o = render.render(machines(), { type = "splom", y_columns = { "x" } }, SIZE)
-  eq(o.lines[1], "(a scatter plot matrix needs two y_columns or more)")
+  eq(o.lines[1], "(a scatter plot matrix needs two dimensions or more)")
 end
 
 local function passengers()
@@ -3855,9 +3855,9 @@ end
 T["parcats: dimensions, paths, sort_paths, bundle, shapes"] = function()
   local Pc = helpers.roles_module("dbdash.render.charts.parcats.canvas", "parcats")
   local dims = Pc.dimensions(passengers(), {
-    y_columns = { { column = "class", categories = { "crew" }, order = "asc" }, "sex" },
+    y_columns = { { column = "class", options = { "crew", "3rd" } }, "sex" },
   })
-  eq(dims[1].categories, { "crew", "1st", "2nd", "3rd" })
+  eq(dims[1].categories, { "crew", "3rd", "2nd", "1st" }) -- its options first, then as they come
   eq(dims[2].categories, { "female", "male" })
   local paths = Pc.paths(passengers(), { color_column = "survived" }, dims, false)
   local total = 0

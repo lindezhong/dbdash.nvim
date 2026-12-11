@@ -112,23 +112,6 @@ function M.named(rs, name, what)
   return i
 end
 
----Column index, failing with the available names when missing.
-function M.col(rs, name, field)
-  if not name then
-    M.fail("show.%s is required for this chart", field)
-  end
-  local i = rs:col_index(name)
-  if not i then
-    M.fail(
-      "column '%s' (show.%s) not found; available: %s",
-      name,
-      field,
-      table.concat(rs:column_names(), ", ")
-    )
-  end
-  return i
-end
-
 ---Number from a cell, or nil.
 function M.num(v)
   if v == nil or v == vim.NIL then

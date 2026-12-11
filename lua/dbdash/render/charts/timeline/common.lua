@@ -1,5 +1,5 @@
--- A timeline's data: per thing (series_column), its states (value_column) from the time of
--- each row (x_column) to the next row of the same thing (lib/states.lua groups the rows).
+-- A timeline's data: per thing (role series), its states (role value) from the time of
+-- each row (role x) to the next row of the same thing (lib/states.lua groups the rows).
 local S = require("dbdash.render.charts.lib.states")
 local nn = require("dbdash.util.null").nn
 

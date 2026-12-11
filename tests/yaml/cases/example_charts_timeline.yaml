@@ -6,9 +6,10 @@
 
 title: "Timeline"
 description: |
-  A timeline shows a row per thing (`series_column`), each cell in the color of the state
-  (`value_column`) the thing is in at that time (`x_column`). A state lasts until the
-  thing's next row. Times are shown in the machine's zone. See `:help dbdash-chart-timeline`.
+  A timeline shows a row per thing (role `series`), each cell in the color of the state
+  (role `value`) the thing is in at that time (role `x`). A state lasts until the thing's
+  next row. Times are shown in the machine's zone. See
+  `:help dbdash-chart-timeline`.
 
 database:
   url: "sqlite:///:memory:"
@@ -30,15 +31,16 @@ panels:
         UNION ALL SELECT '2026-11-29 16:30', 'db', 'up'
         UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
         UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    columns:
+      ts: { role: x }
+      svc: { role: series }
+      state: { role: value }
     show:
       type: timeline
       title: "states as series: series.<state> { color }, mark_lines"
       description: |
         Each state is a series: `series.down { color }` colors it, else the palette. ISO
         times without a zone are UTC. A mark line at a time (`now` is the current time).
-      x_column: ts
-      series_column: svc
-      value_column: state
       mark_lines:
         - { value: "2026-11-29 15:00", label: deploy, class: danger }
     style:
@@ -54,6 +56,10 @@ panels:
         UNION ALL SELECT '2026-11-29 08:00', 'fan', 20
         UNION ALL SELECT '2026-11-29 10:00', 'fan', 75
         UNION ALL SELECT '2026-11-29 12:00', 'fan', 75
+    columns:
+      t: { role: x }
+      unit: { role: series }
+      bar: { role: value }
     show:
       type: timeline
       title: "time_zone, thresholds, axes"
@@ -61,9 +67,6 @@ panels:
         `time_zone` says where the times are from.
         Numbers take the class of the threshold they reach as their state (else their own
         text). `axes.x_axis` sets the range and the labels' format (os.date).
-      x_column: t
-      series_column: unit
-      value_column: bar
       time_zone: "+01:00"
       thresholds:
         - { value: 40, class: warning }
@@ -89,6 +92,10 @@ panels:
         UNION ALL SELECT '2026-11-29 14:00', 'db', 'degraded'
         UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
         UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    columns:
+      ts: { role: x }
+      svc: { role: series }
+      state: { role: value }
     show:
       type: timeline
       title: "values in blocks, row { height }, merge: false"
@@ -97,9 +104,6 @@ panels:
         `value { text-overflow: ellipsis }` writes it cut when it does not, `text-align`
         places it, `display: none` hides it. `row { height: 3 }` gives each thing three
         lines; `merge: false` keeps each row's span (api's two `up` rows), a column apart.
-      x_column: ts
-      series_column: svc
-      value_column: state
       merge: false
     style:
       row: { height: 3 }
@@ -114,6 +118,10 @@ panels:
         UNION ALL SELECT '2026-11-29 15:30', 'web', 200
         UNION ALL SELECT '2026-11-29 18:00', 'api', 200
         UNION ALL SELECT '2026-11-29 18:00', 'web', 200
+    columns:
+      ts: { role: x }
+      svc: { role: series }
+      code: { role: value }
     show:
       type: timeline
       title: "mappings: values as states"
@@ -121,9 +129,6 @@ panels:
         `mappings` turn values into states (Grafana value mappings): 200 is `OK`, 500..599
         `server_error` with the class `danger`, 429 `throttled`; a state is named by its mapping's
         text (else its class) and colored by `series.<state>`. `:help dbdash-chart-numbers`.
-      x_column: ts
-      series_column: svc
-      value_column: code
       mappings:
         - { value: 200, text: OK }
         - { range: [500, 599], text: server_error, class: danger }
@@ -142,15 +147,16 @@ panels:
         UNION ALL SELECT '2026-11-29 16:30', 'db', 'up'
         UNION ALL SELECT '2026-11-29 18:00', 'api', 'up'
         UNION ALL SELECT '2026-11-29 18:00', 'db', 'up'
+    columns:
+      ts: { role: x }
+      svc: { role: series }
+      state: { role: value }
     show:
       type: timeline
       title: "value { display: none }: colors only, the legend says which"
       description: |
         `value { display: none }` writes no state on the bars: what a color means is only in
         the legend (here under the chart).
-      x_column: ts
-      series_column: svc
-      value_column: state
     style:
       series.up: { color: DiagnosticOk }
       series.down: { color: DiagnosticError }

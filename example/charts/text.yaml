@@ -13,7 +13,7 @@ description: |
 
   **Keys**
 
-  - On the "level_column: auto" panel: `]e` / `[e` move the cursor to the next / previous
+  - On the "level: auto" panel: `]e` / `[e` move the cursor to the next / previous
     error line; `gl` steps the lowest level shown (debug, info, warning, error, all: a
     message says which; lines under it are left out); `gd` turns the collapsing of repeated
     lines off and on.
@@ -126,14 +126,14 @@ panels:
         UNION ALL SELECT '{"event":"shutdown","code":1,"tags":["db","net"]}'
     show:
       type: text
-      title: "level_column: auto, dedup: numbers, pretty_json"
+      title: "level: auto, dedup: numbers, pretty_json"
       description: |
-        `level_column: auto` finds each line's level word (Grafana's), its class colors it
-        (`line.error`, `.warning`, ...; or a column of levels). `dedup: numbers` collapses
+        `level: auto` finds each line's level word (Grafana's), its class colors it
+        (`line.error`, `.warning`, ...; or a column of role `level`). `dedup: numbers` collapses
         the repeated retries, the count after them (×3). `pretty_json` indents a JSON line.
         `min_level: debug` leaves out the trace lines; `gl` steps it, `]e` / `[e` jump
         between the errors, `gd` turns dedup off and on.
-      level_column: auto
+      level: auto
       dedup: numbers
       min_level: debug
       pretty_json: true

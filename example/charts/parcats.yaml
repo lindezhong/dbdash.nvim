@@ -29,17 +29,18 @@ panels:
                CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,
                (i * 13) % 50 AS fare
         FROM n
+    columns:
+      class: { role: dimension, options: ["1st", "2nd", "3rd", crew] }
+      sex: { role: dimension }
+      age: { role: dimension, label: age group, options: [adult, child] }
+      survived: { role: color }
     show:
       type: parcats
-      title: "canvas (default): color_column, categories, order"
+      title: "canvas (default): role color, options"
       description: |
         Each passenger's class, sex and age; a path per combination, colored by whether they
-        survived. class lists its categories in a given order (`categories`), age sorted.
-      y_columns:
-        - { column: class, categories: [1st, 2nd, 3rd, crew] }
-        - sex
-        - { column: age, label: age group, order: asc }
-      color_column: survived
+        survived. A dimension's `options` give its categories' order (class's, age's); the
+        others come in order of appearance.
   - query:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80)
@@ -50,14 +51,17 @@ panels:
                CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,
                (i * 13) % 50 AS fare
         FROM n
+    columns:
+      class: { role: dimension }
+      sex: { role: dimension }
+      age: { role: dimension }
+      survived: { role: color }
     show:
       type: parcats
       title: "--shape: linear, --bundle-colors, sort_paths, canvas: quadrant"
       description: |
         Straight bands (`--shape: linear`); a color's paths together in each category
         (`--bundle-colors`); the paths sorted from the last dimension (`sort_paths: backward`).
-      y_columns: [class, sex, age]
-      color_column: survived
       sort_paths: backward
     style:
       chart: { --shape: linear, --bundle-colors: true, canvas: quadrant }
@@ -71,15 +75,16 @@ panels:
                CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,
                (i * 13) % 50 AS fare
         FROM n
+    columns:
+      class: { role: dimension }
+      sex: { role: dimension }
+      fare: { role: [value, color_by] }
     show:
       type: parcats
-      title: "color_by_column, value_column, canvas: block"
+      title: "role color_by, role value, canvas: block"
       description: |
-        Each path colored by its fare along a color scale; `value_column` counts each row by
-        its fare instead of 1.
-      y_columns: [class, sex]
-      value_column: fare
-      color_by_column: fare
+        Each path colored by its fare along a color scale; a column of role `value` counts each
+        row by its fare instead of 1.
     style:
       chart: { canvas: block, --color-scheme: viridis }
   - query:
@@ -92,13 +97,15 @@ panels:
                CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,
                (i * 13) % 50 AS fare
         FROM n
+    columns:
+      class: { role: dimension }
+      age: { role: dimension }
+      survived: { role: color }
     show:
       type: parcats
       title: "canvas: halfblock"
       description: |
         The same paths on the halfblock canvas.
-      y_columns: [class, age]
-      color_column: survived
     style:
       chart: { canvas: halfblock }
   - query:
@@ -111,11 +118,13 @@ panels:
                CASE WHEN (i * 3) % 5 > 1 THEN 'yes' ELSE 'no' END AS survived,
                (i * 13) % 50 AS fare
         FROM n
+    columns:
+      sex: { role: dimension }
+      age: { role: dimension }
     show:
       type: parcats
       title: "canvas: ascii"
       description: |
         On the ascii canvas.
-      y_columns: [sex, age]
     style:
       chart: { canvas: ascii }

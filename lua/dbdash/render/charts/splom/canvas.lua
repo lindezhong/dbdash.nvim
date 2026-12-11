@@ -1,11 +1,11 @@
 -- A scatter plot matrix on a pixel canvas (braille by default; Plotly splom): a panel per
--- pair of y_columns' dimensions, row i against column j (j across, i up), the dimensions'
--- names left of the rows and under the columns. y_columns' entries are a column or {
--- column, label, scale: linear | log }; a column that is not numbers is a category axis
+-- pair of its columns of role dimension, row i against column j (j across, i up), the
+-- dimensions' names (their labels) left of the rows and under the columns; a column's
+-- scale: linear | log. A column that is not numbers is a category axis
 -- (its values in order of appearance). chart { --diagonal: histogram | label | none }
 -- (Plotly diagonal.visible), --half: both | lower | upper (showlowerhalf, showupperhalf).
--- color_column: a series per value (a legend); color_by_column: each point along a color
--- scale (its scale under the plot); size_column: a circle by the value's square root;
+-- Role color: a series per value (a legend); color_by: each point along a color scale (its
+-- scale under the plot); size: a circle by the value's square root;
 -- point { content }: a marker character, else a dot.
 local C = require("dbdash.render.charts.lib.common")
 local W = require("dbdash.util.width")
@@ -16,10 +16,9 @@ local M = { name = "canvas" }
 ---The dimensions: { label, values (0..1 a row, nil missing), ticks? (categories) }.
 function M.dimensions(rs, show)
   local out = {}
-  for _, e in ipairs(nn(show.y_columns) or {}) do
-    local col = type(e) == "table" and nn(e.column) or e
-    local i = C.col(rs, col, "y_columns")
-    local log = type(e) == "table" and nn(e.scale) == "log"
+  for _, c in ipairs(C.series(rs, show, "dimension")) do
+    local i = c.index
+    local log = nn(c.def.raw.scale) == "log"
     local raw, numeric = {}, true
     for r, row in ipairs(rs.rows) do
       local v = row[i]
@@ -28,7 +27,7 @@ function M.dimensions(rs, show)
         numeric = false
       end
     end
-    local d = { label = type(e) == "table" and nn(e.label) or tostring(col), values = {} }
+    local d = { label = c.label, values = {} }
     if numeric then
       local lo, hi
       local nums = {}
@@ -66,12 +65,12 @@ function M.dimensions(rs, show)
   return out
 end
 
----Each row's group: its color_column value's series, its color_by_column value's color,
----else the first series'; the series' names (a legend) and the scale (color_by_column).
+---Each row's group: its color column's value's series, its color_by column's value's color,
+---else the first series'; the series' names (a legend) and the scale (role color_by).
 local function colors(ctx, rs, show)
   local groups, names, scale = {}, nil, nil
-  if nn(show.color_column) then
-    local ci = C.col(rs, show.color_column, "color_column")
+  local ci, vi = C.role_opt(rs, show, "color"), C.role_opt(rs, show, "color_by")
+  if ci then
     local index = {}
     names = {}
     for r, row in ipairs(rs.rows) do
@@ -82,8 +81,7 @@ local function colors(ctx, rs, show)
       end
       groups[r] = C.color(ctx, show, index[t], nil, t)
     end
-  elseif nn(show.color_by_column) then
-    local vi = C.col(rs, show.color_by_column, "color_by_column")
+  elseif vi then
     local lo, hi
     for _, row in ipairs(rs.rows) do
       local v = C.num(row[vi])
@@ -143,8 +141,8 @@ local function draw_panels(ctx, rs, show, canvas, dims, size, groups, diagonal, 
   local marker = C.item_style(ctx, "series", 1, "point", "point").content
   marker = type(marker) == "string" and marker ~= "" and marker or nil
   local sizes, biggest
-  if nn(show.size_column) then
-    local si = C.col(rs, show.size_column, "size_column")
+  local si = C.role_opt(rs, show, "size")
+  if si then
     sizes, biggest = {}, 0
     for r, row in ipairs(rs.rows) do
       sizes[r] = C.num(row[si])
@@ -195,7 +193,7 @@ function M.render(rs, show, ctx)
   local dims = M.dimensions(rs, show)
   local k = #dims
   if k < 2 then
-    local msg = "(a scatter plot matrix needs two y_columns or more)"
+    local msg = "(a scatter plot matrix needs two dimensions or more)"
     return {
       lines = { msg },
       hl = { { row = 0, col_s = 0, col_e = #msg, group = ctx.css:hl("note") } },

@@ -10,7 +10,7 @@
 -- The wick (│) from low to high, the body (█) from open to close, candle { width } wide:
 -- candle.up when it rises (show.color_by), candle.down when it falls, candle.doji when it
 -- closes where it opened. chart { --body: hollow } draws rising bodies as an outline (▯).
--- volume_column: the volume under the prices (volume.up / .down). wick { --cap: true }
+-- Role volume: the volume under the prices (volume.up / .down). wick { --cap: true }
 -- ends each wick with a bar across (┬ ┴, as wide as the body; Plotly whiskerwidth). When
 -- the candles do not fit, the latest ones show.
 local R = require("dbdash.render.charts.candlestick.render")

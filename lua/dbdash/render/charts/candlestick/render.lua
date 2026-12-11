@@ -1,5 +1,5 @@
 -- What a candlestick's renderers share: the candles that fit (the latest), the price axis,
--- the volume under the prices (volume_column), the mark lines; each renderer draws a
+-- the volume under the prices (role volume), the mark lines; each renderer draws a
 -- candle (`draw`).
 local C = require("dbdash.render.charts.lib.common")
 local K = require("dbdash.render.charts.candlestick.common")
@@ -44,7 +44,7 @@ local function marks(ctx, show, candles)
   return out
 end
 
----The overlay lines (show.overlay_columns): each through the candles' centers, dots over
+---The overlay lines (role overlay): each through the candles' centers, dots over
 ---the blank cells (a candle stays whole), in its legend entry's color.
 local function draw_overlays(g, candles, first, slot, w, row_of, legend)
   for k, e in ipairs(legend) do
@@ -130,7 +130,7 @@ function M.render(rs, show, ctx, o)
   spec.ylabels = labels
   local _, rows = ctx.frame.plot_size(ctx, spec)
   -- the volume under the prices: a quarter of the rows (at least 2), a blank row between
-  local with_volume = nn(show.volume_column) ~= nil and ctx.css:get("volume").display ~= "none"
+  local with_volume = C.role_name(show, "volume") ~= nil and ctx.css:get("volume").display ~= "none"
   local vrows = with_volume and math.max(2, math.floor(rows / 4)) or 0
   local prows = math.max(2, rows - vrows - (with_volume and 1 or 0))
   spec.yticks, spec.ylabels = C.y_ticks(ctx, lo, hi, prows, axes.ynumber)

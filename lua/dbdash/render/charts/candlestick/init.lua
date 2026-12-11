@@ -6,6 +6,17 @@ local syntax = require("dbdash.css.properties").syntax
 local nn = require("dbdash.util.null").nn
 
 local M = {
+  -- the columns' roles (columns/init.lua): x a period, its open, high, low and close
+  -- prices; volume under them, overlay lines over them (moving averages)
+  roles = {
+    x = { required = true },
+    open = { required = true },
+    high = { required = true },
+    low = { required = true },
+    close = { required = true },
+    volume = {},
+    overlay = { multi = true },
+  },
   renderers = { "vertical", "ohlc" },
   -- candle.up / .down / .doji, wick, volume.up / .down (parts of the chart), mark
   parts = content.parts(function(_, show)

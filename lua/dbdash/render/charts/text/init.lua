@@ -15,6 +15,8 @@ end
 local MIN_LEVELS = { "info", "warning", "error" }
 
 local M = {
+  -- the columns' roles (columns/init.lua): level, a line's log level
+  roles = { level = {} },
   renderers = { "plain" },
   -- ]e [e the next and previous error, gl the lowest level shown (all, info, warning,
   -- error: show.min_level), gd repeated lines collapsed or not (show.dedup): view state
@@ -74,7 +76,7 @@ local M = {
     ["line"] = { color = "DbDashText", ["text-overflow"] = "clip" },
     ["line-number"] = { color = "DbDashMuted", display = "none" },
     ["chart.text cell.null"] = { content = "" },
-    -- the levels' colors (level_column), as Grafana's logs
+    -- the levels' colors (role level, show.level: auto), as Grafana's logs
     ["chart.text line.critical"] = { color = "DiagnosticError", ["font-weight"] = "bold" },
     ["chart.text line.error"] = { color = "DiagnosticError" },
     ["chart.text line.warning"] = { color = "DiagnosticWarn" },

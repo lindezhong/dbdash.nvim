@@ -41,22 +41,24 @@ panels:
                NULL, '{}', 'client'
         UNION ALL SELECT 'f', 'a', 'audit', 'web', '2026-11-30 10:00:00.050', 10, 'ok', NULL,
                '{}', 'internal'
+    columns:
+      id: { role: span_id }
+      parent: { role: parent }
+      op: { role: name }
+      svc: { role: service }
+      start: { role: start }
+      ms: { role: duration }
+      status: { role: status }
+      events: { role: events }
+      kind: { role: kind }
     show:
       type: traces
       title: "spans: services, status, events, kind"
       description: |
-        A span per row with its parent; the services color the bars (a legend under them).
-        `status_column`'s ERROR makes `span.error`; `events_column`'s times are ◆ on the
-        bars; `kind_column` follows the names. ▌ marks the critical path (Jaeger's).
-      span_id_column: id
-      parent_column: parent
-      name_column: op
-      service_column: svc
-      start_column: start
-      duration_column: ms
-      status_column: status
-      events_column: events
-      kind_column: kind
+        A span per row with its parent; the services color the bars (a legend under them). A
+        column of role `status`'s ERROR makes `span.error`; a column of role `events`'s times
+        are ◆ on the bars; a column of role `kind` follows the names. ▌ marks the critical path
+        (Jaeger's).
   - query:
       sql: |
         SELECT 'a' AS id, NULL AS parent, 'GET /orders' AS op, 'web' AS svc,
@@ -72,20 +74,21 @@ panels:
                NULL, '{}', 'client'
         UNION ALL SELECT 'f', 'a', 'audit', 'web', '2026-11-30 10:00:00.050', 10, 'ok', NULL,
                '{}', 'internal'
+    columns:
+      id: { role: span_id }
+      parent: { role: parent }
+      op: { role: name }
+      svc: { role: service }
+      start: { role: start }
+      ms: { role: duration }
+      tags: { role: tags }
     show:
       type: traces
-      title: "filter, tags_column, matches_only"
+      title: "filter, role tags, matches_only"
       description: |
         `filter` keeps the spans of a service matching a regex (`service_op: "=~"`) that
-        took 50 ms or more, with a tag (`tags_column`, Grafana's span filters);
+        took 50 ms or more, with a tag (a column of role `tags`, Grafana's span filters);
         `matches_only` shows only them (else they are marked `span.match`).
-      span_id_column: id
-      parent_column: parent
-      name_column: op
-      service_column: svc
-      start_column: start
-      duration_column: ms
-      tags_column: tags
       filter:
         service: "^(db|cache)$"
         service_op: "=~"
@@ -101,14 +104,15 @@ panels:
                '2026-11-30 10:00:01.2' AS finish
         UNION ALL SELECT 't1', 'b', '2026-11-30 10:00:00.2', '2026-11-30 10:00:00.9'
         UNION ALL SELECT 't2', 'c', '2026-11-30 10:00:05', '2026-11-30 10:00:05.4'
+    columns:
+      trace: { role: trace }
+      id: { role: span_id }
+      start: { role: start }
+      finish: { role: end }
     show:
       type: traces
-      title: "trace_column, end_column, critical_path_only"
+      title: "role trace, role end, critical_path_only"
       description: |
-        `trace_column` puts each trace under its header; `end_column` gives the ends as
-        times. `critical_path_only` keeps only the critical path's spans.
-      trace_column: trace
-      span_id_column: id
-      start_column: start
-      end_column: finish
+        A column of role `trace` puts each trace under its header; a column of role `end` gives
+        the ends as times. `critical_path_only` keeps only the critical path's spans.
       critical_path_only: true

@@ -377,16 +377,17 @@ T["traces: a span's line is its region; <CR> shows its details (tags, events)"] 
     "      '2026-11-30 10:00:00.000' AS start, 240 AS ms, NULL AS events, '{}' AS tags",
     "    UNION ALL SELECT 'b', 'a', 'db query', 'db', '2026-11-30 10:00:00.050', 70,",
     '      \'["2026-11-30 10:00:00.100"]\', \'{"db.system":"postgresql"}\'',
+    "columns:",
+    "  id: { role: span_id }",
+    "  parent: { role: parent }",
+    "  op: { role: name }",
+    "  svc: { role: service }",
+    "  start: { role: start }",
+    "  ms: { role: duration }",
+    "  events: { role: events }",
+    "  tags: { role: tags }",
     "show:",
     "  type: traces",
-    "  span_id_column: id",
-    "  parent_column: parent",
-    "  name_column: op",
-    "  service_column: svc",
-    "  start_column: start",
-    "  duration_column: ms",
-    "  events_column: events",
-    "  tags_column: tags",
   }, "traces")
   local h = region(d, "span", function(x)
     return x.name == "db query"
@@ -444,7 +445,7 @@ T["text: ]e [e jump between errors, gl the lowest level, gd repeated lines"] = f
     "  sql: |",
     "    SELECT 'INFO start' AS l UNION ALL SELECT 'ERROR one' UNION ALL SELECT 'DEBUG x'",
     "    UNION ALL SELECT 'DEBUG x' UNION ALL SELECT 'WARN w' UNION ALL SELECT 'ERROR two'",
-    "show: { type: text, level_column: auto, dedup: exact }",
+    "show: { type: text, level: auto, dedup: exact }",
   }, "text")
   local p = d.panels[1]
   local function text()

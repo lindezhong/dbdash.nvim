@@ -10,8 +10,8 @@ local M = {}
 ---@param ctx dbdash.render.Ctx
 ---@return dbdash.render.Output
 function M.render(rs, show, ctx)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local li = C.role(rs, show, "label")
+  local vi = C.role(rs, show, "value")
   local max = tonumber(nn(show.max)) or 100
   local label_w = 0
   for _, row in ipairs(rs.rows) do

@@ -575,8 +575,7 @@ lua://, luastream:// emit        the code's result, checked (db/lua_result.lua) 
      type writes it (db/resultset.lua VALUES); anything else an error ──────────┘
   ─► Panel.state.result ─► commit ─► the chart's content (its type's parts) and its renderer:
      each reads its columns by their roles (the panel's `columns`: role x, y, series, value,
-     ...; render/charts/lib/common.lua: C.role, C.role_opt, C.series), or by the show fields
-     that name them (C.col: value_column, ...; types not moved to roles yet); a missing one is
+     ...; render/charts/lib/common.lua: C.role, C.role_opt, C.series); a missing one is
      a render error with the columns there are; C.num reads numbers, NULL and text that is
      none are left out; a table's and a text's, the panel's columns (columns.shown:
      show.columns, show.column_state)

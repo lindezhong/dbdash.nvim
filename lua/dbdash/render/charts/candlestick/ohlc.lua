@@ -3,7 +3,7 @@
 --     │   ├─
 --   ─┤│  ─┤
 --    ├─   │
--- Colors, volume and widths as the candles' (candle.up / .down / .doji, volume_column).
+-- Colors, volume and widths as the candles' (candle.up / .down / .doji, role volume).
 local R = require("dbdash.render.charts.candlestick.render")
 
 local M = { name = "ohlc" }

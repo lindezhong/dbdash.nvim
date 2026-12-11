@@ -1,7 +1,7 @@
 -- A text chart's content as DOM: chart > lines > line, one line element per result row
 -- (like one <div> per log entry; the screen lines a long one wraps into are layout's line
 -- boxes, not elements), in show.reverse order, with the class of the first show.highlight
--- rule whose pattern matches and of its level (show.level_column: a column of them, or
+-- rule whose pattern matches and of its level (its column of role level, or show.level:
 -- auto: the first level word in the line, as Grafana's). A line's text is its cells joined
 -- by show.separator; a NULL cell is the character "\1" there, which layout replaces with
 -- cell.null { content }. show.dedup collapses repeated lines (Grafana's dedup), counting
@@ -23,7 +23,7 @@ function M.key(show)
     show.separator,
     show.reverse,
     show.highlight,
-    show.level_column,
+    show.level,
     show.dedup,
     show.pretty_json,
     show.mode,
@@ -48,7 +48,7 @@ for i, l in ipairs(LEVELS) do
   M.RANK[l[1]] = #LEVELS - i + 1 -- trace 1 .. critical 6
 end
 
----The level of `text`: of its own (a level_column value), or of the first word of a level
+---The level of `text`: of its own (a level column's value), or of the first word of a level
 ---in it (auto); nil when it has none.
 function M.level(text)
   local lower = text:lower()
@@ -165,10 +165,8 @@ function M.build(chart, rs, show)
       rows[#rows + 1] = rs.rows[k]
     end
   end
-  local lc = nn(show.level_column)
-  local li = lc
-    and lc ~= "auto"
-    and require("dbdash.render.charts.lib.common").col(rs, lc, "level_column")
+  local li = require("dbdash.render.charts.lib.common").role_opt(rs, show, "level")
+  local auto = not li and nn(show.level) == "auto"
   local lines = {} -- { text, level, count }: consecutive repeats collapsed (show.dedup)
   local mode, last_key = nn(show.dedup), nil
   local min = M.RANK[tostring(nn(show.min_level))]
@@ -182,7 +180,7 @@ function M.build(chart, rs, show)
       text = M.pretty_json(text) or text
     end
     local level = li and M.level(tostring(row[li] ~= vim.NIL and row[li] or ""))
-      or (lc == "auto" and M.level(text:gsub(M.NULL, "")))
+      or (auto and M.level(text:gsub(M.NULL, "")))
       or nil
     -- below show.min_level: left out (a line of no level stays)
     if not (min and level and M.RANK[level] < min) then

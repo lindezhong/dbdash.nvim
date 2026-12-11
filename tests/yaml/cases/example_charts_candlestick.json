@@ -1,6 +1,6 @@
 {
  "title": "Candlestick",
- "description": "A candlestick shows a candle per row: the wick from `low_column` to `high_column`, the\nbody from `open_column` to `close_column`, `candle.up` when it closes at or above its\nopen, `candle.down` below. See `:help dbdash-chart-candlestick`.\n",
+ "description": "A candlestick shows a candle per row (role `x` its period): the wick from its low to its high,\nthe body from its open to its close (roles `low`, `high`, `open`, `close`), `candle.up` when\nit closes at or above its open, `candle.down` below. See `:help dbdash-chart-candlestick`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,15 +17,27 @@
    "query": {
     "sql": "WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL\n  SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19)\nSELECT date('2026-11-01', '+' || n || ' days') AS day, o AS open,\n       max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,\n       min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,\n       o + ((n * 7) % 11) - 5 AS close\nFROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "open": {
+     "role": "open"
+    },
+    "high": {
+     "role": "high"
+    },
+    "low": {
+     "role": "low"
+    },
+    "close": {
+     "role": "close"
+    }
+   },
    "show": {
     "type": "candlestick",
     "title": "vertical (default): mark_lines, axes",
     "description": "Days as times: their labels in the machine's zone, `axes.x_axis.format` an os.date\nformat. A mark line at the mean of the closes; `axes.y_axis` formats the prices.\n",
-    "x_column": "day",
-    "open_column": "open",
-    "high_column": "high",
-    "low_column": "low",
-    "close_column": "close",
     "mark_lines": [
      {
       "value": "mean",
@@ -48,15 +60,27 @@
    "query": {
     "sql": "SELECT '2026-11-01 09:00' AS t, 10 AS o, 14 AS h, 9 AS l, 13 AS c\nUNION ALL SELECT '2026-11-01 10:00', 13, 15, 11, 11\nUNION ALL SELECT '2026-11-01 11:00', 11, 12, 7, 8\nUNION ALL SELECT '2026-11-01 12:00', 8, 13, 8, 12\nUNION ALL SELECT '2026-11-01 13:00', 12, 16, 12, 15\n"
    },
+   "columns": {
+    "t": {
+     "role": "x"
+    },
+    "o": {
+     "role": "open"
+    },
+    "h": {
+     "role": "high"
+    },
+    "l": {
+     "role": "low"
+    },
+    "c": {
+     "role": "close"
+    }
+   },
    "show": {
     "type": "candlestick",
     "title": "--body: hollow, time_zone",
     "description": "Rising candles as an outline (`chart { --body: hollow }`), the colors of\n`candle.up` / `candle.down`. `time_zone` says where the hours are from.\n",
-    "x_column": "t",
-    "open_column": "o",
-    "high_column": "h",
-    "low_column": "l",
-    "close_column": "c",
     "time_zone": "+01:00"
    },
    "style": {
@@ -75,16 +99,30 @@
    "query": {
     "sql": "WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL\n  SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19)\nSELECT date('2026-11-01', '+' || n || ' days') AS day, o AS open,\n       max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,\n       min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,\n       o + ((n * 7) % 11) - 5 AS close, 100 + (n * 37) % 90 AS volume\nFROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "open": {
+     "role": "open"
+    },
+    "high": {
+     "role": "high"
+    },
+    "low": {
+     "role": "low"
+    },
+    "close": {
+     "role": "close"
+    },
+    "volume": {
+     "role": "volume"
+    }
+   },
    "show": {
     "type": "candlestick",
-    "title": "ohlc: volume_column, color_by, doji",
-    "description": "OHLC bars: the open a tick to the left, the close to the right. `volume_column`\ndraws the volume under the prices (`volume.up` / `.down`); `color_by:\nprevious_close` colors a period by its close against the one before.\n`candle.doji` styles a period that closes where it opened.\n",
-    "x_column": "day",
-    "open_column": "open",
-    "high_column": "high",
-    "low_column": "low",
-    "close_column": "close",
-    "volume_column": "volume",
+    "title": "ohlc: role volume, color_by, doji",
+    "description": "OHLC bars: the open a tick to the left, the close to the right. A column of role\n`volume` draws the volume under the prices (`volume.up` / `.down`); `color_by:\nprevious_close` colors a period by its close against the one before.\n`candle.doji` styles a period that closes where it opened.\n",
     "color_by": "previous_close"
    },
    "style": {
@@ -100,16 +138,30 @@
    "query": {
     "sql": "SELECT 'Q1' AS q, 10 AS o, 14 AS h, 9 AS l, 13 AS c, 500 AS v\nUNION ALL SELECT 'Q2', 13, 15, 11, 11, 800 UNION ALL SELECT 'Q3', 11, 12, 7, 8, 300\nUNION ALL SELECT 'Q4', 8, 13, 8, 12, 650\n"
    },
+   "columns": {
+    "q": {
+     "role": "x"
+    },
+    "o": {
+     "role": "open"
+    },
+    "h": {
+     "role": "high"
+    },
+    "l": {
+     "role": "low"
+    },
+    "c": {
+     "role": "close"
+    },
+    "v": {
+     "role": "volume"
+    }
+   },
    "show": {
     "type": "candlestick",
     "title": "categories, candle { width }, wick { --cap }, volume off",
-    "description": "Quarters are not times: candles in row order. `candle { width: 3 }` widens the\nbodies; `wick { --cap: true }` puts a bar across each wick's ends (Plotly\nwhiskerwidth); `volume { display: none }` hides the volume.\n",
-    "x_column": "q",
-    "open_column": "o",
-    "high_column": "h",
-    "low_column": "l",
-    "close_column": "c",
-    "volume_column": "v"
+    "description": "Quarters are not times: candles in row order. `candle { width: 3 }` widens the\nbodies; `wick { --cap: true }` puts a bar across each wick's ends (Plotly\nwhiskerwidth); `volume { display: none }` hides the volume.\n"
    },
    "style": {
     "candle": {
@@ -127,21 +179,31 @@
    "query": {
     "sql": "WITH RECURSIVE d(n, o) AS (SELECT 0, 100 UNION ALL\n  SELECT n + 1, o + ((n * 7) % 11) - 5 FROM d WHERE n < 19),\np AS (\n  SELECT n, date('2026-11-01', '+' || n || ' days') AS day, o AS open,\n         max(o, o + ((n * 7) % 11) - 5) + n % 3 + 1 AS high,\n         min(o, o + ((n * 7) % 11) - 5) - n % 4 - 1 AS low,\n         o + ((n * 7) % 11) - 5 AS close\n  FROM d)\nSELECT day, open, high, low, close,\n       (SELECT avg(q.close) FROM p q WHERE q.n BETWEEN p.n - 4 AND p.n) AS ma5\nFROM p\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "open": {
+     "role": "open"
+    },
+    "high": {
+     "role": "high"
+    },
+    "low": {
+     "role": "low"
+    },
+    "close": {
+     "role": "close"
+    },
+    "ma5": {
+     "role": "overlay",
+     "label": "MA5"
+    }
+   },
    "show": {
     "type": "candlestick",
-    "title": "overlay_columns: a moving average",
-    "description": "`overlay_columns` draws more columns as lines over the candles, through their\nmiddles (here the 5-day moving average of the closes, computed in SQL); each is a\nseries in the legend (`series.<label> { color }`).\n",
-    "x_column": "day",
-    "open_column": "open",
-    "high_column": "high",
-    "low_column": "low",
-    "close_column": "close",
-    "overlay_columns": [
-     {
-      "column": "ma5",
-      "label": "MA5"
-     }
-    ]
+    "title": "role overlay: a moving average",
+    "description": "A column of role `overlay` draws more columns as lines over the candles, through their\nmiddles (here the 5-day moving average of the closes, computed in SQL); each is a\nseries in the legend (`series.<label> { color }`).\n"
    }
   }
  ]

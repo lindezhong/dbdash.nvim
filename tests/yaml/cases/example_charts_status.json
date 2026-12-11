@@ -1,6 +1,6 @@
 {
  "title": "Status",
- "description": "A status history shows a row per thing (`series_column`) and a cell per time\n(`x_column`, each distinct time of the rows), in the color of the thing's state\n(`value_column`) at that time; unlike a timeline, a state does not last until the next\nrow. Times are shown in the machine's zone. See `:help dbdash-chart-status`.\n",
+ "description": "A status history shows a row per thing (role `series`) and a cell per time (role `x`, each\ndistinct time of the rows), in the color of the thing's state (role `value`) at that time;\nunlike a timeline, a state does not last until the next row. Times are shown in the machine's\nzone. See `:help dbdash-chart-status`.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -17,13 +17,21 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM h WHERE n < 16)\nSELECT printf('2026-11-29 %02d:00', n) AS ts, 'api' AS svc,\n       CASE WHEN n = 12 THEN 'down' ELSE 'up' END AS state FROM h\nUNION ALL\nSELECT printf('2026-11-29 %02d:00', n), 'db',\n       CASE WHEN n IN (11, 12) THEN 'slow' WHEN n = 16 THEN 'down' ELSE 'up' END FROM h\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "state": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "status",
     "title": "grid (default): states as series, values in cells",
-    "description": "Each state is a series: `series.down { color }` colors it. The state is written in\nits cell when it fits (`value { display: none }` hides it).\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "state"
+    "description": "Each state is a series: `series.down { color }` colors it. The state is written in\nits cell when it fits (`value { display: none }` hides it).\n"
    },
    "style": {
     "series.up": {
@@ -41,13 +49,21 @@
    "query": {
     "sql": "WITH RECURSIVE d(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM d WHERE n < 9)\nSELECT date('2026-11-20', '+' || n || ' days') AS day, 'cpu' AS host,\n       (n * 37) % 100 AS load\nFROM d\nUNION ALL\nSELECT date('2026-11-20', '+' || n || ' days'), 'disk', (n * 53) % 100\nFROM d\n"
    },
+   "columns": {
+    "day": {
+     "role": "x"
+    },
+    "host": {
+     "role": "series"
+    },
+    "load": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "status",
     "title": "thresholds, time_zone, row { height }, axes, --cell-width",
     "description": "Numbers take the class of the threshold they reach as their state (else their own\ntext). `time_zone` says where the days are from; `axes.x_axis.format` writes\nthem; `row { height: 2 }` gives each thing two lines; `--cell-width: 1` leaves no gap\nbetween cells (Grafana colWidth).\n",
-    "x_column": "day",
-    "series_column": "host",
-    "value_column": "load",
     "time_zone": "+01:00",
     "thresholds": [
      {
@@ -88,13 +104,21 @@
    "query": {
     "sql": "WITH RECURSIVE h(n) AS (SELECT 9 UNION ALL SELECT n + 1 FROM h WHERE n < 16)\nSELECT printf('2026-11-29 %02d:00', n) AS ts, 'api' AS svc,\n       CASE WHEN n = 12 THEN 'down' ELSE 'up' END AS state FROM h\nUNION ALL\nSELECT printf('2026-11-29 %02d:00', n), 'db',\n       CASE WHEN n IN (11, 12) THEN 'slow' WHEN n = 16 THEN 'down' ELSE 'up' END FROM h\n"
    },
+   "columns": {
+    "ts": {
+     "role": "x"
+    },
+    "svc": {
+     "role": "series"
+    },
+    "state": {
+     "role": "value"
+    }
+   },
    "show": {
     "type": "status",
     "title": "value { display: none }: colors only, the legend says which",
-    "description": "`value { display: none }` writes no state in the cells: what a color means is only in\nthe legend (here under the chart).\n",
-    "x_column": "ts",
-    "series_column": "svc",
-    "value_column": "state"
+    "description": "`value { display: none }` writes no state in the cells: what a color means is only in\nthe legend (here under the chart).\n"
    },
    "style": {
     "series.up": {

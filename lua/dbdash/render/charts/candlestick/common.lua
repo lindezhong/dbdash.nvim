@@ -1,5 +1,5 @@
 -- A candlestick's data: a candle per row, { label, open, high, low, close }, in time order
--- when x_column holds times, else in row order.
+-- when the column of role x holds times, else in row order.
 local C = require("dbdash.render.charts.lib.common")
 local X = require("dbdash.render.charts.lib.timeaxis")
 local time = require("dbdash.util.time")
@@ -22,27 +22,23 @@ local M = {}
 ---holds times when every value reads as one: their labels are in the machine's zone
 ---(axes.x_axis.format, default "%m-%d" or "%H:%M" within a day).
 ---@return dbdash.render.charts.candlestick.Candle[]
----show.overlay_columns (names or { column, label }): lines over the candles (moving
----averages, ECharts' line series on a candlestick): { label, index }.
+---The columns of role overlay: lines over the candles (moving averages, ECharts' line
+---series on a candlestick): { label, index }.
 function M.overlays(rs, show)
   local out = {}
-  for _, e in ipairs(nn(show.overlay_columns) or {}) do
-    local col = type(e) == "table" and nn(e.column) or e
-    out[#out + 1] = {
-      label = type(e) == "table" and nn(e.label) or tostring(col),
-      index = C.col(rs, col, "overlay_columns"),
-    }
+  for _, c in ipairs(C.role_cols(rs, show, "overlay")) do
+    out[#out + 1] = { label = c.label, index = c.index }
   end
   return out
 end
 
 function M.candles(rs, show)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local oi = C.col(rs, nn(show.open_column), "open_column")
-  local hi_ = C.col(rs, nn(show.high_column), "high_column")
-  local li = C.col(rs, nn(show.low_column), "low_column")
-  local ci = C.col(rs, nn(show.close_column), "close_column")
-  local vi = nn(show.volume_column) and C.col(rs, show.volume_column, "volume_column")
+  local xi = C.role(rs, show, "x")
+  local oi = C.role(rs, show, "open")
+  local hi_ = C.role(rs, show, "high")
+  local li = C.role(rs, show, "low")
+  local ci = C.role(rs, show, "close")
+  local vi = C.role_opt(rs, show, "volume")
   local ov = M.overlays(rs, show)
   local out, times = {}, true
   for _, row in ipairs(rs.rows) do

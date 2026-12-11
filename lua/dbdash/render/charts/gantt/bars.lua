@@ -1,5 +1,5 @@
 -- Gantt bars: a row per task, its bar from its start to its end on a time axis, in the
--- color of its group (series_column):
+-- color of its group (role series):
 --            ┌────────────────────────────────────┐
 --     design │██████████                          │ ■ plan
 --      build │        ███████████████┆            │ ■ make
@@ -7,13 +7,12 @@
 --            └────────────────────────────────────┘
 --             11-02    11-09   today   11-23
 -- A group is a series: series.<group> { color }, else the palette's; a task's own element
--- (task.<status>, task[name=...]) wins. progress_column (0 to 1) fills the done part (█,
+-- (task.<status>, task[name=...]) wins. Role progress (0 to 1) fills the done part (█,
 -- the rest ▒; progress { color }), a task that ends when it starts is a milestone (◆).
 -- mark_lines at times (`now`: today) are columns of ┆.
 local C = require("dbdash.render.charts.lib.common")
 local X = require("dbdash.render.charts.lib.timeaxis")
 local W = require("dbdash.util.width")
-local nn = require("dbdash.util.null").nn
 
 local M = { name = "bars" }
 
@@ -23,18 +22,18 @@ local M = { name = "bars" }
 ---@field to number
 ---@field group string
 ---@field progress number? the share done, 0 to 1
----@field status string? its class (status_column)
+---@field status string? its class (role status)
 
 ---The tasks in row order (rows whose start or end is not a time, or ends before it
 ---starts, are left out), the groups in order of appearance, and the time range.
 ---@return dbdash.render.charts.gantt.Task[] tasks, string[] groups, number? lo, number? hi
 function M.tasks(rs, show)
-  local li = C.col(rs, nn(show.label_column), "label_column")
-  local si = C.col(rs, nn(show.start_column), "start_column")
-  local ei = C.col(rs, nn(show.end_column), "end_column")
-  local gi = nn(show.series_column) and C.col(rs, show.series_column, "series_column")
-  local pi = nn(show.progress_column) and C.col(rs, show.progress_column, "progress_column")
-  local sti = nn(show.status_column) and C.col(rs, show.status_column, "status_column")
+  local li = C.role(rs, show, "label")
+  local si = C.role(rs, show, "start")
+  local ei = C.role(rs, show, "end")
+  local gi = C.role_opt(rs, show, "series")
+  local pi = C.role_opt(rs, show, "progress")
+  local sti = C.role_opt(rs, show, "status")
   local tasks, groups, seen, lo, hi = {}, {}, {}, nil, nil
   for _, row in ipairs(rs.rows) do
     local from, to = X.parse(row[si], show), X.parse(row[ei], show)

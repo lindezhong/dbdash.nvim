@@ -27,12 +27,12 @@ end
 ---@field hi number the largest value
 ---@field start integer the first day of the first week
 
----The days of the rows: x_column (a time; the day it is in) and value_column (added up per
----day), from the first to the last (show.range: [from, to]); nil without rows.
+---The days of the rows: the columns of roles x (a time; the day it is in) and value (added
+---up per day), from the first to the last (show.range: [from, to]); nil without rows.
 ---@return dbdash.render.charts.calendar.Days?
 function M.days(rs, show)
-  local xi = C.col(rs, nn(show.x_column), "x_column")
-  local vi = C.col(rs, nn(show.value_column), "value_column")
+  local xi = C.role(rs, show, "x")
+  local vi = C.role(rs, show, "value")
   local values, first, last = {}, nil, nil
   for _, row in ipairs(rs.rows) do
     local t, v = X.parse(row[xi], show), C.num(row[vi])

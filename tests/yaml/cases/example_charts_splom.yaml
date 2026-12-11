@@ -26,14 +26,17 @@ panels:
                (i * 13) % 17 * 40 + 20 AS rps,
                CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
         FROM n
+    columns:
+      cpu: { role: dimension }
+      memory: { role: dimension }
+      rps: { role: dimension, label: "req/s", scale: log }
+      host: { role: color }
     show:
       type: splom
-      title: "canvas (default): color_column, a dimension's label and scale"
+      title: "canvas (default): role color, a dimension's label and scale"
       description: |
         Every pair of cpu, memory and rps (on a log axis, `scale: log`), a series per host.
         The diagonal shows each dimension's histogram.
-      y_columns: [cpu, memory, { column: rps, label: req/s, scale: log }]
-      color_column: host
   - query:
       sql: |
         WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 60)
@@ -41,13 +44,16 @@ panels:
                (i * 13) % 17 * 40 + 20 AS rps,
                CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
         FROM n
+    columns:
+      cpu: { role: dimension }
+      memory: { role: dimension }
+      host: { role: dimension }
     show:
       type: splom
       title: "--diagonal: label, --half: lower, canvas: quadrant"
       description: |
         Each name on the diagonal (`--diagonal: label`) and only the panels under it
         (`--half: lower`); a category axis for host.
-      y_columns: [cpu, memory, host]
     style:
       chart: { --diagonal: label, --half: lower, canvas: quadrant }
   - query:
@@ -57,13 +63,15 @@ panels:
                (i * 13) % 17 * 40 + 20 AS rps,
                CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
         FROM n
+    columns:
+      cpu: { role: dimension }
+      memory: { role: dimension }
+      rps: { role: color_by }
     show:
       type: splom
-      title: "color_by_column, canvas: block"
+      title: "role color_by, canvas: block"
       description: |
         Each point colored by its rps along a color scale (its scale under the plot).
-      y_columns: [cpu, memory]
-      color_by_column: rps
     style:
       chart: { canvas: block, --color-scheme: plasma }
   - query:
@@ -73,14 +81,16 @@ panels:
                (i * 13) % 17 * 40 + 20 AS rps,
                CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
         FROM n
+    columns:
+      cpu: { role: dimension }
+      memory: { role: dimension }
+      rps: { role: size }
     show:
       type: splom
-      title: "size_column, point { content }, canvas: halfblock"
+      title: "role size, point { content }, canvas: halfblock"
       description: |
-        Each point a circle by its rps (`size_column`); `point { content: \"•\" }` marks the
-        points with a character.
-      y_columns: [cpu, memory]
-      size_column: rps
+        Each point a circle by its rps (a column of role `size`); `point { content: \"•\" }`
+        marks the points with a character.
     style:
       chart: { canvas: halfblock }
       point: { content: "•" }
@@ -91,11 +101,14 @@ panels:
                (i * 13) % 17 * 40 + 20 AS rps,
                CASE i % 3 WHEN 0 THEN 'web' WHEN 1 THEN 'api' ELSE 'db' END AS host
         FROM n
+    columns:
+      cpu: { role: dimension }
+      memory: { role: dimension }
+      rps: { role: dimension }
     show:
       type: splom
       title: "--half: upper, --diagonal: none, canvas: ascii"
       description: |
         Only the panels over the diagonal, an empty diagonal; on the ascii canvas.
-      y_columns: [cpu, memory, rps]
     style:
       chart: { --half: upper, --diagonal: none, canvas: ascii }
