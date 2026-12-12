@@ -2656,7 +2656,7 @@ configs (|dbdash-examples|). Every field has a tag:
         sortable:
           type: boolean
           default: false
-          description: "s on its header sorts the rows."
+          description: "o on its header sorts the rows."
 <
                                            *dbdash-schema-column.filter* >yaml
         filter:

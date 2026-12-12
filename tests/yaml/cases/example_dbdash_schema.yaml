@@ -1938,7 +1938,7 @@ definitions:
       sortable:
         type: boolean
         default: false
-        description: "s on its header sorts the rows."
+        description: "o on its header sorts the rows."
       filter:
         type: string
         pattern: "^args\\.[A-Za-z_][A-Za-z0-9_]*$"

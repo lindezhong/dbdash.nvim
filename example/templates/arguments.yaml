@@ -13,6 +13,12 @@ description: |
   Arguments: typed, with defaults, choices and prompts, used in the query and shown
   above the chart. See `:help dbdash-arguments`.
 
+  **Keys**
+
+  - `a` changes an argument, `A` shows them all, `R` resets them to their defaults.
+  - Sort by Age: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ▲ ascending,
+    again ▼ descending, again as the query has them.
+
 database:
   url: "sqlite:///:memory:"
 
@@ -117,6 +123,6 @@ show:
   title: "Users"
   description: |
     The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists
-    them above the table. Sort by Age: `s` on its header, or a click on its ⇅. Change them with `a`, or start with `:DbDashStart! ...` to be
-    asked for each.
+    them above the table. Sort by Age: `o` on its header, or a click on its ⇅. Change
+    them with `a`, or start with `:DbDashStart! ...` to be asked for each.
   interval: 30s

@@ -179,7 +179,7 @@ element under the cursor (a cell, a point, a bar, a slice, a frame), `gy` copies
 `<Tab>` the next panel. Charts have keys of their own: `<CR>` on a legend's item turns its
 series off, on a flame's frame or a sunburst's arc drills into it (`<BS>` back), on a
 tree's node or a table group's head row closes or opens it, on a graph's node focuses it;
-on a table, `s` on a header sorts by its column and `/` asks for its filter, as a click on
+on a table, `o` on a header sorts by its column and `/` asks for its filter, as a click on
 the header's `⇅` or `⌕` does (`f` on a cell filters by its value, `F` clears the filters);
 `+ - < >` zoom and pan a time axis; `]e [e` jump between a log's errors. Global mappings:
 `<leader>ds` start, `<leader>dr` refresh, `<leader>dt` stop, `<leader>dl` list,

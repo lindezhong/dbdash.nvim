@@ -15,6 +15,15 @@ description: |
   order), one row per result row, long cells wrapping inside their column. See
   `:help dbdash-columns`, `:help dbdash-charts` and `:help dbdash-css`.
 
+  **Keys**
+
+  - Sort: `o` on the header of a column marked ⇅ (Load %, Sales), or a click on ⇅
+    (`<CR>` on it too): ▲ ascending, again ▼ descending, again as the query has them.
+  - Edit (the `write` panels): `i` on a cell edits it (a select's options, a checkbox
+    toggles), `o` on a row opens a new row's form, `dd` deletes the row; on the
+    "autocommit: false" panel `u` undoes a staged change and `<C-s>` writes them all.
+  - `gh` on a cell shows its tooltip, `gy` copies its value.
+
 database:
   url: "sqlite:///:memory:"          # in-memory database, no file needed
 
@@ -51,7 +60,7 @@ panels:
       description: |
         `columns` names the result's columns by their names: `label` is the header, `width`
         fixes the width, `thresholds` give a column's cells a class by value (>= 50
-        `warning`, >= 90 `danger`), `sortable` marks its header ⇅: `s` on the header, or a
+        `warning`, >= 90 `danger`), `sortable` marks its header ⇅: `o` on the header, or a
         click on ⇅ (`<CR>` on it too), sorts the rows by it (▲), again the other way (▼),
         again as queried. `hidden: true` leaves one out (its value is still the row's). The
         query reads the argument `team` (shown above the table by `args_show`);

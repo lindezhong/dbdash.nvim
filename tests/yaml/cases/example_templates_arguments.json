@@ -1,6 +1,6 @@
 {
  "title": "Arguments",
- "description": "Arguments: typed, with defaults, choices and prompts, used in the query and shown\nabove the chart. See `:help dbdash-arguments`.\n",
+ "description": "Arguments: typed, with defaults, choices and prompts, used in the query and shown\nabove the chart. See `:help dbdash-arguments`.\n\n**Keys**\n\n- `a` changes an argument, `A` shows them all, `R` resets them to their defaults.\n- Sort by Age: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ▲ ascending,\n  again ▼ descending, again as the query has them.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -109,7 +109,7 @@
   "args_show": true,
   "type": "table",
   "title": "Users",
-  "description": "The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists\nthem above the table. Sort by Age: `s` on its header, or a click on its ⇅. Change them with `a`, or start with `:DbDashStart! ...` to be\nasked for each.\n",
+  "description": "The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists\nthem above the table. Sort by Age: `o` on its header, or a click on its ⇅. Change\nthem with `a`, or start with `:DbDashStart! ...` to be asked for each.\n",
   "interval": "30s"
  }
 }

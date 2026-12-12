@@ -1,6 +1,6 @@
 {
  "title": "GitHub API over HTTP",
- "description": "An HTTPS API as a data source: a GET of the GitHub releases of a repository, the JSON\nlist of objects shown as rows. Needs network. See `:help dbdash-http`.\n",
+ "description": "An HTTPS API as a data source: a GET of the GitHub releases of a repository, the JSON\nlist of objects shown as rows. Needs network. See `:help dbdash-http`.\n\n**Keys**\n\n- Sort by Downloads: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ▲\n  ascending, again ▼ descending, again as the API returned them.\n- `a` changes an argument (the repository, how many releases).\n",
  "database": {
   "url": "https://api.github.com"
  },
@@ -34,7 +34,7 @@
   "args_show": true,
   "type": "table",
   "title": "GitHub releases",
-  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform\npicks each release's fields, `columns` renames them. Sort by Downloads: `s` on its\nheader, or a click on its ⇅ (▲ / ▼ while sorted). Change the repository with `a`.\n",
+  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform\npicks each release's fields, `columns` renames them. Sort by Downloads: `o` on its\nheader, or a click on its ⇅ (▲ / ▼ while sorted). Change the repository with `a`.\n",
   "interval": "10m"
  }
 }

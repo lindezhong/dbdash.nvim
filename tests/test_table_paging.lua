@@ -152,9 +152,9 @@ T["the pager's buttons: <CR> on Next / Prev turns the page; none there: [disable
   eq(button("next").attrs.disabled, "") -- (the last page)
 end
 
-T["s on a header sorts by its column, then the other way, then as configured"] = function()
+T["o on a header sorts by its column, then the other way, then as configured"] = function()
   local d = start(CONFIG)
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   local function shown()
     local out = {}
     for _, row in
@@ -170,13 +170,13 @@ T["s on a header sorts by its column, then the other way, then as configured"] =
     return out
   end
   eq(shown(), { "1", "2", "3", "4", "5" })
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   eq(shown(), { "5", "4", "3", "2", "1" })
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   eq(shown(), { "1", "2", "3", "4", "5" })
 end
 
-T["header marks: sortable (⇅ ▲ ▼), filterable (⌕), filtered; s, / and f only there"] = function()
+T["header marks: sortable (⇅ ▲ ▼), filterable (⌕), filtered; o, / and f only there"] = function()
   local d = start(CONFIG)
   local function header(text)
     for _, x in ipairs(d.hits) do
@@ -189,19 +189,19 @@ T["header marks: sortable (⇅ ▲ ▼), filterable (⌕), filtered; s, / and f 
   eq({ i:has_class("sortable"), i:has_class("filterable") }, { true, false })
   eq({ kind:has_class("sortable"), kind:has_class("filterable") }, { false, true })
   eq(buffer_has(d, "┃ i ⇅ ┃ kind ⌕ ┃"), true)
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   eq(assert(header("i")).attrs.sort, "asc")
   eq(buffer_has(d, "┃ i ▲ ┃"), true)
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   eq(buffer_has(d, "┃ i ▼ ┃"), true)
-  press(d, "header", "i", "s", true)
+  press(d, "header", "i", "o", true)
   -- not sortable: a warning, the rows as they were
   local warned
   local notify = vim.notify
   vim.notify = function(msg)
     warned = msg
   end
-  press(d, "header", "kind", "s", true)
+  press(d, "header", "kind", "o", true)
   vim.notify = notify
   eq(
     tostring(warned):find("column kind does not sort (columns.kind.sortable: true)", 1, true) ~= nil,
@@ -274,6 +274,24 @@ T["<CR> on a header's mark: ⇅ sorts, ⌕ asks for the filter (a click too: tes
   enter("filter-mark")
   vim.ui.input = input
   eq(ids(d), { 1, 3, 5, 7, 9 })
+end
+
+T["a column that sorts and filters: its marks apart, each its own region"] = function()
+  local cfg = vim.deepcopy(CONFIG)
+  cfg[#cfg] = "  kind: { filter: args.kind, sortable: true }"
+  local d = start(cfg)
+  eq(buffer_has(d, "┃ kind ⇅ ⌕ ┃"), true)
+  local at = {}
+  for _, x in ipairs(d.hits) do
+    if x.node.tag == "sort-mark" or x.node.tag == "filter-mark" then
+      at[#at + 1] = { x.node.tag, x.node.parent.text, x.x }
+    end
+  end
+  local kind = vim.tbl_filter(function(m)
+    return m[2] == "kind"
+  end, at)
+  eq(#kind, 2)
+  eq(math.abs(kind[1][3] - kind[2][3]), 2) -- a space between
 end
 
 T["a hidden column: not shown, its value still the row's; a template over the arguments"] = function()

@@ -143,7 +143,8 @@ function M.header_label(label, node)
       marks[#marks + 1], texts[#texts + 1] = { text = m, node = c }, m
     end
   end
-  return #marks > 0 and (label .. " " .. table.concat(texts)) or label, marks
+  -- (apart: each its own place to click)
+  return #marks > 0 and (label .. " " .. table.concat(texts, " ")) or label, marks
 end
 
 ---The hits of a header's marks in the lines it was written on (0-based rows `first` to

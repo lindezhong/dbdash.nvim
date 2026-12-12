@@ -1,6 +1,6 @@
 {
  "title": "Sales by region",
- "description": "Sales grouped by region: `<CR>` on a head row (\"▾ north (4)\") closes its group to that\nrow (\"▸\"), again opens it (`za` on any of its rows too); `zM` closes all, `zR` opens all.\nA city is shown once for its rows.\n",
+ "description": "Sales grouped by region, a city shown once for its rows.\n\n**Keys**\n\n- `<CR>` on a head row (\"▾ north (4)\") closes its group to that row (\"▸\"), again opens\n  it; `za` on any of its rows does the same.\n- `zM` closes every group, `zR` opens them all.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
