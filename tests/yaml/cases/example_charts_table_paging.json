@@ -1,6 +1,6 @@
 {
  "title": "Orders",
- "description": "237 orders, 40 a page. Scroll down: the header stays on the window's top line (the\nwinbar) while the cursor is in it.\n\n**Keys**\n\n- Pages: `]p` / `[p` turn pages (`3]p`: three), as `<CR>` on the buttons of the line\n  under the table does (\"[ ‹ Prev ]  page 1 of 6 (237 rows)  [ Next › ]\"; muted where\n  there is no page).\n- Filter (status, region: ▿ on their headers): `f` on a cell shows only rows with its\n  value (the count and pages follow); `/` on the header, or a click on ▿ (`<CR>` on it\n  too), asks for a value; `F` clears every filter. A filtered header is highlighted.\n- Sort (total: ↕ on its header): `o` on the header, or a click on ↕ (`<CR>` on it too),\n  sorts the page: ↑ ascending, again ↓ descending, again as the query has them.\n",
+ "description": "237 orders, 40 a page. Scroll down: the header stays on the window's top line (the\nwinbar) while the cursor is in it.\n\n**Keys**\n\n- Pages: `]p` / `[p` turn pages (`3]p`: three), as `<CR>` on the buttons of the line\n  under the table does (\"[ ‹ Prev ]  page 1 of 6 (237 rows)  [ Next › ]\"; muted where\n  there is no page).\n- Filter (status and region: ▿ on their headers): `f` on a cell shows only rows with its\n  value (the count and pages follow); `/` on the header, or a click on ▿ (`<CR>` on it\n  too), asks for a value; `F` clears every filter. A filtered header is highlighted.\n- Sort (total and region: ⭥ on their headers): `o` on the header, or a click on ⭥\n  (`<CR>` on it too), sorts the page: ⭡ ascending, again ⭣ descending, again as the\n  query has them.\n- region does both: its header is \"region ⭥ ▿\", a click on ⭥ sorts, a click on ▿\n  filters (`o` on the header sorts, `/` filters).\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -18,7 +18,8 @@
      "filter": "args.status"
     },
     "region": {
-     "filter": "args.region"
+     "filter": "args.region",
+     "sortable": true
     },
     "total": {
      "sortable": true
@@ -26,7 +27,7 @@
    },
    "show": {
     "title": "Orders",
-    "description": "Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark\non its header (▿ here); `f` on a cell filters by its value, `/` on the header or a\nclick on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`\nshows all. Sort: a `sortable` column's mark (↕ here): `o` on the header or a click\non ↕ sorts the page (↑), again the other way (↓), again as queried. This table's\nstyle sets the marks (`sort-mark { content }`, `filter-mark { content }`; the\ndefaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.\n",
+    "description": "Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark\non its header (▿ here); `f` on a cell filters by its value, `/` on the header or a\nclick on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`\nshows all. Sort: a `sortable` column's mark (⭥ here): `o` on the header or a click\non ⭥ sorts the page (⭡), again the other way (⭣), again as queried. This table's\nstyle sets the marks (`sort-mark { content }`, `filter-mark { content }`; the\ndefaults are ⇅ ⭡ ⭣ and ⌕). region both sorts and filters: its two marks apart\n(\"region ⭥ ▿\"), each its own click. Scroll down and the header stays on the winbar.\n",
     "paging": {
      "page": "args.page",
      "size": 40,
@@ -35,13 +36,13 @@
    },
    "style": {
     "sort-mark": {
-     "content": "↕"
+     "content": "⭥"
     },
     "header[sort=asc] sort-mark": {
-     "content": "↑"
+     "content": "⭡"
     },
     "header[sort=desc] sort-mark": {
-     "content": "↓"
+     "content": "⭣"
     },
     "filter-mark": {
      "content": "▿"

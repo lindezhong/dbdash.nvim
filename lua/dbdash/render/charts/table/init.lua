@@ -68,8 +68,8 @@ local M = {
     -- a header's marks after its label: its column sorts (o, a click), is sorted, has a
     -- filter (/, a click)
     ["sort-mark"] = { content = "⇅" },
-    ["header[sort=asc] sort-mark"] = { content = "▲" },
-    ["header[sort=desc] sort-mark"] = { content = "▼" },
+    ["header[sort=asc] sort-mark"] = { content = "⭡" },
+    ["header[sort=desc] sort-mark"] = { content = "⭣" },
     ["filter-mark"] = { content = "⌕" },
     ["header.filtered"] = { color = "DbDashTitle" },
     ["rule"] = { display = "none" }, -- lines between table rows

@@ -5,11 +5,11 @@
 # on a cell of a filtered column filters it by its value, / on its header (or a click on
 # its ⌕) asks for the filter, F empties them; o on a sortable header (or a click on its ⇅)
 # sorts the rows shown. The count runs with the query when a filter changes, not on a page
-# turn. Rows changed since the last refresh are .changed (gh: the
-# value they had). A page is longer than a window: scrolled down, the header stays on the
-# winbar (the sticky header).
+# turn. A column can do both (region: its marks apart, each clicked on its own). Rows
+# changed since the last refresh are .changed (gh: the value they had). A page is longer
+# than a window: scrolled down, the header stays on the winbar (the sticky header).
 # Try: :DbDashStart table_paging.yaml, ]p (or <CR> on [ Next › ]), f on "paid", F, o on
-# "total" (or click its mark), click the region header's mark; scroll down.
+# "total" (or click its mark), click region's ⭥ and then its ▿; scroll down.
 
 title: "Orders"
 description: |
@@ -21,11 +21,14 @@ description: |
   - Pages: `]p` / `[p` turn pages (`3]p`: three), as `<CR>` on the buttons of the line
     under the table does ("[ ‹ Prev ]  page 1 of 6 (237 rows)  [ Next › ]"; muted where
     there is no page).
-  - Filter (status, region: ▿ on their headers): `f` on a cell shows only rows with its
+  - Filter (status and region: ▿ on their headers): `f` on a cell shows only rows with its
     value (the count and pages follow); `/` on the header, or a click on ▿ (`<CR>` on it
     too), asks for a value; `F` clears every filter. A filtered header is highlighted.
-  - Sort (total: ↕ on its header): `o` on the header, or a click on ↕ (`<CR>` on it too),
-    sorts the page: ↑ ascending, again ↓ descending, again as the query has them.
+  - Sort (total and region: ⭥ on their headers): `o` on the header, or a click on ⭥
+    (`<CR>` on it too), sorts the page: ⭡ ascending, again ⭣ descending, again as the
+    query has them.
+  - region does both: its header is "region ⭥ ▿", a click on ⭥ sorts, a click on ▿
+    filters (`o` on the header sorts, `/` filters).
 
 database:
   url: "sqlite:///:memory:"
@@ -51,7 +54,7 @@ panels:
     columns:
       id: { key: true } # rows are the same row by their id (.changed): a key, no write
       status: { filter: args.status }
-      region: { filter: args.region }
+      region: { filter: args.region, sortable: true } # both: "region ⭥ ▿"
       total: { sortable: true }
     show:
       title: "Orders"
@@ -59,10 +62,11 @@ panels:
         Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark
         on its header (▿ here); `f` on a cell filters by its value, `/` on the header or a
         click on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`
-        shows all. Sort: a `sortable` column's mark (↕ here): `o` on the header or a click
-        on ↕ sorts the page (↑), again the other way (↓), again as queried. This table's
+        shows all. Sort: a `sortable` column's mark (⭥ here): `o` on the header or a click
+        on ⭥ sorts the page (⭡), again the other way (⭣), again as queried. This table's
         style sets the marks (`sort-mark { content }`, `filter-mark { content }`; the
-        defaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.
+        defaults are ⇅ ⭡ ⭣ and ⌕). region both sorts and filters: its two marks apart
+        ("region ⭥ ▿"), each its own click. Scroll down and the header stays on the winbar.
       paging:
         page: args.page
         size: 40
@@ -74,9 +78,9 @@ panels:
           {% if args.region %} AND CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END = '{{ args.region }}'{% endif %}
     style:
       # a header's marks after its label, elements a click (or <CR>) sorts or filters on:
-      # the defaults are ⇅ ▲ ▼ and ⌕ (an author rule wins over the default sheet's: the
+      # the defaults are ⇅ ⭡ ⭣ and ⌕ (an author rule wins over the default sheet's: the
       # sorted states are set too)
-      "sort-mark": { content: "↕" }
-      "header[sort=asc] sort-mark": { content: "↑" }
-      "header[sort=desc] sort-mark": { content: "↓" }
+      "sort-mark": { content: "⭥" }
+      "header[sort=asc] sort-mark": { content: "⭡" }
+      "header[sort=desc] sort-mark": { content: "⭣" }
       "filter-mark": { content: "▿" }

@@ -16,8 +16,8 @@ description: |
   **Keys**
 
   - `a` changes an argument, `A` shows them all, `R` resets them to their defaults.
-  - Sort by Age: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ▲ ascending,
-    again ▼ descending, again as the query has them.
+  - Sort by Age: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ⭡ ascending,
+    again ⭣ descending, again as the query has them.
 
 database:
   url: "sqlite:///:memory:"

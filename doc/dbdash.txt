@@ -383,7 +383,7 @@ they work and the section that tells them:
     f           on a cell: filter its column by its value
     F           empty every filter
     o           on a header: sort by its column (on the rows: add one)
-    <LeftMouse> <CR>   on a header's mark: ⇅ (▲ ▼) sorts, ⌕ asks for the
+    <LeftMouse> <CR>   on a header's mark: ⇅ (⭡ ⭣) sorts, ⌕ asks for the
                 filter
     <CR> za     on a group's head (za: on any of its rows): open or close
                 it (|dbdash-table-groups|)
@@ -3514,7 +3514,7 @@ another a warning). The keys of pages and filters are the table's only
 where it has them (`table[paging]`, `table header.filterable`, `table
 cell.filterable`, `table[filters]`). A header's marks follow its label,
 elements of their own: `sort-mark { content }` (`⇅` on a sortable
-column's, `▲` and `▼` under `header[sort=asc]` and `header[sort=desc]`:
+column's, `⭡` and `⭣` under `header[sort=asc]` and `header[sort=desc]`:
 the column sorted) and `filter-mark { content }` (`⌕`, a column with a
 filter); a click on one, or <CR> on it, sorts or asks for the filter as
 `o` and `/` do; `header.filtered` (its filter set) is highlighted.
