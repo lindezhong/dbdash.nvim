@@ -130,18 +130,51 @@ function M.columns(rs, show)
   return cols
 end
 
----A header's text: its label and its marks (header { --sort-mark, --filter-mark }).
+---A header's text: its label and its marks (its sort-mark and filter-mark elements' {
+---content }), and the marks: { text, node }.
 ---@param node dbdash.dom.Node?
+---@return string, { text: string, node: dbdash.dom.Node }[]
 function M.header_label(label, node)
-  local cs = node and require("dbdash.css.style").get(node) or {}
-  local marks = {}
-  for _, k in ipairs({ "--sort-mark", "--filter-mark" }) do
-    local m = cs[k]
+  local style = require("dbdash.css.style")
+  local marks, texts = {}, {}
+  for _, c in ipairs(node and node.children or {}) do
+    local m = (c.tag == "sort-mark" or c.tag == "filter-mark") and style.get(c).content
     if type(m) == "string" and m ~= "" then
-      marks[#marks + 1] = m
+      marks[#marks + 1], texts[#texts + 1] = { text = m, node = c }, m
     end
   end
-  return #marks > 0 and (label .. " " .. table.concat(marks)) or label
+  return #marks > 0 and (label .. " " .. table.concat(texts)) or label, marks
+end
+
+---The hits of a header's marks in the lines it was written on (0-based rows `first` to
+---`last`, display columns `x` to `x + width`): each mark an element under the cursor and
+---the mouse (sorts, filters).
+---@param lines string[]
+---@param marks { text: string, node: dbdash.dom.Node }[]
+function M.mark_hits(hits, lines, first, last, x, width, marks)
+  local W = require("dbdash.util.width")
+  for _, m in ipairs(marks) do
+    for r = first, last do
+      local line, from = lines[r + 1] or "", 1
+      local found = false
+      while true do
+        local s, e = line:find(m.text, from, true)
+        if not s then
+          break
+        end
+        local at = W.width(line:sub(1, s - 1))
+        if at >= x and at < x + width then
+          hits[#hits + 1] = { row_s = r, row_e = r, x = at, width = W.width(m.text), node = m.node }
+          found = true
+          break
+        end
+        from = e + 1
+      end
+      if found then
+        break
+      end
+    end
+  end
 end
 
 ---The label of `v` among a column's options, or nil.
@@ -634,7 +667,7 @@ function M.build(chart, rs, show)
   local sort_col = type(sort) == "table" and nn(sort.column) or sort
   local sort_order = type(sort) == "table" and nn(sort.order) or "asc"
   local filtered = (nn(show.column_state) or {}).filtered or {}
-  content.children(tbl, "header", cols, function(col)
+  local function header(col)
     local classes = {}
     if col.sortable then
       classes[#classes + 1] = "sortable"
@@ -650,6 +683,15 @@ function M.build(chart, rs, show)
       classes = classes,
       attrs = { column = col.label, sort = sort_col == col.name and sort_order or nil },
     }
+  end
+  -- its marks: elements (sort-mark { content }, filter-mark { content }) a key or a click
+  -- on sorts or filters
+  content.children(tbl, "header", cols, header, function(node, col)
+    local none = function()
+      return {}
+    end
+    content.children(node, "sort-mark", col.sortable and { 1 } or {}, none)
+    content.children(node, "filter-mark", col.filter and { 1 } or {}, none)
   end)
   local cells = {} -- each row's cells' fields
   content.children(tbl, "row", items, function(row)

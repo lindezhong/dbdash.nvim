@@ -117,6 +117,6 @@ show:
   title: "Users"
   description: |
     The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists
-    them above the table. Change them with `a`, or start with `:DbDashStart! ...` to be
+    them above the table. Sort by Age: `s` on its header, or a click on its ⇅. Change them with `a`, or start with `:DbDashStart! ...` to be
     asked for each.
   interval: 30s

@@ -58,9 +58,18 @@ local function field(out, g, col, cn, header)
     add(out, line, spans)
   end
   local row_e = #out.lines - 1
-  if header then -- its name: the column's header (sort, filter)
+  if header then -- its name: the column's header (sort, filter), its marks
     out.hits[#out.hits + 1] =
       { row_s = row_s, row_e = row_s, x = 0, width = g.name_w, node = header }
+    require("dbdash.render.charts.table.content").mark_hits(
+      out.hits,
+      out.lines,
+      row_s,
+      row_s,
+      0,
+      g.name_w,
+      col.marks or {}
+    )
   end
   out.hits[#out.hits + 1] = {
     row_s = row_s,
@@ -85,7 +94,7 @@ function M.render(_, _, ctx)
   local cols = vim.deepcopy(tnode.data.columns)
   local label = require("dbdash.render.charts.table.content").header_label
   for c, col in ipairs(cols) do -- its name and its header's marks
-    col.label = label(col.label, headers[c])
+    col.label, col.marks = label(col.label, headers[c])
   end
   local rows = content.list(tnode, "row")
   -- the names' column: the longest name, at most a third of the panel

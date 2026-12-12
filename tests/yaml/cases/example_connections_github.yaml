@@ -59,6 +59,6 @@ show:
   title: "GitHub releases"
   description: |
     The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform
-    picks each release's fields, `columns` renames them (`s` on Downloads sorts).
-    Change the repository with `a`.
+    picks each release's fields, `columns` renames them. Sort by Downloads: `s` on its
+    header, or a click on its ⇅ (▲ / ▼ while sorted). Change the repository with `a`.
   interval: 10m # unauthenticated GitHub API calls are limited to 60 an hour

@@ -34,7 +34,7 @@
   "args_show": true,
   "type": "table",
   "title": "GitHub releases",
-  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform\npicks each release's fields, `columns` renames them (`s` on Downloads sorts).\nChange the repository with `a`.\n",
+  "description": "The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform\npicks each release's fields, `columns` renames them. Sort by Downloads: `s` on its\nheader, or a click on its ⇅ (▲ / ▼ while sorted). Change the repository with `a`.\n",
   "interval": "10m"
  }
 }

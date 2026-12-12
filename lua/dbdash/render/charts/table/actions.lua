@@ -88,9 +88,12 @@ function M.filter_by_value(ev)
   end
 end
 
----The result column of a header (its label may be another).
+---The result column of a header or of one of its marks (its label may be another).
 local function header_column(ev)
   local h = ev.target
+  if h.tag == "sort-mark" or h.tag == "filter-mark" then
+    h = h.parent
+  end
   if h.tag ~= "header" then
     return nil
   end

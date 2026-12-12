@@ -2,21 +2,22 @@
 #
 # Table pages and filters (:help dbdash-chart-table): show.paging and the columns' filter
 # name arguments the table defines and its query reads. ]p / [p turn pages (3]p: three), f
-# on a cell of a filtered column filters it by its value, / on its header asks for the
-# filter, F empties them; s on a sortable header sorts the rows shown. The count runs with the query when a filter
-# changes, not on a page turn. Rows changed since the last refresh are .changed (gh: the
+# on a cell of a filtered column filters it by its value, / on its header (or a click on
+# its ⌕) asks for the filter, F empties them; s on a sortable header (or a click on its ⇅)
+# sorts the rows shown. The count runs with the query when a filter changes, not on a page
+# turn. Rows changed since the last refresh are .changed (gh: the
 # value they had). A page is longer than a window: scrolled down, the header stays on the
 # winbar (the sticky header).
 # Try: :DbDashStart table_paging.yaml, ]p (or <CR> on [ Next › ]), f on "paid", F, s on
-# "total"; scroll down.
+# "total" (or click its mark), click the region header's mark; scroll down.
 
 title: "Orders"
 description: |
   237 orders, 40 a page: `]p` / `[p` turn pages, as `<CR>` on the buttons of the line under
   the table does ("[ ‹ Prev ]  page 1 of 6 (237 rows)  [ Next › ]"; muted where there is
   no page), `f` on a status shows only that status (the count and pages follow),
-  `/` on the status header asks for one, `F` shows all again, `s` on a header sorts the
-  page. Scroll down: the header stays on the window's top line (the winbar) while the
+  `/` on the status header (or a click on its ▿) asks for one, `F` shows all again,
+  `s` on the total header (or a click on its ↕) sorts the page. Scroll down: the header stays on the window's top line (the winbar) while the
   cursor is in it.
 
 database:
@@ -48,11 +49,13 @@ panels:
     show:
       title: "Orders"
       description: |
-        Forty a page: `]p` / `[p` turn pages; a column with a `filter` (⌕ on its header)
-        filters by the value under the cursor with `f`, by one typed with `/` on its header
-        (highlighted while set); `F` shows all. `s` on a `sortable` header sorts the page
-        (then the other way, then as queried). This table's style marks them ↕ (↑ ↓
-        sorted) and ▿ (`--sort-mark`, `--filter-mark`; the defaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.
+        Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark
+        on its header (▿ here); `f` on a cell filters by its value, `/` on the header or a
+        click on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`
+        shows all. Sort: a `sortable` column's mark (↕ here): `s` on the header or a click
+        on ↕ sorts the page (↑), again the other way (↓), again as queried. This table's
+        style sets the marks (`sort-mark { content }`, `filter-mark { content }`; the
+        defaults are ⇅ ▲ ▼ and ⌕). Scroll down and the header stays on the winbar.
       paging:
         page: args.page
         size: 40
@@ -63,9 +66,10 @@ panels:
           {% if args.status %} AND CASE i % 3 WHEN 0 THEN 'paid' WHEN 1 THEN 'open' ELSE 'refunded' END = '{{ args.status }}'{% endif %}
           {% if args.region %} AND CASE i % 4 WHEN 0 THEN 'north' WHEN 1 THEN 'south' WHEN 2 THEN 'east' ELSE 'west' END = '{{ args.region }}'{% endif %}
     style:
-      # a header's marks after its label: the defaults are ⇅ ▲ ▼ and ⌕
-      # (an author rule wins over the default sheet's: the sorted states are set too)
-      "header.sortable": { --sort-mark: "↕" }
-      "header[sort=asc]": { --sort-mark: "↑" }
-      "header[sort=desc]": { --sort-mark: "↓" }
-      "header.filterable": { --filter-mark: "▿" }
+      # a header's marks after its label, elements a click (or <CR>) sorts or filters on:
+      # the defaults are ⇅ ▲ ▼ and ⌕ (an author rule wins over the default sheet's: the
+      # sorted states are set too)
+      "sort-mark": { content: "↕" }
+      "header[sort=asc] sort-mark": { content: "↑" }
+      "header[sort=desc] sort-mark": { content: "↓" }
+      "filter-mark": { content: "▿" }

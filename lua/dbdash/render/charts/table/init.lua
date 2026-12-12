@@ -6,12 +6,6 @@ local M = {
   renderers = { "box", "record" }, -- (record: a row down the panel, a line per column)
   -- its page and filters: arguments (charts/table/paging.lua)
   args = paging.args,
-  -- a header's marks (after its label; "" none): header { --sort-mark, --filter-mark }
-  properties = (function()
-    local syntax = require("dbdash.css.properties").syntax
-    local mark = { inherited = false, initial = "", parse = syntax.string, damage = "relayout" }
-    return { ["--sort-mark"] = mark, ["--filter-mark"] = mark }
-  end)(),
   paging = function(show)
     local ok, p = pcall(paging.paging, show)
     return ok and p or nil
@@ -50,6 +44,9 @@ local M = {
     ["table cell.filterable"] = { f = "filter_by_value" },
     ["table header.filterable"] = { ["/"] = "filter" },
     ["table header"] = { s = "sort" },
+    -- a header's marks: a click (or <CR>) on ⇅ sorts, on ⌕ asks for the filter
+    ["table sort-mark"] = { ["<LeftMouse>"] = "sort", ["<CR>"] = "sort" },
+    ["table filter-mark"] = { ["<LeftMouse>"] = "filter", ["<CR>"] = "filter" },
     ["table[groups] row"] = { za = "toggle_group" },
     ["table[groups] row.group"] = { ["<CR>"] = "toggle_group" }, -- (its head, as a summary)
     ["table[groups]"] = { zM = "collapse_groups", zR = "expand_groups" },
@@ -67,11 +64,12 @@ local M = {
   style = {
     ["table"] = { ["border-color"] = "DbDashBorder", border = "rich" },
     ["header"] = { color = "DbDashHeader" },
-    -- a header's marks after its label: its column sorts (s), is sorted, has a filter (/)
-    ["header.sortable"] = { ["--sort-mark"] = "⇅" },
-    ["header[sort=asc]"] = { ["--sort-mark"] = "▲" },
-    ["header[sort=desc]"] = { ["--sort-mark"] = "▼" },
-    ["header.filterable"] = { ["--filter-mark"] = "⌕" },
+    -- a header's marks after its label: its column sorts (s, a click), is sorted, has a
+    -- filter (/, a click)
+    ["sort-mark"] = { content = "⇅" },
+    ["header[sort=asc] sort-mark"] = { content = "▲" },
+    ["header[sort=desc] sort-mark"] = { content = "▼" },
+    ["filter-mark"] = { content = "⌕" },
     ["header.filtered"] = { color = "DbDashTitle" },
     ["rule"] = { display = "none" }, -- lines between table rows
     ["row-number"] = { display = "none", color = "DbDashMuted" }, -- a column of numbers

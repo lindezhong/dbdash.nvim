@@ -3381,16 +3381,6 @@ configs (|dbdash-examples|). Every field has a tag:
             type: boolean
             default: false
             description: "legend: --sort from the largest (Grafana sortDesc)."
-          "--sort-mark":
-            type: string
-            description: >-
-              table: header: a mark after its label (.sortable ⇅, [sort=asc]
-              ▲, [sort=desc] ▼; "" none).
-          "--filter-mark":
-            type: string
-            description: >-
-              table: header: a mark after its label (.filterable ⌕; ""
-              none).
           "--color-scale":
             type: array
             minItems: 1

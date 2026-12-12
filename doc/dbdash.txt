@@ -383,6 +383,8 @@ they work and the section that tells them:
     f           on a cell: filter its column by its value
     F           empty every filter
     s           on a header: sort by its column
+    <LeftMouse> <CR>   on a header's mark: ⇅ (▲ ▼) sorts, ⌕ asks for the
+                filter
     <CR> za     on a group's head (za: on any of its rows): open or close
                 it (|dbdash-table-groups|)
     zM zR       close / open every group
@@ -420,9 +422,12 @@ Keys are key sheets: selector -> { key = action }, as style sheets are
 (|dbdash-css|). A key works on the element under the cursor: from it up to
 the dashboard, the first element a rule of the key matches gives the
 action; among the rules there, the most specific wins, then the later
-sheet. The sheets, lowest first: the chart types' (and the defaults above),
-setup's `keys`, a dashboard's `keys`, a panel's `panels[].keys` (in that
-panel only). >lua
+sheet. A mouse key (<LeftMouse>, ...) is a click: on the element clicked
+(the cursor goes there first), its quick repeats (<2-LeftMouse> ...) the
+same click again unless a sheet has them; where no rule has it, Vim's own
+click. The sheets, lowest first: the chart types' (and the defaults
+above), setup's `keys`, a dashboard's `keys`, a panel's `panels[].keys`
+(in that panel only). >lua
   require("dbdash").setup({ keys = {
     dashboard = { gK = "describe", K = false },
   } })
@@ -1046,9 +1051,11 @@ Elements                                                 *dbdash-css-elements*
                      (waterfalls' bars: bar.increase, .decrease, .total)
         table        > header[column] (one per column shown; .sortable,
                      .filterable, .filtered; [sort=asc] or [sort=desc]:
-                     the column sorted), row (one per result row;
-                     .<row threshold class>) > cell[column][value] (.null,
-                     .<threshold class>, .changed, .filterable);
+                     the column sorted) > sort-mark, filter-mark (its
+                     marks after its label: { content }), row (one per
+                     result row; .<row threshold class>) >
+                     cell[column][value] (.null, .<threshold class>,
+                     .changed, .filterable);
                      row-number, footer
         table        rows' classes: .group (.collapsed), .new, .deleted,
                      .error; cells': .dirty, .error, .merged
@@ -1206,8 +1213,6 @@ its line, and a var() that gives one is as if unset. The built-in types':
                                 (piecewise)
   --color-scheme                heatmap, calendar, bar: a named scale
   --color-reverse               heatmap, calendar, bar: the scale reversed
-  --sort-mark                   table: header: after its label (⇅ ▲ ▼)
-  --filter-mark                 table: header: after its label (⌕)
 A property that is none of these and does not start with -- is an error.
 
 The default sheet hides what is optional: countdowns, grid lines, point
@@ -3507,10 +3512,12 @@ back to the first page); `s` on the header of a `sortable` column sorts
 the rows shown by it (ascending, descending, then as `sort` has them; on
 another a warning). The keys of pages and filters are the table's only
 where it has them (`table[paging]`, `table header.filterable`, `table
-cell.filterable`, `table[filters]`). A header's marks follow its label:
-`header { --sort-mark }` (`⇅` on `.sortable`, `▲` and `▼` on `[sort=asc]`
-and `[sort=desc]`: the column sorted), `header { --filter-mark }` (`⌕` on
-`.filterable`); `header.filtered` (its filter set) is highlighted.
+cell.filterable`, `table[filters]`). A header's marks follow its label,
+elements of their own: `sort-mark { content }` (`⇅` on a sortable
+column's, `▲` and `▼` under `header[sort=asc]` and `header[sort=desc]`:
+the column sorted) and `filter-mark { content }` (`⌕`, a column with a
+filter); a click on one, or <CR> on it, sorts or asks for the filter as
+`s` and `/` do; `header.filtered` (its filter set) is highlighted.
 Example: `example/charts/table_paging.yaml`.
 
 Long cells wrap inside their column; newlines in a value start a new line.

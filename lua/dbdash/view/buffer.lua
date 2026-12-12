@@ -47,6 +47,19 @@ local function desc(sheets, lhs)
   return "dbdash: " .. table.concat(names, ", ")
 end
 
+---A click's place, when it is on a line of `buf` in a window: the cursor there (that
+---window the current one).
+---@return boolean
+local function to_mouse(buf)
+  local mp = vim.fn.getmousepos()
+  if mp.winid == 0 or mp.line == 0 or vim.api.nvim_win_get_buf(mp.winid) ~= buf then
+    return false
+  end
+  vim.api.nvim_set_current_win(mp.winid)
+  vim.api.nvim_win_set_cursor(mp.winid, { mp.line, math.max(0, mp.column - 1) })
+  return true
+end
+
 ---(Re)map the keys of a dashboard's key sheets in its buffer (ARCHITECTURE.md#events): every
 ---key the sheets have, once; a key is an event at the cursor (events.key). Where the sheets
 ---give it no action, it is Vim's own key.
@@ -79,9 +92,31 @@ function M.apply_keys(buf, d)
   local lhss = vim.tbl_filter(function(lhs)
     return not access[lhs]
   end, require("dbdash.css.keys").lhs_list(sheets))
+  -- a click's quick repeats (<2-LeftMouse> ...) are that click again, unless the sheets
+  -- have them
+  local typed, have = {}, {}
   for _, lhs in ipairs(lhss) do
-    vim.keymap.set("n", lhs, function()
+    have[lhs] = true
+  end
+  for _, lhs in ipairs(lhss) do
+    typed[#typed + 1] = { lhs, lhs }
+    local button = lhs:match("^<(%a+Mouse)>$")
+    for n = 2, button and 4 or 1 do
+      local again = ("<%d-%s>"):format(n, button)
+      if not have[again] then
+        typed[#typed + 1] = { again, lhs }
+      end
+    end
+  end
+  for _, t in ipairs(typed) do
+    local key, lhs = t[1], t[2]
+    local mouse = lhs:find("Mouse>$") ~= nil
+    vim.keymap.set("n", key, function()
       local count, register = vim.v.count, vim.v.register
+      -- a click: an event where it is (the cursor there first), Vim's own elsewhere
+      if mouse and not to_mouse(buf) then
+        return vim.api.nvim_feedkeys(vim.keycode(key), "n", false)
+      end
       for _, x in ipairs(require("dbdash.dashboard").list()) do
         if x.buf == buf and x.doc then
           if
@@ -92,10 +127,10 @@ function M.apply_keys(buf, d)
           break
         end
       end
-      local keys = (count > 0 and tostring(count) or "") .. vim.keycode(lhs)
+      local keys = (count > 0 and tostring(count) or "") .. vim.keycode(key)
       vim.api.nvim_feedkeys(keys, "n", false)
     end, { buffer = buf, nowait = true, silent = true, desc = desc(sheets, lhs) })
-    mapped[#mapped + 1] = lhs
+    mapped[#mapped + 1] = key
   end
   vim.b[buf].dbdash_keys = mapped
 end

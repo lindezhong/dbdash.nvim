@@ -51,8 +51,9 @@ panels:
       description: |
         `columns` names the result's columns by their names: `label` is the header, `width`
         fixes the width, `thresholds` give a column's cells a class by value (>= 50
-        `warning`, >= 90 `danger`), `sortable` lets `s` on its header sort the rows (⇅,
-        then ▲ / ▼), `hidden: true` leaves one out (its value is still the row's). The
+        `warning`, >= 90 `danger`), `sortable` marks its header ⇅: `s` on the header, or a
+        click on ⇅ (`<CR>` on it too), sorts the rows by it (▲), again the other way (▼),
+        again as queried. `hidden: true` leaves one out (its value is still the row's). The
         query reads the argument `team` (shown above the table by `args_show`);
         `countdown { display: block }` shows the time to the next refresh.
       args_show: true

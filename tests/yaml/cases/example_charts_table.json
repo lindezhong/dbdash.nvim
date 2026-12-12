@@ -57,7 +57,7 @@
    "show": {
     "type": "table",
     "title": "columns: label, width, thresholds, sortable, hidden",
-    "description": "`columns` names the result's columns by their names: `label` is the header, `width`\nfixes the width, `thresholds` give a column's cells a class by value (>= 50\n`warning`, >= 90 `danger`), `sortable` lets `s` on its header sort the rows (⇅,\nthen ▲ / ▼), `hidden: true` leaves one out (its value is still the row's). The\nquery reads the argument `team` (shown above the table by `args_show`);\n`countdown { display: block }` shows the time to the next refresh.\n",
+    "description": "`columns` names the result's columns by their names: `label` is the header, `width`\nfixes the width, `thresholds` give a column's cells a class by value (>= 50\n`warning`, >= 90 `danger`), `sortable` marks its header ⇅: `s` on the header, or a\nclick on ⇅ (`<CR>` on it too), sorts the rows by it (▲), again the other way (▼),\nagain as queried. `hidden: true` leaves one out (its value is still the row's). The\nquery reads the argument `team` (shown above the table by `args_show`);\n`countdown { display: block }` shows the time to the next refresh.\n",
     "args_show": true
    },
    "style": {

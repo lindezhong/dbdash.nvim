@@ -237,8 +237,17 @@ local function draw_header(t, cell)
         t.sticky = { line = line, spans = spans }
       end
     end
-    for c, col in ipairs(t.cols) do -- each header an element under the cursor
+    for c, col in ipairs(t.cols) do -- each header an element under the cursor, its marks too
       if col.header_node then
+        require("dbdash.render.charts.table.content").mark_hits(
+          t.hits,
+          t.lines,
+          first,
+          #t.lines - 1,
+          xs[c].x,
+          xs[c].width,
+          col.marks
+        )
         t.hits[#t.hits + 1] = {
           row_s = first,
           row_e = #t.lines - 1,
@@ -438,7 +447,7 @@ local function columns(tnode, row_nodes, header_nodes)
     col.height = col.height or cc.height
     col.header_group = header_nodes[c] and hl.group(style.get(header_nodes[c])) or nil
     col.header_node = header_nodes[c]
-    col.label =
+    col.label, col.marks =
       require("dbdash.render.charts.table.content").header_label(col.label, col.header_node)
   end
   return cols

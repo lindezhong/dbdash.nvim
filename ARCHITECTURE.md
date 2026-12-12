@@ -771,7 +771,11 @@ a legend item, a form field; renderers give theirs as `hits`, rows and columns) 
 the rule (`css/keys.lua`, which parses the sheets too: the config's validators and setup
 check them below events): from the target up, the first node a rule of that key matches
 (`css/match.lua`; the most specific, then the latest origin). An action `false` leaves the
-key to Vim there; a key every sheet turns off is not mapped. Its action is dispatched as
+key to Vim there; a key every sheet turns off is not mapped. A mouse key is a click: the
+cursor goes where it is (`getmousepos`) and it is a key there, its quick repeats
+(`<2-LeftMouse>` ...) mapped as the same key unless a sheet has them; a click outside the
+buffer, or where no rule has it, is Vim's (a table's header marks are elements of their
+own, `sort-mark` and `filter-mark`, so a click on ⇅ or ⌕ sorts or filters). Its action is dispatched as
 an `action` event at the target (`events.dispatch`: capture listeners from the root down
 to it, its own, then bubble listeners back up to the root): the listeners of the action
 run it, and may stop it. An action is a name: a chart type's (`actions` in its init.lua:

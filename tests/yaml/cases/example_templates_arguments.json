@@ -109,7 +109,7 @@
   "args_show": true,
   "type": "table",
   "title": "Users",
-  "description": "The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists\nthem above the table. Change them with `a`, or start with `:DbDashStart! ...` to be\nasked for each.\n",
+  "description": "The query reads `args.*` (`sql_quote`, `sql_in`, `sql_limit`); `args_show` lists\nthem above the table. Sort by Age: `s` on its header, or a click on its ⇅. Change them with `a`, or start with `:DbDashStart! ...` to be\nasked for each.\n",
   "interval": "30s"
  }
 }

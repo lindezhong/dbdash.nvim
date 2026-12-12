@@ -218,6 +218,64 @@ T["header marks: sortable (⇅ ▲ ▼), filterable (⌕), filtered; s, / and f 
   eq(ids(d), { 2, 4, 6, 8, 10 })
 end
 
+T["<CR> on a header's mark: ⇅ sorts, ⌕ asks for the filter (a click too: tests/ui)"] = function()
+  local d = start(CONFIG)
+  local function mark(tag)
+    for _, x in ipairs(d.hits) do
+      if x.node.tag == tag then
+        return x
+      end
+    end
+    error("no " .. tag)
+  end
+  -- each mark its own region, on its character
+  for tag, text in pairs({ ["sort-mark"] = "⇅", ["filter-mark"] = "⌕" }) do
+    local h = mark(tag)
+    local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
+    eq(h.width, 1)
+    local s = assert(line:find(text, 1, true))
+    eq(vim.fn.strdisplaywidth(line:sub(1, s - 1)), h.x)
+  end
+  local function sort_of(text)
+    for _, x in ipairs(d.hits) do
+      if x.node.tag == "header" and x.node.text == text then
+        return x.node.attrs.sort
+      end
+    end
+  end
+  ---<CR> on the mark's own character
+  local function enter(tag)
+    local h = mark(tag)
+    local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
+    local s = 0
+    for k = 0, vim.fn.strchars(line) do
+      local c = vim.fn.byteidx(line, k)
+      if vim.fn.strdisplaywidth(line:sub(1, c)) >= h.x then
+        s = c
+        break
+      end
+    end
+    vim.api.nvim_set_current_win(vim.fn.bufwinid(d.buf))
+    vim.api.nvim_win_set_cursor(0, { h.row_s + 1, s })
+    local before = d.panels[1].state.result
+    vim.api.nvim_feedkeys(vim.keycode("<CR>"), "xt", false)
+    vim.wait(5000, function()
+      return d.panels[1].state.result ~= before and not d.panels[1].running
+    end, 10)
+    settled(d)
+  end
+  enter("sort-mark")
+  eq({ sort_of("i"), buffer_has(d, "┃ i ▲ ┃") }, { "asc", true })
+  local input = vim.ui.input
+  ---@diagnostic disable-next-line: duplicate-set-field (replaced for the test)
+  vim.ui.input = function(_, cb)
+    cb("odd")
+  end
+  enter("filter-mark")
+  vim.ui.input = input
+  eq(ids(d), { 1, 3, 5, 7, 9 })
+end
+
 T["a hidden column: not shown, its value still the row's; a template over the arguments"] = function()
   local lines = vim.deepcopy(CONFIG)
   table.insert(lines, 3, "args: [ { name: wide, type: boolean, default: false } ]")
