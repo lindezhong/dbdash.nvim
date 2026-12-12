@@ -16,7 +16,7 @@ description: |
 
   **Keys**
 
-  - Sort by Downloads: `o` on its header, or a click on its ⇅ (`<CR>` on it too): ⭡
+  - Sort by Downloads: `o` on its header, or a click on its ⭥ (`<CR>` on it too): ⭡
     ascending, again ⭣ descending, again as the API returned them.
   - `a` changes an argument (the repository, how many releases).
 
@@ -66,5 +66,5 @@ show:
   description: |
     The latest releases of `{{ args.repo }}` from `{{ meta.db_url }}`: the transform
     picks each release's fields, `columns` renames them. Sort by Downloads: `o` on its
-    header, or a click on its ⇅ (⭡ / ⭣ while sorted). Change the repository with `a`.
+    header, or a click on its ⭥ (⭡ / ⭣ while sorted). Change the repository with `a`.
   interval: 10m # unauthenticated GitHub API calls are limited to 60 an hour

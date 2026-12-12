@@ -176,7 +176,7 @@ T["o on a header sorts by its column, then the other way, then as configured"] =
   eq(shown(), { "1", "2", "3", "4", "5" })
 end
 
-T["header marks: sortable (⇅ ⭡ ⭣), filterable (⌕), filtered; o, / and f only there"] = function()
+T["header marks: sortable (⭥ ⭡ ⭣), filterable (⌕), filtered; o, / and f only there"] = function()
   local d = start(CONFIG)
   local function header(text)
     for _, x in ipairs(d.hits) do
@@ -188,7 +188,7 @@ T["header marks: sortable (⇅ ⭡ ⭣), filterable (⌕), filtered; o, / and f 
   local i, kind = assert(header("i")), assert(header("kind"))
   eq({ i:has_class("sortable"), i:has_class("filterable") }, { true, false })
   eq({ kind:has_class("sortable"), kind:has_class("filterable") }, { false, true })
-  eq(buffer_has(d, "┃ i ⇅ ┃ kind ⌕ ┃"), true)
+  eq(buffer_has(d, "┃ i ⭥ ┃ kind ⌕ ┃"), true)
   press(d, "header", "i", "o", true)
   eq(assert(header("i")).attrs.sort, "asc")
   eq(buffer_has(d, "┃ i ⭡ ┃"), true)
@@ -218,7 +218,7 @@ T["header marks: sortable (⇅ ⭡ ⭣), filterable (⌕), filtered; o, / and f 
   eq(ids(d), { 2, 4, 6, 8, 10 })
 end
 
-T["<CR> on a header's mark: ⇅ sorts, ⌕ asks for the filter (a click too: tests/ui)"] = function()
+T["<CR> on a header's mark: ⭥ sorts, ⌕ asks for the filter (a click too: tests/ui)"] = function()
   local d = start(CONFIG)
   local function mark(tag)
     for _, x in ipairs(d.hits) do
@@ -229,7 +229,7 @@ T["<CR> on a header's mark: ⇅ sorts, ⌕ asks for the filter (a click too: tes
     error("no " .. tag)
   end
   -- each mark its own region, on its character
-  for tag, text in pairs({ ["sort-mark"] = "⇅", ["filter-mark"] = "⌕" }) do
+  for tag, text in pairs({ ["sort-mark"] = "⭥", ["filter-mark"] = "⌕" }) do
     local h = mark(tag)
     local line = vim.api.nvim_buf_get_lines(d.buf, h.row_s, h.row_s + 1, false)[1]
     eq(h.width, 1)
@@ -285,7 +285,7 @@ T["the default marks are one cell wide whatever 'ambiwidth' is"] = function()
     end
   end
   table.sort(marks)
-  eq(marks, { "⇅", "⌕", "⭡", "⭣" })
+  eq(marks, { "⌕", "⭡", "⭣", "⭥" })
   local ambi = vim.o.ambiwidth
   for _, aw in ipairs({ "single", "double" }) do
     vim.o.ambiwidth = aw
@@ -300,7 +300,7 @@ T["a column that sorts and filters: its marks apart, each its own region"] = fun
   local cfg = vim.deepcopy(CONFIG)
   cfg[#cfg] = "  kind: { filter: args.kind, sortable: true }"
   local d = start(cfg)
-  eq(buffer_has(d, "┃ kind ⇅ ⌕ ┃"), true)
+  eq(buffer_has(d, "┃ kind ⭥ ⌕ ┃"), true)
   local at = {}
   for _, x in ipairs(d.hits) do
     if x.node.tag == "sort-mark" or x.node.tag == "filter-mark" then

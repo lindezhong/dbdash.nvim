@@ -45,7 +45,7 @@ local M = {
     ["table header.filterable"] = { ["/"] = "filter" },
     -- (o: on a header it sorts; on the rows of a table with write.insert it adds one)
     ["table header"] = { o = "sort" },
-    -- a header's marks: a click (or <CR>) on ⇅ sorts, on ⌕ asks for the filter
+    -- a header's marks: a click (or <CR>) on ⭥ sorts, on ⌕ asks for the filter
     ["table sort-mark"] = { ["<LeftMouse>"] = "sort", ["<CR>"] = "sort" },
     ["table filter-mark"] = { ["<LeftMouse>"] = "filter", ["<CR>"] = "filter" },
     ["table[groups] row"] = { za = "toggle_group" },
@@ -67,7 +67,7 @@ local M = {
     ["header"] = { color = "DbDashHeader" },
     -- a header's marks after its label: its column sorts (o, a click), is sorted, has a
     -- filter (/, a click)
-    ["sort-mark"] = { content = "⇅" },
+    ["sort-mark"] = { content = "⭥" },
     ["header[sort=asc] sort-mark"] = { content = "⭡" },
     ["header[sort=desc] sort-mark"] = { content = "⭣" },
     ["filter-mark"] = { content = "⌕" },

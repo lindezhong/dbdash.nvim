@@ -27,7 +27,7 @@
    },
    "show": {
     "title": "Orders",
-    "description": "Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark\non its header (▿ here); `f` on a cell filters by its value, `/` on the header or a\nclick on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`\nshows all. Sort: a `sortable` column's mark (⭥ here): `o` on the header or a click\non ⭥ sorts the page (⭡), again the other way (⭣), again as queried. This table's\nstyle sets the marks (`sort-mark { content }`, `filter-mark { content }`; the\ndefaults are ⇅ ⭡ ⭣ and ⌕). region both sorts and filters: its two marks apart\n(\"region ⭥ ▿\"), each its own click. Scroll down and the header stays on the winbar.\n",
+    "description": "Forty a page: `]p` / `[p` turn pages. Filter: a column with a `filter` has a mark\non its header (▿ here); `f` on a cell filters by its value, `/` on the header or a\nclick on ▿ (`<CR>` on it too) asks for one (the header highlighted while set); `F`\nshows all. Sort: a `sortable` column's mark (⭥ here): `o` on the header or a click\non ⭥ sorts the page (⭡), again the other way (⭣), again as queried. This table's\nstyle sets the marks (`sort-mark { content }`, `filter-mark { content }`; the\ndefaults are ⭥ ⭡ ⭣ and ⌕). region both sorts and filters: its two marks apart\n(\"region ⭥ ▿\"), each its own click. Scroll down and the header stays on the winbar.\n",
     "paging": {
      "page": "args.page",
      "size": 40,

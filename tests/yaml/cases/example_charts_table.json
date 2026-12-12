@@ -1,6 +1,6 @@
 {
  "title": "Table",
- "description": "A table shows the rows as they are: every column (those of `columns` first, in its\norder), one row per result row, long cells wrapping inside their column. See\n`:help dbdash-columns`, `:help dbdash-charts` and `:help dbdash-css`.\n\n**Keys**\n\n- Sort: `o` on the header of a column marked ⇅ (Load %, Sales), or a click on ⇅\n  (`<CR>` on it too): ⭡ ascending, again ⭣ descending, again as the query has them.\n- Edit (the `write` panels): `i` on a cell edits it (a select's options, a checkbox\n  toggles), `o` on a row opens a new row's form, `dd` deletes the row; on the\n  \"autocommit: false\" panel `u` undoes a staged change and `<C-s>` writes them all.\n- `gh` on a cell shows its tooltip, `gy` copies its value.\n",
+ "description": "A table shows the rows as they are: every column (those of `columns` first, in its\norder), one row per result row, long cells wrapping inside their column. See\n`:help dbdash-columns`, `:help dbdash-charts` and `:help dbdash-css`.\n\n**Keys**\n\n- Sort: `o` on the header of a column marked ⭥ (Load %, Sales), or a click on ⭥\n  (`<CR>` on it too): ⭡ ascending, again ⭣ descending, again as the query has them.\n- Edit (the `write` panels): `i` on a cell edits it (a select's options, a checkbox\n  toggles), `o` on a row opens a new row's form, `dd` deletes the row; on the\n  \"autocommit: false\" panel `u` undoes a staged change and `<C-s>` writes them all.\n- `gh` on a cell shows its tooltip, `gy` copies its value.\n",
  "database": {
   "url": "sqlite:///:memory:"
  },
@@ -57,7 +57,7 @@
    "show": {
     "type": "table",
     "title": "columns: label, width, thresholds, sortable, hidden",
-    "description": "`columns` names the result's columns by their names: `label` is the header, `width`\nfixes the width, `thresholds` give a column's cells a class by value (>= 50\n`warning`, >= 90 `danger`), `sortable` marks its header ⇅: `o` on the header, or a\nclick on ⇅ (`<CR>` on it too), sorts the rows by it (⭡), again the other way (⭣),\nagain as queried. `hidden: true` leaves one out (its value is still the row's). The\nquery reads the argument `team` (shown above the table by `args_show`);\n`countdown { display: block }` shows the time to the next refresh.\n",
+    "description": "`columns` names the result's columns by their names: `label` is the header, `width`\nfixes the width, `thresholds` give a column's cells a class by value (>= 50\n`warning`, >= 90 `danger`), `sortable` marks its header ⭥: `o` on the header, or a\nclick on ⭥ (`<CR>` on it too), sorts the rows by it (⭡), again the other way (⭣),\nagain as queried. `hidden: true` leaves one out (its value is still the row's). The\nquery reads the argument `team` (shown above the table by `args_show`);\n`countdown { display: block }` shows the time to the next refresh.\n",
     "args_show": true
    },
    "style": {

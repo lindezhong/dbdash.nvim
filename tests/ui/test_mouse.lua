@@ -80,7 +80,7 @@ local function sort_of_i()
   ]])
 end
 
-T["a click on ⇅ sorts, then the other way; on ⌕ asks for the filter"] = function()
+T["a click on ⭥ sorts, then the other way; on ⌕ asks for the filter"] = function()
   click("sort-mark")
   eq(sort_of_i(), "asc")
   click("sort-mark")
